@@ -6,7 +6,9 @@ Supersedes: .ai/specs/2026-12-04-technology-stack.md — sections: Summary, Prop
 
 Supersedes: .ai/specs/implemented/2026-12-04-engineering-standards.md — sections: Proposed Design (local-only collection and blanket exclusion of learner work from network requests, solely for authorized private profile operations).
 
-Supersedes: .ai/specs/2026-12-04-expanded-learning-platform.md — sections: Shared evaluation contract and architecture impact (static-only publication and evaluation as the entire system).
+Supersedes: .ai/specs/2026-12-04-expanded-learning-platform.md — sections: Proposed Design (bundled topic assets as the sole catalog delivery path and the exclusion of a hosted database), Alternatives (hosted content service outside the release), Shared evaluation contract and architecture impact (worker-only final evaluation and static packs plus CI as the entire publication path).
+
+The expanded learning specification still governs local practice checks, review of original materials and the educational activity model within the scope of the [current brief](product-brief.md). D04 and D05 add API publication of Git-authored releases, PostgreSQL persistence and independent backend confirmation.
 
 ## 📝 TLDR
 
@@ -49,7 +51,11 @@ Each module owns its writes. Call the owner's service for a cross-module change.
 
 Use one bounded `pgxpool` per service process. Size total connections against the database limit across replicas, imports and migrations. Give acquisition and query execution context deadlines. Prefer parameterized explicit SQL, reviewed in the owning module, with `sqlc` generating Go parameters/results for `pgx/v5`. Direct pgx is appropriate for a justified bulk or dynamic operation; test it against PostgreSQL. Handwritten scanning everywhere increases drift; a full ORM adds a second query model without an identified consumer. [pgx](https://pkg.go.dev/github.com/jackc/pgx/v5) · [sqlc integration](https://docs.sqlc.dev/en/latest/guides/using-go-and-pgx.html)
 
-Goose owns ordered SQL migrations. Apply them through one serialized release job with a distinct migration identity. Keep published migrations immutable. Prefer additive expansion, compatible application rollout and later contraction after the rollback window. Rehearse upgrades from the previous release, app rollback against the expanded schema and restore from backup. A destructive down migration is not a recovery plan for learner data. Use UUIDv7 where distributed allocation and approximate insertion order help, such as retryable submissions. Its timestamp is visible. Keep stable human-authored content IDs, explicit revisions, authorization and conflict ordering separate. [Goose](https://github.com/pressly/goose) · [UUIDv7, RFC 9562](https://www.rfc-editor.org/rfc/rfc9562.html#name-uuid-version-7)
+Use SQL-first Goose migrations with timestamp versions. CI runs `goose validate`, checks published migrations against the released baseline for edits or removal, regenerates sqlc output and rejects drift. Use Goose's default transactions and document the reason and recovery procedure for each exception. The release runner acquires an explicit database migration lock covering the entire migration run. Use separate database roles for migration and application queries. Verify that the application role can run its query and lacks schema migration privileges.
+
+In a real PostgreSQL 18.7 Testcontainer, apply migrations to an empty database and verify the revision and an independently expected sqlc query result. Rehearse an additive upgrade with existing fixture data and run the previous application's query against the expanded schema. Until the first release, identify the previous version as a fixture. For reversible migrations run up/down/up and verify the resulting schema and applicable data. Exercise competing runners and retry after failure, checking the recorded revision against the actual schema. Rehearse restoration of a pre-upgrade backup into an isolated database and verify its data and revision. Delay schema contraction until the application rollback window closes. [E06-S02](https://github.com/zocimek/pudelkowo/issues/3)
+
+Use UUIDv7 where distributed allocation and approximate insertion order help, such as retryable submissions. Its timestamp is visible. Keep stable human-authored content IDs, explicit revisions, authorization and conflict ordering separate. [Goose](https://github.com/pressly/goose) · [UUIDv7, RFC 9562](https://www.rfc-editor.org/rfc/rfc9562.html#name-uuid-version-7)
 
 ### OpenAPI compatibility decision
 
@@ -94,48 +100,44 @@ Public minor registration is gated on qualified review of signup, recovery, guar
 
 Use typed startup configuration with explicit units, range checks and separate injected secrets. Use `log/slog` with allowlisted fields, request correlation, coarse timings and safe error categories. Track request latency, pool saturation, validation queue depth, rejection/error counts and import health; avoid learner-specific metric labels. Liveness checks process health independently of PostgreSQL. Readiness checks bounded database connectivity, compatible schema and serving readiness. On termination withdraw readiness, stop accepting work, drain HTTP and bounded validation within a deadline, mark incomplete work retryable, then close the pool. Ship one Go binary plus static frontend assets and a version-matched optional Wasm asset. Serve same-origin via routing/proxy with existing subpath and hash URLs. Keep PostgreSQL private, back it up and rehearse restore. Align JS loader/cache keys with Wasm revision. Cache public content separately from private responses.
 
-## 📝 Delta
+### Private learning contracts and acceptance ownership
 
-### Capability: full-stack-foundations
+The Persistent Learning execution specs own the detailed scenarios, fixtures and browser checks for the following [product brief flows](product-brief.md#key-flows). Engineering Foundations uses infrastructure fixtures only.
 
-#### ADDED Requirement: Profile-scoped final validation
-The service SHALL distinguish local evidence from a server-confirmed result.
-##### Scenario: Imported attempt
-- WHEN a guest attempt is imported into an authorized profile
-- THEN its local provenance survives import, and only explicit independent revalidation can create a confirmed outcome.
+| Owning execution spec | Product contract the implementing PR must demonstrate |
+|---|---|
+| Account sessions and profile isolation — leave a shared device | With unsent edits, warn before logout and offer cancellation. Cancelling preserves the active session, selected profile and work. Completing logout clears private cached records and returns to the guest area. Delayed writes and replies from the former session cannot repopulate the guest view or expose records to another profile. |
+| Selective guest transfer — move guest work | The learner chooses records and an authorized destination profile. Unselected originals stay local. Only selected records durably acknowledged for that destination are eligible for local removal. A partial failure preserves every unacknowledged original. Retrying after a server commit with a lost acknowledgement produces one destination copy and no loss of work. |
 
-#### ADDED Requirement: Catalog revision continuity
-The platform SHALL preserve the interpretation of a submitted attempt across catalog updates.
-##### Scenario: Corrected exercise
-- WHEN a new revision changes an exercise or its scoring policy
-- THEN an existing summary resolves against its original revisions and retains its original result.
+### Capability ownership for future Deltas
 
-#### ADDED Requirement: Isolated interactive execution
-The client SHALL support bounded stepping without a round trip per instruction.
-##### Scenario: Connection lost after loading the runtime
-- WHEN a learner steps through a loaded program without a network connection
-- THEN the worker can display local state and output, while backend confirmation remains unavailable.
+Each execution spec below authors its own native Delta and acceptance scenarios before implementation. Its implementing PR tests the behaviour and archives only the requirements it delivers in `.ai/specs/capabilities/<slug>.md` on merge. This cross-cutting design and the E06 fixtures and PoC publish no production capability records.
+
+| Capability slug | Owning execution spec and implementing PR | Required observable outcome |
+|---|---|---|
+| `profile-scoped-final-validation` | Persistent Learning — independent submission validation | An imported guest attempt retains local provenance. Only explicit independent revalidation can give it a confirmed result. |
+| `catalog-revision-continuity` | Persistent Learning — versioned catalog and historical reads | After an exercise or scoring policy changes, a saved summary resolves its original revisions and retains its original result. |
+| `isolated-interactive-execution` | Educational Core — production interpreter and worker integration | After the runtime has loaded, a learner can step offline and inspect state and output. Backend confirmation requires connectivity. |
 
 ## 📋 Phasing and verification standards
 
 **Local environment.** Retain the root Vite workflow. Run Go locally and PostgreSQL 18.7 in Compose with loopback exposure, disposable credentials and persistent developer storage. Use a separate disposable DB for tests. Configure a same-origin development proxy. Never target a developer or production database from an automated reset. Prepare the Open Mercato test environment with distinct run identities, frontend/API/DB checks and teardown limited to resources created by that run.
 
-**CI.** Preserve existing frontend gates in [check.yml](../../.github/workflows/check.yml) and [Vitest](../../vitest.config.ts). For Go add formatting, vet, pinned golangci-lint compatible with the selected Go compiler, unit coverage, race detection on a supported native runner and govulncheck. Run generated-code drift and API difference gates. Add a separate real PostgreSQL integration job using the Testcontainers Go Postgres module and production migrations. Test last-release upgrades, constraints, concurrent updates, cancellation, retry and publication rollback. Playwright exercises the production web build through the API using independent browser contexts: guest, two-device handoff, sibling/profile isolation, conflict preservation, expired session, logout, failed import and validation recovery. Retain all three browser engines and the subpath/deep-link check. [Testcontainers](https://golang.testcontainers.org/modules/postgres/) · [Race detector](https://go.dev/doc/articles/race_detector) · [Go vulnerability checks](https://go.dev/doc/security/vuln/)
+**CI.** Preserve existing frontend gates in [check.yml](../../.github/workflows/check.yml) and [Vitest](../../vitest.config.ts). For Go add formatting, vet, pinned golangci-lint compatible with the selected Go compiler, unit coverage, race detection on a supported native runner and govulncheck. Run generated-code drift and API difference gates. Add a separate real PostgreSQL integration job using the Testcontainers Go Postgres module and production migrations. Test last-release upgrades, constraints, concurrent updates, cancellation, retry and publication rollback. As the corresponding features ship, their execution specs add Playwright checks against the production web build and API, using independent browser contexts: guest, two-device handoff, sibling/profile isolation, conflict preservation, expired session, logout, failed import and validation recovery. Retain all three browser engines and the subpath/deep-link check. [Testcontainers](https://golang.testcontainers.org/modules/postgres/) · [Race detector](https://go.dev/doc/articles/race_detector) · [Go vulnerability checks](https://go.dev/doc/security/vuln/)
 
-**100% meaningful unit coverage.** Keep per-affected-source-file statement, branch, function and line requirements for new testable logic. Existing Vitest gates remain. For Go, inspect native unit coverage by statement/block and function per file; native coverage alone does not measure branch coverage. Maintain a checked decision/outcome inventory for error paths, short circuits and boundaries, mapping each to independent assertions; CI must fail for uncovered executable blocks/functions or unmapped required outcomes. Review line-level mapping where blocks span lines. Where toolchain coverage cannot certify a metric, report the gap and require a verified analyzer or explicit review evidence before claiming 100%. Generated bindings and mechanical platform glue have documented boundaries; hand-written logic within adapters must be tested. Keep integration, Wasm browser and E2E evidence separate. Mutation/negative-control checks should show that a wrong trace, permissive authorization or swallowed error fails the corresponding test.
+**100% meaningful unit coverage.** For new unit-testable logic, retain the per-affected-file requirement for statements, branches, functions and lines and the existing Vitest gates. Use established, verified tools to enforce each supported metric automatically. Report native Go unit statement/block coverage and per-function evidence separately from any branch or line metrics measured by a verified analyzer. For each unsupported metric, identify the limitation and provide targeted tests or review evidence without reporting a measured percentage. Assert observable outcomes for errors, boundaries and short circuits. Demonstrate that omitting coverage of a measurable outcome fails CI. Use existing tooling without a custom coverage framework or exhaustive manual branch ledger. Document generated-code and mechanical glue exclusions and test hand-written adapter logic. Report integration, WASM browser and E2E results separately. [E06-S01](https://github.com/zocimek/pudelkowo/issues/2)
 
 **Repository governance.** On adoption update the one-npm-package wording in [AGENTS.md](../../AGENTS.md) to cover the existing web package plus one Go module; retain existing review, independent SDD, accessibility and coverage rules. Extend [engineering standards](implemented/2026-12-04-engineering-standards.md), [review](../../CODE_REVIEW.md), [compatibility](../../BACKWARD_COMPATIBILITY.md), [README](../../README.md) and [SDLC](../../SDLC.md) only at changed contracts. Replace the static-only QA assumption. Expose reproducible root validation entry points usable by CI and the ordered `validation.commands` in [Open Mercato configuration](../agentic.config.json). Reuse its tracker, browser descriptor, QA gate and independent review/human merge. Update `om-prepare-test-env` launchers/descriptor when the stack exists. Enable grouped dependency update PRs for npm, Go, tools, images and Actions with the same gates; API or DB major upgrades require compatibility and rollback evidence.
 
 ## 📋 Implementation Plan
 
-Following backlog approval, write separate execution specs using the AI Tech Leaders process. Steps below are acceptance gates, not authorized implementation.
+The [Engineering Foundations epic](https://github.com/zocimek/pudelkowo/issues/1) covers the first two steps only. Before implementation, resolve the independent findings, obtain fresh review of the corrected revision and Product Owner approval, and follow the applicable execution-spec gate. [Review handoff](briefs/2026-12-04-full-stack-foundations-review.md)
 
-1. **Baseline.** Capture current hash navigation, PL/EN storage and production subpath tests against unchanged code. Preserve mockup links, browser scripts and Git history. Introduce Go scaffold, isolated DB, checks and shutdown behaviour without moving the web app.
-2. **Contract and catalog.** Prove the OpenAPI fixture and generated diff gate. Import one original release and a revised release in Testcontainers. Prove historical read, safe replay, failed import and rollback before switching a web read to API.
-3. **Runtime decision.** Resolve reference semantics (Q02), device and budgets. Run the small PoC and record raw measurements, traces, artifacts and go/no-go. Implement the selected core in its own spec and test native/browser parity before any public compatibility claim.
-4. **Private data.** Deliver gated profile authorization, minimal accounts and versioned saves. Test cross-profile reads/writes, guest transfer acknowledgements and retries, conflict retention and signed-out cache cleanup. Keep the guest path available during rollout.
-5. **Confirmed submissions.** Connect bounded validation and immutable catalog references. Verify wrong-score claims, failed checks, retries, load shedding and shutdown without duplicate credit. Validate real two-device journeys against the release build.
-6. **Launch and recovery.** Resolve licensing (Q03), minors/privacy and retention (Q05/Q06). Exercise backup restore, compatible binary rollback and public-catalog rollback. Enable authenticated cohorts only after their gates pass. On implementation merge apply the dated Delta to capability records per the native archive workflow.
+1. **Environment, database and API (E06-S01–S03).** Capture existing hash navigation, locale storage, browser checks, mockup links and production subpath behaviour. Establish the baseline without moving the web app. After S01, the migration/recovery fixture and the OpenAPI generation/validation fixture can proceed independently. Use synthetic infrastructure fixtures.
+2. **Runtime decision (E06-S04-T01 and S04).** Agree the reference behaviours in the PoC subset, independent traces, device and budgets before measurement. Run the small native/worker experiment without Echo or PostgreSQL. Record measurements and a go/no-go. Production adoption of any experiment code requires the Educational Core execution spec, review and tests.
+3. **Educational Core and public catalog.** The production interpreter PR verifies selected semantics before a public compatibility claim. The Persistent Learning catalog PR exercises original and revised content, historical reads, safe replay, failed import and rollback before switching a web read to the API. Catalog delivery can precede accounts.
+4. **Private learning and confirmed submissions.** The owning Persistent Learning specs implement the private contracts above, versioned saves, profile isolation, conflict preservation and two-device recovery. The independent validation PR verifies frozen grading inputs, incorrect client scores, failure, retry, load shedding and shutdown without duplicate credit. Each implementing PR archives its own delivered capability requirements.
+5. **Public release.** Resolve Q03 for distribution and Q05/Q06 for the affected private flows. Exercise backup restore, compatible binary rollback and catalog rollback before enabling the applicable cohorts.
 
 ## 📝 Open decisions and review limits
 

@@ -7,7 +7,7 @@ decision-makers: []
 
 # Expand the MVP into an algorithm learning platform
 
-> ⚠️ Superseded by `.ai/specs/2026-12-04-full-stack-foundations.md` (2026-12-04) — sections: Shared evaluation contract and architecture impact (static-only publication and evaluation as the entire system). See the successor for the proposed replacement and its review status.
+> ⚠️ Superseded by `.ai/specs/2026-12-04-full-stack-foundations.md` (2026-12-04) — sections: Proposed Design (bundled topic assets as the sole catalog delivery path and the exclusion of a hosted database), Alternatives (hosted content service outside the release), Shared evaluation contract and architecture impact (worker-only final evaluation and static packs plus CI as the entire publication path). See the successor for the proposed replacement and its review status.
 
 ## Summary
 

@@ -1,5 +1,5 @@
 export const sections = ['playground', 'exercises', 'progress'] as const
-export type Section = typeof sections[number]
+export type Section = (typeof sections)[number]
 export type Page = Section | 'exercise' | 'missing'
 
 export function pageFromHash(hash: string): Page {

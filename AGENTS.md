@@ -47,4 +47,4 @@ Use one npm package with the committed lockfile, React, strict TypeScript, Vite,
 
 Keep learner-facing strings in the typed Polish and English catalogs. Keep screen state local where possible. The planned Assembly execution core must be independent of React and shared by Step, Run, and Check through a dedicated worker. Preserve the mockups in `prototypes/` as design references.
 
-Run `npm test` and `npm run build` for application changes. For navigation or interface changes also run `npm run test:e2e` against the production build. See [README.md](README.md) for environment setup.
+Run `npm run check` and `npm run build` for application changes. For interface changes also run `npm run test:e2e`. Use `npm run format` to apply the shared style. Keep learner data local, validate external values at their entry points, and preserve keyboard focus and accessible names when controls change. Report the affected journey and its verification in review. See the [engineering standards](.ai/specs/implemented/2026-12-04-engineering-standards.md) for detailed rules and [README.md](README.md) for setup.

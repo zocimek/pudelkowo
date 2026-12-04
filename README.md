@@ -17,10 +17,12 @@ Open the local address printed by Vite. Choose **PL** or **EN** to change the in
 ## Build and verify
 
 ```sh
-npm test
+npm run check
 npm run build
 npm run preview
 ```
+
+Use `npm run format` to format maintained source, tests, and tooling. The read-only `check` script runs Oxlint, Prettier, TypeScript, and Vitest. CI also builds the application and runs the browser tests.
 
 The build type-checks the source and writes static assets to `dist/`. Serve that directory over HTTP. Relative asset paths and hash routes support hosting under a subdirectory. A URL ending in `#/exercise/mineral-label` opens the exercise-detail shell directly.
 
@@ -39,7 +41,7 @@ One React application owns the active screen and language. The URL hash is the s
 | --- | --- |
 | `src/App.tsx`, `src/routes.ts` | Application state, location changes, and route recognition |
 | `src/components/`, `src/screens/` | Shared controls and screen views |
-| `src/locales/`, `src/styles.css` | Typed interface strings, language preference, and styling |
+| `src/locales/`, `src/localePreference.ts`, `src/styles.css` | Typed interface strings, language preference, and styling |
 | `tests/e2e/` | Browser journeys against the production build. Unit tests sit beside their source. |
 | `prototypes/`, `docs/` | Reference mockups and [product concept](docs/product-concept.md) |
 | `.ai/` | Specifications, task journals, and reusable lessons |

@@ -1,15 +1,48 @@
-@import "tailwindcss" source(none);
+@import 'tailwindcss' source(none);
 @source "./";
 
 @theme {
-  --font-sans: "Atkinson Hyperlegible Next", ui-rounded, system-ui, sans-serif;
+  --color-box-a: var(--color-orange-200);
+  --color-box-b: #cee3fc;
+  --color-box-c: #cdebd9;
+  --color-box-d: #f0d7e8;
+  --color-focus: #964509;
+  --spacing-touch: 44px;
+  --font-sans: 'Atkinson Hyperlegible Next', ui-rounded, system-ui, sans-serif;
 }
-body { background: #faf7ef; color: #233750; font-family: var(--font-sans); }
-:focus-visible { outline: 3px solid #964509; outline-offset: 3px; }
-.control { @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 font-semibold; }
-.brand-block, .toy-block { @apply grid place-items-center rounded-xl bg-orange-200 font-black; box-shadow: inset 0 -4px #0001; }
-.brand-block { width: 40px; height: 40px; transform: rotate(-6deg); }
-.toy-block { width: clamp(44px, 8vw, 72px); aspect-ratio: 1; font-size: 1.65rem; }
-.toy-block:nth-child(2) { background: #cee3fc; }
-.toy-block:nth-child(3) { background: #cdebd9; }
-.toy-block:nth-child(4) { background: #f0d7e8; }
+body {
+  background: #faf7ef;
+  color: #233750;
+  font-family: var(--font-sans);
+}
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.control {
+  @apply inline-flex min-h-touch min-w-touch items-center justify-center rounded-lg px-3 font-semibold;
+}
+.brand-block,
+.toy-block {
+  @apply grid place-items-center rounded-xl bg-box-a font-black;
+  box-shadow: inset 0 -4px #0001;
+}
+.brand-block {
+  width: 40px;
+  height: 40px;
+  transform: rotate(-6deg);
+}
+.toy-block {
+  width: clamp(44px, 8vw, 72px);
+  aspect-ratio: 1;
+  font-size: 1.65rem;
+}
+.toy-block:nth-child(2) {
+  background: var(--color-box-b);
+}
+.toy-block:nth-child(3) {
+  background: var(--color-box-c);
+}
+.toy-block:nth-child(4) {
+  background: var(--color-box-d);
+}

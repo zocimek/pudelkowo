@@ -9,7 +9,7 @@ decision-makers: []
 
 ## Summary
 
-Children learn to reason about algorithms through short lessons, experiments, puzzles, and independent practice. Assembly provides a common language for tracing, building, and improving solutions. Adults can prepare and share original learning materials. [Open the interactive prototype](../prototypes/index.html).
+The first audience is Polish families and teachers preparing children for InstaLogik. Position Pudełkowo as an independent, open workshop where adults can publish their own automatically checked exercises and children can investigate the result without an account. Children learn to reason about algorithms through short lessons, experiments, puzzles, and independent practice. Assembly provides a common language for tracing, building, and improving solutions. Adults can prepare and share original learning materials. [Open the interactive prototype](../prototypes/index.html).
 
 ## Problem
 
@@ -22,11 +22,27 @@ The project owner described two needs from family experience. They want to learn
 | Parent or caregiver | Discuss the child's reasoning at a shared screen | Asks what the next instruction will do and checks the prediction together |
 | Teacher running a short lesson | Take a class directly to an exercise | Opens the exercise link on a pupil's device without registration |
 
-### Findings from public materials
+### Competitive evidence, checked 2026-12-04
 
-- InstaLogik walkthroughs trace numbered instructions and explain the consequences of an incorrect jump. The proposed exercise view would let children replay a failed input and inspect the same sequence of steps. [Competition walkthrough](https://instalogik.pl/?content=zadania_7_edycja_kurs_przyszlego_laureata_omowienie_zadan_1&page=custom)
-- InstaKod has separate entry points for parents, lessons, and learning materials. Its handbook introduces input, output, and arithmetic progressively. A shared public exercise catalog could offer that progression to children and caregivers. [InstaKod](https://instakod.pl/) · [Handbook, p. 48](https://instakod.pl/handlers/download.php?hash=f37698070c704db55ed994bad48b3666#page=48)
-- The public Assembly editor provides draggable instructions, four boxes, a console, single-step execution, and a full run. The prototype uses an Add instruction button that also works with a keyboard. These observations describe the published interface. Usability with children still needs testing. [Assembly editor](https://assembly-lang.org/app/)
+Verified features below come from public product pages, manuals and repositories. The last column is our assessment of fit for Polish contest practice. A missing feature in a source means unverified. This review did not purchase games, use private teacher panels or test competitor conformance.
+
+| Product / relationship | Published evidence and strength | Fit or limitation for our learner |
+|---|---|---|
+| InstaKod / direct | Visual Assembly for grades 4–6, levelled tasks, worksheets, assessments, teacher and parent pathways. The public editor offers step execution. [Platform](https://instakod.pl/) · [Editor](https://assembly-lang.org/app/) | Strong curricular benchmark. A portable format for original parent-authored graded tasks was not established. |
+| InstaLogik / direct, also the semantic reference | Three-stage competition, preparation sessions, public solutions and example tests. Participation requires registration. [Rules](https://www.instalogik.pl/?content=regulamin_2026&page=custom) · [Answer key](https://instalogik.pl/?content=answer_key_stage_ii&page=custom) | Authentic expectations for input/output. Home practice needs immediate retries and adult-authored variations outside the event cycle. |
+| Looponi / adjacent, same pedagogical need | Its site demonstrates predicting before running, replaying the execution and checking a construction against several inputs. Hints become progressively more concrete. [Walkthrough](https://looponi.com/) | Strong benchmark for first-time readers. Reasoning transfers; board pieces do not establish contest-language compatibility. |
+| Blockly Games / indirect | A sequence of programming games, openly licensed source and downloadable offline editions. [Project and license](https://github.com/blockly-games/blockly-games) · [Project wiki](https://github.com/blockly-games/blockly-games/wiki) | Low-friction short challenges. Each game supplies its own setting; a box-and-jump trace is a different learning objective. |
+| Human Resource Machine / indirect | Introduces commands gradually and offers optional size and execution-speed goals after solving a puzzle. [Publisher](https://tomorrowcorporation.com/humanresourcemachine) | Strong model for optional mastery. Its office-machine vocabulary and commercial game distribution differ from free contest practice. |
+| 7 Billion Humans / indirect | A shared program directs many workers in parallel. [Publisher](https://tomorrowcorporation.com/7billionhumans) | Visible consequences make execution tangible. Parallel reasoning adds a concept absent from the single-machine Assembly model. |
+| Microsoft MakeCode for micro:bit / indirect | Browser simulator accepts sensor events; recipients can inspect, copy and edit shared projects. Anonymous links are snapshots with limited withdrawal options. [Simulator](https://makecode.microbit.org/device/simulator) · [Sharing](https://makecode.microbit.org/share) | Editable examples are a useful entry point. Hardware-oriented inputs differ from contest integer streams; explicit local file sharing better suits our privacy goal. |
+| Szkopuł / adjacent competition practice | Searchable problem sets expose identifiers, tags and solve statistics; submitting solutions requires an account. [Access rules](https://szkopul.edu.pl/) · [Catalog](https://szkopul.edu.pl/problemset/) · [Course instructions](https://kursy.szkopul.edu.pl/MAIN2/pwn/Lekcja2/) | Good discovery and judge model. Aggregate performance figures give a beginner less diagnostic information than the first failing step. |
+| BitWizards / adjacent Polish classroom platform | Publishes free browser-based courses, guest practice, teacher-led classes and line stepping in supported languages. [Platform](https://bitwizards.pl/) | Guest entry and visual debugging already exist. Breadth across school computing serves a different goal from close Assembly conformance. |
+
+**Independent implementations.** Public GitHub repository searches for *instalogik*, *instakod assembly* and *assembly-lang.org* in README files surfaced a text interpreter with examples, a contest editor, and a Python testing/link generator. No license was identified in the root listings of those three repositories. A related Rust recreation declares MIT and documents four boxes, comparisons and jumps. A separate school repository also publishes a contest-language simulator and learning materials under CC BY-NC-ND 4.0, which restricts distribution of adaptations. Its simulator page and license were inspected; its semantics were not tested. [School simulator](https://github.com/andrewhulab1/instalogik/blob/HEAD/symulator.html) · [License](https://github.com/andrewhulab1/instalogik/blob/HEAD/LICENSE)
+
+The reviewed metadata establishes neither exact behavior nor a complete learning platform. Search coverage is partial; no exclusivity claim follows. [VASS](https://github.com/RysKowalski/vass) · [InstalogikIDE](https://github.com/Lasoty/InstalogikIDE) · [Python tooling](https://github.com/ddzialak/instalogik) · [Rust recreation](https://github.com/imACanOfDrPepper/instakod)
+
+**Product inference.** Browser execution, graded challenges, visible steps and graduated difficulty recur in this sample. Open source, guest use, replay and optimization goals each have precedents. Our testable distinction is the combination of documented contest compatibility, inspectable open exercises, anonymous private use and a short author-to-child grading loop. Assess that whole journey in the pilot.
 
 ### What to teach before asking a child to write a program
 
@@ -36,7 +52,7 @@ The textbook revisits the choice of box when reading and printing, illustrates h
 
 ## Goals and Non-Goals
 
-The platform would remain free, open source, ad-free, private, and usable without registration. Ship Polish and English together. Public rankings, social features, multiplayer, AI tutoring, school administration, payments, official competitions, server sync, and additional programming languages remain outside the MVP.
+The platform would remain free, open source, ad-free, private, and usable without registration. Ship Polish learning content first. Preserve PL/EN UI, stable untranslated program literals and translation-ready records. Full English course coverage belongs to the complete MVP. Public rankings, social features, multiplayer, AI tutoring, school administration, payments, official competitions, server sync, and additional programming languages remain outside the MVP.
 
 ## Proposed Design
 
@@ -71,15 +87,20 @@ Each chapter ships with a short illustrated explanation, a runnable example, gui
 | Optimization | retain correct output while reducing counted steps | 10 |
 | Competition preparation | choose a strategy across mixed problems | 10 |
 
-Use introductory, developing, and independent levels within skill tags. Every published activity needs an author-reviewed bilingual prompt, example, feedback and explanation. Executable cases include ordinary and boundary inputs; non-code items specify an answer predicate and rationale.
+Use introductory, developing, and independent levels within skill tags. Every published activity needs an author-reviewed Polish prompt, example, feedback and explanation. Executable cases include ordinary and boundary inputs; non-code items specify an answer predicate and rationale.
 
 | Activity family | Learner response | Check and next action |
 |---|---|---|
 | Write, debug, complete missing instructions | Program from empty, faulty, or partial starter | Execute fresh cases, reveal first differing character or faulty row, replay input. |
 | Predict output or box values | Literal text including whitespace, or box/value pairs at a named step | Compare to frozen trace and reveal the step that explains the difference. |
 | Reorder instructions or select a correct program | Ordered row IDs or candidate ID | Check behavior on cases, accepting equivalent valid orders; explain the first broken dependency or counterexample. |
+| Find a counterexample | Supply an admissible input for a faulty program | Execute the candidate and trusted reference on the same input. Show matching outputs as a failed search, differing outputs as a witness, and invalid input as ungraded. Reveal the faulty assumption after success. |
 | Optimize or generate patterns | Revised program or pattern generator | Check correctness first; then compare executed steps on fixed inputs or display a whitespace-aware grid. |
 | Logic and algorithm puzzles | Choice, sequence or numeric answer | Evaluate a declarative predicate and reveal the reasoning. The shared feedback panel also works without a worker. |
+
+**Debugger journey.** Show the current line, four boxes and latest output first. Open Trace to see executed lines, branch truth, jump destination, consumed input, appended output and step count. Step back within the retained window to restore boxes, input cursor, output and next line. Resuming from that point discards the later trace. Disable rewind at the window boundary and explain why.
+
+**Optimization journey.** Check all functional cases first. A passing solution earns completion even if every optional target is missed. Show source instruction count, worst executed steps across the fixed suite and distinct boxes explicitly referenced by instructions (source or destination, counted once even in unreachable rows). Count each executed opcode including jumps; failed or resource-limited runs cannot earn a quality result. Display private targets and the input responsible for peak steps. Preserve these definitions with the task revision.
 
 ### Practice set proposals
 
@@ -132,4 +153,15 @@ Siblings sharing a browser may share a progress history. Clearing browser data r
 Ask a first-time learner to predict a box value after one step, change the input, fix a label using the output comparison, and reopen their draft. Record where they hesitate and when an adult helps. Repeat the journeys with a keyboard and on a narrow screen. These sessions are planned research.
 
 
-Release evidence should include ten complete bilingual chapters, 100–150 unique reviewed exercises covering all ten activity types, six playable sets, and a guide entry for every confirmed instruction. In moderated sessions, observe whether a beginner can complete one prediction and explain a change, and whether a teacher can transfer a set to a second browser without assistance. Record observed blockers before setting quantitative usability thresholds. On desktop, tablet and phone, verify touch, mouse and keyboard completion, equivalent non-drag actions, and a cold offline relaunch after preparation.
+Release evidence should include ten complete bilingual chapters, 100–150 unique reviewed exercises covering all eleven activity types, six playable sets, and a guide entry for every confirmed instruction. In moderated sessions, observe whether a beginner can complete one prediction and explain a change, and whether a teacher can transfer a set to a second browser without assistance. Use the provisional pilot thresholds below to decide what to revise. On desktop, tablet and phone, verify touch, mouse and keyboard completion, equivalent non-drag actions, and a cold offline relaunch after preparation.
+
+### Pilot decisions with real users
+
+Proposed discovery thresholds are decision rules, not research results. Recruit six child–caregiver pairs for supervised sessions and five Polish teachers or parents who prepare exercises. Use original tasks and anonymous observer tallies with adult agreement; do not capture names, screen recordings or learner programs by default.
+
+| Hypothesis | Task and provisional threshold | Decision if missed |
+|---|---|---|
+| A child can understand a branch from feedback | After one guided trace, at least 4/6 independently predict the next line on a fresh equality boundary and explain the choice. Record prompts needed. | Simplify the branch view and retest with another example. |
+| Counterexamples teach boundary reasoning | At least 4/6 find a valid witness within three tries and explain why an ordinary passing input proves little. | Revise the prompt and the distinction between invalid input and matching output. |
+| Teachers value the authoring loop | At least 4/5 create a new case and verify a reference within 10 minutes without help; ask for an actual follow-up use one week later, targeting 3/5. | Observe where authoring stalls before expanding catalog volume. |
+| Correctness and efficiency read separately | After seeing a passing solution over budget, at least 5/6 correctly say it is solved and identify one optional improvement. | Change the feedback hierarchy before adding more metrics. |

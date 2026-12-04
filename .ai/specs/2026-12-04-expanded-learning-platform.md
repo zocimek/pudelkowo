@@ -38,19 +38,30 @@ Keeping four screens would cost least and still support isolated practice; it le
 
 ## Delivery backlog and release gates
 
-Each slice can be demonstrated and accepted on its own. Priority indicates sequencing within the expanded MVP.
+Priorities sequence delivery; all three are in the complete expanded MVP. The first public release is Polish-first. Proposed small-release gate: **12 original reviewed tasks**, all nine documented instructions verified against the chosen edition, and one independently authored exercise that a learner can solve from a clean browser without registration. Count a task once across translations, sets and lessons.
 
-| Slice | Priority / dependency | Independent evidence before release |
+| Order | Priority and dependency | Release evidence |
 |---|---|---|
-| A. Reference execution | P0 / shell | Trace every confirmed instruction and boundary on the chosen edition. Verify Step/Run parity, Stop, limits, reset and literal whitespace on a phone. |
-| B. Debugger and program shelf | P0 / A | Stop at a backward jump breakpoint twice, inspect changes, resume, save, export and reopen on another browser; reject a malformed file without losing a draft. |
-| C. Activity runner and library | P0 / A for code | Publish a small original mixed pack. Exercise all ten response types, filter by level/type/topic, reveal hints and explain both a failed case and a valid alternative solution. |
-| D. Academy and reference | P0 / A,C | Ship one complete beginner chapter and linked instruction example first. Open an editable copy, pass a fresh check and return to the lesson. Expand to ten chapters and nine guide entries after reference verification. |
-| E. Local learning evidence | P1 / C,D | Resume an attempt, show a skill breakdown, explain a recommendation, earn a mastery badge, export, reset with confirmation and restore; reject corrupt/newer backups. |
-| F. Author and transfer | P1 / B,C | Create two different activities with hints, cases and references; verify the references, preview without credit, order a collection and import it as a new copy on a second device. |
-| G. Practice contests | P1 / C,E | Publish one mixed set. Change time allowance, save and reload mid-attempt, navigate unanswered items, submit or expire once, then retry a missed item without altering the score. Expand to six sets. |
-| H. Offline release | P1 / A,C,D and PWA approval | Install over HTTPS where supported. Relaunch offline, complete a cached lesson, run a program, save locally and reopen. An uncached pack offers a clear recovery action. |
-| I. Catalog and release audit | P1 / C–H | Count 100–150 unique original tasks across ten skills and ten formats. Verify references, graduated hints, PL/EN parity, six independently reviewed set assemblies and accessibility on keyboard, touch and mouse. |
+| 1. Reference interpreter, playground and debugger | P0 / shell | Pass edition-specific traces; test Step/Run parity, bounded execution, stop/reset, input, whitespace, box changes, taken jumps and read-only inspection. |
+| 2. Open material format, validator and library | P0 / 1 for executable cases | Publish the first Polish pack with stable IDs, revisions, attribution, approved open licenses, examples and reference solutions. A deliberately broken case fails CI. Every task has immediate local feedback. |
+| 3. Creator and public release | P0 / 2 | From a blank form, write a prompt, two cases and a reference, preview a failure and success, save and reopen the task. Ship the code under an approved open-source license, publish author instructions, and accept a sample content PR. Guest access throughout. |
+| 4. Varied practice and academy | P1 / 1–3 | Deliver ten chapters, eleven exercise types including a validated counterexample, optional efficiency targets and explanations. Ship the linked interactive instruction guide. Verify rewind and resumed execution match a fresh run. |
+| 5. Portable programs, sets and learning evidence | P1 / 2–3 | Transfer and validate a program and creator set between devices. Inspect skill coverage, saved solutions and recommendation rationale; confirm reset and restore. Publish six practice sets with configurable deadlines, scoring and private retries. |
+| 6. Complete expanded MVP | P2 refinements after P1 | Audit 100–150 unique original tasks (target 120), all ten chapters and six sets. Complete English materials, richer private statistics and optional learning badges. Provide installability and basic offline preparation; extend cached coverage and test upgrade/eviction. PWA design still requires approval. |
+
+### Open library and author workflow
+
+Use versioned, plain data for both built-in and imported materials. A record carries schema version, stable kebab-case ID, content revision, locale availability, skill/level/type, prompt, response specification, input domain, cases, graduated hints, reference, explanation, author credit, provenance and license identifier. Preserve revision on export; refer to ID plus revision from sets and attempts. Separate the code license from the educational content license. Propose MIT for original code and CC BY 4.0 for original redistributable materials, subject to owner approval and rights checks. Export attribution and change notices with the pack. Private drafts must not silently acquire a public license. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+Author guide at P0: include one minimal record, edit-and-preview steps, how to add a boundary case and run validation, attribution examples, and a PR checklist. CI must reject unknown schema variants, duplicate IDs, broken links, conflicting outputs for identical inputs, out-of-domain or over-budget cases, missing license/credit and reference mismatches. Run executable references on every case and require at least one known witness for counterexample tasks. For optimization goals verify that an example can meet each advertised target. Explain whether targets can be achieved together.
+
+A human reviewer independently solves the item, checks reading load, hint progression, ambiguity, rights and plausible alternative answers. An AI-assisted draft follows the same gates; record assistance in provenance, verify examples independently and assign a human maintainer. A passing reference only establishes internal consistency. Keep unrevised AI output out of the published catalog. Community collaboration happens through repository PRs; learners need no account.
+
+### Shared evaluation contract and architecture impact
+
+Use a tagged response (program, literal output, box values, sequence, choice, puzzle value or witness input) and a small set of pure graders behind one attempt result. Program writing, debugging, filling gaps, executable ordering, optimization and patterns can reuse the same bounded runner. Predictions compare a submitted value/text with a reference trace; program selection and non-code puzzles use declarative acceptable answers. Counterexamples validate the input domain and compare the faulty and reference programs from fresh states. In the first version only two completed, unequal outputs prove a witness; timeouts and reference errors get distinct diagnostics. Limit case generation to authored finite domains or explicit fixtures.
+
+Keep correctness, per-case evidence, optional quality metrics, localized hint/explanation keys and score separate in the result. Academy and library may record learning, creator previews are isolated, and contests freeze policy and delay explanations until review. No plugin registry, dynamic checker code, new service, or framework is needed. Use worker trace deltas plus a bounded checkpoint buffer if phone measurements justify rewind; include input cursor and output length. Production replay must preserve cumulative resource limits. Static validated content packs and CI are sufficient for community publication. Existing local-storage and PWA proposals still await approval.
 
 ## Risks
 
@@ -58,7 +69,7 @@ Content authorship and bilingual review may dominate engineering time. Batch pub
 
 ## Open Questions
 
-Choose the contest reference edition and oldest supported device. Approve local storage migration criteria, file formats/limits and the offline pack before implementation. Confirm whether shared devices need separate local workspaces, who reviews bilingual content, and the target retention period. Validate assumed reading level, timing defaults and optimization scoring with learners and teachers.
+Choose the contest reference edition and oldest supported device. Approve local storage migration criteria, file formats/limits and the offline pack before implementation. Confirm whether shared devices need separate local workspaces, who reviews original Polish materials and subsequent translations, and the target retention period. Validate assumed reading level, timing defaults and optimization scoring with learners and teachers.
 
 ## Validation
 

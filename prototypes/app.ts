@@ -114,10 +114,11 @@ let saved:{drafts:Record<string,Draft>,done:Record<string,boolean>}={drafts:{},d
 try{const data=JSON.parse(localStorage.getItem('pudelkowo-v1')||'null');if(data?.drafts&&data?.done)saved=data}catch{}
 function save(){try{localStorage.setItem('pudelkowo-v1',JSON.stringify(saved))}catch{document.querySelector('#notice')!.textContent=t('Saving is unavailable. Your work will last only while this tab is open.')}}
 let key='', draft:Draft,task:Task|undefined
-function fresh(){return {boxes:{A:0,B:0,C:0,D:0} as Record<string,number>,pc:0,used:0,out:'',message:'Ready to run.'}}
+function fresh(){return {boxes:{A:0,B:0,C:0,D:0} as Record<string,number>,pc:0,used:0,steps:0,condition:null as boolean|null,out:'',message:'Ready to run.'}}
 let state=fresh()
-function advance(s:ReturnType<typeof fresh>,input:string){
- const [op,b,v,branch]=draft.lines[s.pc], tokens=input.trim()?input.trim().split(/\s+/):[]
+function advance(s:ReturnType<typeof fresh>,input:string,program:Line[]=draft.lines){
+ s.condition=null
+ const [op,b,v,branch]=program[s.pc], tokens=input.trim()?input.trim().split(/\s+/):[]
  const number=(token:string)=>{if(!/^[+-]?\d+$/.test(token)||!Number.isSafeInteger(Number(token)))throw Error('Enter a whole number within the range this prototype supports.');return Number(token)}
  if(op===0){if(s.used>=tokens.length)throw Error('Another number is needed. Add it to the input and try again.');s.boxes[b]=number(tokens[s.used]);s.used++}
  if(op>=1&&op<=3){const n=letters.includes(v)?s.boxes[v]:number(v);const result=op===1?n:s.boxes[b]+(op===2?n:-n);if(!Number.isSafeInteger(result))throw Error('The result is too large for this prototype.');s.boxes[b]=result}
@@ -131,18 +132,18 @@ function advance(s:ReturnType<typeof fresh>,input:string){
   if(op===8){
    const left=s.boxes[b], right=letters.includes(v)?s.boxes[v]:number(v)
    const tests:Record<string,boolean>={'<':left<right,'≤':left<=right,'=':left===right,'≠':left!==right,'>':left>right,'≥':left>=right}
-   if(!tests[branch?.comparison??'='])target=branch?.no??'end'
+   s.condition=tests[branch?.comparison??'='];if(!s.condition)target=branch?.no??'end'
   }
-  if(target==='end')next=draft.lines.length
+  if(target==='end')next=program.length
   else if(target!=='next'){
    next=Number(target)-1
-   if(!Number.isInteger(next)||next<0||next>=draft.lines.length)throw Error('Choose a jump target.')
+   if(!Number.isInteger(next)||next<0||next>=program.length)throw Error('Choose a jump target.')
   }
  }
- s.pc=next;s.message=s.pc===draft.lines.length?'Program finished.':'Next line '+(s.pc+1)+'.'
+ s.steps++;s.pc=next;s.message=s.pc===program.length?'Program finished.':'Next line '+(s.pc+1)+'.'
 }
-function execute(s:ReturnType<typeof fresh>,input:string,once=false){
- try{if(!draft.lines.length)throw Error('Add your first instruction.');let steps=0;while(s.pc<draft.lines.length){if(++steps>1000)throw Error("Paused after 1000 steps. Check the jumps or use Step.");advance(s,input);if(once)break}return true}
+function execute(s:ReturnType<typeof fresh>,input:string,once=false,program:Line[]=draft.lines){
+ try{if(!program.length)throw Error('Add your first instruction.');let steps=0;while(s.pc<program.length){if(++steps>1000)throw Error("Paused after 1000 steps. Check the jumps or use Step.");advance(s,input,program);if(once)break}return true}
  catch(e){s.message='Line '+(s.pc+1)+'. '+(e as Error).message;return false}
 }
 function operand(op:number, value:string, target:string, i:number) {
@@ -164,6 +165,7 @@ function branchControls(field:string,selected:string,label:string){
 }
 function rows(){return draft.lines.map(([op,b,v,branch],i)=>`<div class="row" data-i="${i}"><strong>${i+1}</strong><select aria-label="${t('Instruction')} ${i+1}" data-field="op">${options(names,names[op])}</select>${op<5||op===8?`<select aria-label="${t('Destination or print box on line')} ${i+1}" data-field="box">${options(letters,b)}</select>`:''}<button class="remove" data-remove="${i}" aria-label="${t('Remove line')} ${i+1}">×</button>${op===8?`<select data-field="comparison" aria-label="${t('Comparison')}">${options(['<','≤','=','≠','>','≥'],branch?.comparison??'=')}</select>`:''}${operand(op,v,b,i)}${op>=7?`<div class="operand">${branchControls('yes',branch?.yes??'next',op===7?'Go to':'If yes')}${op===8?branchControls('no',branch?.no??'end','If no'):''}</div>`:''}</div>`).join('')}
 function monitor(){
+ const stepCount=document.querySelector('#trace-steps');if(stepCount)stepCount.textContent=String(state.steps)
  document.querySelector('#boxes')!.innerHTML=letters.map(b=>`<div class="box"><span>${b}</span><b>${state.boxes[b]}</b></div>`).join('')
  document.querySelector('#console')!.textContent=state.out
  document.querySelector('#status')!.textContent=message(state.message)
@@ -174,6 +176,7 @@ function render(){
  key=location.hash.slice(1)||'academy';task=/^zadanie-[0-2]$/.test(key)?tasks[Number(key.slice(-1))]:undefined
  stopDemo();clearInterval(timer)
  if(debugKey!==key){breaks=new Set();clearDebug();debugKey=key}
+ if(key==='quality-1'){task=tasks[1];saved.drafts[key]??={input:'3',lines:[[0,'A',''],[1,'B','A'],[2,'B','1'],[2,'B','1'],[4,'B','']]}}
  const list=key==='zadania',progress=key==='postepy'
  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+(task?'zadania':key))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
  if(renderLearning())return
@@ -191,7 +194,7 @@ function render(){
 }
 function redraw(){document.querySelector('#rows')!.innerHTML=rows();reset();decorateEditor()}
 app.oninput=e=>{const el=e.target as HTMLInputElement;if(el.id==='input')draft.input=el.value;else if(el.dataset.field==='value')draft.lines[Number(el.closest<HTMLElement>('.row')!.dataset.i)][2]=el.value;else return;reset()}
-app.onchange=e=>{const el=e.target as HTMLSelectElement;if(el.tagName!=='SELECT')return;const line=draft.lines[Number(el.closest<HTMLElement>('.row')!.dataset.i)];if(el.dataset.field==='op'){line[0]=names.indexOf(el.value);line[2]=line[0]===5?'':'1';redraw()}else{if(el.dataset.field==='box')line[1]=el.value
+app.onchange=e=>{const el=e.target as HTMLSelectElement;if(el.tagName!=='SELECT')return;const row=el.closest<HTMLElement>('.row');if(!row)return;const line=draft.lines[Number(row.dataset.i)];if(el.dataset.field==='op'){line[0]=names.indexOf(el.value);line[2]=line[0]===5?'':'1';redraw()}else{if(el.dataset.field==='box')line[1]=el.value
  else{const branch=line[3]??={comparison:'=',yes:'next',no:'end'};branch[el.dataset.field as keyof Branch]=el.value}
  redraw()}}
 app.onclick=e=>{const el=(e.target as HTMLElement).closest('button');if(!el)return
@@ -217,7 +220,7 @@ app.onclick=e=>{const el=(e.target as HTMLElement).closest('button');if(!el)retu
  if(el.id==='step'){stopDemo();if(state.pc===draft.lines.length){state=fresh();clearDebug()}paused=true;debugStep()}
  if(el.id==='run')startDemo()
  if(el.id==='stop'){stopDemo();paused=true;state.message=tr('Zatrzymano','Stopped');monitor()}
- if(el.id==='check'&&task){let passed=true;const results=task.tests.map(([input,expected],i)=>{const s=fresh();const ok=execute(s,String(input))&&s.out===expected;passed=passed&&ok;return `<article><h2>${t(ok?'✓ Output matches':'Try again')} · ${t('input')} ${input}</h2>${t('Expected output')}<pre>${esc(expected)}</pre>${t('Your output')}<pre>${esc(s.out)||t('(empty)')}</pre>${esc(message(s.message))}${ok?'':`<details><summary>${tr('Pokaż odstępy','Show whitespace')}</summary><pre>${[expected,s.out].map(v=>esc(v.replaceAll(' ','·').replaceAll('\n','↵\n'))+' ⌁').join('\n')}</pre></details>${button('replay-'+i,tr('Użyj tych danych','Use this input'))}`}</article>`});if(passed){saved.done[key]=true;save()}document.querySelector('#results')!.innerHTML=`<h2>${t(passed?'Exercise solved!':'Compare the results')}</h2>`+results.join('')+`<a href="#zadania">${t('Back to exercises')}</a>`}
+ if(el.id==='check'&&task){let passed=true;let peak=0;const results=task.tests.map(([input,expected],i)=>{const s=fresh();const ok=execute(s,String(input))&&s.out===expected;peak=Math.max(peak,s.steps);passed=passed&&ok;return `<article><h2>${t(ok?'✓ Output matches':'Try again')} · ${t('input')} ${input}</h2>${t('Expected output')}<pre>${esc(expected)}</pre>${t('Your output')}<pre>${esc(s.out)||t('(empty)')}</pre>${esc(message(s.message))}${ok?'':`<details><summary>${tr('Pokaż odstępy','Show whitespace')}</summary><pre>${[expected,s.out].map(v=>esc(v.replaceAll(' ','·').replaceAll('\n','↵\n'))+' ⌁').join('\n')}</pre></details>${button('replay-'+i,tr('Użyj tych danych','Use this input'))}`}</article>`});if(passed){saved.done[key==='quality-1'?'zadanie-1':key]=true;save()}document.querySelector('#results')!.innerHTML=`<h2>${t(passed?'Exercise solved!':'Compare the results')}</h2>`+(passed&&key==='quality-1'?qualitySummary(draft.lines,peak):'')+results.join('')+`<a href="#zadania">${t('Back to exercises')}</a>`}
 }
 function translateShell(){
  document.documentElement.lang=language

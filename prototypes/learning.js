@@ -291,6 +291,11 @@ const guide         = [
 
 
 
+
+
+
+
+
 const emptyBook = ()           => ({
   lessons: [],
   attempts: [],
@@ -460,7 +465,33 @@ let offlinePreview = false
 function renderLearning() {
   clearInterval(timer)
   const i = routePart()
-  if (/^activity-[1-9]$/.test(key)) {
+  if (key === 'witness') {
+    app.innerHTML =
+      header(
+        tr('Znajdź kontrprzykład', 'Find a counterexample'),
+        tr(
+          'Brama ma wypisać 1 dla liczb od 4 wzwyż, a 0 dla mniejszych.',
+          'The gate should print 1 for numbers at least 4, and 0 for smaller ones.',
+        ),
+      ) +
+      section(
+        '<pre>' +
+          esc(
+            tr(
+              '1. Wczytaj do A\n2. Jeżeli A > 4: skocz do 4, inaczej do 3\n3. Wypisz napis 0\n4. Jeżeli A > 4: skocz do 5, inaczej do końca\n5. Wypisz napis 1',
+              '1. Read into A\n2. If A > 4: jump to 4, else 3\n3. Print text 0\n4. If A > 4: jump to 5, else end\n5. Print text 1',
+            ),
+          ) +
+          '</pre><label>' +
+          tr(
+            'Wybierz jedną liczbę od 0 do 9',
+            'Choose one integer from 0 to 9',
+          ) +
+          ' <input id="witness-input" inputmode="numeric"></label>' +
+          button('witness', tr('Porównaj wyniki', 'Compare outputs')) +
+          feedback(),
+      )
+  } else if (/^activity-[1-9]$/.test(key)) {
     app.innerHTML = activityView(i)
   } else if (key === 'offline') {
     app.innerHTML =
@@ -585,7 +616,7 @@ function renderLearning() {
     app.innerHTML =
       header(tr('Kreator materiałów', 'Material studio')) +
       section(
-        `<form id="author"><label>${tr('Rodzaj odpowiedzi', 'Answer type')}<select name="kind"><option value="number">${tr('Liczba', 'Number')}</option><option value="text" ${material.kind === 'text' ? 'selected' : ''}>${tr('Tekst', 'Text')}</option></select></label>${field('title', tr('Nazwa', 'Title'))}${field('prompt', tr('Polecenie', 'Prompt'))}<label>${tr('Dane przykładowe', 'Example input')} <input name="exampleInput" value="${esc(material.exampleInput ?? '')}"></label>${field('expected', tr('Odpowiedź wzorcowa', 'Reference answer'))}${field('hint', tr('Podpowiedź', 'Hint'))}<details><summary>${tr('Dodatkowe przypadki', 'Additional cases')}</summary><label>${tr('Pary [wejście, wynik] jako JSON', 'JSON pairs [input, expected]')}<textarea name="moreCases" placeholder='[["4","8"]]'>${esc(material.moreCases ?? '')}</textarea></label></details><button>${tr('Podgląd ucznia', 'Learner preview')}</button></form>`,
+        `<form id="author"><details><summary>${tr('Autorstwo i wersja', 'Credits and revision')}</summary><label>ID <input name="id" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="${esc(material.id ?? '')}"></label><label>${tr('Wersja', 'Revision')} <input name="revision" type="number" min="1" value="${esc(material.revision ?? '1')}"></label><label>${tr('Podpis autora', 'Author credit')} <input name="author" value="${esc(material.author ?? '')}"></label><label>${tr('Licencja', 'License')} <select name="license"><option value="private">${tr('Prywatny szkic', 'Private draft')}</option><option ${material.license === 'CC BY 4.0' ? 'selected' : ''}>CC BY 4.0</option></select></label></details><label>${tr('Rodzaj odpowiedzi', 'Answer type')}<select name="kind"><option value="number">${tr('Liczba', 'Number')}</option><option value="text" ${material.kind === 'text' ? 'selected' : ''}>${tr('Tekst', 'Text')}</option></select></label>${field('title', tr('Nazwa', 'Title'))}${field('prompt', tr('Polecenie', 'Prompt'))}<label>${tr('Dane przykładowe', 'Example input')} <input name="exampleInput" value="${esc(material.exampleInput ?? '')}"></label>${field('expected', tr('Odpowiedź wzorcowa', 'Reference answer'))}${field('hint', tr('Podpowiedź', 'Hint'))}<details><summary>${tr('Dodatkowe przypadki', 'Additional cases')}</summary><label>${tr('Pary [wejście, wynik] jako JSON', 'JSON pairs [input, expected]')}<textarea name="moreCases" placeholder='[["4","8"]]'>${esc(material.moreCases ?? '')}</textarea></label></details><label>${tr('Sprawdź program wzorcowy', 'Verify reference program')} <select name="reference"><option value="">${tr('Odpowiedź wpisana ręcznie', 'Manual answer')}</option><option value="echo" ${material.reference === 'echo' ? 'selected' : ''}>${tr('Wczytaj A → wypisz A', 'Read A → print A')}</option><option value="plus" ${material.reference === 'plus' ? 'selected' : ''}>${tr('Wczytaj A → dodaj 2 → wypisz A', 'Read A → add 2 → print A')}</option></select></label><button>${tr('Podgląd ucznia', 'Learner preview')}</button></form>`,
       ) +
       section(
         `<h2>${tr('Mój zestaw', 'My set')} (${book.materials.length})</h2><ol>${book.materials.map((m, i) => '<li>' + button('openmaterial-' + i, m.title) + (i ? button('raise-' + i, tr('W górę', 'Move up')) : '') + '</li>').join('')}</ol>${transfer('pack')}`,
@@ -595,7 +626,7 @@ function renderLearning() {
     app.innerHTML =
       header(material.title || tr('Podgląd', 'Preview')) +
       section(
-        `<p>${esc(material.prompt)}</p><details><summary>${tr('Podpowiedź', 'Hint')}</summary>${esc(material.hint)}</details><label>${tr('Przypadek testowy', 'Test case')} <select id="case">${exampleCases(
+        `<small>${esc(material.id ?? '')} · ${esc(material.revision ?? '1')} · ${esc(material.author ?? '')} · ${esc(material.license ?? tr('Prywatny szkic', 'Private draft'))}</small><p>${esc(material.prompt)}</p><details><summary>${tr('Podpowiedź', 'Hint')}</summary>${esc(material.hint)}</details><label>${tr('Przypadek testowy', 'Test case')} <select id="case">${exampleCases(
           material,
         )
           .map(([v], i) => `<option value="${i}">${i + 1} · ${esc(v)}</option>`)
@@ -621,12 +652,91 @@ function exampleCases(m          )             {
     throw Error()
   return [[m.exampleInput ?? '', m.expected], ...extra]
 }
+function materialError(m          )         {
+  const seen = new Map                ()
+  for (const [input, expected] of exampleCases(m)) {
+    if (seen.has(input) && seen.get(input) !== expected)
+      return (
+        tr(
+          'Sprzeczne wyniki dla wejścia: ',
+          'Conflicting outputs for input: ',
+        ) + input
+      )
+    seen.set(input, expected)
+    if (m.reference) {
+      if (!['echo', 'plus'].includes(m.reference))
+        return tr('Nieznany wzorzec.', 'Unknown reference.')
+      const machine = fresh(),
+        program         = [[0, 'A', '']]
+      if (m.reference === 'plus') program.push([2, 'A', '2'])
+      program.push([4, 'A', ''])
+      if (!execute(machine, input, false, program) || machine.out !== expected)
+        return (
+          tr('Wzorzec nie przechodzi przypadku: ', 'Reference fails case: ') +
+          input
+        )
+    }
+  }
+  if (m.license === 'CC BY 4.0' && (!m.id || !m.author?.trim()))
+    return tr(
+      'Do otwartego materiału dodaj ID i podpis autora.',
+      'Add an ID and author credit for open material.',
+    )
+  return ''
+}
 function transfer(kind        ) {
   return `<details><summary>${tr('Import i eksport', 'Import and export')}</summary><p>${tr('Przekaż plik osobie, która otworzy go w swojej makiecie.', 'Send the file to someone to open in their own prototype.')}</p>${button('export-' + kind, tr('Pobierz plik', 'Download file'))} <label>${tr('Wczytaj kopię', 'Import a copy')} <input type="file" accept=".json,application/json" data-import="${kind}"></label></details>`
 }
 function learningClick(id        ) {
   const [action, arg] = id.split('-'),
     n = Number(arg)
+  if (action === 'rewind') {
+    const previous = snapshots.pop()
+    if (!previous) return
+    stopDemo()
+    paused = true
+    state = previous
+    historyRows.pop()
+    monitor()
+    document.querySelector('#history') .textContent = historyRows.join('\n')
+    return
+  }
+  if (action === 'witness') {
+    const input = document
+      .querySelector                  ('#witness-input')
+      .value.trim()
+    if (!/^\d$/.test(input)) {
+      tell(tr('Wpisz jedną cyfrę od 0 do 9.', 'Enter one digit from 0 to 9.'))
+      return
+    }
+    const machine = fresh()
+    const candidate         = [
+      [0, 'A', ''],
+      [8, 'A', '4', { comparison: '>', yes: '4', no: '3' }],
+      [5, 'A', '0'],
+      [8, 'A', '4', { comparison: '>', yes: '5', no: 'end' }],
+      [5, 'A', '1'],
+    ]
+    execute(machine, input, false, candidate)
+    const expected = Number(input) >= 4 ? '1' : '0'
+    tell(
+      tr('Program: ', 'Program: ') +
+        machine.out +
+        tr(' · Oczekiwano: ', ' · Expected: ') +
+        expected +
+        ' · ' +
+        (expected === machine.out
+          ? tr(
+              'Wyniki zgodne. Wypróbuj inną liczbę.',
+              'Outputs match. Try another input.',
+            )
+          : tr(
+              '✓ Kontrprzykład! Warunek > pomija wartość równą 4.',
+              '✓ Witness! The strict comparison skips equality at 4.',
+            )),
+    )
+    return
+  }
   if (action === 'replay' && task) {
     draft.input = String(task.tests[n][0])
     ;(document.querySelector('#input')                    ).value = draft.input
@@ -789,11 +899,15 @@ function appEvents() {
   })
   document.addEventListener('submit', (e) => {
     const form = e.target
-    if (form.id !== 'author') return
+    if (form.getAttribute('id') !== 'author') return
     e.preventDefault()
     material = Object.fromEntries(new FormData(form))
     try {
-      exampleCases(material)
+      const problem = materialError(material)
+      if (problem) {
+        tell(problem)
+        return
+      }
     } catch {
       tell(
         tr(
@@ -834,7 +948,7 @@ function appEvents() {
           )
         )
           throw Error()
-        for (const m of p) exampleCases(m)
+        for (const m of p) if (materialError(m)) throw Error()
         if (
           !confirm(
             tr('Dodać do zestawu: ', 'Add to the set: ') +
@@ -926,6 +1040,7 @@ let running
 let debugKey = ''
 let breaks = new Set        ()
 let historyRows           = []
+let snapshots                             = []
 let runSteps = 0
 let paused = false
 function stopDemo() {
@@ -934,19 +1049,46 @@ function stopDemo() {
 }
 function clearDebug() {
   stopDemo()
+  snapshots = []
   historyRows = []
   runSteps = 0
   paused = false
 }
 function debugStep() {
-  const before = { ...state.boxes },
+  const previous = structuredClone(state),
     line = state.pc
   const ok = execute(state, draft.input, true)
-  for (const b of letters)
-    if (before[b] !== state.boxes[b])
-      historyRows.push(`${line + 1} · ${b}: ${before[b]} → ${state.boxes[b]}`)
-  historyRows = historyRows.slice(-24)
-  runSteps++
+  if (ok) {
+    snapshots.push(previous)
+    snapshots = snapshots.slice(-24)
+    const parts = [
+      String(state.steps) +
+        '. ' +
+        t(names[draft.lines[line][0]]) +
+        ' · ' +
+        (line + 1) +
+        ' → ' +
+        (state.pc === draft.lines.length ? t('End') : state.pc + 1),
+    ]
+    if (state.condition !== null)
+      parts.push(state.condition ? tr('tak', 'true') : tr('nie', 'false'))
+    if (state.used > previous.used)
+      parts.push(
+        tr('wejście ', 'read ') +
+          draft.input.trim().split(/\s+/)[previous.used],
+      )
+    for (const box of letters)
+      if (previous.boxes[box] !== state.boxes[box])
+        parts.push(box + ': ' + previous.boxes[box] + ' → ' + state.boxes[box])
+    if (state.out.length > previous.out.length)
+      parts.push(
+        tr('wydruk ', 'print ') +
+          JSON.stringify(state.out.slice(previous.out.length)),
+      )
+    historyRows.push(parts.join(' · '))
+    historyRows = historyRows.slice(-24)
+    runSteps++
+  }
   monitor()
   const log = document.querySelector('#history')
   if (log) log.textContent = historyRows.join('\n')
@@ -957,6 +1099,7 @@ function startDemo() {
   if (!paused) {
     state = fresh()
     runSteps = 0
+    snapshots = []
     historyRows = []
   }
   const skip = paused ? state.pc : -1
@@ -1019,6 +1162,16 @@ function decoratePage() {
     ui.innerHTML = `<label>${tr('Szukaj', 'Search')} <input type="search"></label> <label>${tr('Rodzaj', 'Type')} <select><option value="">${tr('Wszystkie', 'All')}</option><option value="code">Assembly</option><option value="predict">${tr('Przewidywanie', 'Prediction')}</option></select></label>`
     const list = app.querySelector('.cards')
     list.before(ui)
+    list.insertAdjacentHTML(
+      'beforebegin',
+      section(
+        link('witness', tr('Znajdź kontrprzykład', 'Find a counterexample')) +
+          link(
+            'quality-1',
+            tr('Wyzwanie: mniej kroków', 'Challenge: fewer steps'),
+          ),
+      ),
+    )
     list.insertAdjacentHTML(
       'beforeend',
       cards
@@ -1145,7 +1298,7 @@ function decoratePage() {
       .querySelector('#console')
       .insertAdjacentHTML(
         'afterend',
-        `<details><summary>${tr('Historia pudełek', 'Box history')}</summary><pre id="history">${esc(historyRows.join('\n'))}</pre></details>`,
+        `<details><summary> ${tr('Ślad wykonania', 'Execution trace')}</summary>${tr('Kroki', 'Steps')}: <b id="trace-steps">${state.steps}</b> · ${tr('Ostatnie 24 kroki', 'Last 24 steps')} ${button('rewind', tr('Cofnij krok', 'Step back'))}<pre id="history">${esc(historyRows.join('\n'))}</pre></details>`,
       )
     app.insertAdjacentHTML(
       'beforeend',
@@ -1167,4 +1320,36 @@ function decoratePage() {
       ),
     )
   }
+}
+
+function qualitySummary(lines        , peak        ) {
+  const boxes = new Set        ()
+  for (const [op, b, v] of lines) {
+    if (op <= 4 || op === 8) boxes.add(b)
+    if ([1, 2, 3, 8].includes(op) && letters.includes(v)) boxes.add(v)
+  }
+  const metrics                             = [
+    [tr('Instrukcje', 'Instructions'), lines.length, 3],
+    [tr('Kroki (maks.)', 'Steps (peak)'), peak, 3],
+    [tr('Pudełka', 'Boxes'), boxes.size, 1],
+  ]
+  return section(
+    '<h2>' +
+      tr('Cele dodatkowe', 'Optional goals') +
+      '</h2>' +
+      metrics
+        .map(
+          ([label, value, target]) =>
+            '<p>' +
+            label +
+            ': ' +
+            value +
+            ' / ' +
+            target +
+            ' ' +
+            (value <= target ? '✓' : tr('· do poprawy', '· room to improve')) +
+            '</p>',
+        )
+        .join(''),
+  )
 }

@@ -64,6 +64,7 @@ For the Assembly interpreter, cover every opcode, branch, boundary and execution
 | A specification or material design decision | [Stack](.ai/specs/2026-12-04-technology-stack.md), [delivery and spec review](SDLC.md), prior related specs | State the simplest viable option and actual consumers of shared mechanisms. Follow the spec review gate on every entry path. |
 | Review or a public contract | [Review criteria](CODE_REVIEW.md), [compatibility](BACKWARD_COMPATIBILITY.md) | Follow the affected contract through implementation, tests and documentation. |
 | PR execution, QA or merge | [Delivery process](SDLC.md) | Use the configured tracker, validation gate and browser provider. |
+| <!-- discovery:routing-start --> Checking a brief or backlog before filing tickets | Read `.ai/specs/product-brief.md` and `.ai/specs/backlog.md` when available, the [research notes](.ai/specs/research/), and the [readiness](SDLC.md#definition-of-ready) and [decision rules](SDLC.md#product-decisions-as-a-protected-contract). | Honor active decisions in the brief. Treat synthetic personas as hypotheses to test. <!-- discovery:routing-end --> |
 
 ## Technical documentation
 

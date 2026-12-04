@@ -2,9 +2,34 @@
 
 Use the GitHub tracker for [Pudełkowo](https://github.com/zocimek/pudelkowo). Resolve the default branch through the tracker and honor an existing PR's actual base. The committed [configuration](.ai/agentic.config.json) selects the provider, labels and validation commands. Restore optional public agent skills with `npx skills@1.9.1 experimental_install --frozen-lockfile -a codex claude-code` from the repository root. Start a fresh agent session after installation. After upgrading the public lock, review the upstream upgrade notes and reconcile both provider descriptors.
 
+<!-- discovery:start -->
+## Discovery and intake
+
+Before filing feature tickets, use `om-discover` to agree on the problem, audience, evidence, success criteria, and scope. The product owner confirms the brief before it is written to `.ai/specs/product-brief.md`.
+<!-- discovery:end -->
+
+- **Product owner** — owns scope, success criteria, ticket readiness, and product decisions. Confirms the brief and approves the backlog before filing. The maintainer fills this role when it has no separate owner. <!-- discovery -->
+
+| Stage | Work | Ready to proceed when |
+|---|---|---|
+| Discovery | Use existing evidence and identify assumptions. Use `om-synthetic-users` to generate hypotheses, `om-mockup-prototype` for an optional flow experiment, and `om-brainstorm` to explore a single idea. | The owner has confirmed the brief or agreed on the next step for the idea. <!-- discovery --> |
+| Intake | Use `om-prepare-issue` for one GitHub issue or `om-backlog` for tickets from a confirmed, ready brief. `om-auto-manage-issues` records missing information. | The ticket meets the Definition of Ready. `om-auto-fix-issue` pauses feature work when a required human answer is missing. <!-- discovery --> |
+
+<!-- discovery:start -->
 ## Definition of Ready
 
 For a feature, a human supplies the problem and audience, expected outcome and how to check it, scope exclusions, and answers to blocking questions. Confirm autonomous assumptions with the decision owner. A covering spec supplies acceptance scenarios, business rules, successful and unsuccessful flows, data and permissions impact, dependencies and applicable UI evidence. Preserve the discovery evidence, decision IDs and any stronger readiness criteria from the owning skill. For a bug, reproduce the reported failure first. Keep unresolved material product or architecture decisions pending before implementation.
+<!-- discovery:end -->
+
+<!-- discovery:start -->
+## Product decisions as a protected contract
+
+The brief records non-goals, business rules, and decisions. Give each entry a stable ID, an owner, a status, a review date, and a procedure for changing it.
+
+- If a PR contradicts an active entry, `om-code-review` cites its ID and blocks the change until the same PR includes a superseding entry approved by its owner. The maintainer resolves disputes.
+- Cite the relevant IDs in issue implementation notes, the specification's *Decisions in play*, and the PR's *Decisions touched*.
+- At the next `om-discover --refresh`, record confirmed product choices from spec PRs with the confirmer as owner and a link to the source. Keep factual assumptions unverified until evidence supports them. Flag entries past their review date for reconsideration.
+<!-- discovery:end -->
 
 ## Specification review
 

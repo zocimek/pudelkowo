@@ -68,5 +68,12 @@
     "prototypes": "prototypes",
     "scripts": ".ai/scripts",
     "qa": ".ai/qa"
+  },
+  "discovery": {
+    "enabled": true,
+    "roles": {
+      "domainExpert": false,
+      "designer": false
+    }
   }
 }

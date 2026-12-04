@@ -14,11 +14,13 @@ Run the relevant automated tests. For a bug fix, reproduce the failure first and
 
 Store active spec-driven development (SDD) specifications in `.ai/specs/YYYY-MM-DD-slug.md`. Use the creation date and a descriptive lowercase, hyphen-separated slug. Before starting or resuming a task, check for a relevant specification and read it. Keep the goals and acceptance criteria current.
 
-Move completed specifications to `.ai/specs/implemented/` after implementation. Move withdrawn or superseded specifications to `.ai/specs/archive/`. Preserve the filename when moving a specification and update its link in the run header.
+For Open Mercato specifications, preserve the original path and native Delta/capability lifecycle so references remain resolvable. For other specifications, move completed specifications to `.ai/specs/implemented/` after implementation. Move withdrawn or superseded specifications to `.ai/specs/archive/`. Preserve the filename when moving a specification and update its link in the run header.
 
 ## Task journals
 
-Use one journal per AI-assisted task across all commits and sessions.
+Open Mercato tasks use their native tracking artifacts. Resume a flat run via the PR's `Tracking plan:` and its Progress section, or a loop via `Tracking run folder:`, PLAN, HANDOFF, NOTIFY and checkpoint records. Preserve step IDs, status formats, claim checks and recovery procedures. Spec-only runs use their spec handoff. Do not add a parallel task journal.
+
+For work outside these workflows, use one journal per task across commits and sessions.
 
 1. Before resuming a task, find and read its journal in `.ai/runs/`. Check the current files and any uncommitted changes against its last entry, then continue from the first unfinished step in the same journal.
 2. When preparing the task's first commit, create `.ai/runs/YYYY-MM-DD-slug.md`. Use the day the task started, even if the first commit happens later. Keep that filename for the life of the task.
@@ -52,3 +54,29 @@ Run `npm run check` and `npm run build` for application changes. For interface c
 Every new feature with unit-testable logic must achieve **100% unit-test coverage** of statements, branches, functions and lines in each affected source file. Assert observable outcomes and failure recovery. Keep tests independent of implementation details and derive expected results independently of the code under test. Run `npm run test:coverage` and keep new logic inside its scope.
 
 For the Assembly interpreter, cover every opcode, branch, boundary and execution limit with expected state and output traces. For instruction validation, assert acceptance, rejection and the precise diagnostic. For solution grading, cover whitespace-sensitive differences, fresh state per case and failed or interrupted runs. Keep worker and browser integration tests separate from the unit coverage gate.
+
+
+## Task routing
+
+| When the task involves… | Read first | Key rules |
+| --- | --- | --- |
+| Product discovery, a brief, or a backlog | [Product concept](docs/product-concept.md), [scope and research](.ai/specs/2026-12-04-expanded-learning-platform.md), then the native product brief when present | Reuse evidence and decision owners. Record the question that still needs new research. |
+| A specification or material design decision | [Stack](.ai/specs/2026-12-04-technology-stack.md), [delivery and spec review](SDLC.md), prior related specs | State the simplest viable option and actual consumers of shared mechanisms. Follow the spec review gate on every entry path. |
+| Review or a public contract | [Review criteria](CODE_REVIEW.md), [compatibility](BACKWARD_COMPATIBILITY.md) | Follow the affected contract through implementation, tests and documentation. |
+| PR execution, QA or merge | [Delivery process](SDLC.md) | Use the configured tracker, validation gate and browser provider. |
+
+## Technical documentation
+
+Select the row by the reader's need. Discover the named skill in the current host's installed catalog. Use it when available and load its own references on demand. Keep product briefs, specs, run state, PR reports, release notes and QA evidence in the owning workflow's format.
+
+| Reader needs | Local skill |
+| --- | --- |
+| An accurate README, setup guide, user guide or reference | `documentation` |
+| An overview of the implemented runtime or its boundaries | `architecture-docs` |
+| Review of a consequential, unresolved choice with real alternatives | `rfc` if a separate proposal adds value beyond the spec |
+| A durable record of a human decision and its stated rationale | `adr` |
+| A repeatable operational procedure with verification and recovery | `runbook` |
+| An account of an actual incident supported by records | `postmortem` |
+| Independent verification of technical documentation affected by a diff | `documentation-review` |
+
+If a selected skill or its reviewer is unavailable, state that briefly and complete the same work with public repository evidence. Identify the reader, update the existing source of truth, distinguish observed from proposed behavior, and verify material claims against code, tests or a confirmed human decision. For operational instructions check commands, expected outcomes and recovery. Have a separate reviewer check the affected document against those sources and record material findings or a clear pass. The spec review and CI gates apply on both paths. Local helper installation details belong outside shared reports.

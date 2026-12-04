@@ -4,3 +4,7 @@ test-results/
 playwright-report/
 .DS_Store
 coverage/
+.agents/skills/om-*/
+.claude/skills/om-*
+.ai/qa/*
+!.ai/qa/.gitkeep

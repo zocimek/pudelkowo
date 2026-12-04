@@ -1,0 +1,25 @@
+# Software delivery process
+
+Use the GitHub tracker for [Pudełkowo](https://github.com/zocimek/pudelkowo). Resolve the default branch through the tracker and honor an existing PR's actual base. The committed [configuration](.ai/agentic.config.json) selects the provider, labels and validation commands. Restore optional public agent skills with `npx skills@1.9.1 experimental_install --frozen-lockfile -a codex claude-code` from the repository root. Start a fresh agent session after installation. After upgrading the public lock, review the upstream upgrade notes and reconcile both provider descriptors.
+
+## Definition of Ready
+
+For a feature, a human supplies the problem and audience, expected outcome and how to check it, scope exclusions, and answers to blocking questions. Confirm autonomous assumptions with the decision owner. A covering spec supplies acceptance scenarios, business rules, successful and unsuccessful flows, data and permissions impact, dependencies and applicable UI evidence. Preserve the discovery evidence, decision IDs and any stronger readiness criteria from the owning skill. For a bug, reproduce the reported failure first. Keep unresolved material product or architecture decisions pending before implementation.
+
+## Specification review
+
+Every new or materially revised specification needs a fresh review by an identified model different from its author's model. Give the reviewer the spec path and access to the repository. It independently checks the problem evidence, alternatives, consumers, compatibility, failure paths and testable acceptance criteria. Record the path and Git blob ID (`git hash-object -- <spec>`), author and reviewer model IDs, verdict, material findings and their resolution in the existing handoff or PR. Human-authored specs identify the human author and the independent reviewing model. If the author's model is unknown or a distinct reviewer is unavailable, record review pending. A contributor may supply a separate review using their own available model.
+
+Verify the evidence before implementation and when reviewing spec-only or mixed PRs, including incoming specs authored outside the pipeline. Recheck the hash after edits and obtain a review of the revised text. Resolve findings and obtain the owner's decision on material changes. Use Open Mercato's own spec-only design review or mixed code review in addition to this evidence.
+
+## PR, QA and merge
+
+1. Check for existing work. For a tracker mutation acquire and verify the native claim using the [GitHub descriptor](.ai/trackers/github.md). Respect active claims, conditional release and the human claim-reset procedure.
+2. Implement in the native worktree and tracking plan. Resume from the existing PR marker. Run all validation commands in order after the clean install and browser preparation documented in the [README](README.md).
+3. Review the current diff using [CODE_REVIEW.md](CODE_REVIEW.md). Keep one pipeline label and the applicable category, priority, risk and QA labels. Requested changes return to the author and require re-review.
+4. Exercise user-facing changes with the [browser provider](.ai/browsers/agent-browser.md). Record scenario, environment, observations and `QA head: <sha>`. Keep the native eligibility rules for self-QA, evidence, high-risk changes and human verdicts. Use `needs-qa` for required QA and `skip-qa` only for eligible changes. Active QA, failed QA and blocking labels prevent merge. Refresh stale approvals.
+5. The queue prepares a candidate. Merge requires an explicit human instruction naming the PR and its current head, passing required checks and all applicable reviews. A new head requires a new decision. This applies to every merge-capable command, flag and queue label. Record the decision on the existing PR before merging.
+
+## Shared browser QA
+
+CI runs Playwright on its own temporary production preview. For an OM live-app run, use `om-prepare-test-env` to validate or provision the environment and write its runtime descriptor. This static application needs a production build, loopback preview and HTTP readiness probe. It has no backing services or credentials. Let the native entrypoint own locking, freshness, reuse and teardown. Use a unique browser session per run. After validating the descriptor, pass its loopback preview URL as `PUDELKOWO_QA_URL` to `npx playwright test` to exercise the same build. Leave the variable unset in CI.

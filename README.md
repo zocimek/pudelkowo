@@ -22,16 +22,45 @@ npm run build
 npm run preview
 ```
 
-Use `npm run format` to format maintained source, tests, and tooling. The read-only `check` script runs Oxlint, Prettier, TypeScript, and Vitest. CI also builds the application and runs the browser tests.
+Use `npm run format` to apply the shared style. Every pull request runs Prettier, Oxlint, TypeScript, unit coverage, integration tests, the production build and Playwright. To reproduce the workflow locally, run `npm ci`, `npm run check` and `npm run test:e2e`. Install the Playwright browsers before the first E2E run.
 
-The build type-checks the source and writes static assets to `dist/`. Serve that directory over HTTP. Relative asset paths and hash routes support hosting under a subdirectory. A URL ending in `#/exercise/mineral-label` opens the exercise-detail shell directly.
+| Command | What it verifies |
+| --- | --- |
+| `npm test` | Fast unit and component tests colocated with the application code |
+| `npm run test:coverage` | Unit suite with 100% statements, branches, functions and lines per source file. Open `coverage/index.html` to inspect individual lines. CI uploads HTML and LCOV in the `unit-coverage` artifact. |
+| `npm run test:integration` | React shell, hash routing, translations and storage working together in a simulated DOM |
+| `npm run test:e2e` | Builds the static site and exercises learner journeys in Chromium, Firefox and WebKit. Playwright starts and stops a production preview on port 4173. Keep that port free. |
 
-For the browser smoke test, install the Playwright browsers once and run the suite. Playwright starts its own production preview on port 4173. Stop any previous preview on that port first.
+The unit gate includes unimported TypeScript and TSX files under `src/`. Exclusions cover tests, type declarations and the DOM mount entry `src/main.tsx`. Keep application decisions in the covered modules. Integration and E2E runs are independent of coverage collection.
+
+The build type-checks the source and writes static assets to `dist/`. Relative assets and hash routes support subdirectory hosting. A URL ending in `#/exercise/mineral-label` opens the exercise-detail shell directly.
 
 ```sh
 npx playwright install chromium firefox webkit
 npm run test:e2e
 ```
+
+### Explore the app with agent-browser
+
+The project pins the CLI and uses a named local session. Install its Chrome once with `npm run test:browser -- install`. Start the site in one terminal:
+
+```sh
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4174 --strictPort
+```
+
+In a second terminal, inspect the accessible controls and try the language and navigation flow. The final title should be **Progress · Pudełkowo**.
+
+```sh
+npm run test:browser -- open http://127.0.0.1:4174
+npm run test:browser -- snapshot -i
+npm run test:browser -- find role button click --name EN
+npm run test:browser -- find role link click --name Progress
+npm run test:browser -- get title
+npm run test:browser -- close
+```
+
+Stop the preview with Ctrl+C.
 
 ## Architecture and directory guide
 

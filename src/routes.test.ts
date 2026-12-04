@@ -9,3 +9,12 @@ it.each([
   ['#/exercise/', 'missing'],
   ['#/exercise/bad/path', 'missing'],
 ])('resolves %s to %s', (hash, page) => expect(pageFromHash(hash)).toBe(page))
+
+it.each(['#', '#/', '#/playground'])('opens the playground at %s', (hash) => {
+  expect(pageFromHash(hash)).toBe('playground')
+})
+
+it.each(['#/exercise/-id', '#/exercise/id-', '#/exercise/a--b', '#/unknown'])(
+  'rejects malformed or unknown route %s',
+  (hash) => expect(pageFromHash(hash)).toBe('missing'),
+)

@@ -5,11 +5,11 @@ authors: []
 decision-makers: []
 ---
 
-# Pudełkowo — an Assembly playground for children
+# Pudełkowo — an academy for algorithmic thinking
 
 ## Summary
 
-A child opens a three-line program, predicts what will happen, and steps through it one instruction at a time. The same editor supports independent experiments and guided exercises. [Open the interactive prototype](../prototypes/index.html).
+Children learn to reason about algorithms through short lessons, experiments, puzzles, and independent practice. Assembly provides a common language for tracing, building, and improving solutions. Adults can prepare and share original learning materials. [Open the interactive prototype](../prototypes/index.html).
 
 ## Problem
 
@@ -30,39 +30,69 @@ The project owner described two needs from family experience. They want to learn
 
 ### What to teach before asking a child to write a program
 
-The review workbook starts with tracing. The learner follows a short program, updates the boxes, and predicts the console output. A later worksheet asks whether a proposed program works and why. This suggests two distinct exercise types for the catalog: predict a result, then diagnose a mistake. The current prototype supports stepping and checking a submitted program. Its three exercises all ask the learner to build one. [Review workbook, worksheets 1K and 6AN, PDF pp. 5 and 25](https://instakod.pl/handlers/download.php?hash=fac00887c07729c628d0838c19614b86#page=5)
+The review workbook starts with tracing. The learner follows a short program, updates the boxes, and predicts the console output. A later worksheet asks whether a proposed program works and why. This suggests two distinct exercise types for the catalog: predict a result, then diagnose a mistake. The original prototype focused on three program-building tasks. The expanded design starts with prediction as well. [Review workbook, worksheets 1K and 6AN, PDF pp. 5 and 25](https://instakod.pl/handlers/download.php?hash=fac00887c07729c628d0838c19614b86#page=5)
 
 The textbook revisits the choice of box when reading and printing, illustrates how the order of reads matters, and later introduces two different actions for a condition. For the playground, try an original two-step activity: start with A holding 2, copy A into B, then increase A. Ask the child to point to the box that still holds 2. For a first branching activity, let the child change only the input and predict which line will run next. These are proposals for testing with ages 4–8. [Textbook, PDF pp. 37, 61, 73 and 97](https://instakod.pl/handlers/download.php?hash=1cc460de028ad1eacc4f18ba018c9174#page=37)
 
 ## Goals and Non-Goals
 
-The proposed platform would be public, free, open source, ad-free, and usable without an account. Original exercises and an independent visual identity are requirements. Polish is the intended launch language. Translations of controls, instruction labels, and exercises should preserve program behavior. The technology stack, hosting, and detailed architecture are outside this concept.
+The platform would remain free, open source, ad-free, private, and usable without registration. Ship Polish and English together. Public rankings, social features, multiplayer, AI tutoring, school administration, payments, official competitions, server sync, and additional programming languages remain outside the MVP.
 
 ## Proposed Design
 
-The playground and each exercise keep separate drafts so that opening a challenge preserves an unfinished experiment.
+A beginner can start with one prediction and see a result before learning how to edit. The initial hypothesis is a core audience around ages 4–8, with adult help for early readers. Independent learners can skip directly to practice. Caregivers need a way to interpret progress without comparing siblings. Teachers and advanced learners need to author, preview, and distribute materials. These needs extend the hypotheses above and still require observation.
 
-### Navigation and user journeys
+### Screen map and end-to-end journeys
 
-The main navigation links to **Playground**, **Exercises**, and **Progress**. Both the catalog and the progress list link to individual exercises. Hints and test results appear alongside the program. Menu navigation and browser Back preserve the draft.
-
-1. **First experiment.** Open the playground with input 3. Select Step and watch A become 3. Step through the increase, predict the output, and execute the final instruction. Change the input to 8 and select Run. The console should show 9. Restart clears execution state and retains the program.
-2. **Build a program.** Add or remove a row, choose an instruction and its operands, enter space-separated numbers, and run. If a number is missing, use the line number in the error message to identify the read, supply the missing input, and retry. Combine text, a line break, and a number to print a label.
-3. **Solve and revise.** Choose an exercise by difficulty, read its example, assemble a program, and check it. For a failed case, compare expected and actual output, enter that case's input, and step through the program. Reveal a hint if needed. Edit and recheck until all cases pass, then return to the catalog.
-4. **Resume learning.** Close the tab after editing. Reopen the prototype in the same browser, select Progress, and open the started exercise. The child and caregiver can step through the saved draft together.
-
-The current design assumes an initial audience around ages 4–8. Sessions with younger children should include a caregiver and check whether children can connect a single step to a visible change in a box.
-
-For Set, Increase, and Decrease, the editor offers an explicit Number or Box choice. Selecting Box reveals A–D. For assignment, a sentence identifies the source and destination so a child can predict the copy before stepping.
-
-### MVP screens
-
-| Screen and purpose | Controls and components | States, validation, and interactions |
+| Entry and goal | Interaction and feedback | Completion or recovery |
 |---|---|---|
-| Playground — experiment | Numbered instruction selectors, operands, add/remove controls, input field, Step, Run, Restart, four boxes, console | Starter example, empty program, ready, next line, finished, and line-specific error. Prompt for an instruction when empty. Validate operands, available input, and jump targets. Editing resets execution. |
-| Exercises — choose a challenge | Cards with title, difficulty, objective, and progress | New, started, and solved. Select the title to open an exercise. All levels are available immediately. An empty catalog should offer a route to the playground. |
-| Exercise — solve and debug | Prompt, worked input/output example, editor, two progressive hints, check button, expected and actual output | Draft, execution error, output mismatch, and all tests passed. Each test starts with empty output and zeroed boxes. The MVP should highlight the first difference and offer one-click reuse of test input. Later experiments preserve the achievement. |
-| Progress — resume work | Completion count, exercise statuses, links to drafts | Starts at zero. Opening an exercise creates a draft. Resuming restores instructions and input. If storage is unavailable, explain that work lasts only for the current tab. |
+| Academy → chapter → lesson | Read one idea, predict a result, step through a worked example, practice, then answer a fresh skill check. Reveal hints one at a time. | Record chapter evidence locally. Offer the next lesson or targeted practice after a mistake. Returning restores the last lesson. |
+| Playground → program shelf → transfer | Compose nine instructions; choose number or box operands. Run, pause at a row breakpoint before executing it, step, stop or reset. Inspect bounded before/after history and exact multiline output. | Save a named program, reopen it, export or share a copy. Preview and validate an import before saving. Keep the current draft on cancellation or invalid data. |
+| Library → filters → activity → explanation | Search title or topic and filter by skill, type, and level. Show goal, example, response controls, auxiliary test cases and graduated hints. | Compare expected and actual responses; make spaces and line endings visible on request. Retry the first failing case, then inspect an original reference solution and explanation. Empty searches offer clear filters. |
+| Practice contests → setup → attempt → review | Choose a set and time allowance, move between questions, save answers locally, and revisit unanswered items. Show remaining time and confirm early submission. | At expiry finalize once. Show per-question points, mistakes and a link to retry in learning mode. Retry leaves the timed result intact. |
+| Creator → activity → preview → collection → share | Choose type; write prompt, cases, hints, reference response and explanation. Preview as a learner and check the reference against all cases. Order activities into a set. | Export a versioned file. Recipient imports, reviews contents, and saves a local copy. Reject unsupported versions and offer a copy on ID conflict. |
+| Progress → skill → attempt → recommended activity | Browse completed lessons, task attempts, saved programs, contest scores and skill coverage. Explain the next suggestion from a missing prerequisite or last error. | A milestone badge represents demonstrated learning. Allow export, validated restore and confirmed local reset. Avoid streak penalties, leaderboards and time-on-site incentives. |
+| Assembly guide → instruction → example → playground | For each opcode give a child-facing sentence, operands, a worked example, a likely mistake, an editable copy and links to a lesson and exercise. | Run or step the example without overwriting the learner's draft. Return to the guide with the selected entry retained. |
+
+### Curriculum and original content budget
+
+Each chapter ships with a short illustrated explanation, a runnable example, guided practice, and an independent check. The following allocation targets **120 distinct original library activities**. Lessons and contests reuse stable activity IDs. Reuse and translations do not count as additional activities.
+
+| Chapter | Learner shows they can… | Activities |
+|---|---|---:|
+| First program | predict and then verify a printed result | 8 |
+| Boxes and variables | distinguish copying from moving a value | 12 |
+| Arithmetic | trace increases and decreases | 12 |
+| Input and output | consume ordered input and preserve line breaks | 12 |
+| Conditions | choose a branch, including equal boundary values | 14 |
+| Jumps and loops | explain when a repetition ends | 16 |
+| Text patterns | generate rows with exact spacing | 12 |
+| Problem solving | break a multi-stage problem into steps | 14 |
+| Optimization | retain correct output while reducing counted steps | 10 |
+| Competition preparation | choose a strategy across mixed problems | 10 |
+
+Use introductory, developing, and independent levels within skill tags. Every published activity needs an author-reviewed bilingual prompt, example, feedback and explanation. Executable cases include ordinary and boundary inputs; non-code items specify an answer predicate and rationale.
+
+| Activity family | Learner response | Check and next action |
+|---|---|---|
+| Write, debug, complete missing instructions | Program from empty, faulty, or partial starter | Execute fresh cases, reveal first differing character or faulty row, replay input. |
+| Predict output or box values | Literal text including whitespace, or box/value pairs at a named step | Compare to frozen trace and reveal the step that explains the difference. |
+| Reorder instructions or select a correct program | Ordered row IDs or candidate ID | Check behavior on cases, accepting equivalent valid orders; explain the first broken dependency or counterexample. |
+| Optimize or generate patterns | Revised program or pattern generator | Check correctness first; then compare executed steps on fixed inputs or display a whitespace-aware grid. |
+| Logic and algorithm puzzles | Choice, sequence or numeric answer | Evaluate a declarative predicate and reveal the reasoning. The shared feedback panel also works without a worker. |
+
+### Practice set proposals
+
+Six original blueprints reuse reviewed library material. Suggested minutes are adjustable, including an untimed option. Each correct item earns its stated points once; unanswered items earn zero. Hints and explanations become available in learning-mode review.
+
+| Set | Level and topic | Items / minutes |
+|---|---|---|
+| Lantern signals | introductory, output and sequence | 5 / 10 |
+| Seed trays | introductory, box copies and arithmetic | 6 / 15 |
+| Parcel routes | developing, branches and input order | 7 / 20 |
+| Loom patterns | developing, loops and whitespace | 7 / 25 |
+| Clockwork garden | independent, debugging and termination | 8 / 30 |
+| Shortest expedition | independent, mixed reasoning and optimization | 10 / 40 |
 
 ### Assembly compatibility
 
@@ -81,9 +111,7 @@ Before claiming compatibility, select a reference edition and run original short
 
 ### Delivery scope
 
-- **Prototype.** Nine instructions including conditional and unconditional jumps, three original exercises, exact output comparison, and local drafts. Arithmetic uses JavaScript's safe integer range. Full runs pause after 1,000 steps. The prototype opens in Polish and offers an English switch.
-- **MVP.** Cover all nine instructions and validate them against the reference. Include row reordering, bounded loop execution, local drafts, exercises progressing from a single read to a loop, hints, and test diagnostics. Select licenses for both code and original content before publication. Local execution and storage suffice for these journeys.
-- **Later.** Test demand for importing and exporting drafts between devices, additional interface languages, and teacher-curated exercise sets.
+The expanded MVP includes all seven learning areas above, installation as a PWA, and offline use of previously prepared core materials. The first public slice can be smaller. The [scope-change specification and release backlog](../.ai/specs/2026-12-04-expanded-learning-platform.md) defines dependencies, release gates, and decisions awaiting approval. The production shell and the interactive mockup represent different levels of implementation.
 
 ## Alternatives
 
@@ -102,3 +130,6 @@ Siblings sharing a browser may share a progress history. Clearing browser data r
 ## Validation
 
 Ask a first-time learner to predict a box value after one step, change the input, fix a label using the output comparison, and reopen their draft. Record where they hesitate and when an adult helps. Repeat the journeys with a keyboard and on a narrow screen. These sessions are planned research.
+
+
+Release evidence should include ten complete bilingual chapters, 100–150 unique reviewed exercises covering all ten activity types, six playable sets, and a guide entry for every confirmed instruction. In moderated sessions, observe whether a beginner can complete one prediction and explain a change, and whether a teacher can transfer a set to a second browser without assistance. Record observed blockers before setting quantitative usability thresholds. On desktop, tablet and phone, verify touch, mouse and keyboard completion, equivalent non-drag actions, and a cold offline relaunch after preparation.

@@ -1,4 +1,5 @@
 const polish:Record<string,string> = {
+  "Academy":"Akademia", "Practice contests":"Trening", "Studio":"Kreator", "Guide":"Instrukcje",
   "Playground": "Pracownia",
   "Exercises": "Zadania",
   "Progress": "Postępy",
@@ -120,6 +121,7 @@ function advance(s:ReturnType<typeof fresh>,input:string){
  const number=(token:string)=>{if(!/^[+-]?\d+$/.test(token)||!Number.isSafeInteger(Number(token)))throw Error('Enter a whole number within the range this prototype supports.');return Number(token)}
  if(op===0){if(s.used>=tokens.length)throw Error('Another number is needed. Add it to the input and try again.');s.boxes[b]=number(tokens[s.used]);s.used++}
  if(op>=1&&op<=3){const n=letters.includes(v)?s.boxes[v]:number(v);const result=op===1?n:s.boxes[b]+(op===2?n:-n);if(!Number.isSafeInteger(result))throw Error('The result is too large for this prototype.');s.boxes[b]=result}
+ if(op>=4&&op<=6&&s.out.length+(op===4?String(s.boxes[b]).length:op===5?v.length:1)>16384)throw Error(tr('Zatrzymano: za długi wydruk.','Stopped: output limit reached.'))
  if(op===4)s.out+=s.boxes[b]
  if(op===5)s.out+=v
  if(op===6)s.out+='\n'
@@ -167,14 +169,17 @@ function monitor(){
  document.querySelector('#status')!.textContent=message(state.message)
  app.querySelectorAll('.row').forEach((el,i)=>el.classList.toggle('active',i===state.pc))
 }
-function reset(){state=fresh();document.querySelector('#results')!.innerHTML='';monitor();save()}
+function reset(){clearDebug();const log=document.querySelector('#history');if(log)log.textContent='';state=fresh();document.querySelector('#results')!.innerHTML='';monitor();save()}
 function render(){
- key=location.hash.slice(1)||'pracownia';task=/^zadanie-[0-2]$/.test(key)?tasks[Number(key.slice(-1))]:undefined
+ key=location.hash.slice(1)||'academy';task=/^zadanie-[0-2]$/.test(key)?tasks[Number(key.slice(-1))]:undefined
+ stopDemo();clearInterval(timer)
+ if(debugKey!==key){breaks=new Set();clearDebug();debugKey=key}
  const list=key==='zadania',progress=key==='postepy'
  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+(task?'zadania':key))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
+ if(renderLearning())return
  if(list||progress){
- app.innerHTML=`<h1>${t(list?'Pick a challenge':'Your progress')}</h1><p>${list?t('Choose a story to play with numbers.'):Object.keys(saved.done).length+t(' of 3 exercises solved on this device.')}</p><div class="cards">`+tasks.map((exercise,i)=>{const id='zadanie-'+i;return `<a class="story" href="#${id}"><span class="picture" aria-hidden="true">${['🔭','🌱','💎'][i]}</span><small>${t(exercise.level)} · ${t(saved.done[id]?'Solved':saved.drafts[id]?'Started':'New')}</small><h2>${t(exercise.title)} →</h2></a>`}).join('')+'</div>';return}
- if(!task)key='pracownia'
+ app.innerHTML=`<h1>${t(list?'Pick a challenge':'Your progress')}</h1><p>${list?t('Choose a story to play with numbers.'):Object.keys(saved.done).length+t(' of 3 exercises solved on this device.')}</p><div class="cards">`+tasks.map((exercise,i)=>{const id='zadanie-'+i;return `<a class="story" href="#${id}"><span class="picture" aria-hidden="true">${['🔭','🌱','💎'][i]}</span><small>${t(exercise.level)} · ${t(saved.done[id]?'Solved':saved.drafts[id]?'Started':'New')}</small><h2>${t(exercise.title)} →</h2></a>`}).join('')+'</div>';decoratePage();return}
+ if(/^example-[0-8]$/.test(key))saved.drafts[key]??=structuredClone(samples[routePart()]);else if(!task&&key!=='imported'&&!(key.startsWith('shelf-')&&Object.hasOwn(saved.drafts,key)))key='pracownia'
  draft=saved.drafts[key]??={lines:task?[]:[[0,'A',''],[2,'A','1'],[4,'A','']],input:String(task?.tests[0][0]??3)}
  state=fresh()
  app.innerHTML=`<div class="hero"><div><h1>${t(task?.title??'Code playground')}</h1><p>${t(task?.brief??'Try one step. What number lands in box A?')}</p></div><div class="toy" aria-hidden="true"><i></i></div></div>
@@ -182,9 +187,9 @@ function render(){
  <div class="grid"><section class="bench"><h2>${t('Your program')}</h2><label class="input">${t('Starting numbers')} <input id="input" value="${esc(draft.input)}" placeholder="3 8"></label><div id="rows">${rows()}</div><button id="add">${t('＋ Add instruction')}</button></section>
  <section class="stage"><h2>${t('Watch the boxes')}</h2><div class="boxes" id="boxes"></div>
  <div class="controls"><button class="primary" id="step">${t('▶ Step')}</button><button id="run">${t('Run all')}</button><button id="restart">${t('↺ Restart')}</button></div><p role="status" id="status"></p><h3>${t('Program output')}</h3><pre id="console"></pre></section></div>
- ${task?`<button class="primary" id="check">${t('Check solution')}</button>`:''}<div id="results" aria-live="polite"></div>`;monitor();save()
+ ${task?`<button class="primary" id="check">${t('Check solution')}</button>`:''}<div id="results" aria-live="polite"></div>`;monitor();save();decoratePage()
 }
-function redraw(){document.querySelector('#rows')!.innerHTML=rows();reset()}
+function redraw(){document.querySelector('#rows')!.innerHTML=rows();reset();decorateEditor()}
 app.oninput=e=>{const el=e.target as HTMLInputElement;if(el.id==='input')draft.input=el.value;else if(el.dataset.field==='value')draft.lines[Number(el.closest<HTMLElement>('.row')!.dataset.i)][2]=el.value;else return;reset()}
 app.onchange=e=>{const el=e.target as HTMLSelectElement;if(el.tagName!=='SELECT')return;const line=draft.lines[Number(el.closest<HTMLElement>('.row')!.dataset.i)];if(el.dataset.field==='op'){line[0]=names.indexOf(el.value);line[2]=line[0]===5?'':'1';redraw()}else{if(el.dataset.field==='box')line[1]=el.value
  else{const branch=line[3]??={comparison:'=',yes:'next',no:'end'};branch[el.dataset.field as keyof Branch]=el.value}
@@ -200,7 +205,7 @@ app.onclick=e=>{const el=(e.target as HTMLElement).closest('button');if(!el)retu
   app.querySelector<HTMLButtonElement>(`[data-i="${i}"] ${selector}`)?.focus()
  }
  if(el.id==='add'){draft.lines.push([0,'A','']);redraw();app.querySelector<HTMLSelectElement>('.row:last-child select')?.focus()}
- if(el.dataset.remove!==undefined){const removed=Number(el.dataset.remove)+1;draft.lines.splice(removed-1,1)
+ if(el.dataset.remove!==undefined){const removed=Number(el.dataset.remove)+1;draft.lines.splice(removed-1,1);breaks=new Set([...breaks].filter(i=>i!==removed-1).map(i=>i>=removed?i-1:i))
   for(const line of draft.lines){if(!line[3])continue
    for(const field of ['yes','no'] as const){const n=Number(line[3][field])
     if(n===removed)line[3][field]='next'
@@ -209,15 +214,17 @@ app.onclick=e=>{const el=(e.target as HTMLElement).closest('button');if(!el)retu
   }
   redraw()}
  if(el.id==='restart')reset()
- if(el.id==='step'||el.id==='run'){if(el.id==='run'||state.pc===draft.lines.length)state=fresh();execute(state,draft.input,el.id==='step');monitor()}
- if(el.id==='check'&&task){let passed=true;const results=task.tests.map(([input,expected])=>{const s=fresh();const ok=execute(s,String(input))&&s.out===expected;passed=passed&&ok;return `<article><h2>${t(ok?'✓ Output matches':'Try again')} · ${t('input')} ${input}</h2>${t('Expected output')}<pre>${esc(expected)}</pre>${t('Your output')}<pre>${esc(s.out)||t('(empty)')}</pre>${esc(message(s.message))}</article>`});if(passed){saved.done[key]=true;save()}document.querySelector('#results')!.innerHTML=`<h2>${t(passed?'Exercise solved!':'Compare the results')}</h2>`+results.join('')+`<a href="#zadania">${t('Back to exercises')}</a>`}
+ if(el.id==='step'){stopDemo();if(state.pc===draft.lines.length){state=fresh();clearDebug()}paused=true;debugStep()}
+ if(el.id==='run')startDemo()
+ if(el.id==='stop'){stopDemo();paused=true;state.message=tr('Zatrzymano','Stopped');monitor()}
+ if(el.id==='check'&&task){let passed=true;const results=task.tests.map(([input,expected],i)=>{const s=fresh();const ok=execute(s,String(input))&&s.out===expected;passed=passed&&ok;return `<article><h2>${t(ok?'✓ Output matches':'Try again')} · ${t('input')} ${input}</h2>${t('Expected output')}<pre>${esc(expected)}</pre>${t('Your output')}<pre>${esc(s.out)||t('(empty)')}</pre>${esc(message(s.message))}${ok?'':`<details><summary>${tr('Pokaż odstępy','Show whitespace')}</summary><pre>${[expected,s.out].map(v=>esc(v.replaceAll(' ','·').replaceAll('\n','↵\n'))+' ⌁').join('\n')}</pre></details>${button('replay-'+i,tr('Użyj tych danych','Use this input'))}`}</article>`});if(passed){saved.done[key]=true;save()}document.querySelector('#results')!.innerHTML=`<h2>${t(passed?'Exercise solved!':'Compare the results')}</h2>`+results.join('')+`<a href="#zadania">${t('Back to exercises')}</a>`}
 }
 function translateShell(){
  document.documentElement.lang=language
  document.title='Pudełkowo · '+t('Assembly playground')
  document.querySelectorAll<HTMLElement>('[data-label]').forEach(el=>el.textContent=t(el.dataset.label!))
  document.querySelectorAll<HTMLButtonElement>('[data-language]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.language===language)))
- if(document.querySelector('#notice')!.textContent)document.querySelector('#notice')!.textContent=t('Saving is unavailable. Your work will last only while this tab is open.')
+
 }
 document.querySelectorAll<HTMLButtonElement>('[data-language]').forEach(button=>button.onclick=()=>{
  if(button.dataset.language===language)return

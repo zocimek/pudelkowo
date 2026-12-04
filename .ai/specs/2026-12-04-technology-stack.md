@@ -11,6 +11,8 @@ decision-makers: []
 
 Ship a static React application built with Vite, strict TypeScript, and Tailwind CSS. Use native HTML controls for the nine-instruction editor, a dedicated browser worker for execution and grading, and local browser storage for small drafts and achievements. One repository, one package, and one static deployment cover the four product screens. The project owner accepted this stack for implementation.
 
+The [expanded scope proposal](2026-12-04-expanded-learning-platform.md) records new requirements for offline launch, file transfers and larger local histories. Its architecture changes await separate approval.
+
 ## Problem
 
 The existing prototype already demonstrates Polish and English labels, box-to-box operands, both jump destinations, step execution, three exercises, exact output comparison, and local drafts. Its TypeScript file also couples rendering, parsing, execution, persistence, and translation. Running all tests synchronously, reparsing the input on every step, and rebuilding the DOM on edits are manageable in a mockup but complicate cancellation, focus retention, and compatibility tests. Preserve the observed journeys as acceptance examples. [Product concept](../../docs/product-concept.md) · [Prototype entry point](../../prototypes/index.html) · [Prototype behavior](../../prototypes/app.ts)

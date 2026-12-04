@@ -1,6 +1,6 @@
 # Pudełkowo
 
-Pudełkowo is a Polish-first educational playground for children learning the Assembly language used in InstaLogik. This repository contains the application shell and an interactive design prototype.
+Pudełkowo is a bilingual learning platform in development for children exploring algorithms through lessons, experiments, and original challenges using the educational Assembly language used in InstaLogik. The expanded MVP also covers practice contests, family and teacher authoring, an instruction guide, and local learning history. See the [scope and staged release plan](.ai/specs/2026-12-04-expanded-learning-platform.md). This repository contains the application shell and an interactive design prototype.
 
 ## Run locally
 

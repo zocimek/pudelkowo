@@ -7,6 +7,8 @@ decision-makers: []
 
 # Expand the MVP into an algorithm learning platform
 
+> ⚠️ Superseded by `.ai/specs/2026-12-04-full-stack-foundations.md` (2026-12-04) — sections: Shared evaluation contract and architecture impact (static-only publication and evaluation as the entire system). See the successor for the proposed replacement and its review status.
+
 ## Summary
 
 The requested release expands the playground into a bilingual academy for independent and supported learning. The [product concept](../../docs/product-concept.md) owns the screen map, curriculum, exercise taxonomy, original content budget, contest blueprints and success criteria. This change record owns the delta, delivery backlog and architecture proposals.

@@ -7,6 +7,8 @@ decision-makers: []
 
 # Engineering standards for Pudełkowo
 
+> ⚠️ Superseded by `.ai/specs/2026-12-04-full-stack-foundations.md` (2026-12-04) — sections: Proposed Design (local-only collection and blanket exclusion of learner work from network requests, solely for authorized private profile operations). See the successor for the proposed replacement and its review status.
+
 ## Summary
 
 A child should get the same answer when stepping through a program, running it, and checking an exercise. An editor change should preserve the child's work and focus. These two outcomes guide the proposed coding rules, module boundaries, and review checks. Standards for the worker and exercise catalog apply when those features are built.

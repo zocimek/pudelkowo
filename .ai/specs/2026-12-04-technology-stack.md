@@ -7,6 +7,8 @@ decision-makers: []
 
 # Technology stack for the Pudełkowo MVP
 
+> ⚠️ Superseded by `.ai/specs/2026-12-04-full-stack-foundations.md` (2026-12-04) — sections: Summary, Proposed Design, Editor and execution contract, Content and progress contracts, Repository and deployment, Alternatives (client-only topology, TS-only engine assumption, bundled catalog as sole delivery path, local-only persistence and single-toolchain deployment). See the successor for the proposed replacement and its review status.
+
 ## Summary
 
 Ship a static React application built with Vite, strict TypeScript, and Tailwind CSS. Use native HTML controls for the nine-instruction editor, a dedicated browser worker for execution and grading, and local browser storage for small drafts and achievements. One repository, one package, and one static deployment cover the four product screens. The project owner accepted this stack for implementation.

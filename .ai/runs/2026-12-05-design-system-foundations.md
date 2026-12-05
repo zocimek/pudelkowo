@@ -11,9 +11,11 @@ Ship the role hierarchy and licensed fonts, exercise the four specimens, then en
 
 ## Progress
 
+PR: #15
+
 ### Phase 1: Foundations
 
-- [ ] 1.1 Implement shared roles and local fonts
+- [x] 1.1 Implement shared roles and local fonts
 - [ ] 1.2 Complete foundation specimens and browser assertions
 - [ ] 1.3 Enforce tokens and revision-relative baseline
 

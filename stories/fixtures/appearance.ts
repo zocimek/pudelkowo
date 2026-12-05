@@ -2,7 +2,6 @@ import { expect } from 'storybook/test'
 
 const colors = {
   light: {
-    canvas: [250, 247, 239],
     panel: [255, 254, 250],
     text: [35, 55, 80],
     border: [97, 112, 132],
@@ -10,7 +9,6 @@ const colors = {
     focus: [150, 69, 9],
   },
   dark: {
-    canvas: [20, 27, 42],
     panel: [32, 42, 58],
     text: [243, 242, 235],
     border: [168, 181, 199],
@@ -33,9 +31,6 @@ export async function verifyAppearance(input: HTMLElement, error: HTMLElement) {
   const panel = getComputedStyle(input.parentElement!)
   const field = getComputedStyle(input)
   const rgb = (value: number[]) => 'rgb(' + value.join(', ') + ')'
-  await expect(getComputedStyle(document.body).backgroundColor).toBe(
-    rgb(palette.canvas),
-  )
   await expect(panel.backgroundColor).toBe(rgb(palette.panel))
   await expect(field.backgroundColor).toBe(rgb(palette.panel))
   await expect(field.color).toBe(rgb(palette.text))

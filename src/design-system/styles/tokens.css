@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --surface-canvas: light-dark(#faf7ef, #141b2a);
   --surface-panel: light-dark(#fffefa, #202a3a);
   --text-primary: light-dark(#233750, #f3f2eb);

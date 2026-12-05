@@ -1,6 +1,11 @@
 import axe from 'axe-core'
 import type { StoryContext } from '@storybook/react-vite'
-import type { Checkpoint } from '../../.storybook/inventory'
+import type { Checkpoint, Theme } from '../../.storybook/inventory'
+
+const canvasColors: Record<Theme, string> = {
+  light: 'rgb(250, 247, 239)',
+  dark: 'rgb(20, 27, 42)',
+}
 
 export async function scan(
   {
@@ -14,7 +19,24 @@ export async function scan(
   await new Promise<void>((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
   )
-  const theme = document.documentElement.dataset.theme
+  const doc = canvasElement.ownerDocument
+  const theme = doc.documentElement.dataset.theme
+  const expectedTheme = import.meta.env.VITE_STORY_THEME || theme
+  if (
+    (expectedTheme !== 'light' && expectedTheme !== 'dark') ||
+    theme !== expectedTheme
+  ) {
+    throw new Error(
+      `${id} ${state}: expected theme ${expectedTheme}, received ${theme}`,
+    )
+  }
+  const expectedColor = canvasColors[expectedTheme as Theme]
+  const actualColor = getComputedStyle(doc.body).backgroundColor
+  if (actualColor !== expectedColor) {
+    throw new Error(
+      `${id} ${theme} ${state}: expected canvas ${expectedColor}, rendered ${actualColor}`,
+    )
+  }
   const result = await axe.run(canvasElement, {
     rules: { 'color-contrast': { enabled: true } },
   })

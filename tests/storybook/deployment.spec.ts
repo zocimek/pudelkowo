@@ -23,7 +23,7 @@ async function observeDeployment(page: Page, base: string) {
   return failures
 }
 
-async function bundledFixtureFiles(directory: string) {
+async function bundledFixtureFiles(directory: string, marker: string) {
   const matches: string[] = []
   for (const entry of await readdir(directory, {
     recursive: true,
@@ -31,16 +31,23 @@ async function bundledFixtureFiles(directory: string) {
   })) {
     if (entry.isFile()) {
       const file = join(entry.parentPath, entry.name)
-      if ((await readFile(file)).includes(fixture)) matches.push(file)
+      if ((await readFile(file)).includes(marker)) matches.push(file)
     }
   }
   return matches
 }
 
-test('the fixture sentinel ships exclusively in the static catalog', async () => {
-  expect(await bundledFixtureFiles('storybook-static')).not.toEqual([])
-  expect(await bundledFixtureFiles('dist')).toEqual([])
-})
+for (const marker of [fixture, '--storybook-focus-specimen-gap']) {
+  test(`the static catalog exclusively owns ${marker}`, async () => {
+    const matches = await bundledFixtureFiles('storybook-static', marker)
+    expect(
+      matches.some((path) =>
+        path.endsWith(marker === fixture ? '.js' : '.css'),
+      ),
+    ).toBe(true)
+    expect(await bundledFixtureFiles('dist', marker)).toEqual([])
+  })
+}
 
 test('attached documentation exposes the public API and updates its embedded example', async ({
   page,
@@ -109,17 +116,12 @@ for (const appearance of [
     text: 'rgb(243, 242, 235)',
   },
 ] as const) {
-  test(`the application and ${appearance.theme} preview render the approved canvas and text`, async ({
-    page,
-    context,
+  test(`the ${appearance.theme} preview renders the approved canvas and text over the opposite system preference`, async ({
+    page: preview,
   }) => {
-    const appFailures = await observeDeployment(page, app)
-    await page.emulateMedia({ colorScheme: appearance.theme })
-    await page.goto(exercise)
-    await expect(
-      page.getByRole('heading', { name: 'Zadanie', exact: true }),
-    ).toBeVisible()
-    const preview = await context.newPage()
+    await preview.emulateMedia({
+      colorScheme: appearance.theme === 'dark' ? 'light' : 'dark',
+    })
     const catalogFailures = await observeDeployment(preview, catalog)
     const query = new URLSearchParams({
       id: 'foundations-focus-and-motion--playground',
@@ -134,11 +136,12 @@ for (const appearance of [
       'lang',
       appearance.locale,
     )
-    for (const body of [page.locator('body'), preview.locator('body')]) {
-      await expect(body).toHaveCSS('background-color', appearance.canvas)
-      await expect(body).toHaveCSS('color', appearance.text)
-    }
-    expect([...appFailures, ...catalogFailures]).toEqual([])
+    await expect(preview.locator('body')).toHaveCSS(
+      'background-color',
+      appearance.canvas,
+    )
+    await expect(preview.locator('body')).toHaveCSS('color', appearance.text)
+    expect(catalogFailures).toEqual([])
   })
 }
 

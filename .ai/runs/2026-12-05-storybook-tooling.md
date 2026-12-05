@@ -68,6 +68,15 @@ After restoration, the local configured gate passed: formatting, lint, TS7, 100%
 
 The independent implementation reviewer approved 9ad3734 after a clean install and all three Open Mercato commands. The [browser QA evidence](https://github.com/zocimek/pudelkowo/pull/13#issuecomment-7439383899) includes both screenshots. The owner requested draft delivery and retains the merge decision.
 
+## Claude re-review corrections, 2026-12-05
+
+[Review 6205241829](https://github.com/zocimek/pudelkowo/pull/13#pullrequestreview-6205241829) superseded the previous implementation approval. The owner retained light production surfaces until the shell migration. The dependency graph is unchanged; the scope of the existing age exception remains recorded for the owner's merge decision.
+
+- P1 reproduced on the built app under a dark OS preference in Chromium, Firefox and WebKit. Axe identified the language control and section copy. The production root now selects light explicitly. All six browser/scheme combinations passed the nested deployment contrast scan with zero violations or incomplete findings.
+- P2 reproduced by importing the catalog stylesheet into the production entry. The CSS marker check named the leaking production asset and exited 1. Removing the temporary import restored the passing gate. The static catalog must contain the marker in emitted CSS.
+- The common checkpoint verifies the rendered canvas against the requested theme at initial, invalid and recovered. Both test passes use the opposite OS preference. Temporarily forcing the dark preview to use light failed at its initial checkpoint.
+- After restoration: clean strict install, full audit (zero), peer tree, configured checks, production build, six application E2E cases, both theme passes and 13 deployment checks passed. The final review and CI status are tracked on [PR #13](https://github.com/zocimek/pudelkowo/pull/13).
+
 ## Progress
 
 ### Phase 1: Dependency decision

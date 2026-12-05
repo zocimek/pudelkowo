@@ -18,7 +18,10 @@ export default mergeConfig(
         enabled: true,
         headless: true,
         provider: playwright({
-          contextOptions: { colorScheme: theme, reducedMotion: 'reduce' },
+          contextOptions: {
+            colorScheme: theme === 'light' ? 'dark' : 'light',
+            reducedMotion: 'reduce',
+          },
         }),
         instances: [{ browser: 'chromium' }],
       },

@@ -13,7 +13,8 @@ body.sb-show-main {
   color: var(--text-primary);
   padding: 16px;
   display: grid;
-  gap: 8px;
+  --storybook-focus-specimen-gap: 8px;
+  gap: var(--storybook-focus-specimen-gap);
 }
 .focus-specimen input {
   display: block;

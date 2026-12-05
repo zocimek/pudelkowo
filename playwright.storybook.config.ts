@@ -2,7 +2,15 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: './tests/storybook',
-  use: { browserName: 'chromium', serviceWorkers: 'block' },
+  use: { serviceWorkers: 'block' },
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    ...(['firefox', 'webkit'] as const).map((browserName) => ({
+      name: browserName,
+      testMatch: '**/app-contrast.spec.ts',
+      use: { browserName },
+    })),
+  ],
   webServer: [
     {
       command:

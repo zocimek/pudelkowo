@@ -31,3 +31,23 @@ Claude Opus 5.5 (`claude-opus-5-5`) requested changes on commit `9970ee43`, spec
 ## Candidate for Claude re-review
 
 Specification blob SHA-256 `52f4f5e65d31797c4ff1032331e8d73063f1ad17afbdec3906d0fb8031eda06b` (same bytes, SHA-1 `7244068eb95de8cc4499ed7210f179fe06f1d8d0`). Revision author: Codex, GPT-6 family, exact ID unavailable. Fresh-context reviewer selected by runner: `gpt-6.2-astra`. **Content verdict: pass, no material findings.** The reviewer checked scope cohesion, the streamed-size error chain, routing and numeric binding oracles. Claude's changes-requested verdict applies to the preceding blob. The revised spec remains In review for a new independent verdict. Source inspection and partial upstream probes do not establish which dialect will pass the pinned end-to-end experiment.
+
+## Second Claude review and candidate for final review
+
+On commit `d198829`, Claude Opus 5.5 (`claude-opus-5-5`) requested changes for M1 and M2. The owner accepted both. The review runner verified that commit's spec blob `52f4f5e65d31797c4ff1032331e8d73063f1ad17afbdec3906d0fb8031eda06b`. This is independent cross-family review evidence for that blob. The earlier nine findings and the tool-package decision were accepted in that review. [Full verdict and limits](https://github.com/zocimek/pudelkowo/pull/9#pullrequestreview-6199075232)
+
+| Item | Disposition in the revised candidate |
+|---|---|
+| M1 · Null removal | Quality gate 2 and the Delta require an unfiltered same-dialect mutation removing only null support from optional count. Both the exit status and exact operation/property/rule are asserted. Missing detection fails that dialect's stage. In an isolated document-only check, oasdiff 1.42.0 with --fail-on WARN returned 1 and ERR request-property-became-not-nullable on POST /fixture/{probe}, count, for both 3.1.0 and 3.0.3. The implementation must repeat this on its actual fixture. |
+| M2 · Unit evidence | The handwritten Go adapter, error mapping and count-state decisions enter #2's per-file unit gate, with observable success/error outcomes and canary checks. The two generated paths are documented mechanical exclusions. Separate HTTP and browser evidence cannot replace unit results. |
+| N1 · Shared binder | Attribute the stage with the marker, reproduce on fallback, and record a shared failure when observed on both. The API maintainer owns a pin/option proposal and rerun. A change to the supported subset requires the owner's decision. |
+| N2 · Size limit | Known and unknown lengths must both return 413 with zero application calls. The middleware error handler is an additional point to inspect the cause. |
+| N3 · Exception | Verify the switch-specific blob pair, direction and finding against the raw report. A temporary native severity-specific ignore entry applies only to the reviewed PR-base comparison. The repeated WARN gate must pass and all experimental controls remain unfiltered. |
+| N4 · Bootstrap | The implementation README will cover both installs, the pinned diff tool and existing browser preparation; the disposable Vite build stays outside production dist/. |
+| N5 · Capability ownership | The archived Delta is a developer verification workflow. Publishing a production API capability remains the responsibility of its future feature. |
+| N6 · Tool metadata | Specify private: true, Node 26.x, and npm dependency-updater discovery for both the root and /tools/openapi-typescript. |
+| N7 · Review identity | The identified Anthropic review applies to the verified pre-edit blob. The revised candidate requires a new verdict. |
+
+Candidate author: Codex (GPT-6 family, exact ID unavailable). Spec blob (Git SHA-256): `342333df10870269eb1a50ea2af3a8f61ccc7b3549da9b70c28850e8c3ef4b57`. Status: In review. The null-removal probe exercised only oasdiff. End-to-end dialect selection and implementation evidence remain open.
+
+Fresh-context content reviewer selected by runner: `gpt-6.1-sol`. Verdict: **proceed, no material findings** on the candidate above (same bytes, SHA-1 `165edbe42624f8811b02dbb3ffbcfcb4c041c830`). Review covered scope, null-removal controls, unit-gate boundaries and regression risks. Final independent sign-off on this revision remains pending.

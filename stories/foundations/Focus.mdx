@@ -1,0 +1,14 @@
+import { Meta, Canvas, Controls, ArgTypes } from '@storybook/addon-docs/blocks'
+import * as Examples from './Focus.stories'
+
+<Meta of={Examples} />
+
+# Focus and motion
+
+Use Tab to reach the labeled input. Clear it to reveal a linked correction, then enter a whole number to recover. Switch the theme or language in the toolbar to inspect the same synthetic example.
+
+<Canvas of={Examples.Playground} />
+<Controls of={Examples.Playground} />
+<ArgTypes of={Examples} />
+
+The field keeps focus through recovery. Its separated focus ring, 48 px target and immediate feedback follow B04, B05 and B07 in the [design contracts](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md).

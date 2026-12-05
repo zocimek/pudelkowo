@@ -80,6 +80,8 @@ Keep a single authored copy of each page beside its CSF source in stories/base/,
 
 ## Dependency decision and integration
 
+**Stage 1a implementation record (2026-12-05).** The owner selected the verified Storybook 11.0.2 cutoff graph under a one-time age exception. Use direct react-docgen 8.0.4 with builder docgen, Vitest/browser-playwright 5.1.2 and axe-core 4.14.1. The TypeScript docgen plugin remains an optional peer and is absent from the installed graph. Builder docgen is deprecated for removal in 12. Review that migration before upgrading. The [implementation plan](../runs/2026-12-05-storybook-tooling.md) links the decision, lock inventory and full audit. The original Stage 0 comparison follows.
+
 Checked the root lock and exact public npm manifests on 2026-12-05. Node 26.13.1 and npm 11.20.0 were used for resolution. The verified six-package candidate used five Storybook development dependencies at **10.6.9** and the browser provider to **5.1.2** in the existing root package.
 
 | Package or integration | Compatibility evidence |

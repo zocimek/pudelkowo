@@ -1,7 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react"],
-  "categories": { "correctness": "error" },
+  "categories": {
+    "correctness": "error"
+  },
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error"
@@ -11,6 +13,30 @@
     "dist/**",
     "node_modules/**",
     "playwright-report/**",
-    "test-results/**"
+    "test-results/**",
+    "storybook-static/**"
+  ],
+  "overrides": [
+    {
+      "files": ["src/**/*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/stories/**",
+                  "stories/**",
+                  "**/.storybook/**",
+                  ".storybook/**"
+                ],
+                "message": "Production code cannot import catalog fixtures or configuration."
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

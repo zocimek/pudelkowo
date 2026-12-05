@@ -27,3 +27,22 @@ jobs:
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Run E2E against a temporary production preview
         run: npx playwright test
+  storybook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:storybook
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storybook-qa
+          path: test-results/

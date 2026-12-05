@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test'
+import axe from 'axe-core'
+import { app, exercise, observeDeployment } from './deployment'
+
+declare global {
+  interface Window {
+    axe: typeof axe
+  }
+}
+
+for (const colorScheme of ['dark', 'light'] as const) {
+  for (const [url, heading] of [
+    [app, 'Pracownia'],
+    [exercise, 'Zadanie'],
+  ] as const) {
+    test(`${heading} keeps readable light surfaces with a ${colorScheme} system preference`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme })
+      const failures = await observeDeployment(page, app)
+      await page.goto(url)
+      await expect(
+        page.getByRole('heading', { level: 1, name: heading, exact: true }),
+      ).toBeVisible()
+      await expect(page.getByRole('button', { name: 'EN' })).toBeVisible()
+      await page.evaluate(() => document.fonts.ready.then(() => undefined))
+      await page.addScriptTag({ content: axe.source })
+      const findings = await page.evaluate(async () => {
+        const { violations, incomplete } = await window.axe.run(document, {
+          runOnly: ['color-contrast'],
+        })
+        return [...violations, ...incomplete].flatMap((rule) =>
+          rule.nodes.map((node) => ({
+            rule: rule.id,
+            target: node.target,
+            summary: node.failureSummary,
+          })),
+        )
+      })
+      expect(findings).toEqual([])
+      await expect(page.locator('body')).toHaveCSS(
+        'background-color',
+        'rgb(250, 247, 239)',
+      )
+      await expect(page.locator('body')).toHaveCSS('color', 'rgb(35, 55, 80)')
+      expect(failures).toEqual([])
+    })
+  }
+}

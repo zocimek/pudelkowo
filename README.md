@@ -78,3 +78,5 @@ One React application owns the active screen and language. The URL hash is the s
 The [stack specification](.ai/specs/2026-12-04-technology-stack.md) describes the planned interpreter worker, exercise catalog, and local progress storage for later milestones.
 
 Contributors using coding agents can restore the pinned public skills and follow the review, QA and merge process in [SDLC.md](SDLC.md).
+
+Contributors can [run the design system catalog and its browser checks](docs/design-system.md).

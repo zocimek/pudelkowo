@@ -1,4 +1,5 @@
 @import 'tailwindcss' source(none);
+@import './design-system/styles/tokens.css';
 @source "./";
 
 @theme {
@@ -10,13 +11,17 @@
   --spacing-touch: 44px;
   --font-sans: 'Atkinson Hyperlegible Next', ui-rounded, system-ui, sans-serif;
 }
+/* The production shell retains light surfaces until its components migrate. */
+:root {
+  color-scheme: light;
+}
 body {
-  background: #faf7ef;
-  color: #233750;
+  background: var(--surface-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
 }
 :focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 .control {

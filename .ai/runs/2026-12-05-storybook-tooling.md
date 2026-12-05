@@ -2,7 +2,7 @@
 
 Source doc: .ai/specs/2026-12-05-design-system-storybook.md
 Refs #12. Base e99ff2b. Owner authorized Stage 1a on 2026-12-05.
-Status: in-progress
+Status: complete
 
 Deliver a nested-path static catalog with one Focus and motion input specimen, attached MDX and blocking checks of both themes. Use the existing application style entry and preserve the application build boundary.
 
@@ -66,6 +66,8 @@ The resolved Vite build lists one react-babel transform, one Tailwind scan and o
 
 After restoration, the local configured gate passed: formatting, lint, TS7, 100% unit coverage, integration, production build, six application E2E cases across three engines, both complete theme runs and six nested deployment checks. The dark Polish short-phone journey preserved keyboard focus through recovery. Exact-head independent review, screenshots and hosted CI are tracked on [PR #13](https://github.com/zocimek/pudelkowo/pull/13).
 
+The independent implementation reviewer approved 9ad3734 after a clean install and all three Open Mercato commands. The [browser QA evidence](https://github.com/zocimek/pudelkowo/pull/13#issuecomment-7439383899) includes both screenshots. The owner requested draft delivery and retains the merge decision.
+
 ## Progress
 
 ### Phase 1: Dependency decision
@@ -81,4 +83,4 @@ After restoration, the local configured gate passed: formatting, lint, TS7, 100%
 ### Phase 3: Verification and delivery
 
 - [x] 3.1 Record negative probes, restored full validation and local contributor instructions.
-- [ ] 3.2 Complete independent review, browser QA and publish evidence on the implementation PR.
+- [x] 3.2 Complete independent review, browser QA and publish evidence on the implementation PR.

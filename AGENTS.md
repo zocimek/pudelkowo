@@ -45,7 +45,7 @@ Keep specifications, journals, and lessons concise, concrete, and current. Omit 
 
 ## Application conventions
 
-Use one npm package with the committed lockfile, React, strict TypeScript, Vite, and Tailwind CSS. Keep static hosting and hash-based deep links working under a subpath. Use native accessible controls first and add shadcn/ui or drag and drop only for a demonstrated interaction need.
+Keep one root npm application package and committed lockfile for React, strict TypeScript, Vite and Tailwind CSS. The approved tool-only exception is `tools/openapi-typescript/`, with its own private package.json and package-lock.json for the published generator and its compatible TypeScript 5 peer. Install it independently with npm. Keep the frontend compiler and client in the root package. Include both lockfiles in dependency updates and security audits once the tool package lands. Keep static hosting and hash-based deep links working under a subpath. Use native accessible controls first and add shadcn/ui or drag and drop only for a demonstrated interaction need.
 
 Keep learner-facing strings in the typed Polish and English catalogs. Keep screen state local where possible. The planned Assembly execution core must be independent of React and shared by Step, Run, and Check through a dedicated worker. Preserve the mockups in `prototypes/` as design references.
 

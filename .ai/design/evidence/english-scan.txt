@@ -1,0 +1,7 @@
+app 320 overflow [] lowest ([8.903135306497248, '••', 'rgb(35, 55, 80)', 'oklch(0.901 0.076 70.697)'], '#/exercise/mineral-label')
+app 768 overflow [] lowest ([8.903135306497248, '••', 'rgb(35, 55, 80)', 'oklch(0.901 0.076 70.697)'], '#/exercise/mineral-label')
+app 1440 overflow [] lowest ([8.903135306497248, '••', 'rgb(35, 55, 80)', 'oklch(0.901 0.076 70.697)'], '#/exercise/mineral-label')
+proto 320 overflow [] lowest ([6.061747188758765, '••', 'rgb(51, 67, 91)', 'rgb(255, 188, 116)'], 'prototypes/index.html#academy')
+proto 768 overflow [] lowest ([6.061747188758765, '••', 'rgb(51, 67, 91)', 'rgb(255, 188, 116)'], 'prototypes/index.html#academy')
+proto 1440 overflow [] lowest ([6.061747188758765, '••', 'rgb(51, 67, 91)', 'rgb(255, 188, 116)'], 'prototypes/index.html#academy')
+error Line 1. Another number is needed. Add it to the input and try again.

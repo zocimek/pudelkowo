@@ -1,0 +1,358 @@
+{
+  "app": {
+    "colors": [
+      "oklch(0.359 0.144 278.697)",
+      "oklch(0.398 0.195 277.366)",
+      "oklch(0.869 0.005 56.366)",
+      "oklch(0.901 0.076 70.697)",
+      "oklch(0.93 0.034 272.788)",
+      "rgb(205, 235, 217)",
+      "rgb(206, 227, 252)",
+      "rgb(230, 237, 251)",
+      "rgb(240, 215, 232)",
+      "rgb(250, 247, 239)",
+      "rgb(255, 255, 255)",
+      "rgb(35, 55, 80)"
+    ],
+    "sizes": [
+      "16px",
+      "18px",
+      "24px",
+      "26.4px",
+      "36px",
+      "60px"
+    ],
+    "radii": [
+      "0px",
+      "12px",
+      "24px",
+      "8px"
+    ],
+    "spacing": [
+      "0px",
+      "12px",
+      "16px",
+      "208px",
+      "28px",
+      "2px",
+      "32px",
+      "48px",
+      "4px",
+      "56px",
+      "8px"
+    ]
+  },
+  "prototype": {
+    "colors": [
+      "rgb(0, 0, 0)",
+      "rgb(118, 118, 118)",
+      "rgb(134, 148, 172)",
+      "rgb(172, 114, 63)",
+      "rgb(173, 186, 190)",
+      "rgb(181, 194, 199)",
+      "rgb(203, 212, 217)",
+      "rgb(203, 217, 206)",
+      "rgb(214, 236, 223)",
+      "rgb(217, 231, 255)",
+      "rgb(225, 239, 220)",
+      "rgb(228, 234, 251)",
+      "rgb(229, 233, 251)",
+      "rgb(229, 237, 252)",
+      "rgb(232, 237, 250)",
+      "rgb(237, 240, 255)",
+      "rgb(239, 244, 239)",
+      "rgb(241, 222, 237)",
+      "rgb(241, 243, 245)",
+      "rgb(243, 229, 244)",
+      "rgb(250, 248, 241)",
+      "rgb(251, 226, 170)",
+      "rgb(255, 188, 116)",
+      "rgb(255, 197, 128)",
+      "rgb(255, 254, 250)",
+      "rgb(255, 255, 255)",
+      "rgb(37, 63, 112)",
+      "rgb(40, 61, 80)",
+      "rgb(51, 67, 91)",
+      "rgb(53, 68, 93)",
+      "rgb(53, 77, 161)",
+      "rgb(69, 84, 119)",
+      "rgb(99, 118, 185)"
+    ],
+    "sizes": [
+      "13.3333px",
+      "14.1667px",
+      "14px",
+      "16px",
+      "17px",
+      "18px",
+      "20px",
+      "23.04px",
+      "25px",
+      "30px",
+      "34px",
+      "38.4px",
+      "48px",
+      "56px"
+    ],
+    "radii": [
+      "0px",
+      "10px",
+      "12px",
+      "14px",
+      "15px",
+      "20px",
+      "26px",
+      "50%"
+    ],
+    "spacing": [
+      "0px",
+      "10px",
+      "123.797px",
+      "12px",
+      "145.797px",
+      "14px",
+      "160px",
+      "16px",
+      "17px",
+      "18.432px",
+      "18px",
+      "20px",
+      "22px",
+      "23.0469px",
+      "24px",
+      "259.781px",
+      "26px",
+      "28px",
+      "2px",
+      "30.72px",
+      "40px",
+      "48px",
+      "4px",
+      "5px",
+      "6px",
+      "7px",
+      "8px",
+      "9.59375px",
+      "9.60938px",
+      "9px"
+    ]
+  },
+  "geometry": [
+    {
+      "width": 320,
+      "route": "#/playground",
+      "scrollWidth": 320,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 320,
+      "route": "#/exercises",
+      "scrollWidth": 320,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 320,
+      "route": "#/progress",
+      "scrollWidth": 320,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 320,
+      "route": "#/exercise/mineral-label",
+      "scrollWidth": 320,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 320,
+      "route": "#/invalid",
+      "scrollWidth": 320,
+      "controls": 7,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 320,
+      "route": "prototypes/index.html#academy",
+      "scrollWidth": 320,
+      "controls": 21,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 320,
+      "route": "prototypes/index.html#pracownia",
+      "scrollWidth": 320,
+      "controls": 39,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 320,
+      "route": "prototypes/index.html#zadania",
+      "scrollWidth": 320,
+      "controls": 38,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 320,
+      "route": "prototypes/index.html#postepy",
+      "scrollWidth": 320,
+      "controls": 19,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 768,
+      "route": "#/playground",
+      "scrollWidth": 768,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 768,
+      "route": "#/exercises",
+      "scrollWidth": 768,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 768,
+      "route": "#/progress",
+      "scrollWidth": 768,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 768,
+      "route": "#/exercise/mineral-label",
+      "scrollWidth": 768,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 768,
+      "route": "#/invalid",
+      "scrollWidth": 768,
+      "controls": 7,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 768,
+      "route": "prototypes/index.html#academy",
+      "scrollWidth": 768,
+      "controls": 21,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 768,
+      "route": "prototypes/index.html#pracownia",
+      "scrollWidth": 768,
+      "controls": 39,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 768,
+      "route": "prototypes/index.html#zadania",
+      "scrollWidth": 768,
+      "controls": 38,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 768,
+      "route": "prototypes/index.html#postepy",
+      "scrollWidth": 768,
+      "controls": 19,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 1440,
+      "route": "#/playground",
+      "scrollWidth": 1440,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 1440,
+      "route": "#/exercises",
+      "scrollWidth": 1440,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 1440,
+      "route": "#/progress",
+      "scrollWidth": 1440,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 1440,
+      "route": "#/exercise/mineral-label",
+      "scrollWidth": 1440,
+      "controls": 6,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 1440,
+      "route": "#/invalid",
+      "scrollWidth": 1440,
+      "controls": 7,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 1440,
+      "route": "prototypes/index.html#academy",
+      "scrollWidth": 1440,
+      "controls": 21,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 1440,
+      "route": "prototypes/index.html#pracownia",
+      "scrollWidth": 1440,
+      "controls": 39,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 1440,
+      "route": "prototypes/index.html#zadania",
+      "scrollWidth": 1440,
+      "controls": 38,
+      "smallTargets": [],
+      "overflow": []
+    },
+    {
+      "width": 1440,
+      "route": "prototypes/index.html#postepy",
+      "scrollWidth": 1440,
+      "controls": 19,
+      "smallTargets": [],
+      "overflow": []
+    }
+  ]
+}

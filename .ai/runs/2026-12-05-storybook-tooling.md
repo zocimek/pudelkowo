@@ -26,7 +26,25 @@ The full candidate audit reports two moderately vulnerable packages. react-vite 
 
 A disposable project locked glob 14.0.7 (published November 29) with the age rule disabled. With min-release-age=7, npm ci installed that exact version, while a fresh resolution of the identical manifest failed with ETARGET. Review publish dates when changing the lock; clean installation alone cannot enforce the age of locked entries.
 
-Owner decision pending on retaining the moderate findings or re-evaluating the newer line after it qualifies. The 11.0.2 framework manifest omits the docgen-typescript plugin dependency. Re-run the full audit, strict resolution and runtime checks before selecting it.
+## Candidate comparison, 2026-12-05
+
+The owner retained the seven-day policy, declined new advisories and out-of-range overrides, and permitted an age exception solely in disposable Storybook 11 experiments. All candidate resolutions started from copies of the base manifest and lock. No experimental lock is a delivery artifact.
+
+| Stable releases | Strict peers and full audit including development dependencies |
+| --- | --- |
+| Through 10.6.0 | Registry manifests for the complete five-package set rule out the current Vite 8.4.0 or Vitest 5.1.2 peer. Earlier releases lacking the Vitest addon also fail the integration requirement. |
+| 10.6.1 | Seven-day strict resolution passed. Full audit reported two critical packages (storybook and addon-vitest) and two moderate (glob and minimatch). |
+| 10.6.2 through 10.6.9 | Independently resolved all eight pins with their matching addons, strict peers and the seven-day limit. Each full audit reported two moderate packages, glob and minimatch. No runtime test can clear this gate. |
+| 10.6.10 | The five pins reach seven days on December 8 at 10:33:31.390 CET. The framework still declares the same docgen-typescript plugin range. Only registry metadata was checked. |
+| 11.0.0 | December 8 at 16:23:53.064 CET. Strict peers, full audit (zero) and the isolated browser proof passed. |
+| 11.0.1 | December 9 at 13:05:30.904 CET. Same checks passed. |
+| 11.0.2 | December 10 at 14:03:31.590 CET. Same checks passed. Preferred candidate for a fresh policy-compliant resolution. |
+
+Times use the latest npm publish timestamp across storybook, react-vite, addon-docs, addon-a11y and addon-vitest, plus seven days. They are eligibility times for the release set. To model each 11.x cutoff, resolve with npm 11.20.0, strict peers and a registry publication ceiling one millisecond after that set's last publication. Pin the five matching Storybook packages, browser-playwright 5.1.2, axe-core 4.14.1 and react-docgen 8.0.4. Each cutoff lock selects flatted 3.5.1 within its declared range. An unrestricted 11.0.2 probe selected flatted 3.6.1, which qualifies only on December 11 at 20:07:31.532 CET. Re-resolve from main with the actual age gate and repeat the full audit before adopting any set.
+
+For each 11.x cutoff lock, clean strict npm ci, strict TypeScript 7.0.2 and the static build passed on Node 26.13.1 with React 19.3.1 and Vite 8.4.0. The installed framework omits the vulnerable plugin chain. Set features.docgenServer to false and typescript.reactDocgen to react-docgen with the explicit direct parser. Storybook warns that builder docgen is deprecated for removal in 12. The default 11.0.2 server docgen warned about the missing TS7 compiler API.
+
+Chromium opened the static manager under /probe/ and rendered attached MDX. ArgTypes contained label and inherited disabled. Changing the text and boolean Controls updated the accessible name and disabled state in the embedded canvas; Reset restored both defaults. Vitest browser passed one interactive input story per release. The reporter observed initial, invalid and recovered axe checkpoints with zero violations and zero incomplete results, plus the addon's passing final scan. These are dependency probes. The full Stage 1a two-theme gate, negative controls and CI verification remain implementation work.
 
 ## Progress
 

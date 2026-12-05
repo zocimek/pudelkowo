@@ -12,7 +12,11 @@ Use this index to find the original evidence before discussing scope with the pr
 | [Competitive comparison and primary links](../../../docs/product-concept.md#competitive-evidence-checked-2026-12-04) · [BENCHMARK] | The review dated 2026-12-04 covers nine products and five independent project leads. InstaKod and InstaLogik supply curriculum and contest references. Looponi illustrates prediction and replay, and Human Resource Machine illustrates optional efficiency goals. Read the published evidence separately from the authors’ assessment of fit. The review did not test competing interpreters for conformance or establish market exclusivity. |
 | [Workbook and textbook references](../../../docs/product-concept.md#what-to-teach-before-asking-a-child-to-write-a-program) · [BENCHMARK] | The cited worksheets ask learners to trace a program and analyse whether it works. Their sequence supports trying prediction and debugging activities. Its effect on beginners remains to be tested. |
 
+[Assembly reference traces and browser budgets](2026-12-05-assembly-runtime-reference.md) records the edition VII evidence and the owner-selected protocol for issue 6.
+
 ## Accepted decisions
+
+- **Runtime experiment.** The owner selected the edition, fixtures, hardware and performance budgets for issue 6. [D07](decisions/D07-runtime-experiment-reference.md)
 
 - **Build and learn in parallel.** The owner approved the [current Now and Later scope](../product-brief.md#scope), including basic practice contests in Now and a creator in Later. [D02](decisions/D02-build-and-validate.md) supersedes the earlier observation-first decision. The feature proposals below preserve the earlier design history.
 

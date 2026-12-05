@@ -133,6 +133,7 @@ The order reflects dependencies. An exercise that needs no interpreter can proce
 | D04 | 2026-12-04 | Add optional accounts, profiles, documented API and synchronization; retain guest use and local interactive execution | Enable continuity while accepting unverified demand | Product Owner | active | Unset | Owner-approved superseding entry | [DOCUMENT] [Decision record](research/decisions/D04-optional-accounts-and-sync.md) | Client-only deployment and account exclusions in the accepted stack; R03 via R06 |
 | D05 | 2026-12-04 | Build a Go, Labstack Echo and PostgreSQL modular monolith; keep the existing frontend | Minimize operational complexity and support independent clients through one API | Product Owner | active | Unset | Owner-approved superseding entry | [DOCUMENT] [Decision record](research/decisions/D05-backend-foundation.md) | Static deployment as the entire system |
 | D06 | 2026-12-04 | Plan the full Now scope in independently assessed batches, starting with Engineering Foundations | A dependency blocks the stories and releases that consume it | Product Owner | active | When a gate or dependency changes | Owner-approved superseding entry | [DOCUMENT] [Decision record](research/decisions/D06-now-delivery-batches.md) | None |
+| D07 | 2026-12-05 | Select edition VII traces, device, browsers and budgets for E06-S04 | Fix the independent reference and pass criteria before measuring | Product Owner | active | When the experimental reference or protocol changes | Owner-approved superseding entry | [DOCUMENT] [Decision record](research/decisions/D07-runtime-experiment-reference.md) | None |
 
 ## Riskiest assumptions
 
@@ -158,7 +159,7 @@ No synthetic walkthrough was used. User-need and educational-effect hypotheses a
 | Id | Question | Blocking | Who can answer | Status |
 |---|---|---|---|---|
 | Q01 | At which step is help needed and what can the learner do afterwards? | Evidence for choosing or expanding an aid | Learner and observing adult | open |
-| Q02 | Which edition and traces govern disputed semantics? | Acceptance of affected behaviour and public conformance claim | Product Owner with documented references | open |
+| Q02 | Which edition and traces govern disputed semantics? | Acceptance of affected behaviour and public conformance claim | Product Owner with documented references | open beyond the [D07 experiment subset](research/decisions/D07-runtime-experiment-reference.md) |
 | Q03 | Which licenses and provenance apply to code and original materials? | Distribution under those licenses | Product Owner and contributors | open |
 | Q04 | How broadly do the difficulties recur, and which aids help? | Claims about wider demand or effectiveness | Independent learners and observers | open |
 | Q05 | What registration, guardian authority, consent and recovery policies apply to individual minors and family profiles in Poland? | Public launch of affected accounts | Product Owner with qualified privacy review | open |

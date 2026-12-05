@@ -46,11 +46,15 @@ For each 11.x cutoff lock, clean strict npm ci, strict TypeScript 7.0.2 and the 
 
 Chromium opened the static manager under /probe/ and rendered attached MDX. ArgTypes contained label and inherited disabled. Changing the text and boolean Controls updated the accessible name and disabled state in the embedded canvas; Reset restored both defaults. Vitest browser passed one interactive input story per release. The reporter observed initial, invalid and recovered axe checkpoints with zero violations and zero incomplete results, plus the addon's passing final scan. These are dependency probes. The full Stage 1a two-theme gate, negative controls and CI verification remain implementation work.
 
+## Owner authorization and selected dependency graph
+
+The [owner decision recorded on PR #13](https://github.com/zocimek/pudelkowo/pull/13#issuecomment-7439273939) supersedes the earlier wait. The one-time exception covers the exact 11.0.2 cutoff graph. The selected lock is byte-identical to the verified graph with flatted 3.5.1. The repository config sets seven days and strict peers for future resolutions. Clean install, full audit and npm ls --all passed. See the [complete registry timestamp inventory](https://github.com/zocimek/pudelkowo/pull/13#issuecomment-7439284243). Review the docgen migration before a future Storybook 12 upgrade.
+
 ## Progress
 
 ### Phase 1: Dependency decision
 
-- [ ] 1.1 Compare eligible releases, strict peers, lock audits and npm ci age behavior.
+- [x] 1.1 Compare eligible releases, strict peers, lock audits and npm ci age behavior.
 
 ### Phase 2: Catalog and gates
 

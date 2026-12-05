@@ -1,0 +1,60 @@
+# Pudełkowo design references and decisions
+
+**Product Owner approved B01–B08 and resolved P1–P3.** This contract guides future screens for learners from early primary school through eighth grade and for parents learning alongside them. Pudełkowo is a working name. Final logo and marketing identity are outside this scope.
+
+## Character
+
+**Clear, calm, modern, friendly and encouraging of experimentation.** Bring contemporary education and an algorithms lab together. A learner reading an exercise can identify the question. A learner stepping a program can explain the change. Use direct language that younger learners can act on and older learners can take seriously.
+
+**Anti-character:** infantile, loud, corporate, cluttered or pressuring. Avoid decorative competition for attention, unexplained technical shorthand and rewards that interrupt a learner's attempt.
+
+## Reference cards
+
+The cards record the owner's preferences. Public material corroborates selected product features. It supplies no evidence of use by Pudełkowo learners.
+
+| Card and weight | Adopt and why | Exclude | Evidence inspected |
+| --- | --- | --- | --- |
+| R01 Brilliant · essential | Give one problem visual priority, space for an interactive mathematical representation, graduated complexity and immediate feedback. Keep the question in view while the learner explores it. | Commercial access gates, a compulsory learning sequence and engagement unrelated to learning. | Public presentation of interactive guidance and visual problems. No signed-in lesson walkthrough. [Brilliant](https://brilliant.org/) |
+| R02 Scratch · inspiration | Let learners change an input, try an instruction again and see its effect on a named value. Functional grouping can help locate instructions. | Copying the block editor, character/stage metaphor, saturated palette or simultaneous tool density. | Official illustrated editor guide, including running a block and observing a change. The live editor required JavaScript in the source viewer. [Scratch Foundation](https://cms.scratchfoundation.org/assets/c914f147-0311-4292-bf5b-f97429ccfcc8#page=3) |
+| R03 InstaKod / InstaLogik · essential for terminology and mental model | Preserve official instruction names, boxes A–D, distinct program/input/output roles and solution checking. Allow learners to work on the underlying algorithm first. | Copying the whole interface or assuming learners already have a solution method. | Public editor exposes boxes and a step action. Frequency of use by target learners is unknown. [Assembly editor](https://assembly-lang.org/app/) · [InstaKod](https://instakod.pl/) · [Competition reference](../specs/research/2026-12-05-assembly-runtime-reference.md) |
+| R04 Human Resource Machine · essential for cause and effect | Connect an instruction to an input read, memory change, output or branch destination. The learner can account for the new state. | Mandatory animation, an executing character, game styling or early optimization pressure. | Publisher describes the machine and optional optimization challenges. No gameplay session was observed. [Tomorrow Corporation](https://tomorrowcorporation.com/humanresourcemachine) |
+| A01 Duolingo · anti-reference for engagement mechanics | Keep personal history and understated recognition of learning. Learners can return after a break and retry after an error. | Streak pressure, public rankings, virtual currencies, lost lives, learning limits after errors and prominent rewards that displace feedback. | The publisher documents streaks, leaderboards and gems. The exclusion concerns these kinds of mechanics, with no judgement on the rest of the interface. [Duolingo guide](https://blog.duolingo.com/duolingo-101-how-to-learn-a-language-on-duolingo/) |
+
+## Screen decisions
+
+F numbers refer to the approved audit. Brief rule numbers are prefixed with “brief” to distinguish them from reference cards. Priorities express design intent. The backlog governs delivery scope. [Audit](audit.md) · [Product Brief](../specs/product-brief.md) · [Backlog](../specs/backlog.md)
+
+| ID | Source | Observation | Decision | Rationale | Type and priority |
+| --- | --- | --- | --- | --- | --- |
+| B01 | R01, brief R01/R05 | A learner can enter a scenario at different points. | Give the current question and learner action priority. Keep examples, hints and shared context reachable. Allow free choice and revisiting of exercises. | Focus on a single problem remains compatible with free access and flexible sequencing. | Requirement · essential |
+| B02 | R03, brief R04 | Box letters and instruction names carry domain meaning. | Keep official Polish instruction names. Show each box's letter and value. Give the program, input and output distinct labels in PL and EN. | A child and parent can point to the same instruction or number. | Requirement · essential |
+| B03 | R04, F6–7 | After the first step, row 1 changed A while row 2 is highlighted. | Distinguish the executed instruction from the next one. Identify the next instruction programmatically. Keep the cause and effect legible on a short phone screen. For a jump, show the selected destination even when every box retains its value. | The next-line highlight alone cannot explain the previous step. | Requirement · essential |
+| B04 | Owner's theme and color decisions, R02, F10/F12 | The empty starting field border measured 1.97:1 against its panel. | Support light and dark themes from the outset. Use calm surfaces and consistent color meanings. Check text, field boundaries, focus, selection and error cues against their actual backgrounds in both themes. Supplement color with a name, letter or other perceptible cue. | A learner needs to identify the editable field and its state in either theme. | Requirement · essential. Color grouping by instruction family is optional inspiration. |
+| B05 | F1/F5/F6 | At 320 × 568, Step was Tab stop 28 in both languages in the prototype. | Check the keyboard path from prompt to action to result. On a short screen the first-step prompt must lead to Step without traversing the entire editor. Preserve visible focus and meaningful reading order. | Keyboard users can follow the advertised task while keeping their place. | Accessibility criterion · high |
+| B06 | R01, owner's audience, F8/F11 | PL and EN labels wrap differently; fallback fonts change text measurements. | Use short, concrete instructions. Distinguish question, explanation and program data typographically. Preserve significant whitespace in output. Check long labels in both languages with the available fallback font. | Younger learners can identify an action while older learners retain the precise meaning. | Content preference · high. Bilingual support and output fidelity are requirements. |
+| B07 | R01/R02/A01, F4/F8 | The empty-input error gives a line and a recovery action. | Show the effect of an attempt. On error, identify the location, explain the problem and offer correction and retry. In an empty state, explain what can appear there. | An error provides information for the next experiment. | Requirement · essential |
+| B08 | A01, owner, brief R06/N04 | Learning history belongs to the individual. | Show the learner's own attempts and results privately. An achievement may acknowledge a learning action. Keep feedback visible and continued practice freely available. | A learner can resume after a break without penalty. | Requirement · essential |
+
+## Accepted resolutions
+
+- **P1 · Focus and density.** Learning Mode organizes a lesson, exercise or scenario around one question, its representation and the learner's attempt. Lab Mode brings the editor, execution controls, boxes, input, output and trace closer together. These are two screen patterns in one design system. The task determines the layout. Both support both themes, with no separate mode switch. Sources: R01–R04, F5–6.
+- **P2 · Immediate explanation and trace depth.** Keep the last executed instruction, its effect and the next instruction visible in the default lab view, including on a short screen. Derive the localized explanation deterministically from the actual execution state and preserve the official name of the executed instruction. AI-generated explanations are excluded from this summary. For the audited first step, an illustrative rendering is “Linia 1 · Wczytaj do · A: 0 → 3. Następna: linia 2 · Zwiększ.” The full trace may be available on demand. Sources: owner clarification, R04, B03, F6–7.
+- **Functional color and quiet surfaces.** Apply B04 to both layout patterns. Give color a job, and retain readable labels and state cues. **Recognition and freedom to retry.** Apply B07–B08 to achievements and recovery. No reward gates or error penalties.
+- **P3 · Everyday reference candidate.** Explore how a family writes algorithm steps, calculations and changes of value on paper. The parent reported writing out steps while working with their daughter. The candidate concerns representation of reasoning. Notebook styling and a verified learner preference are outside this decision. [Parent interview](../specs/research/interviews/family-contest-practice.md)
+
+## Component foundation
+
+The Product Owner chose native HTML controls in typed React components, styled with Tailwind CSS. The browser provides established semantics and keyboard behavior for buttons, fields, selects and disclosures. The team owns labels, focus order, state cues, localization and contrast in both themes. This keeps the current React, TypeScript and Vite application and its single npm package intact. Learning and Lab share these controls while their layouts express different tasks.
+
+A headless primitive such as Radix Primitives is eligible only when a documented complex interaction warrants its focus or keyboard behavior. The current foundation adds neither shadcn/ui nor a full component library. [Project conventions](../../AGENTS.md#application-conventions)
+
+## Open questions and research limits
+
+| Question to investigate | Evidence needed |
+| --- | --- |
+| Can a younger learner distinguish the executed instruction from the next one and explain why A changed? | Observe a prediction, one step and the learner's explanation at 320 × 568. Verify the nonvisual experience with assistive technology. |
+| After an empty-input error, can a learner identify the empty field and retry without a parent's interpretation? | Observe recovery in context. The audit established contrast and available cues; physical touch comfort and independent comprehension remain open. |
+| Does an older learner use the immediate explanation or consult the full trace? | Observe debugging in a task with a branch and ask which evidence informed the next action. |
+| Which materials or interfaces do families actually use, and what do they record on paper? | Observe steps, calculations, value changes and revisiting earlier work. One parent's account establishes neither frequency nor effectiveness. InstaKod remains a domain reference. |
+
+The approved agent proposals are recorded above with their individual dispositions. P1 and P2 are design decisions. P3 authorizes a research candidate. The token contract records the approved visual values, contrast pairs and the MemoryBox comparison reserved for Storybook. [Token contract](tokens.md)

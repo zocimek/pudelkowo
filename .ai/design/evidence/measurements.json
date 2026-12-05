@@ -1,0 +1,1688 @@
+{
+  "environment": {
+    "browser": "158.0.8127.107",
+    "provider": "agent-browser 0.45.0",
+    "os": "darwin",
+    "release": "27.2.0",
+    "arch": "arm64",
+    "node": "v26.13.1"
+  },
+  "mobile": [
+    {
+      "surface": "app",
+      "language": "pl",
+      "lang": "pl",
+      "fonts": {
+        "actual": {
+          "h1": [
+            {
+              "familyName": ".SF NS",
+              "postScriptName": ".SFNS-Regular_wdth_opsz240000_GRAD_wght3840000",
+              "isCustomFont": false,
+              "glyphCount": 19
+            }
+          ],
+          "main p": [
+            {
+              "familyName": ".SF NS",
+              "postScriptName": ".SFNS-Regular",
+              "isCustomFont": false,
+              "glyphCount": 42
+            }
+          ],
+          "nav a": [
+            {
+              "familyName": ".SF NS",
+              "postScriptName": ".SFNS-Bold",
+              "isCustomFont": false,
+              "glyphCount": 9
+            }
+          ],
+          "button": [
+            {
+              "familyName": ".SF NS",
+              "postScriptName": ".SFNS-Bold",
+              "isCustomFont": false,
+              "glyphCount": 2
+            }
+          ]
+        },
+        "family": "Atkinson Hyperlegible Next",
+        "localAvailable": false,
+        "webFaces": 0,
+        "stack": "\"Atkinson Hyperlegible Next\", ui-rounded, system-ui, sans-serif"
+      },
+      "tabs": [
+        {
+          "id": "",
+          "name": "••\nPudełkowo",
+          "top": 21,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Pracownia",
+          "top": 78,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Zadania",
+          "top": 78,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Postępy",
+          "top": 78,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "PL",
+          "top": 19,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "EN",
+          "top": 19,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Wróć do pracowni",
+          "top": 367,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        }
+      ],
+      "missing": "Nie ma takiej strony\n\nWybierz pracownię, żeby wrócić na początek.\n\nWróć do pracowni\nA\nB\nC\nD",
+      "recovered": "Pracownia",
+      "contrast": [
+        {
+          "pair": "current fill / canvas",
+          "a": "oklch(0.93 0.034 272.788)",
+          "b": "rgb(250, 247, 239)",
+          "ratio": 1.1508862758240044
+        },
+        {
+          "pair": "current text / fill",
+          "a": "oklch(0.359 0.144 278.697)",
+          "b": "oklch(0.93 0.034 272.788)",
+          "ratio": 9.315818054278134
+        },
+        {
+          "pair": "current / other text",
+          "a": "oklch(0.359 0.144 278.697)",
+          "b": "rgb(35, 55, 80)",
+          "ratio": 1.0552433735997555
+        },
+        {
+          "pair": "other text / canvas",
+          "a": "rgb(35, 55, 80)",
+          "b": "rgb(250, 247, 239)",
+          "ratio": 11.313736056999698
+        },
+        {
+          "pair": "selected language text / fill",
+          "a": "rgb(255, 255, 255)",
+          "b": "oklch(0.398 0.195 277.366)",
+          "ratio": 10.05100996824918
+        },
+        {
+          "pair": "selected language fill / group",
+          "a": "oklch(0.398 0.195 277.366)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 10.05100996824918
+        }
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "pl",
+      "lang": "pl",
+      "fonts": {
+        "actual": {
+          "h1": [
+            {
+              "familyName": "Trebuchet MS",
+              "postScriptName": "TrebuchetMS-Bold",
+              "isCustomFont": false,
+              "glyphCount": 14
+            }
+          ],
+          "main p": [
+            {
+              "familyName": "Trebuchet MS",
+              "postScriptName": "TrebuchetMS",
+              "isCustomFont": false,
+              "glyphCount": 45
+            }
+          ],
+          "nav a": [
+            {
+              "familyName": "Trebuchet MS",
+              "postScriptName": "TrebuchetMS-Bold",
+              "isCustomFont": false,
+              "glyphCount": 8
+            }
+          ],
+          "button": [
+            {
+              "familyName": "Trebuchet MS",
+              "postScriptName": "TrebuchetMS-Bold",
+              "isCustomFont": false,
+              "glyphCount": 2
+            }
+          ]
+        },
+        "family": "Nunito",
+        "localAvailable": false,
+        "webFaces": 0,
+        "stack": "Nunito, ui-rounded, \"Trebuchet MS\", system-ui, sans-serif"
+      },
+      "tabs": [
+        {
+          "id": "",
+          "name": "••\nPudełkowo",
+          "top": 9,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Akademia",
+          "top": 57,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Pracownia",
+          "top": 57,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Zadania",
+          "top": 57,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Postępy",
+          "top": 105,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Trening",
+          "top": 105,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Kreator",
+          "top": 105,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Instrukcje",
+          "top": 153,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "PL",
+          "top": 210,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "EN",
+          "top": 210,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "input",
+          "name": "3",
+          "top": 1039.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Punkt przerwania 1",
+          "top": 1111.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Instrukcja 1",
+          "top": 1163.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Pudełko w linii 1",
+          "top": 1215.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Usuń linię 1",
+          "top": 1215.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Punkt przerwania 2",
+          "top": 1291.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Instrukcja 2",
+          "top": 1343.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Pudełko w linii 2",
+          "top": 1395.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Usuń linię 2",
+          "top": 1395.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Liczba",
+          "top": 1482.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Pudełko",
+          "top": 1482.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Liczba w linii 2",
+          "top": 1537.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Punkt przerwania 3",
+          "top": 1613.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Instrukcja 3",
+          "top": 1665.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Pudełko w linii 3",
+          "top": 1717.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Usuń linię 3",
+          "top": 1717.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "add",
+          "name": "＋ Dodaj instrukcję",
+          "top": 1786.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "step",
+          "name": "▶ Krok",
+          "top": 583.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        }
+      ],
+      "before": {
+        "geometry": {
+          "#boxes": [
+            493.859375,
+            557.859375
+          ],
+          ".box:first-child": [
+            493.859375,
+            557.859375
+          ],
+          ".box:first-child b": [
+            527.8125,
+            549.40625
+          ],
+          "#step": [
+            583.359375,
+            627.359375
+          ],
+          "#run": [
+            571.859375,
+            638.859375
+          ],
+          "#stop": [
+            583.359375,
+            627.359375
+          ],
+          "#restart": [
+            646.859375,
+            690.859375
+          ],
+          ".controls": [
+            571.859375,
+            690.859375
+          ],
+          "#input": [
+            1039.359375,
+            1083.359375
+          ],
+          ".row": [
+            1099.359375,
+            1271.359375
+          ],
+          ".row.active": [
+            1099.359375,
+            1271.359375
+          ],
+          "headingTextWidth": 224.90625
+        },
+        "state": {
+          "boxes": [
+            "A\n0",
+            "B\n0",
+            "C\n0",
+            "D\n0"
+          ],
+          "next": "1",
+          "currentAttribute": null,
+          "status": "Program gotowy.",
+          "role": "status",
+          "trace": "",
+          "traceOpen": false
+        }
+      },
+      "systemFontSensitivity": {
+        "#boxes": [
+          493.859375,
+          557.859375
+        ],
+        ".box:first-child": [
+          493.859375,
+          557.859375
+        ],
+        ".box:first-child b": [
+          527.8125,
+          549.40625
+        ],
+        "#step": [
+          583.359375,
+          627.359375
+        ],
+        "#run": [
+          571.859375,
+          638.859375
+        ],
+        "#stop": [
+          583.359375,
+          627.359375
+        ],
+        "#restart": [
+          646.859375,
+          690.859375
+        ],
+        ".controls": [
+          571.859375,
+          690.859375
+        ],
+        "#input": [
+          1039.359375,
+          1083.359375
+        ],
+        ".row": [
+          1099.359375,
+          1271.359375
+        ],
+        ".row.active": [
+          1099.359375,
+          1271.359375
+        ],
+        "headingTextWidth": 225.4375
+      },
+      "after": {
+        "geometry": {
+          "#boxes": [
+            493.859375,
+            557.859375
+          ],
+          ".box:first-child": [
+            493.859375,
+            557.859375
+          ],
+          ".box:first-child b": [
+            527.8125,
+            549.40625
+          ],
+          "#step": [
+            583.359375,
+            627.359375
+          ],
+          "#run": [
+            571.859375,
+            638.859375
+          ],
+          "#stop": [
+            583.359375,
+            627.359375
+          ],
+          "#restart": [
+            646.859375,
+            690.859375
+          ],
+          ".controls": [
+            571.859375,
+            690.859375
+          ],
+          "#input": [
+            1039.359375,
+            1083.359375
+          ],
+          ".row": [
+            1099.359375,
+            1271.359375
+          ],
+          ".row.active": [
+            1279.359375,
+            1593.359375
+          ],
+          "headingTextWidth": 224.90625
+        },
+        "state": {
+          "boxes": [
+            "A\n3",
+            "B\n0",
+            "C\n0",
+            "D\n0"
+          ],
+          "next": "2",
+          "currentAttribute": null,
+          "status": "Następna linia 2.",
+          "role": "status",
+          "trace": "1. Wczytaj do · 1 → 2 · wejście 3 · A: 0 → 3",
+          "traceOpen": false
+        }
+      },
+      "emptyInput": "Linia 1. Brakuje liczby. Dopisz ją do liczb na start i spróbuj ponownie.",
+      "contrast": [
+        {
+          "pair": "current fill / canvas",
+          "a": "rgb(229, 233, 251)",
+          "b": "rgb(250, 248, 241)",
+          "ratio": 1.1370388444538622
+        },
+        {
+          "pair": "current text / fill",
+          "a": "rgb(53, 77, 161)",
+          "b": "rgb(229, 233, 251)",
+          "ratio": 6.372037493786249
+        },
+        {
+          "pair": "current / other text",
+          "a": "rgb(53, 77, 161)",
+          "b": "rgb(40, 61, 80)",
+          "ratio": 1.455823311466792
+        },
+        {
+          "pair": "other text / canvas",
+          "a": "rgb(40, 61, 80)",
+          "b": "rgb(250, 248, 241)",
+          "ratio": 10.547809887253775
+        },
+        {
+          "pair": "selected language text / fill",
+          "a": "rgb(255, 255, 255)",
+          "b": "rgb(53, 77, 161)",
+          "ratio": 7.699162256168269
+        },
+        {
+          "pair": "selected language fill / group",
+          "a": "rgb(53, 77, 161)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 7.699162256168269
+        },
+        {
+          "pair": "#run border / inside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 1.9916633399255175
+        },
+        {
+          "pair": "#run border / outside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(255, 254, 250)",
+          "ratio": 1.9735629061476665
+        },
+        {
+          "pair": "#input border / inside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 1.9916633399255175
+        },
+        {
+          "pair": "#input border / outside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(255, 254, 250)",
+          "ratio": 1.9735629061476665
+        },
+        {
+          "pair": ".row select border / inside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 1.9916633399255175
+        },
+        {
+          "pair": ".row select border / outside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(237, 240, 255)",
+          "ratio": 1.755408464931787
+        },
+        {
+          "pair": ".operand .switch border / inside",
+          "a": "rgb(181, 194, 199)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 1.8251077041709765
+        },
+        {
+          "pair": ".operand .switch border / outside",
+          "a": "rgb(181, 194, 199)",
+          "b": "rgb(241, 243, 245)",
+          "ratio": 1.6407636317873642
+        }
+      ]
+    },
+    {
+      "surface": "app",
+      "language": "en",
+      "lang": "en",
+      "fonts": {
+        "actual": {
+          "h1": [
+            {
+              "familyName": ".SF NS",
+              "postScriptName": ".SFNS-Regular_wdth_opsz240000_GRAD_wght3840000",
+              "isCustomFont": false,
+              "glyphCount": 13
+            }
+          ],
+          "main p": [
+            {
+              "familyName": ".SF NS",
+              "postScriptName": ".SFNS-Regular",
+              "isCustomFont": false,
+              "glyphCount": 44
+            }
+          ],
+          "nav a": [
+            {
+              "familyName": ".SF NS",
+              "postScriptName": ".SFNS-Bold",
+              "isCustomFont": false,
+              "glyphCount": 10
+            }
+          ],
+          "button": [
+            {
+              "familyName": ".SF NS",
+              "postScriptName": ".SFNS-Bold",
+              "isCustomFont": false,
+              "glyphCount": 2
+            }
+          ]
+        },
+        "family": "Atkinson Hyperlegible Next",
+        "localAvailable": false,
+        "webFaces": 0,
+        "stack": "\"Atkinson Hyperlegible Next\", ui-rounded, system-ui, sans-serif"
+      },
+      "tabs": [
+        {
+          "id": "",
+          "name": "••\nPudełkowo",
+          "top": 21,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Playground",
+          "top": 78,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Exercises",
+          "top": 78,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Progress",
+          "top": 126,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "PL",
+          "top": 19,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "EN",
+          "top": 19,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Back to the playground",
+          "top": 415,
+          "outline": "rgb(150, 69, 9) solid 3px"
+        }
+      ],
+      "missing": "Page not found\n\nChoose the playground to return to the start.\n\nBack to the playground\nA\nB\nC\nD",
+      "recovered": "Playground",
+      "contrast": [
+        {
+          "pair": "current fill / canvas",
+          "a": "oklch(0.93 0.034 272.788)",
+          "b": "rgb(250, 247, 239)",
+          "ratio": 1.1508862758240044
+        },
+        {
+          "pair": "current text / fill",
+          "a": "oklch(0.359 0.144 278.697)",
+          "b": "oklch(0.93 0.034 272.788)",
+          "ratio": 9.315818054278134
+        },
+        {
+          "pair": "current / other text",
+          "a": "oklch(0.359 0.144 278.697)",
+          "b": "rgb(35, 55, 80)",
+          "ratio": 1.0552433735997555
+        },
+        {
+          "pair": "other text / canvas",
+          "a": "rgb(35, 55, 80)",
+          "b": "rgb(250, 247, 239)",
+          "ratio": 11.313736056999698
+        },
+        {
+          "pair": "selected language text / fill",
+          "a": "rgb(255, 255, 255)",
+          "b": "oklch(0.398 0.195 277.366)",
+          "ratio": 10.05100996824918
+        },
+        {
+          "pair": "selected language fill / group",
+          "a": "oklch(0.398 0.195 277.366)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 10.05100996824918
+        }
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "en",
+      "lang": "en",
+      "fonts": {
+        "actual": {
+          "h1": [
+            {
+              "familyName": "Trebuchet MS",
+              "postScriptName": "TrebuchetMS-Bold",
+              "isCustomFont": false,
+              "glyphCount": 15
+            }
+          ],
+          "main p": [
+            {
+              "familyName": "Trebuchet MS",
+              "postScriptName": "TrebuchetMS",
+              "isCustomFont": false,
+              "glyphCount": 40
+            }
+          ],
+          "nav a": [
+            {
+              "familyName": "Trebuchet MS",
+              "postScriptName": "TrebuchetMS-Bold",
+              "isCustomFont": false,
+              "glyphCount": 7
+            }
+          ],
+          "button": [
+            {
+              "familyName": "Trebuchet MS",
+              "postScriptName": "TrebuchetMS-Bold",
+              "isCustomFont": false,
+              "glyphCount": 2
+            }
+          ]
+        },
+        "family": "Nunito",
+        "localAvailable": false,
+        "webFaces": 0,
+        "stack": "Nunito, ui-rounded, \"Trebuchet MS\", system-ui, sans-serif"
+      },
+      "tabs": [
+        {
+          "id": "",
+          "name": "••\nPudełkowo",
+          "top": 9,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Academy",
+          "top": 57,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Playground",
+          "top": 57,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Exercises",
+          "top": 57,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Progress",
+          "top": 105,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Practice contests",
+          "top": 105,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Studio",
+          "top": 153,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Guide",
+          "top": 153,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "PL",
+          "top": 210,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "EN",
+          "top": 210,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "input",
+          "name": "3",
+          "top": 987.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Breakpoint 1",
+          "top": 1059.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Instruction 1",
+          "top": 1059.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Destination or print box on line 1",
+          "top": 1111.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Remove line 1",
+          "top": 1111.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Breakpoint 2",
+          "top": 1187.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Instruction 2",
+          "top": 1187.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Destination or print box on line 2",
+          "top": 1239.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Remove line 2",
+          "top": 1239.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Number",
+          "top": 1294.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Box",
+          "top": 1294.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Number for line 2",
+          "top": 1349.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Breakpoint 3",
+          "top": 1425.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Instruction 3",
+          "top": 1425.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Destination or print box on line 3",
+          "top": 1477.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "",
+          "name": "Remove line 3",
+          "top": 1477.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "add",
+          "name": "＋ Add instruction",
+          "top": 1546.359375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        },
+        {
+          "id": "step",
+          "name": "▶ Step",
+          "top": 571.859375,
+          "outline": "rgb(163, 74, 8) solid 3px"
+        }
+      ],
+      "before": {
+        "geometry": {
+          "#boxes": [
+            493.859375,
+            557.859375
+          ],
+          ".box:first-child": [
+            493.859375,
+            557.859375
+          ],
+          ".box:first-child b": [
+            527.8125,
+            549.40625
+          ],
+          "#step": [
+            571.859375,
+            638.859375
+          ],
+          "#run": [
+            571.859375,
+            638.859375
+          ],
+          "#stop": [
+            583.359375,
+            627.359375
+          ],
+          "#restart": [
+            571.859375,
+            638.859375
+          ],
+          ".controls": [
+            571.859375,
+            638.859375
+          ],
+          "#input": [
+            987.359375,
+            1031.359375
+          ],
+          ".row": [
+            1047.359375,
+            1167.359375
+          ],
+          ".row.active": [
+            1047.359375,
+            1167.359375
+          ],
+          "headingTextWidth": 238.34375
+        },
+        "state": {
+          "boxes": [
+            "A\n0",
+            "B\n0",
+            "C\n0",
+            "D\n0"
+          ],
+          "next": "1",
+          "currentAttribute": null,
+          "status": "Ready to run.",
+          "role": "status",
+          "trace": "",
+          "traceOpen": false
+        }
+      },
+      "systemFontSensitivity": {
+        "#boxes": [
+          493.859375,
+          557.859375
+        ],
+        ".box:first-child": [
+          493.859375,
+          557.859375
+        ],
+        ".box:first-child b": [
+          527.8125,
+          549.40625
+        ],
+        "#step": [
+          571.859375,
+          638.859375
+        ],
+        "#run": [
+          571.859375,
+          638.859375
+        ],
+        "#stop": [
+          583.359375,
+          627.359375
+        ],
+        "#restart": [
+          571.859375,
+          638.859375
+        ],
+        ".controls": [
+          571.859375,
+          638.859375
+        ],
+        "#input": [
+          987.359375,
+          1031.359375
+        ],
+        ".row": [
+          1047.359375,
+          1167.359375
+        ],
+        ".row.active": [
+          1047.359375,
+          1167.359375
+        ],
+        "headingTextWidth": 242.859375
+      },
+      "after": {
+        "geometry": {
+          "#boxes": [
+            493.859375,
+            557.859375
+          ],
+          ".box:first-child": [
+            493.859375,
+            557.859375
+          ],
+          ".box:first-child b": [
+            527.8125,
+            549.40625
+          ],
+          "#step": [
+            571.859375,
+            638.859375
+          ],
+          "#run": [
+            571.859375,
+            638.859375
+          ],
+          "#stop": [
+            583.359375,
+            627.359375
+          ],
+          "#restart": [
+            571.859375,
+            638.859375
+          ],
+          ".controls": [
+            571.859375,
+            638.859375
+          ],
+          "#input": [
+            987.359375,
+            1031.359375
+          ],
+          ".row": [
+            1047.359375,
+            1167.359375
+          ],
+          ".row.active": [
+            1175.359375,
+            1405.359375
+          ],
+          "headingTextWidth": 238.34375
+        },
+        "state": {
+          "boxes": [
+            "A\n3",
+            "B\n0",
+            "C\n0",
+            "D\n0"
+          ],
+          "next": "2",
+          "currentAttribute": null,
+          "status": "Next line 2.",
+          "role": "status",
+          "trace": "1. Read into · 1 → 2 · read 3 · A: 0 → 3",
+          "traceOpen": false
+        }
+      },
+      "emptyInput": "Line 1. Another number is needed. Add it to the input and try again.",
+      "contrast": [
+        {
+          "pair": "current fill / canvas",
+          "a": "rgb(229, 233, 251)",
+          "b": "rgb(250, 248, 241)",
+          "ratio": 1.1370388444538622
+        },
+        {
+          "pair": "current text / fill",
+          "a": "rgb(53, 77, 161)",
+          "b": "rgb(229, 233, 251)",
+          "ratio": 6.372037493786249
+        },
+        {
+          "pair": "current / other text",
+          "a": "rgb(53, 77, 161)",
+          "b": "rgb(40, 61, 80)",
+          "ratio": 1.455823311466792
+        },
+        {
+          "pair": "other text / canvas",
+          "a": "rgb(40, 61, 80)",
+          "b": "rgb(250, 248, 241)",
+          "ratio": 10.547809887253775
+        },
+        {
+          "pair": "selected language text / fill",
+          "a": "rgb(255, 255, 255)",
+          "b": "rgb(53, 77, 161)",
+          "ratio": 7.699162256168269
+        },
+        {
+          "pair": "selected language fill / group",
+          "a": "rgb(53, 77, 161)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 7.699162256168269
+        },
+        {
+          "pair": "#run border / inside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 1.9916633399255175
+        },
+        {
+          "pair": "#run border / outside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(255, 254, 250)",
+          "ratio": 1.9735629061476665
+        },
+        {
+          "pair": "#input border / inside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 1.9916633399255175
+        },
+        {
+          "pair": "#input border / outside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(255, 254, 250)",
+          "ratio": 1.9735629061476665
+        },
+        {
+          "pair": ".row select border / inside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 1.9916633399255175
+        },
+        {
+          "pair": ".row select border / outside",
+          "a": "rgb(173, 186, 190)",
+          "b": "rgb(237, 240, 255)",
+          "ratio": 1.755408464931787
+        },
+        {
+          "pair": ".operand .switch border / inside",
+          "a": "rgb(181, 194, 199)",
+          "b": "rgb(255, 255, 255)",
+          "ratio": 1.8251077041709765
+        },
+        {
+          "pair": ".operand .switch border / outside",
+          "a": "rgb(181, 194, 199)",
+          "b": "rgb(241, 243, 245)",
+          "ratio": 1.6407636317873642
+        }
+      ]
+    }
+  ],
+  "desktop": [
+    {
+      "surface": "app",
+      "language": "pl",
+      "route": "/playground",
+      "colors": [
+        "oklch(0.359 0.144 278.697)",
+        "rgb(255, 255, 255)",
+        "rgb(35, 55, 80)"
+      ],
+      "sizes": [
+        "16px",
+        "18px",
+        "24px",
+        "26.4px",
+        "60px"
+      ]
+    },
+    {
+      "surface": "app",
+      "language": "pl",
+      "route": "/exercises",
+      "colors": [
+        "oklch(0.359 0.144 278.697)",
+        "rgb(255, 255, 255)",
+        "rgb(35, 55, 80)"
+      ],
+      "sizes": [
+        "16px",
+        "18px",
+        "24px",
+        "26.4px",
+        "60px"
+      ]
+    },
+    {
+      "surface": "app",
+      "language": "pl",
+      "route": "/exercise/mineral-label",
+      "colors": [
+        "oklch(0.359 0.144 278.697)",
+        "rgb(255, 255, 255)",
+        "rgb(35, 55, 80)"
+      ],
+      "sizes": [
+        "16px",
+        "18px",
+        "24px",
+        "26.4px",
+        "60px"
+      ]
+    },
+    {
+      "surface": "app",
+      "language": "pl",
+      "route": "/progress",
+      "colors": [
+        "oklch(0.359 0.144 278.697)",
+        "rgb(255, 255, 255)",
+        "rgb(35, 55, 80)"
+      ],
+      "sizes": [
+        "16px",
+        "18px",
+        "24px",
+        "26.4px",
+        "60px"
+      ]
+    },
+    {
+      "surface": "app",
+      "language": "pl",
+      "route": "/invalid",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(35, 55, 80)"
+      ],
+      "sizes": [
+        "16px",
+        "18px",
+        "24px",
+        "26.4px",
+        "60px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "pl",
+      "route": "academy",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "14.1667px",
+        "17px",
+        "25px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "pl",
+      "route": "pracownia",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)",
+        "rgb(69, 84, 119)"
+      ],
+      "sizes": [
+        "16px",
+        "17px",
+        "18px",
+        "25px",
+        "30px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "pl",
+      "route": "zadania",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "14.1667px",
+        "17px",
+        "25px",
+        "48px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "pl",
+      "route": "postepy",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "14.1667px",
+        "17px",
+        "25px",
+        "48px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "pl",
+      "route": "contests",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "14px",
+        "17px",
+        "25px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "pl",
+      "route": "creator",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "17px",
+        "25px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "pl",
+      "route": "guide",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "14px",
+        "17px",
+        "20px",
+        "25px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "pl",
+      "route": "zadanie-0",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "16px",
+        "17px",
+        "18px",
+        "25px",
+        "30px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "app",
+      "language": "en",
+      "route": "/playground",
+      "colors": [
+        "oklch(0.359 0.144 278.697)",
+        "rgb(255, 255, 255)",
+        "rgb(35, 55, 80)"
+      ],
+      "sizes": [
+        "16px",
+        "18px",
+        "24px",
+        "26.4px",
+        "60px"
+      ]
+    },
+    {
+      "surface": "app",
+      "language": "en",
+      "route": "/exercises",
+      "colors": [
+        "oklch(0.359 0.144 278.697)",
+        "rgb(255, 255, 255)",
+        "rgb(35, 55, 80)"
+      ],
+      "sizes": [
+        "16px",
+        "18px",
+        "24px",
+        "26.4px",
+        "60px"
+      ]
+    },
+    {
+      "surface": "app",
+      "language": "en",
+      "route": "/exercise/mineral-label",
+      "colors": [
+        "oklch(0.359 0.144 278.697)",
+        "rgb(255, 255, 255)",
+        "rgb(35, 55, 80)"
+      ],
+      "sizes": [
+        "16px",
+        "18px",
+        "24px",
+        "26.4px",
+        "60px"
+      ]
+    },
+    {
+      "surface": "app",
+      "language": "en",
+      "route": "/progress",
+      "colors": [
+        "oklch(0.359 0.144 278.697)",
+        "rgb(255, 255, 255)",
+        "rgb(35, 55, 80)"
+      ],
+      "sizes": [
+        "16px",
+        "18px",
+        "24px",
+        "26.4px",
+        "60px"
+      ]
+    },
+    {
+      "surface": "app",
+      "language": "en",
+      "route": "/invalid",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(35, 55, 80)"
+      ],
+      "sizes": [
+        "16px",
+        "18px",
+        "24px",
+        "26.4px",
+        "60px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "en",
+      "route": "academy",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "14.1667px",
+        "17px",
+        "25px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "en",
+      "route": "pracownia",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)",
+        "rgb(69, 84, 119)"
+      ],
+      "sizes": [
+        "16px",
+        "17px",
+        "18px",
+        "25px",
+        "30px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "en",
+      "route": "zadania",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "14.1667px",
+        "17px",
+        "25px",
+        "48px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "en",
+      "route": "postepy",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "14.1667px",
+        "17px",
+        "25px",
+        "48px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "en",
+      "route": "contests",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "14px",
+        "17px",
+        "25px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "en",
+      "route": "creator",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "17px",
+        "25px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "en",
+      "route": "guide",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "14px",
+        "17px",
+        "20px",
+        "25px",
+        "56px"
+      ]
+    },
+    {
+      "surface": "prototype",
+      "language": "en",
+      "route": "zadanie-0",
+      "colors": [
+        "rgb(255, 255, 255)",
+        "rgb(37, 63, 112)",
+        "rgb(40, 61, 80)",
+        "rgb(51, 67, 91)",
+        "rgb(53, 77, 161)"
+      ],
+      "sizes": [
+        "16px",
+        "17px",
+        "18px",
+        "25px",
+        "30px",
+        "56px"
+      ]
+    }
+  ]
+}

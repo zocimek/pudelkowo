@@ -24,7 +24,10 @@ try {
         },
       },
     )
-    if (run.status !== 0) process.exitCode = 1
+    if (run.status !== 0) {
+      console.error('Storybook accessibility gate FAILED for theme ' + theme)
+      process.exitCode = 1
+    }
   }
   if (!process.exitCode) {
     const readPass = (theme) =>

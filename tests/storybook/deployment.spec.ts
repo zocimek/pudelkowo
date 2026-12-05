@@ -20,7 +20,11 @@ async function bundledFixtureFiles(directory: string, marker: string) {
   return matches
 }
 
-for (const marker of [fixture, '--storybook-focus-specimen-gap']) {
+for (const marker of [
+  fixture,
+  '--storybook-focus-specimen-gap',
+  '.text-text-secondary',
+]) {
   test(`the static catalog exclusively owns ${marker}`, async () => {
     const matches = await bundledFixtureFiles('storybook-static', marker)
     expect(

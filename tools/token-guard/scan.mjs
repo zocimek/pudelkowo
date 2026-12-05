@@ -136,6 +136,14 @@ export function scan(path, source, policy) {
               node.kind === 'const' && !bindings.has(d.id.name) ? d.init : null,
             )
     })
+    function objectBinding(node) {
+      if (
+        node?.type === 'TSAsExpression' ||
+        node?.type === 'TSSatisfiesExpression'
+      )
+        return objectBinding(node.expression)
+      return node?.type === 'ObjectExpression'
+    }
     // Ambiguous bindings are not static evidence. Object mutation also changes
     // the set of possible values even when the binding itself is const.
     walk(tree, (node) => {
@@ -143,6 +151,40 @@ export function scan(path, source, policy) {
         walk(pattern, (part) => {
           if (part.type === 'Identifier') bindings.delete(part.name)
         })
+      // Passing a whole map to another binding or function relinquishes
+      // control of its entries. A direct static property read stays local.
+      function escaped(value) {
+        if (!value) return
+        if (
+          value.type === 'Identifier' &&
+          objectBinding(bindings.get(value.name))
+        )
+          bindings.delete(value.name)
+        if (
+          ['TSAsExpression', 'TSSatisfiesExpression', 'SpreadElement'].includes(
+            value.type,
+          )
+        )
+          escaped(value.expression ?? value.argument)
+        if (value.type === 'ConditionalExpression') {
+          escaped(value.consequent)
+          escaped(value.alternate)
+        }
+        if (value.type === 'LogicalExpression') {
+          escaped(value.left)
+          escaped(value.right)
+        }
+        if (value.type === 'ArrayExpression') value.elements.forEach(escaped)
+        if (value.type === 'ObjectExpression')
+          value.properties.forEach((p) => escaped(p.value ?? p.argument))
+      }
+      if (node.type === 'CallExpression' || node.type === 'NewExpression') {
+        node.arguments.forEach(escaped)
+        if (node.callee.type === 'MemberExpression') escaped(node.callee.object)
+      }
+      if (node.type === 'VariableDeclarator') escaped(node.init)
+      if (node.type === 'AssignmentExpression') escaped(node.right)
+      if (node.type === 'ReturnStatement') escaped(node.argument)
       for (const param of node.params ?? []) invalidate(param)
       if (node.type === 'CatchClause') invalidate(node.param)
       if (node.type === 'VariableDeclarator' && node.id.type !== 'Identifier')
@@ -279,6 +321,13 @@ export function scan(path, source, policy) {
     // Inspect authored MDX nodes before the compiler adds its own JSX spreads.
     const fragments = []
     function visit(node) {
+      if (node.name === 'style') {
+        fragments.push(
+          'void ' +
+            source.slice(node.position.start.offset, node.position.end.offset),
+        )
+        return
+      }
       if (node.type === 'mdxjsEsm') fragments.push(node.value)
       if (
         node.type === 'mdxFlowExpression' ||

@@ -206,6 +206,9 @@ for (const fonts of ['local', 'blocked']) {
             contentType: 'image/png',
           })
         await page.goto(story('layout', 'light'))
+        await expect(
+          page.locator('.learning-activity p.text-text-secondary'),
+        ).toHaveCSS('color', 'rgb(71, 87, 107)')
         for (const [selector, gap] of [
           ['learning-activity', 24],
           ['learning-sections', 32],

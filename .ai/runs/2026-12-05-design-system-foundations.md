@@ -15,6 +15,8 @@ Stage 1a merge fe30a65 is the bootstrap ceiling. Four Fontsource 5.3.0 subsets t
 
 Full local gate passed (20 unit tests, 100% in all four coverage metrics, one integration test, six E2E cases, four stories per theme and 59 nested deployment cases). The guard rejected a seeded CSS literal, a matching baseline addition, a changed baseline over unchanged source, a stale allowance and a missing comparison revision. Review probes cover shadowed bindings, mutated maps, embedded styles and undocumented spacing. The grant for Stage 1a packages was not extended.
 
+The independent reviewer reproduced escaped class maps, an MDX style-element omission and a missing Tailwind utility in story-only source. Focused regression tests now cover each. Layout uses the preview-only utility on a visible label. A build check compares the emitted selector in the catalog and app. Browser negative controls rejected a forced light canvas in the dark pass, an omitted invalid scan and a dark-only contrast violation (light passed, dark and aggregate failed).
+
 ## Progress
 
 PR: #15

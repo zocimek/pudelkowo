@@ -44,7 +44,7 @@ export function LayoutSample({ locale }: { locale: Locale }) {
       <section className="learning-activity">
         <h2>{t.learning}</h2>
         <h3>{t.prompt}</h3>
-        <p>{t.answer}</p>
+        <p className="text-text-secondary">{t.answer}</p>
       </section>
       <section className="lab-regions">
         <h2>{t.lab}</h2>

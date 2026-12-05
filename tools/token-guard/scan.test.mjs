@@ -4,6 +4,17 @@ import { readFileSync } from 'node:fs'
 import { createPolicy, scan, tokensPath } from './scan.mjs'
 const policy = createPolicy(readFileSync(tokensPath, 'utf8'))
 for (const [file, input, expected] of [
+  ['style.mdx', "<style>{'.test {color:red}'}</style>", ['color: red']],
+  [
+    'call.tsx',
+    "const m={a:'w-full'}; Object.assign(m,{a:'bg-red-500'}); const p=<p className={m.a}/>",
+    ['unresolved class/style input'],
+  ],
+  [
+    'alias.tsx',
+    "const m={a:'w-full'} as const; const c=m; c.a='bg-red-500'; const p=<p className={m.a}/>",
+    ['unresolved class/style input'],
+  ],
   [
     'shadow.tsx',
     "const cls='w-full'; function Panel({cls}) {return <p className={cls}/>} ",

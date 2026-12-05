@@ -7,3 +7,5 @@ Use these checks alongside the native code or spec review. Record concrete failu
 - Check [protected contracts](BACKWARD_COMPATIBILITY.md) and fixtures from the previous behavior. Review affected learner flows with keyboard access, localized feedback and unavailable browser storage in mind.
 - Inspect documentation describing changed behavior even when the diff contains no Markdown. Apply the technical documentation routing in [AGENTS.md](AGENTS.md#technical-documentation). Verify current commands and apply the [engineering standards](.ai/specs/implemented/2026-12-04-engineering-standards.md#dependencies-documentation-and-review) to the lasting value of comments and prose.
 - For a changed spec, check the [review evidence and human decisions](SDLC.md#specification-review) against the current blob. The normal pipeline verdict remains authoritative for the PR.
+
+- For OpenAPI toolchain changes, review the root and tool-only npm dependency graphs. Verify the updater discovers both manifests and that security audits include development dependencies in both lockfiles. Review generator updates together with regeneration and interoperability evidence.

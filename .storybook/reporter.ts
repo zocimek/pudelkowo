@@ -72,7 +72,11 @@ export default class AccessibilityReporter implements Reporter {
       ids,
       'Declared inventory differs from built index',
     )
-    assert.deepEqual(this.failures, [])
+    assert.equal(
+      this.failures.length,
+      0,
+      'Storybook accessibility gate FAILED\n' + this.failures.join('\n'),
+    )
     assert.deepEqual(
       this.executed.sort(),
       ids,

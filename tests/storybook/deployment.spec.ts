@@ -167,3 +167,22 @@ test('a denied storage origin permits a session locale and direct reload', async
   await expect(page).toHaveURL(exercise)
   expect(failures).toEqual([])
 })
+
+test('both nested builds ship the font copyright and OFL notices', async ({
+  request,
+}) => {
+  for (const base of [app, catalog]) {
+    for (const family of ['next', 'mono']) {
+      const response = await request.get(
+        base + 'licenses/' + family + '-OFL.txt',
+      )
+      expect(response.status()).toBe(200)
+      const notice = await response.text()
+      expect(notice).toContain('Copyright')
+      expect(notice).toContain('SIL OPEN FONT LICENSE Version 1.1')
+    }
+  }
+  expect(
+    await (await request.get(catalog + 'licenses/lucide.txt')).text(),
+  ).toContain('Feather')
+})

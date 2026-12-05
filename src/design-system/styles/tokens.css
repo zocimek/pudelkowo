@@ -75,7 +75,10 @@
   --box-b: light-dark(var(--palette-ice), var(--palette-fjord));
   --box-c: light-dark(var(--palette-lilac), var(--palette-plum));
   --box-d: light-dark(var(--palette-pearl), var(--palette-stone));
-  --execution-executed: light-dark(var(--palette-graphite), var(--palette-mist));
+  --execution-executed: light-dark(
+    var(--palette-graphite),
+    var(--palette-mist)
+  );
   --execution-next: light-dark(var(--palette-teal), var(--palette-seafoam));
   --layout-learning: var(--space-24);
   --layout-learning-section: var(--space-32);
@@ -95,17 +98,26 @@
   --icon-control-size: var(--icon-size);
   --icon-control-stroke: var(--icon-stroke);
   --depth-surface: none;
-  --type-title: var(--type-weight-700) var(--type-size-32)/var(--type-leading-40) var(--family-sans);
-  --type-section: var(--type-weight-700) var(--type-size-24)/var(--type-leading-32) var(--family-sans);
-  --type-body: var(--type-weight-400) var(--type-size-18)/var(--type-leading-28) var(--family-sans);
-  --type-label: var(--type-weight-650) var(--type-size-16)/var(--type-leading-24) var(--family-sans);
-  --type-code: var(--type-weight-400) var(--type-size-16)/var(--type-leading-24) var(--family-mono);
-  --type-box-value: var(--type-weight-650) var(--type-size-24)/var(--type-leading-32) var(--family-mono);
-  --instruction-row-executed-marker: var(--stroke-3) double var(--execution-executed);
+  --type-title: var(--type-weight-700)
+    var(--type-size-32)/var(--type-leading-40) var(--family-sans);
+  --type-section: var(--type-weight-700)
+    var(--type-size-24)/var(--type-leading-32) var(--family-sans);
+  --type-body: var(--type-weight-400) var(--type-size-18)/var(--type-leading-28)
+    var(--family-sans);
+  --type-label: var(--type-weight-650)
+    var(--type-size-16)/var(--type-leading-24) var(--family-sans);
+  --type-code: var(--type-weight-400) var(--type-size-16)/var(--type-leading-24)
+    var(--family-mono);
+  --type-box-value: var(--type-weight-650)
+    var(--type-size-24)/var(--type-leading-32) var(--family-mono);
+  --instruction-row-executed-marker: var(--stroke-3) double
+    var(--execution-executed);
   --instruction-row-next-marker: var(--stroke-3) solid var(--execution-next);
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --motion-feedback: var(--motion-reduced); }
+  :root {
+    --motion-feedback: var(--motion-reduced);
+  }
 }
 @theme inline {
   --color-surface-canvas: var(--surface-canvas);

@@ -7,7 +7,7 @@ export default defineConfig({
     { name: 'chromium', use: { browserName: 'chromium' } },
     ...(['firefox', 'webkit'] as const).map((browserName) => ({
       name: browserName,
-      testMatch: '**/app-contrast.spec.ts',
+      testMatch: ['**/app-contrast.spec.ts', '**/foundations.spec.ts'],
       use: { browserName },
     })),
   ],

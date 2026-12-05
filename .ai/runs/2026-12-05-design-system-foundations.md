@@ -9,6 +9,12 @@ Scope: B01–B08, P1/P2, R01/R04/R05/R06, N04 and D02/D03/D06. Preserve the ligh
 
 Ship the role hierarchy and licensed fonts, exercise the four specimens, then enforce the authored-source contract against a shrinking baseline. Verify through both browser themes, production locales, nested deployments, negative controls and independent review. The highest risks are legacy allowances hiding additions and font fallback masking delivery errors.
 
+## Verification record
+
+Stage 1a merge fe30a65 is the bootstrap ceiling. Four Fontsource 5.3.0 subsets total 81,580 bytes. Parser aliases retain the approved Stage 1a dependency tree while selecting age-eligible direct tools. Registry publication dates verified for all 113 additional lockfile tarballs, newest 2026-11-27. Strict clean install and full dev audit passed with zero advisories.
+
+Full local gate passed (20 unit tests, 100% in all four coverage metrics, one integration test, six E2E cases, four stories per theme and 59 nested deployment cases). The guard rejected a seeded CSS literal, a matching baseline addition, a changed baseline over unchanged source, a stale allowance and a missing comparison revision. Review probes cover shadowed bindings, mutated maps, embedded styles and undocumented spacing. The grant for Stage 1a packages was not extended.
+
 ## Progress
 
 PR: #15
@@ -16,10 +22,10 @@ PR: #15
 ### Phase 1: Foundations
 
 - [x] 1.1 Implement shared roles and local fonts
-- [ ] 1.2 Complete foundation specimens and browser assertions
-- [ ] 1.3 Enforce tokens and revision-relative baseline
+- [x] 1.2 Complete foundation specimens and browser assertions
+- [x] 1.3 Enforce tokens and revision-relative baseline
 
 ### Phase 2: Verification
 
-- [ ] 2.1 Verify builds, negative controls and accessibility
+- [x] 2.1 Verify builds, negative controls and accessibility
 - [ ] 2.2 Review the diff independently and verify browser journeys

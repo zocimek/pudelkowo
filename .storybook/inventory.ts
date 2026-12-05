@@ -1,4 +1,7 @@
 export const inventory = {
+  'foundations-layout--specimen': ['initial'],
+  'foundations-typography--specimen': ['initial'],
+  'foundations-surfaces-and-roles--specimen': ['initial'],
   'foundations-focus-and-motion--playground': [
     'initial',
     'invalid',

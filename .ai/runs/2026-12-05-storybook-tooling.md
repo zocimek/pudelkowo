@@ -77,6 +77,10 @@ The independent implementation reviewer approved 9ad3734 after a clean install a
 - The common checkpoint verifies the rendered canvas against the requested theme at initial, invalid and recovered. Both test passes use the opposite OS preference. Temporarily forcing the dark preview to use light failed at its initial checkpoint.
 - After restoration: clean strict install, full audit (zero), peer tree, configured checks, production build, six application E2E cases, both theme passes and 13 deployment checks passed. The final review and CI status are tracked on [PR #13](https://github.com/zocimek/pudelkowo/pull/13).
 
+### Follow-up on the correction diff
+
+Claude [requested two follow-ups](https://github.com/zocimek/pudelkowo/pull/13#pullrequestreview-6205301464). The deployment matrix now includes both the app root and the legacy exercise route with network checks, in both system schemes across all three engines. The browser test config injects a required expected theme independently of the preview globals. Removing that injected value failed both runs at the initial checkpoint. The production light pin lives in the application stylesheet; the preview sets its scheme explicitly. Restored validation includes 19 nested deployment tests.
+
 ## Progress
 
 ### Phase 1: Dependency decision

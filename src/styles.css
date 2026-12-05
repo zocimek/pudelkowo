@@ -11,6 +11,10 @@
   --spacing-touch: 44px;
   --font-sans: 'Atkinson Hyperlegible Next', ui-rounded, system-ui, sans-serif;
 }
+/* The production shell retains light surfaces until its components migrate. */
+:root {
+  color-scheme: light;
+}
 body {
   background: var(--surface-canvas);
   color: var(--text-primary);

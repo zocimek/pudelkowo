@@ -10,6 +10,10 @@ if (theme !== 'light' && theme !== 'dark')
 export default mergeConfig(
   vite,
   defineConfig({
+    define: {
+      'import.meta.env.VITEST': true,
+      __EXPECTED_STORY_THEME__: JSON.stringify(theme),
+    },
     plugins: [storybookTest({ configDir: '.storybook' })],
     test: {
       name: 'storybook-' + theme,

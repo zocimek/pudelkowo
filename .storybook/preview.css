@@ -13,6 +13,7 @@ body.sb-show-main {
   color: var(--text-primary);
   padding: 16px;
   display: grid;
+  /* Deployment tests use this marker to detect preview CSS in production. */
   --storybook-focus-specimen-gap: 8px;
   gap: var(--storybook-focus-specimen-gap);
 }

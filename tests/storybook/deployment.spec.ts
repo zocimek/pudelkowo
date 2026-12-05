@@ -1,27 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const app = 'http://127.0.0.1:4181/pudelkowo/app/'
+import { app, exercise, observeDeployment } from './deployment'
 const catalog = 'http://127.0.0.1:4182/pudelkowo/catalog/'
 const fixture = 'PUDELKOWO_STORYBOOK_SYNTHETIC_INPUT'
-const exercise = app + '#/exercise/mineral-label'
-
-async function observeDeployment(page: Page, base: string) {
-  const failures: string[] = []
-  await page.route(/^https?:/, async (route) => {
-    const url = route.request().url()
-    if (url.startsWith(base)) return route.continue()
-    failures.push('Outside deployment: ' + url)
-    await route.abort()
-  })
-  page.on('response', (response) => {
-    if (response.status() >= 400)
-      failures.push(response.status() + ' ' + response.url())
-  })
-  page.on('pageerror', (error) => failures.push(error.message))
-  return failures
-}
 
 async function bundledFixtureFiles(directory: string, marker: string) {
   const matches: string[] = []

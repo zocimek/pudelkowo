@@ -17,6 +17,8 @@ Full local gate passed (20 unit tests, 100% in all four coverage metrics, one in
 
 The independent reviewer reproduced escaped class maps, an MDX style-element omission and a missing Tailwind utility in story-only source. Focused regression tests now cover each. Layout uses the preview-only utility on a visible label. A build check compares the emitted selector in the catalog and app. Browser negative controls rejected a forced light canvas in the dark pass, an omitted invalid scan and a dark-only contrast violation (light passed, dark and aggregate failed).
 
+Independent re-review approved implementation head 3e6bbc9 after a clean install, 17 guard probes, 100% unit coverage, integration, six E2E cases, both four-story theme passes and 60 deployment checks. All nine contributor-guide links resolved. When production adopts the secondary-text utility used by Layout, update the build isolation probe to use another catalog-only selector. Agent-browser verified a nested exercise in English, dark Polish typography at 320 × 568, keyboard correction in English and the Polish layout in the catalog manager. Screenshot evidence and exact-head CI are tracked on the PR.
+
 ## Progress
 
 PR: #15
@@ -30,4 +32,4 @@ PR: #15
 ### Phase 2: Verification
 
 - [x] 2.1 Verify builds, negative controls and accessibility
-- [ ] 2.2 Review the diff independently and verify browser journeys
+- [x] 2.2 Review the diff independently and verify browser journeys

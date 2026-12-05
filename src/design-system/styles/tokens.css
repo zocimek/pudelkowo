@@ -1,0 +1,9 @@
+:root {
+  color-scheme: light dark;
+  --surface-canvas: light-dark(#faf7ef, #141b2a);
+  --surface-panel: light-dark(#fffefa, #202a3a);
+  --text-primary: light-dark(#233750, #f3f2eb);
+  --border-control: light-dark(#617084, #a8b5c7);
+  --feedback-error: light-dark(#982f38, #ffa1a6);
+  --focus-ring: light-dark(#964509, #ffc17d);
+}

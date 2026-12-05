@@ -1,0 +1,31 @@
+html[data-theme='light'] {
+  color-scheme: light;
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+body.sb-show-main {
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+}
+.focus-specimen {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+.focus-specimen input {
+  display: block;
+  min-height: 48px;
+  min-width: 48px;
+  max-width: 100%;
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--surface-panel);
+  color: var(--text-primary);
+}
+.focus-specimen [role='alert'] {
+  color: var(--feedback-error);
+}

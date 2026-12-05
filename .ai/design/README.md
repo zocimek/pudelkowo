@@ -7,4 +7,4 @@ For contributors and agents designing, implementing or reviewing learner-facing 
 3. [UI audit](audit.md) documents the measured baseline and distinguishes observations from hypotheses. Consult the relevant finding when checking a learner journey. The [audit review record](audit-review.md) preserves the findings, their disposition and the independent verdict.
 4. [Evidence](evidence/) contains the original measurements, reproduction probe, screenshots and [visual comparison](evidence/visual-comparison.pdf). These are historical specimens, including Polish UI and candidate palettes. The contracts above govern implementation.
 
-Feature specifications and task tracking follow the existing [project workflow](../../AGENTS.md#project-workflow). The path `docs/design-system.md` is reserved for the usage guide once the design system is implemented.
+Feature specifications and task tracking follow the existing [project workflow](../../AGENTS.md#project-workflow). The [contributor guide](../../docs/design-system.md) explains how to run the catalog and its browser checks.

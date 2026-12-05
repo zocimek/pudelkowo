@@ -8,3 +8,4 @@ coverage/
 .claude/skills/om-*
 .ai/qa/*
 !.ai/qa/.gitkeep
+storybook-static/

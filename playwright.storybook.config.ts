@@ -1,0 +1,18 @@
+import { defineConfig } from '@playwright/test'
+
+export default defineConfig({
+  testDir: './tests/storybook',
+  use: { browserName: 'chromium', serviceWorkers: 'block' },
+  webServer: [
+    {
+      command:
+        'vite preview --bypass-lock --outDir dist --base /pudelkowo/app/ --host 127.0.0.1 --port 4181 --strictPort',
+      url: 'http://127.0.0.1:4181/pudelkowo/app/',
+    },
+    {
+      command:
+        'vite preview --bypass-lock --outDir storybook-static --base /pudelkowo/catalog/ --host 127.0.0.1 --port 4182 --strictPort',
+      url: 'http://127.0.0.1:4182/pudelkowo/catalog/',
+    },
+  ],
+})

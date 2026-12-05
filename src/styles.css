@@ -1,4 +1,5 @@
 @import 'tailwindcss' source(none);
+@import './design-system/styles/tokens.css';
 @source "./";
 
 @theme {
@@ -11,12 +12,12 @@
   --font-sans: 'Atkinson Hyperlegible Next', ui-rounded, system-ui, sans-serif;
 }
 body {
-  background: #faf7ef;
-  color: #233750;
+  background: var(--surface-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
 }
 :focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 .control {
@@ -45,4 +46,17 @@ body {
 }
 .toy-block:nth-child(4) {
   background: var(--color-box-d);
+}
+
+/* These shell surfaces keep their existing light fills until the shell migration. */
+#root main,
+#root .brand-block,
+#root header [role='group'],
+#root nav a[aria-current] {
+  color-scheme: light;
+}
+#root main,
+#root .brand-block,
+#root header [role='group'] {
+  color: var(--text-primary);
 }

@@ -50,6 +50,22 @@ Chromium opened the static manager under /probe/ and rendered attached MDX. ArgT
 
 The [owner decision recorded on PR #13](https://github.com/zocimek/pudelkowo/pull/13#issuecomment-7439273939) supersedes the earlier wait. The one-time exception covers the exact 11.0.2 cutoff graph. The selected lock is byte-identical to the verified graph with flatted 3.5.1. The repository config sets seven days and strict peers for future resolutions. Clean install, full audit and npm ls --all passed. See the [complete registry timestamp inventory](https://github.com/zocimek/pudelkowo/pull/13#issuecomment-7439284243). Review the docgen migration before a future Storybook 12 upgrade.
 
+## Verification evidence
+
+The resolved Vite build lists one react-babel transform, one Tailwind scan and one Tailwind build generator. Production source discovery stays scoped to src. The catalog uses the shared role definitions and its own fixture stylesheet.
+
+| Isolated negative probe | Observed outcome before restoration |
+| --- | --- |
+| Remove inherited disabled from ArgTypes | TypeScript 7 exited 1 with TS2741 naming disabled. |
+| Remove only the invalid-state scan | Vitest ran the story in each theme. The reporter listed initial and recovered, required invalid, and failed the aggregate. |
+| Add an unnamed button to the dark canvas | Light passed. Dark reported button-name with its node selector at initial; the aggregate exited 1. |
+| Set story a11y.test to todo | Both themes rejected the local override. |
+| Give the reporter an empty built index | Both tests ran, then the inventory assertion failed. |
+| Import the fixture via a relative path from src | Oxlint exited 1 and named the offending import. |
+| Copy the catalog sentinel into dist | The deployment check failed with the production file path and passed after its removal. |
+
+After restoration, the local configured gate passed: formatting, lint, TS7, 100% unit coverage, integration, production build, six application E2E cases across three engines, both complete theme runs and six nested deployment checks. The dark Polish short-phone journey preserved keyboard focus through recovery. Exact-head independent review, screenshots and hosted CI are tracked on [PR #13](https://github.com/zocimek/pudelkowo/pull/13).
+
 ## Progress
 
 ### Phase 1: Dependency decision
@@ -58,11 +74,11 @@ The [owner decision recorded on PR #13](https://github.com/zocimek/pudelkowo/pul
 
 ### Phase 2: Catalog and gates
 
-- [ ] 2.1 Integrate Vite, strict TS7 metadata, MDX and the interactive foundation specimen.
-- [ ] 2.2 Verify checkpoint transport and inventory in required light and dark browser passes.
-- [ ] 2.3 Enforce fixture isolation, nested hosting, CI and Open Mercato validation.
+- [x] 2.1 Integrate Vite, strict TS7 metadata, MDX and the interactive foundation specimen.
+- [x] 2.2 Verify checkpoint transport and inventory in required light and dark browser passes.
+- [x] 2.3 Enforce fixture isolation, nested hosting, CI and Open Mercato validation.
 
 ### Phase 3: Verification and delivery
 
-- [ ] 3.1 Record negative probes, restored full validation and local contributor instructions.
+- [x] 3.1 Record negative probes, restored full validation and local contributor instructions.
 - [ ] 3.2 Complete independent review, browser QA and publish evidence on the implementation PR.

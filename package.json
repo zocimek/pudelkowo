@@ -13,13 +13,16 @@
     "preview": "vite preview",
     "test": "vitest run src",
     "test:e2e": "npm run build && playwright test",
-    "lint": "oxlint --deny-warnings src tests *.config.ts",
-    "format:check": "prettier --check src tests \"*.config.ts\" \"*.json\" \".oxlintrc.json\" \".prettierrc.json\" index.html .github/workflows",
-    "format": "prettier --write src tests \"*.config.ts\" \"*.json\" \".oxlintrc.json\" \".prettierrc.json\" index.html .github/workflows",
+    "lint": "oxlint --deny-warnings src tests *.config.ts .storybook stories",
+    "format:check": "prettier --check src tests \"*.config.ts\" \"*.json\" \".oxlintrc.json\" \".prettierrc.json\" index.html .github/workflows .storybook stories",
+    "format": "prettier --write src tests \"*.config.ts\" \"*.json\" \".oxlintrc.json\" \".prettierrc.json\" index.html .github/workflows .storybook stories",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run test:integration",
     "test:coverage": "vitest run src --coverage",
     "test:integration": "vitest run tests/integration",
-    "test:browser": "agent-browser --session pudelkowo"
+    "test:browser": "agent-browser --session pudelkowo",
+    "storybook": "storybook dev --disable-telemetry -p 6006",
+    "build-storybook": "storybook build --disable-telemetry -o storybook-static",
+    "test:storybook": "npm run build-storybook && node .storybook/test-themes.mjs && npm run build && playwright test -c playwright.storybook.config.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

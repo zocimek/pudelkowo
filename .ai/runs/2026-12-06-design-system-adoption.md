@@ -64,3 +64,8 @@ Check, coverage (100% per file), production build, 12 E2E cases, 35 stories per 
 
 The reviewer reproduced an impossible print-box suffix and focus falling to the document body on line removal and program restoration. The terminal story now checks exactly the decimal value. Keyboard recovery moves to Restore, then to the first editable opcode. Both regressions were observed against the prior catalog; the focused browser tests pass after correction.
 Aligned tracker preflight with the native attachment minimum. Next: re-review, fresh-agent classification audit and full final-head validation.
+
+## 2026-12-07 · First independent exercise and repeat authorization
+
+The contributor and separate decision reviewer (both gpt-6.2-astra, verified in turn metadata) tested 132bfcb plus the [runnable exercise patch, decision tables and captures](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467309652). Keyboard journeys passed in all four combinations. The independent audit rejected three required choices: evidence order, initial answer/Check availability and padding-driven grid reflow.
+Corrected the owning Learning and MemoryBox references and linked them in the guide. The briefs and 35-story inventory still contain no matching-box Learning journey. Repeat with the same frozen brief and choice list, another fresh contributor and a separately verified classification table. The corrected production candidate 51e93ca passed independent implementation review.

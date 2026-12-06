@@ -56,6 +56,8 @@ Open [Surfaces and roles](http://localhost:6006/?path=/story/foundations-surface
 
 Foundation panels use 16 px internal padding, the native field uses 8 px, and the marker samples use 8 px between their rule and label. The monospace grid reserves eight characters for a signed seven-character value. The named Step icon illustrates the label and glyph together. Its 20 px SVG uses a non-scaling stroke on each drawn path to retain a 2 CSS px line.
 
+The [Learning composition reference](http://localhost:6006/?path=/docs/patterns-learning--docs) covers evidence order, a new multiple-choice attempt and empty-check recovery. The [MemoryBox reference](http://localhost:6006/?path=/docs/product-memorybox--docs) explains how available container width affects wrapping.
+
 ## Content
 
 Write learner-facing PL and EN strings in the [typed catalogs](../src/locales/). Both locales retain official Polish instruction names. Label input, program and output separately, explain what changed and give a specific retry action. Preserve output bytes, including spaces and final newlines. See [B02, B03, B06 and B07](../.ai/design/references.md#screen-decisions) and the [reference traces](../.ai/specs/research/2026-12-05-assembly-runtime-reference.md).

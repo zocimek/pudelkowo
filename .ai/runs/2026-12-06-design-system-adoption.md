@@ -74,3 +74,7 @@ Corrected the owning Learning and MemoryBox references and linked them in the gu
 
 The [sealed repeat, runnable patch, probe and independent decision table](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467381197) cover the frozen brief and choice list above at a4eb2d4. The fresh contributor and separate auditor both used gpt-6.2-astra. All 20 keyboard checkpoints passed. The auditor verified zero unresolved required guesses. The outer inset and standalone locale parameter were discretionary.
 The auditor also identified two missed explicit requirements. The contributor guide now identifies the translated specimen label. Learning and Feedback own the specified surface and typography. The check and static catalog build passed during correction. Final-head review, corrected exercise replay, CI and browser receipts belong on the PR. VoiceOver/Safari, NVDA/Firefox, final Claude review and owner acceptance remain outstanding.
+
+## 2026-12-07 · Final review correction
+
+Independent review measured the explanatory paragraph at 16/24 instead of the documented 18/28. Learning now supplies the body role to its children. The contrast gate also reported that the heading's glyph rectangle extended beyond its painted panel. Block padding contains the title while preserving the full inline width for boxes. All three focused Learning journeys passed their light-theme scans after reproducing the failure. The final review and QA receipts are recorded on PR #16.

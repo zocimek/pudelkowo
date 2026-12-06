@@ -21,6 +21,9 @@
   display: grid;
 }
 [data-learning] {
+  padding-block: var(--space-8);
+  font: var(--type-body);
+  color: var(--text-primary);
   background: var(--surface-panel);
   gap: var(--layout-learning);
 }

@@ -19,6 +19,14 @@ The independent reviewer reproduced escaped class maps, an MDX style-element omi
 
 Independent re-review approved implementation head 3e6bbc9 after a clean install, 17 guard probes, 100% unit coverage, integration, six E2E cases, both four-story theme passes and 60 deployment checks. All nine contributor-guide links resolved. When production adopts the secondary-text utility used by Layout, update the build isolation probe to use another catalog-only selector. Agent-browser verified a nested exercise in English, dark Polish typography at 320 × 568, keyboard correction in English and the Polish layout in the catalog manager. Screenshot evidence and exact-head CI are tracked on the PR.
 
+## Claude review remediation, 6 December
+
+Implementation author: `gpt-6.2-astra` (verified from the author session). The first isolated implementation reviewer also ran `gpt-6.2-astra`. Distinct-model review: [`claude-opus-5-5` on 13f58bb](https://github.com/zocimek/pudelkowo/pull/15#pullrequestreview-6209165960). The owner accepted both P2 findings, all three P3 findings and a rendered icon stroke of 2 CSS px.
+
+The original guard accepted literal Lucide props, DOM writes, inverted role utilities, an invented token and new legacy class consumers. The revised guard checks each channel, validates the stylesheet against a separate contract fixture and counts legacy consumers by path. A two-commit negative control with a matching added baseline row fails on the second feature push, PR and local comparison; default-branch pushes select the previous tip. The production token stylesheet is unchanged.
+
+Clean install, strict peers and full audit passed. Local verification passed 61 guard probes, 20 unit tests (100% on all four metrics), one integration test, six E2E cases, four stories per theme and 63 deployment cases. The new browser case verifies a 20 px glyph and a non-scaling 2 px stroke on every drawn path in all three engines. Exact-head re-review, CI and screenshot links are kept on the PR.
+
 ## Progress
 
 PR: #15
@@ -33,3 +41,8 @@ PR: #15
 
 - [x] 2.1 Verify builds, negative controls and accessibility
 - [x] 2.2 Review the diff independently and verify browser journeys
+
+### Phase 3: Accepted review findings
+
+- [x] 3.1 Close presentation, semantic-role, inventory and baseline gaps and verify the rendered icon stroke
+- [x] 3.2 Reproduce the reported failures, run focused regression probes and validate the full Stage 1b scope

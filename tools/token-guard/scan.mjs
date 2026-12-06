@@ -1,3 +1,6 @@
+import assert from 'node:assert/strict'
+// Independent fixture transcribed from .ai/design/tokens.md.
+import contract from './contract.json' with { type: 'json' }
 import postcss from 'guard-postcss'
 import { parse as parseJs } from 'guard-babel'
 import { parse as parseHtml } from 'parse5'
@@ -17,13 +20,42 @@ export const isUiFile = (path) =>
 export function createPolicy(tokens) {
   const roles = new Set()
   const utilities = new Set()
+  const actual = {}
   postcss.parse(tokens).walkDecls((d) => {
     if (!d.prop.startsWith('--')) return
     const name = d.prop.slice(2)
+    const ancestors = []
+    for (
+      let parent = d.parent;
+      parent.type !== 'root';
+      parent = parent.parent
+    ) {
+      ancestors.unshift(
+        parent.type === 'rule'
+          ? parent.selector
+          : '@' + parent.name + ' ' + parent.params,
+      )
+    }
+    const scope = ancestors.join(' ')
+    actual[scope] ??= {}
+    assert.ok(
+      !Object.hasOwn(actual[scope], name),
+      'Duplicate token: ' + scope + ' --' + name,
+    )
+    actual[scope][name] =
+      d.value.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')') +
+      (d.important ? ' !important' : '')
     if (d.parent.type === 'atrule' && d.parent.name === 'theme') {
-      if (name.startsWith('color-'))
-        for (const prefix of ['bg', 'text', 'border', 'outline'])
-          utilities.add(prefix + '-' + name.slice(6))
+      if (name.startsWith('color-')) {
+        const alias = name.slice(6)
+        for (const [prefix, family] of Object.entries({
+          bg: /^(surface-|memory-|action-primary$)/,
+          text: /^(text-|feedback-|execution-)/,
+          border: /^border-control$/,
+          outline: /^focus-ring$/,
+        }))
+          if (family.test(alias)) utilities.add(prefix + '-' + alias)
+      }
       if (name.startsWith('spacing-')) utilities.add('gap-' + name.slice(8))
       if (name.startsWith('font-')) utilities.add(name)
     } else if (
@@ -33,7 +65,38 @@ export function createPolicy(tokens) {
     )
       roles.add(name)
   })
+  assert.deepEqual(
+    actual,
+    contract,
+    'Token inventory differs from the approved design contract',
+  )
   return { roles, utilities }
+}
+
+// Presentation props are intentionally styled through shared CSS roles. This
+// also covers aliased icon imports, native SVG, and pre-HTML5 color attributes.
+const presentation = new Set([
+  'color',
+  'fill',
+  'stroke',
+  'size',
+  'strokewidth',
+  'stroke-width',
+  'absolutestrokewidth',
+  'width',
+  'height',
+  'bgcolor',
+])
+function presentationAttribute(name) {
+  return typeof name === 'string' && presentation.has(name.toLowerCase())
+}
+function memberName(node) {
+  if (
+    node?.type !== 'MemberExpression' &&
+    node?.type !== 'OptionalMemberExpression'
+  )
+    return undefined
+  return node.computed ? node.property.value : node.property.name
 }
 
 export function scan(path, source, policy) {
@@ -120,12 +183,12 @@ export function scan(path, source, policy) {
       plugins: ['typescript', 'jsx', 'importAttributes'],
     })
     const bindings = new Map()
-    function walk(node, fn) {
+    function walk(node, fn, parent) {
       if (!node || typeof node !== 'object') return
-      if (node.type) fn(node)
+      if (node.type) fn(node, parent)
       for (const [key, value] of Object.entries(node))
         if (!['loc', 'extra', 'comments', 'tokens'].includes(key))
-          walk(value, fn)
+          walk(value, fn, node.type ? node : parent)
     }
     walk(tree, (node) => {
       if (node.type === 'VariableDeclaration')
@@ -135,6 +198,36 @@ export function scan(path, source, policy) {
               d.id.name,
               node.kind === 'const' && !bindings.has(d.id.name) ? d.init : null,
             )
+    })
+    const elementFactories = new Set(['createElement', 'cloneElement'])
+    const domAliases = new Map()
+    walk(tree, (node) => {
+      if (node.type === 'ImportDeclaration' && node.source.value === 'react') {
+        for (const spec of node.specifiers)
+          if (elementFactories.has(spec.imported?.name))
+            elementFactories.add(spec.local.name)
+      }
+      if (node.type === 'VariableDeclarator') {
+        if (node.id.type === 'ObjectPattern') {
+          for (const prop of node.id.properties) {
+            if (
+              ['classList', 'style'].includes(prop.key?.name) &&
+              prop.value?.type === 'Identifier'
+            )
+              domAliases.set(prop.value.name, prop.key.name)
+          }
+        } else if (node.id.type === 'Identifier') {
+          const channel = domChannel(node.init)
+          if (channel) domAliases.set(node.id.name, channel)
+        }
+      }
+      if (
+        node.type === 'AssignmentExpression' &&
+        node.left.type === 'Identifier'
+      ) {
+        const channel = domChannel(node.right)
+        if (channel) domAliases.set(node.left.name, channel)
+      }
     })
     function objectBinding(node) {
       if (
@@ -245,7 +338,30 @@ export function scan(path, source, policy) {
       }
       visit(node)
     }
+    function domChannel(node) {
+      const name = memberName(node) ?? node?.name
+      if (name === 'style' || name === 'classList') return name
+      if (node?.type === 'Identifier') return domAliases.get(name)
+    }
+    function inspectProps(node) {
+      values(node, (v) => {
+        if (v.type === 'NullLiteral') return
+        if (
+          v.type !== 'ObjectExpression' ||
+          v.properties.some((p) => p.type !== 'ObjectProperty' || p.computed)
+        ) {
+          record('unresolved element props')
+          return
+        }
+        for (const prop of v.properties) {
+          const name = prop.key.name ?? prop.key.value
+          if (presentationAttribute(name)) attribute(name, prop.value)
+        }
+      })
+    }
     function attribute(name, node) {
+      if (presentationAttribute(name))
+        return record('presentation attribute: ' + name)
       if (name === 'class' || name === 'className')
         return values(node, (n) => {
           if (n.type === 'StringLiteral') classes(n.value)
@@ -275,7 +391,46 @@ export function scan(path, source, policy) {
           }
         })
     }
-    walk(tree, (n) => {
+    walk(tree, (n, parent) => {
+      if (n.type === 'AssignmentExpression') {
+        const target = memberName(n.left)
+        if (
+          ['className', 'style', 'cssText'].includes(target) ||
+          domChannel(n.left.object)
+        )
+          record('imperative style/class assignment')
+      }
+      if (n.type === 'CallExpression' || n.type === 'OptionalCallExpression') {
+        const method = memberName(n.callee)
+        const channel = domChannel(n.callee.object)
+        if (elementFactories.has(method ?? n.callee.name) && n.arguments[1])
+          inspectProps(n.arguments[1])
+        const attr = n.arguments[0]?.value
+        if (
+          (method === 'assign' &&
+            n.callee.object?.name === 'Object' &&
+            domChannel(n.arguments[0])) ||
+          (channel === 'classList' &&
+            ![
+              'contains',
+              'item',
+              'entries',
+              'keys',
+              'values',
+              'forEach',
+              'supports',
+              'toString',
+            ].includes(method)) ||
+          (channel === 'style' &&
+            ['setProperty', 'removeProperty'].includes(method)) ||
+          (method === 'setAttribute' &&
+            (typeof attr !== 'string' ||
+              ['class', 'style'].includes(attr.toLowerCase()) ||
+              presentationAttribute(attr)))
+        ) {
+          record('imperative style/class call')
+        }
+      }
       if (n.type === 'JSXElement' && n.openingElement.name.name === 'style') {
         for (const child of n.children) {
           if (child.type === 'JSXText') css(child.value)
@@ -289,15 +444,13 @@ export function scan(path, source, policy) {
         }
       }
       if (n.type === 'JSXAttribute') attribute(n.name.name, n.value)
-      if (n.type === 'JSXSpreadAttribute')
-        values(n.argument, (v) => {
-          if (
-            v.type !== 'ObjectExpression' ||
-            v.properties.some((p) => p.type !== 'ObjectProperty' || p.computed)
-          )
-            record('unresolved JSX spread')
-        })
-      if (n.type === 'ObjectProperty' && !n.computed)
+      if (n.type === 'JSXSpreadAttribute') inspectProps(n.argument)
+      if (
+        n.type === 'ObjectProperty' &&
+        parent?.type === 'ObjectExpression' &&
+        !n.computed &&
+        !presentationAttribute(n.key.name ?? n.key.value)
+      )
         attribute(n.key.name ?? n.key.value, n.value)
     })
   }
@@ -307,6 +460,9 @@ export function scan(path, source, policy) {
       const attrs = Object.fromEntries(
         (n.attrs ?? []).map((a) => [a.name, a.value]),
       )
+      for (const name of Object.keys(attrs))
+        if (presentationAttribute(name))
+          record('presentation attribute: ' + name)
       if (attrs.class) classes(attrs.class)
       if (attrs.style) css('a{' + attrs.style + '}')
       if (attrs.name === 'theme-color') record('theme-color: ' + attrs.content)

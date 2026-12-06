@@ -9,3 +9,5 @@ For HTTP interoperability fixtures, test the validator-to-binder boundary with l
 When a spec review needs distinct model identities, check the current turn metadata for the author and ask the reviewer to verify its own turn metadata before recording an unknown model. Record only the model IDs and the reviewed blob in the handoff.
 
 When the catalog introduces a theme before the production shell migrates, test the built shell under both OS preferences. Scan rendered text and controls for contrast; a correct body color alone can hide unreadable content on legacy surfaces.
+
+When adding a styling channel such as an SVG icon, seed a literal through its props and a DOM write, then test the guard at its normal entry point. For scaled SVGs verify the stroke on the drawn geometry. Exercise the baseline on the second feature-branch push with a matching added row to expose an incorrect previous-tip comparison.

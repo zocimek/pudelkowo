@@ -21,7 +21,9 @@
     "bg-white": 1,
     "p-0.5": 1,
     "aria-pressed:bg-indigo-800": 1,
-    "aria-pressed:text-white": 1
+    "aria-pressed:text-white": 1,
+    "control": 2,
+    "brand-block": 1
   },
   "src/screens/SectionScreen.tsx": {
     "mt-8": 1,
@@ -38,7 +40,9 @@
     "mt-4": 2,
     "text-lg": 1,
     "bg-white": 1,
-    "gap-2": 1
+    "gap-2": 1,
+    "control": 1,
+    "toy-block": 1
   },
   "src/styles.css": {
     "--color-box-a: var(--color-orange-200)": 1,

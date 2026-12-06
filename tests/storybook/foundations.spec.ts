@@ -230,6 +230,26 @@ for (const fonts of ['local', 'blocked']) {
     )
   }
 }
+test('Step glyph keeps a two CSS pixel stroke at its rendered control size', async ({
+  page,
+}, testInfo) => {
+  await page.goto(story('layout', 'light'))
+  const icon = page.locator('.lab-action-label svg')
+  await expect(icon).toBeVisible()
+  expect(await icon.boundingBox()).toMatchObject({ width: 20, height: 20 })
+  const paths = icon.locator('path')
+  expect(await paths.count()).toBeGreaterThan(0)
+  for (const path of await paths.all()) {
+    await expect(path).toHaveCSS('stroke-width', '2px')
+    await expect(path).toHaveCSS('vector-effect', 'non-scaling-stroke')
+  }
+  if (testInfo.project.name === 'chromium')
+    await testInfo.attach('step-control-glyph', {
+      body: await page.locator('.lab-action-label').screenshot(),
+      contentType: 'image/png',
+    })
+})
+
 test('production loads its local Polish sans face under the nested app path', async ({
   page,
 }) => {

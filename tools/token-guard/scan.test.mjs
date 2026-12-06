@@ -1,3 +1,4 @@
+import { comparisonRevision } from './policy.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -83,3 +84,165 @@ for (const [file, input, expected] of [
     assert.deepEqual(scan(file, input, policy), expected),
   )
 }
+
+for (const prop of [
+  'color="#ff0000"',
+  'fill="red"',
+  'stroke="red"',
+  'size={37}',
+  'strokeWidth={1}',
+  'absoluteStrokeWidth',
+  'width="13"',
+  'height="13"',
+  'bgcolor="red"',
+]) {
+  test('guard rejects JSX presentation ' + prop, () =>
+    assert.deepEqual(
+      scan('src/x.tsx', 'const x=<Icon ' + prop + '/>', policy),
+      ['presentation attribute: ' + prop.split('=')[0]],
+    ),
+  )
+}
+for (const [file, input, expected] of [
+  [
+    'index.html',
+    '<svg><rect fill="red" width="13"/></svg>',
+    ['presentation attribute: fill', 'presentation attribute: width'],
+  ],
+  [
+    'index.html',
+    '<font color="red">x</font><table bgcolor="blue"></table>',
+    ['presentation attribute: color', 'presentation attribute: bgcolor'],
+  ],
+  [
+    's.mdx',
+    '<StepForward strokeWidth={1} />',
+    ['presentation attribute: strokeWidth'],
+  ],
+  [
+    's.tsx',
+    'const props={size:37}; const x=<Icon {...props}/>',
+    ['presentation attribute: size'],
+  ],
+  [
+    's.tsx',
+    'const x=<p className="text-surface-panel bg-text-primary border-memory-a outline-feedback-error"/>',
+    [
+      'text-surface-panel',
+      'bg-text-primary',
+      'border-memory-a',
+      'outline-feedback-error',
+    ],
+  ],
+  [
+    's.css',
+    'a{@apply bg-memory-a text-execution-next text-feedback-error border-border-control outline-focus-ring bg-action-primary;}',
+    [],
+  ],
+  [
+    's.tsx',
+    'const x=<p className="control brand-block toy-block"/>',
+    ['control', 'brand-block', 'toy-block'],
+  ],
+]) {
+  test('review regression ' + input, () =>
+    assert.deepEqual(scan(file, input, policy), expected),
+  )
+}
+for (const write of [
+  "document.body.style.background='red'",
+  "el.className='bg-[#f00]'",
+  "el.style.cssText='color:red'",
+  "el['style']['color']='red'",
+])
+  test(write, () =>
+    assert.deepEqual(scan('src/x.ts', write, policy), [
+      'imperative style/class assignment',
+    ]),
+  )
+for (const call of [
+  "style.setProperty('color','red')",
+  "el.classList.add('bg-white')",
+  "el.classList.toggle('bg-white')",
+  "el.setAttribute('class','bg-white')",
+  "el.setAttribute('style','color:red')",
+  "el.setAttribute('stroke','red')",
+  "const list=el.classList;list.remove('control')",
+]) {
+  test(call, () =>
+    assert.deepEqual(scan('src/x.ts', call, policy), [
+      'imperative style/class call',
+    ]),
+  )
+}
+test('DOM reads and accessible state writes remain usable', () =>
+  assert.deepEqual(
+    scan(
+      'src/x.ts',
+      "el.classList.contains('control'); el.style.getPropertyValue('color'); el.setAttribute('aria-current','page')",
+      policy,
+    ),
+    [],
+  ))
+
+const original = readFileSync(tokensPath, 'utf8')
+for (const [from, to] of [
+  [':root {', ':root { --text-loud: #ff00ff;'],
+  ['#faf7ef', '#faf7ee'],
+  ['--space-12: 12px;', ''],
+  ['--space-12: 12px;', '--space-12: 12px; --space-12: 12px;'],
+  [
+    '--spacing-learning: var(--layout-learning)',
+    '--spacing-learning: var(--layout-lab-group)',
+  ],
+  ['prefers-reduced-motion: reduce', 'prefers-reduced-motion: no-preference'],
+])
+  test('token contract rejects ' + from + ' → ' + to, () =>
+    assert.throws(
+      () => createPolicy(original.replace(from, to)),
+      /Token inventory|Duplicate token/,
+    ),
+  )
+
+for (const [event, ref, expected] of [
+  ['push', 'refs/heads/fix/example', 'merge-base:trunk'],
+  ['push', 'refs/heads/trunk', 'previous-tip'],
+  ['pull_request', 'refs/pull/15/merge', 'pr-base'],
+  [undefined, undefined, 'merge-base:main'],
+]) {
+  test('baseline for ' + event + ' ' + ref, () =>
+    assert.equal(
+      comparisonRevision(
+        {
+          GITHUB_EVENT_NAME: event,
+          GITHUB_REF: ref,
+          TOKEN_DEFAULT_BRANCH: event ? 'trunk' : undefined,
+          TOKEN_PR_BASE: 'pr-base',
+          TOKEN_PUSH_BEFORE: 'previous-tip',
+        },
+        (branch) => 'merge-base:' + branch,
+      ),
+      expected,
+    ),
+  )
+}
+for (const [input, diagnostic] of [
+  [
+    "const paint=el.style; paint.background='red'",
+    'imperative style/class assignment',
+  ],
+  [
+    "const {style:paint}=el; paint.background='red'",
+    'imperative style/class assignment',
+  ],
+  ["Object.assign(el.style,{background:'red'})", 'imperative style/class call'],
+  ["el.classList.value='bg-red-500'", 'imperative style/class assignment'],
+  ['React.createElement(Icon,{size:37})', 'presentation attribute: size'],
+  [
+    "import {createElement as h} from 'react'; h(Icon,{color:'red'})",
+    'presentation attribute: color',
+  ],
+])
+  test(input, () =>
+    assert.deepEqual(scan('src/x.tsx', input, policy), [diagnostic]),
+  )

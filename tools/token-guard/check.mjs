@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createPolicy, isUiFile, scan, tokensPath } from './scan.mjs'
+import { comparisonRevision } from './policy.mjs'
 import assert from 'node:assert/strict'
 
 const git = (...args) =>
@@ -25,9 +26,9 @@ function files(dir) {
     return entry.isDirectory() ? files(path) : [path]
   })
 }
-const base =
-  process.env.TOKEN_BASE_REV ||
-  git('merge-base', 'HEAD', 'refs/remotes/origin/main')
+const base = comparisonRevision(process.env, (branch) =>
+  git('merge-base', 'HEAD', 'refs/remotes/origin/' + branch),
+)
 assert.match(base, /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/)
 git('cat-file', '-e', base + '^{commit}')
 console.log('Token baseline comparison revision: ' + base)

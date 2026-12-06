@@ -198,3 +198,7 @@ body.sb-show-main {
   height: var(--icon-control-size);
   stroke-width: var(--icon-control-stroke);
 }
+
+.lab-action-label svg > * {
+  vector-effect: non-scaling-stroke;
+}

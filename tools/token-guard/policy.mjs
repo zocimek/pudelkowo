@@ -5,11 +5,12 @@ export const structuralClasses = new Set(
   ),
 )
 export const componentClasses = new Set(
-  'control brand-block toy-block focus-specimen learning-sections learning-activity lab-regions lab-subgroups lab-sections lab-group lab-action-label type-specimen numeric-grid surface-specimen'.split(
+  'focus-specimen learning-sections learning-activity lab-regions lab-subgroups lab-sections lab-group lab-action-label type-specimen numeric-grid surface-specimen'.split(
     ' ',
   ),
 )
 export const structuralDeclarations = new Set([
+  'vector-effect: non-scaling-stroke',
   'display: grid',
   'display: flex',
   'align-items: center',
@@ -66,3 +67,14 @@ export const exceptions = [
   reason,
   owner: 'Design system maintainers',
 }))
+
+export function comparisonRevision(env, mergeBase) {
+  const branch = env.TOKEN_DEFAULT_BRANCH || 'main'
+  if (env.GITHUB_EVENT_NAME === 'pull_request') return env.TOKEN_PR_BASE
+  if (
+    env.GITHUB_EVENT_NAME === 'push' &&
+    env.GITHUB_REF === 'refs/heads/' + branch
+  )
+    return env.TOKEN_PUSH_BEFORE
+  return mergeBase(branch)
+}

@@ -60,6 +60,8 @@ The [Learning composition reference](http://localhost:6006/?path=/docs/patterns-
 
 ## Content
 
+Identify every synthetic specimen visibly in its current language. Use the existing synthetic label from the [design catalog](../src/locales/design.ts), as the shipped examples do.
+
 Write learner-facing PL and EN strings in the [typed catalogs](../src/locales/). Both locales retain official Polish instruction names. Label input, program and output separately, explain what changed and give a specific retry action. Preserve output bytes, including spaces and final newlines. See [B02, B03, B06 and B07](../.ai/design/references.md#screen-decisions) and the [reference traces](../.ai/specs/research/2026-12-05-assembly-runtime-reference.md).
 
 ## What to avoid

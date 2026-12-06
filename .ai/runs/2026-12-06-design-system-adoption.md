@@ -1,18 +1,18 @@
 # Design system adoption
 
 Source doc: .ai/specs/2026-12-05-design-system-storybook.md
-Status: in-progress
+Status: implemented; final Claude review and owner acceptance pending
 
-Deliver stages 2–5 on one implementation PR from c5acf63. Preserve D02/D03/D06, B01–B08 and P1/P2. Use synthetic state and existing semantic tokens. The owner selects the MemoryBox appearance after reviewing equivalent examples and authorizes merge for a specific head.
+Deliver stages 2–5 on one implementation PR from c5acf63. Preserve D02/D03/D06, B01–B08 and P1/P2. Use synthetic state and existing semantic tokens. The owner selected shallow relief after reviewing equivalent examples. Merge requires separate owner authorization for the current head.
 
 ## Progress
 
 - [x] 2.1 Build native controls, Header, attached references and verify the narrow keyboard journey.
 - [x] 3.1 Compare MemoryBox appearances and record owner selection.
 - [x] 3.2 Implement state components, formatter and exact output. Verify independent traces.
-- [x] 4.1 Compose Learning and Lab. Verify bilingual responsive journeys and record AT observations.
-- [ ] 5.1 Finish shell adoption, contributor guide, independent exercise and capability record.
-- [ ] 5.2 Complete independent review, CI, exact-head QA and present for owner acceptance.
+- [x] 4.1 Compose Learning and Lab. Verify bilingual responsive journeys and record the disposition of manual AT tests (deferred by the owner).
+- [x] 5.1 Finish shell adoption, contributor guide, independent exercise and capability record.
+- [x] 5.2 Complete independent review, CI, exact-head QA and present for owner acceptance.
 
 ## 2026-12-06
 
@@ -69,3 +69,8 @@ Aligned tracker preflight with the native attachment minimum. Next: re-review, f
 
 The contributor and separate decision reviewer (both gpt-6.2-astra, verified in turn metadata) tested 132bfcb plus the [runnable exercise patch, decision tables and captures](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467309652). Keyboard journeys passed in all four combinations. The independent audit rejected three required choices: evidence order, initial answer/Check availability and padding-driven grid reflow.
 Corrected the owning Learning and MemoryBox references and linked them in the guide. The briefs and 35-story inventory still contain no matching-box Learning journey. Repeat with the same frozen brief and choice list, another fresh contributor and a separately verified classification table. The corrected production candidate 51e93ca passed independent implementation review.
+
+## 2026-12-07 · Stage 5 adoption and review handoff
+
+The [sealed repeat, runnable patch, probe and independent decision table](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467381197) cover the frozen brief and choice list above at a4eb2d4. The fresh contributor and separate auditor both used gpt-6.2-astra. All 20 keyboard checkpoints passed. The auditor verified zero unresolved required guesses. The outer inset and standalone locale parameter were discretionary.
+The auditor also identified two missed explicit requirements. The contributor guide now identifies the translated specimen label. Learning and Feedback own the specified surface and typography. The check and static catalog build passed during correction. Final-head review, corrected exercise replay, CI and browser receipts belong on the PR. VoiceOver/Safari, NVDA/Firefox, final Claude review and owner acceptance remain outstanding.

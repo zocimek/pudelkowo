@@ -21,6 +21,7 @@
   display: grid;
 }
 [data-learning] {
+  background: var(--surface-panel);
   gap: var(--layout-learning);
 }
 [data-lab] {
@@ -30,9 +31,16 @@
   gap: var(--layout-lab-group);
 }
 [data-lab] h1,
-[data-learning] h1,
+[data-learning] h2,
 [data-lab] h2 {
   font: var(--type-section);
+}
+[data-learning] h1 {
+  font: var(--type-title);
+}
+[data-feedback] p {
+  font: var(--type-body);
+  background: var(--surface-panel);
 }
 [data-step] {
   display: flex;

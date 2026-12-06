@@ -42,6 +42,7 @@
   font: var(--type-label);
 }
 [data-control='field'] [role='alert'] {
+  background: var(--surface-panel);
   color: var(--feedback-error);
 }
 [data-header] {

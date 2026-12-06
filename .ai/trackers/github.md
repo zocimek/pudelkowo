@@ -7,7 +7,7 @@ At runtime: `om-setup-agent-pipeline` copies this file into the repository at `.
 ## Prerequisites
 
 - `gh` CLI installed and authenticated, and `jq` available (the label guards and several operations parse JSON with it). Verify with the **auth-check** operation before a batch run; fail fast when unauthenticated.
-- **Minimum `gh` version: 2.82.1** (released 2025-10-22). Older clients abort every label, assignee, and title/body edit on the retired Projects (classic) API — see the next section. **auth-check** warns when the installed client is older.
+- Use a GitHub CLI version that passes **auth-check**. The minimum supports native PR screenshot attachments.
 - All operations accept an optional `{repo}` (`owner/name`); when omitted, `gh` infers it from the current checkout's git remote. Pass `--repo {owner}/{repo}` explicitly whenever a skill operates on a repository other than the current one.
 
 ### Projects (classic) deprecation — the failure that silently leaves a PR unlabeled
@@ -27,7 +27,7 @@ That text reads like a deprecation warning, but the label was never applied and 
 **Upgrade the client anyway.** Read paths keep the coupling: `gh issue view` / `gh pr view` without `--json` render the classic project column, and `projectCards` is still offered as a fetchable `--json` field (cli/cli#11769), so a field list that names it errors on any version. Distribution packages lag years behind — Debian bookworm ships 2.23, Ubuntu 2.45, Alpine stable 2.72, all affected — so install from [GitHub's own package repositories](https://github.com/cli/cli/blob/trunk/docs/install_linux.md#recommended-official) or Homebrew rather than the distro's:
 
 ```bash
-gh --version                                   # must report >= 2.82.1
+gh --version                                   # compare with the auth-check minimum
 brew upgrade gh                                # macOS / Linuxbrew
 sudo apt update && sudo apt install --only-upgrade gh   # after adding GitHub's apt repo
 ```
@@ -129,20 +129,18 @@ apply; never remove human assignees during bot-claim cleanup.
 ### Identity and repository
 
 #### auth-check
-Verify the CLI is authenticated and new enough. → exit status (non-zero when unauthenticated), plus a warning on stdout when the client predates the Projects (classic) fix.
+Verify authentication and the minimum version for native attachments before a run. Return nonzero when either check fails.
 ```bash
 gh auth status || exit 1
-
-# Clients older than 2.82.1 abort `gh pr edit` / `gh issue edit` on the retired Projects
-# (classic) GraphQL fields (see Prerequisites). The guards mutate through REST, so a run
-# still works — but read paths stay affected, so warn instead of failing silently.
 GH_VERSION=$(gh --version | sed -n '1s/.*gh version \([0-9][0-9.]*\).*/\1/p')
-MIN_GH_VERSION=2.82.1
+MIN_GH_VERSION=2.99.0
+[ -n "$GH_VERSION" ] || exit 1
 if [ "$(printf '%s\n%s\n' "$MIN_GH_VERSION" "$GH_VERSION" | sort -V | head -n1)" != "$MIN_GH_VERSION" ]; then
-  echo "WARNING: gh $GH_VERSION predates $MIN_GH_VERSION — 'gh pr edit'/'gh issue edit' fail on the Projects (classic) deprecation. Upgrade: https://github.com/cli/cli/blob/trunk/docs/install_linux.md#recommended-official"
+  echo "GitHub CLI $MIN_GH_VERSION or newer is required; found $GH_VERSION." >&2
+  exit 1
 fi
 ```
-`sort -V` exists on GNU and BSD/macOS `sort`; where it does not, compare `gh --version` against 2.82.1 by inspection and report the same warning.
+`sort -V` exists on GNU and BSD/macOS `sort`; where it does not, verify the minimum version above before continuing.
 
 #### current-user
 → the automation user's login.
@@ -507,7 +505,7 @@ gh pr comment {prNumber} --body-file <path-or-process-substitution>
 
 #### attach-image-evidence
 
-Publish the QA report and its local screenshots in one PR comment. Use GitHub CLI **2.99.0 or newer**. Check `gh --version` and `gh pr comment --help` in the environment that publishes the evidence. Record the **full tested commit ID** on a `QA head: <sha>` line in the report body. Verify it matches the PR head when publishing current-head QA.
+Publish the QA report and its local screenshots in one PR comment. Use the version required by [auth-check](#auth-check). Check `gh pr comment --help` in the environment that publishes the evidence. Record the **full tested commit ID** on a `QA head: <sha>` line in the report body. Verify it matches the PR head when publishing current-head QA.
 
 Pass the report with `--body-file`. Repeat `--attach 'path#descriptive alt text'` for each screenshot. Describe the visible state, action or result that the image demonstrates. When the report body already references a local image, give that Markdown reference the descriptive alt text as the CLI preserves it.
 

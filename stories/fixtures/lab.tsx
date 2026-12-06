@@ -47,7 +47,7 @@ export const steps: readonly StepObservation[] = [
 ]
 export const terminal: StepObservation = {
   previous: read,
-  current: { ...read, output: ' 3 \n', next: null },
+  current: { ...read, output: '3', next: null },
   executed: { line: 2, name: 'Wypisz pudełko' },
   program: ['Wczytaj do', 'Wypisz pudełko'],
 }

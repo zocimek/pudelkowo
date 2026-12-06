@@ -59,3 +59,8 @@ The 35-story inventory has a numeric Learning prediction and a separate output s
 
 Migrated the shell to semantic roles and system appearance. The token baseline is empty. Linked the eight guide destinations, shipped component pages and archived the accepted Delta into the design-system-catalog capability.
 Check, coverage (100% per file), production build, 12 E2E cases, 35 stories per theme, 92 deployment cases and the new guide link check passed. Next: test the frozen activity brief in an isolated checkout and verify each choice independently.
+
+## 2026-12-07 · Independent candidate review
+
+The reviewer reproduced an impossible print-box suffix and focus falling to the document body on line removal and program restoration. The terminal story now checks exactly the decimal value. Keyboard recovery moves to Restore, then to the first editable opcode. Both regressions were observed against the prior catalog; the focused browser tests pass after correction.
+Aligned tracker preflight with the native attachment minimum. Next: re-review, fresh-agent classification audit and full final-head validation.

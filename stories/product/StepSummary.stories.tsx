@@ -1,3 +1,4 @@
+import { expect, within } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   StepSummary,
@@ -44,6 +45,11 @@ export const Terminal: StoryObj<typeof meta> = {
   args: { observation: terminal },
   parameters: { checkpoints: inventory['product-stepsummary--terminal'] },
   play: async (context) => {
+    const appended =
+      context.args.locale === 'pl' ? 'Dopisano "3"' : 'Appended "3"'
+    await expect(
+      within(context.canvasElement).getByText(appended, { exact: true }),
+    ).toBeVisible()
     await scan(context, 'initial')
   },
 }

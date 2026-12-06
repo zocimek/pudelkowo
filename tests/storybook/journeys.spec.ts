@@ -112,3 +112,20 @@ for (const locale of ['pl', 'en'])
       )
     }
   }
+
+test('keyboard focus survives removing a line and restoring the example', async ({
+  page,
+}) => {
+  await page.goto(
+    catalog + 'id=patterns-lab--ready&globals=locale:en;theme:light',
+  )
+  const editor = page.getByRole('region', { name: 'Program' })
+  await editor.getByRole('button', { name: 'Remove line 1' }).press('Enter')
+  const restore = editor.getByRole('button', {
+    name: 'Restore example program',
+  })
+  await expect(restore).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(editor.getByRole('combobox').first()).toBeFocused()
+  await expect(editor.getByRole('group')).toHaveCount(3)
+})

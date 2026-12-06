@@ -24,24 +24,19 @@ it('reports consumed input even when the box already holds that number', () => {
     next: 'Następna · Linia 2 · Jeżeli',
   })
 })
-it('keeps final effects and exact appended output', () => {
+it('preserves the exact fragment appended by a final print-text instruction', () => {
   const result = formatStep(
     {
-      program,
+      program: ['Wypisz napis'],
       previous: { ...base, output: 'abc' },
-      current: {
-        ...base,
-        boxes: { A: 3, B: 0, C: 0, D: -9 },
-        next: null,
-        output: 'abc  \n',
-      },
-      executed: { line: 2, name: 'Wypisz pudełko' },
+      current: { ...base, next: null, output: 'abc  ' },
+      executed: { line: 1, name: 'Wypisz napis' },
     },
     'en',
   )
   expect(result).toEqual({
-    instruction: 'Executed · Line 2 · Wypisz pudełko',
-    effects: ['A 0 → 3', 'D 0 → -9', 'Appended "  \\n"'],
+    instruction: 'Executed · Line 1 · Wypisz napis',
+    effects: ['Appended "  "'],
     next: 'Program finished.',
   })
 })

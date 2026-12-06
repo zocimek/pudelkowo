@@ -13,3 +13,5 @@ When the catalog introduces a theme before the production shell migrates, test t
 When adding a styling channel such as an SVG icon, seed a literal through its props and a DOM write, then test the guard at its normal entry point. For scaled SVGs verify the stroke on the drawn geometry. Exercise the baseline on the second feature-branch push with a matching added row to expose an incorrect previous-tip comparison.
 
 When an external keyboard test drives a Storybook disclosure, start from a static closed story. Its interactive Playground runs its own play function and can toggle the same element while Playwright is checking native Enter and Space.
+
+For a domain-specific story, compare the rendered final effect with a hand-derived trace for that instruction. When a keyboard action removes its own control, verify the next active element after React commits both the removal and its recovery.

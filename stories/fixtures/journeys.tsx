@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useLayoutEffect } from 'react'
 import { StepForward } from 'lucide-react'
 import type { Locale } from '../../src/locales'
 import { labCopy } from '../../src/locales/lab'
@@ -110,6 +110,16 @@ export function LabExample({
   const [removed, setRemoved] = useState<number[]>([])
   const [dirty, setDirty] = useState(false)
   const [revision, setRevision] = useState(0)
+  const editor = useRef<HTMLElement>(null)
+  const focusAfterEdit = useRef<'restore' | 'first-row' | null>(null)
+  useLayoutEffect(() => {
+    const target = focusAfterEdit.current
+    if (!target) return
+    const selector =
+      target === 'restore' ? ':scope > button' : 'fieldset select'
+    editor.current?.querySelector<HTMLElement>(selector)?.focus()
+    focusAfterEdit.current = null
+  }, [removed, revision])
   const c = labCopy[locale]
   const observation = count === 0 ? null : steps[count - 1]!
   const current = observation?.current ?? start
@@ -122,6 +132,7 @@ export function LabExample({
     setCount(count + 1)
   }
   function restore() {
+    focusAfterEdit.current = 'first-row'
     setDirty(false)
     setCount(0)
     setRemoved([])
@@ -176,6 +187,7 @@ export function LabExample({
         }
         editor={
           <section
+            ref={editor}
             aria-label={c.program}
             onChange={() => {
               setDirty(true)
@@ -192,6 +204,7 @@ export function LabExample({
                   next={current.next === index + 1}
                   executed={observation?.executed.line === index + 1}
                   onRemove={() => {
+                    focusAfterEdit.current = 'restore'
                     setDirty(true)
                     setCount(0)
                     setRemoved([...removed, index])

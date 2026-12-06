@@ -29,3 +29,8 @@ Next: present matched MemoryBox variants for the owner's selection.
 
 One Linux CI run read an empty Docs container before the localized control mounted. Check the independently expected Polish accessible name before editing and after reset. Check passed and the focused browser suite passed 27/27 across three repetitions.
 Stage 3a comparison screenshots are attached to [PR #16](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7454011058). Next: record the owner's visual selection.
+
+## 2026-12-06 · Evidence publication
+
+The owner selected native PR attachments for future QA. The GitHub descriptor owns the operation and SDLC links to it. Independent review verified the v2.99.0 syntax and partial-upload behavior. The installed v2.105.0 binary exposes the required option.
+Existing evidence refs retain their historical links. Next: publish the selected MemoryBox evidence against its committed revision.

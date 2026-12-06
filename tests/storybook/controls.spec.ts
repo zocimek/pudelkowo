@@ -6,7 +6,7 @@ for (const component of [
   'select',
   'disclosure',
   'header',
-]) {
+] as const) {
   test(
     'attached ' + component + ' example reflects Controls edits and reset',
     async ({ page }) => {
@@ -42,7 +42,17 @@ for (const component of [
         ).toBeVisible()
         await select.selectOption({ label: 'pl' })
       } else {
-        const original = await preview.innerText()
+        const expected = {
+          button: 'Krok',
+          textfield: 'Dane początkowe',
+          select: 'Instrukcja',
+          disclosure: 'Pokaż podpowiedź',
+        }[component]
+        const original =
+          component === 'select'
+            ? preview.getByRole('combobox', { name: expected, exact: true })
+            : preview.getByText(expected, { exact: true })
+        await expect(original).toBeVisible()
         await row.getByRole('textbox').fill('Revised example')
         await expect(
           component === 'select'
@@ -53,9 +63,7 @@ for (const component of [
             : preview.getByText('Revised example', { exact: true }),
         ).toBeVisible()
         await docs.getByRole('button', { name: 'Reset controls' }).click()
-        await expect(preview).toHaveText(original.replace(/\s+/g, ' ').trim(), {
-          useInnerText: true,
-        })
+        await expect(original).toBeVisible()
         return
       }
       await docs.getByRole('button', { name: 'Reset controls' }).click()

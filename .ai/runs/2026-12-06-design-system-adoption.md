@@ -24,3 +24,8 @@ Shipped four native controls and migrated Header. Removed its baseline entries a
 Independent documentation review verified the callback, locale Controls, numeric recovery and 14 catalog links after corrections.
 Clean install, audit (zero), check (26 unit tests, 100% per file and integration), build, 12 E2E cases, 14 stories in each theme and 72 deployment checks passed. The 320 × 568 header retained its hash, language, visible focus and 48 px targets in three engines.
 Next: present matched MemoryBox variants for the owner's selection.
+
+## 2026-12-06 · Stage 2 CI correction
+
+One Linux CI run read an empty Docs container before the localized control mounted. Check the independently expected Polish accessible name before editing and after reset. Check passed and the focused browser suite passed 27/27 across three repetitions.
+Stage 3a comparison screenshots are attached to [PR #16](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7454011058). Next: record the owner's visual selection.

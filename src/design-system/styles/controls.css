@@ -2,6 +2,7 @@
 [data-control='field'] input,
 [data-control='field'] select,
 [data-control='disclosure'] summary,
+[data-return],
 [data-header] a {
   font: var(--type-label);
   min-height: var(--control-target-min);
@@ -13,6 +14,7 @@
   background: var(--surface-panel);
   color: var(--text-primary);
 }
+[data-return],
 [data-header] a {
   display: inline-flex;
   align-items: center;

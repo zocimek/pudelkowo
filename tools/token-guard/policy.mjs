@@ -95,10 +95,27 @@ export const exceptions = [
   ],
 
   [
-    'src/screens/SectionScreen.tsx',
-    'max-w-lg',
-    'Limit line length of the section description.',
+    'src/styles.css',
+    'max-width: 64rem',
+    'Preserve the shell reading-width cap.',
   ],
+  [
+    'src/styles.css',
+    'padding: var(--space-16)',
+    'Inset the shell by one approved stop.',
+  ],
+  ['src/styles.css', 'padding: var(--space-24)', 'Inset the section panel.'],
+  [
+    'src/styles.css',
+    'padding: var(--space-8)',
+    'Inset the decorative letters.',
+  ],
+  [
+    'src/styles.css',
+    'margin-block-start: var(--layout-learning)',
+    'Separate navigation and section content.',
+  ],
+  ['src/styles.css', 'place-items: center', 'Center the decorative letters.'],
   [
     '.storybook/preview.css',
     'grid-template-columns: repeat(auto-fit, minmax(min(100%, 8ch), 1fr))',

@@ -10,7 +10,7 @@ Deliver stages 2–5 on one implementation PR from c5acf63. Preserve D02/D03/D06
 - [x] 2.1 Build native controls, Header, attached references and verify the narrow keyboard journey.
 - [x] 3.1 Compare MemoryBox appearances and record owner selection.
 - [x] 3.2 Implement state components, formatter and exact output. Verify independent traces.
-- [ ] 4.1 Compose Learning and Lab. Verify bilingual responsive journeys and record AT observations.
+- [x] 4.1 Compose Learning and Lab. Verify bilingual responsive journeys and record AT observations.
 - [ ] 5.1 Finish shell adoption, contributor guide, independent exercise and capability record.
 - [ ] 5.2 Complete independent review, CI, exact-head QA and present for owner acceptance.
 
@@ -46,3 +46,16 @@ Check passed with 35 unit tests at 100% per file and integration. Build, 12 E2E 
 Shipped Feedback and both runnable patterns. Verified 12 PL/EN and theme/viewport combinations (320 × 568, 768 and 1440 × 900). From the last Header language control one Tab reaches Step; Enter exposes the full read result and next line, then Tab reaches input and editor. Branch, correction, retry and exact output have distinct specimens.
 Check passed (37 unit tests, 100% per file and integration), both builds, 12 E2E cases, 35 stories per theme and 92 deployment cases passed. Independent reference review corrected four claims and links. Stage 3 screenshots were published as [native attachments](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7454271081).
 Stage 4 acceptance remains open. Safari 27.2 refused the isolated WebDriver session because remote automation is disabled. A Windows NVDA/Firefox session is unavailable in this worktree. Next: collect both actual screen-reader observations, including the jump destination, retry and whitespace output.
+
+## 2026-12-07 · Stage 4 acceptance and Stage 5 exercise brief
+
+The owner accepted Stage 4 and selected MemoryBox relief. VoiceOver/Safari and NVDA/Firefox remain unperformed manual tests for later completion. The owner authorized Stage 5.
+The 35-story inventory has a numeric Learning prediction and a separate output specimen. No Learning journey asks the learner to choose which box matches a printed value. Freeze the following exercise before agent entry.
+
+**Brief.** A synthetic program has printed 7. A holds 2 and B holds 7. Let the learner choose the matching box, check, recover from A and succeed with B. Support PL/EN, both themes and keyboard at 320 × 568. Use the shipped system. The contributor entry point is docs/design-system.md.
+**Decision list.** Layout; region and Tab order; component and API choices; spacing; localized labels and wording; result, state transitions and recovery; light/dark; narrow reflow; keyboard interaction. Record a RULE, EXAMPLE or GUESS citation for each material decision. Retain the runnable diff and independently verify every classification.
+
+## 2026-12-07 · Stage 5 candidate
+
+Migrated the shell to semantic roles and system appearance. The token baseline is empty. Linked the eight guide destinations, shipped component pages and archived the accepted Delta into the design-system-catalog capability.
+Check, coverage (100% per file), production build, 12 E2E cases, 35 stories per theme, 92 deployment cases and the new guide link check passed. Next: test the frozen activity brief in an isolated checkout and verify each choice independently.

@@ -23,6 +23,11 @@ export const structuralDeclarations = new Set([
 export const exceptions = [
   [
     'src/design-system/styles/lab.css',
+    'padding-block: var(--space-8)',
+    'Contain the Learning title glyphs on the panel without narrowing memory boxes.',
+  ],
+  [
+    'src/design-system/styles/lab.css',
     'padding: var(--space-8)',
     'Inset the editor fieldset.',
   ],

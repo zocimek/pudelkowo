@@ -78,3 +78,7 @@ The auditor also identified two missed explicit requirements. The contributor gu
 ## 2026-12-07 · Final review correction
 
 Independent review measured the explanatory paragraph at 16/24 instead of the documented 18/28. Learning now supplies the body role to its children. The contrast gate also reported that the heading's glyph rectangle extended beyond its painted panel. Block padding contains the title while preserving the full inline width for boxes. All three focused Learning journeys passed their light-theme scans after reproducing the failure. The final review and QA receipts are recorded on PR #16.
+
+## 2026-12-07 · Token policy verification
+
+Registered the Learning panel's block padding as one file-specific, explained declaration. The scanner and empty baseline retain their existing scope. Independent review confirmed the 18/28 explanation, full available panel width and 8 px block inset in both languages and themes. The complete check, 35 stories per theme and 94 deployment cases passed. Hand off this revision with final QA evidence and CI.

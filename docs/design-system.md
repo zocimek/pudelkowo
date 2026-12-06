@@ -24,6 +24,10 @@ Open [Focus and motion](http://localhost:6006/?path=/docs/foundations-focus-and-
 - [StepSummary](http://localhost:6006/?path=/docs/product-stepsummary--docs)
 - [ProgramOutput](http://localhost:6006/?path=/docs/product-programoutput--docs)
 
+- [Feedback](http://localhost:6006/?path=/docs/product-feedback--docs)
+- [Learning](http://localhost:6006/?path=/docs/patterns-learning--docs)
+- [Lab](http://localhost:6006/?path=/docs/patterns-lab--docs)
+
 ## Usage and accessibility
 
 Run `npm run build-storybook` to create the static catalog in `storybook-static/`. To verify both themes and the app and catalog under nested deployment paths, install the three browser engines once and run the complete browser gate:

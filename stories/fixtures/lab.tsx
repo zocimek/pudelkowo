@@ -66,7 +66,7 @@ export function RowFields({
   const [source, setSource] = useState('number')
   const [operand, setOperand] = useState('1')
   const [other, setOther] = useState('B')
-  const [comparison, setComparison] = useState('=')
+  const [comparison, setComparison] = useState('>')
   const [yes, setYes] = useState('2'),
     [no, setNo] = useState('END')
   const choices = (values: readonly string[]) =>

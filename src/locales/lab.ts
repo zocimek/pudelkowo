@@ -1,6 +1,7 @@
 import type { Locale } from './index'
 
 const en = {
+  restore: 'Restore example program',
   line: 'Line',
   next: 'Next',
   executed: 'Executed',
@@ -54,6 +55,7 @@ const en = {
 export const labCopy: Record<Locale, typeof en> = {
   en,
   pl: {
+    restore: 'Przywróć program przykładowy',
     line: 'Linia',
     next: 'Następna',
     executed: 'Wykonano',

@@ -40,3 +40,9 @@ Existing evidence refs retain their historical links. Next: publish the selected
 The owner selected shallow relief. At 320 × 568 all four locale/theme combinations fit two columns and two rows at 24 px; at 200% text all four switch to one column at 48 px. DOM Range measurements confirm the seven-character value fits on one line.
 Shipped editable row composition, deterministic before/after step explanation and exact program output. The independent documentation review corrected the array indexing, output whitespace explanation and open AT question.
 Check passed with 35 unit tests at 100% per file and integration. Build, 12 E2E cases, 25 stories in each theme and 80 deployment checks passed. Next: compose Learning and Lab journeys.
+
+## 2026-12-06 · Stage 4 implementation and automated verification
+
+Shipped Feedback and both runnable patterns. Verified 12 PL/EN and theme/viewport combinations (320 × 568, 768 and 1440 × 900). From the last Header language control one Tab reaches Step; Enter exposes the full read result and next line, then Tab reaches input and editor. Branch, correction, retry and exact output have distinct specimens.
+Check passed (37 unit tests, 100% per file and integration), both builds, 12 E2E cases, 35 stories per theme and 92 deployment cases passed. Independent reference review corrected four claims and links. Stage 3 screenshots were published as [native attachments](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7454271081).
+Stage 4 acceptance remains open. Safari 27.2 refused the isolated WebDriver session because remote automation is disabled. A Windows NVDA/Firefox session is unavailable in this worktree. Next: collect both actual screen-reader observations, including the jump destination, retry and whitespace output.

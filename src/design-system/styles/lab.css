@@ -15,3 +15,41 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+[data-lab],
+[data-learning],
+[data-step-group] {
+  display: grid;
+}
+[data-learning] {
+  gap: var(--layout-learning);
+}
+[data-lab] {
+  gap: var(--layout-lab-region);
+}
+[data-step-group] {
+  gap: var(--layout-lab-group);
+}
+[data-lab] h1,
+[data-learning] h1,
+[data-lab] h2 {
+  font: var(--type-section);
+}
+[data-step] {
+  display: flex;
+  align-items: center;
+  gap: var(--layout-lab-group);
+}
+[data-step] svg {
+  width: var(--icon-control-size);
+  height: var(--icon-control-size);
+  stroke-width: var(--icon-control-stroke);
+}
+[data-step] svg > * {
+  vector-effect: non-scaling-stroke;
+}
+[data-feedback='error'] p {
+  color: var(--feedback-error);
+}
+[data-feedback='success'] p {
+  color: var(--feedback-success);
+}

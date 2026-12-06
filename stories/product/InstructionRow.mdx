@@ -1,0 +1,22 @@
+import { Meta, Canvas, Controls, ArgTypes } from '@storybook/addon-docs/blocks'
+import * as Examples from './InstructionRow.stories'
+
+<Meta of={Examples} />
+
+# InstructionRow
+
+Group the native controls for one editable program line. Choose StepSummary for a read-only account of execution.
+
+## Anatomy, states and accessibility
+
+A fieldset and legend identify the one-based line and independently name executed and next states. Both can apply on a loop. The next group exposes aria-current step. Editable child controls precede the localized remove button in Tab order. Stack fields on narrow screens with the Lab group gap and space.8 padding.
+
+## API and example
+
+Import `InstructionRow` from `src/components/product/InstructionRow`. Required line, locale (pl or en), executed and next booleans, children (the applicable labeled opcode, box, operand or branch controls), and onRemove (a zero-argument action). The caller owns edits and removal.
+
+<Canvas of={Examples.Playground} />
+<Controls of={Examples.Playground} />
+<ArgTypes of={Examples} />
+
+Keep Jeżeli in English examples and translate its field labels. A colored row alone leaves its meaning unclear. See [Select](?path=/docs/base-select--docs) for native instruction and operand selection. [B02–B07 and P1–P2](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)

@@ -1,0 +1,26 @@
+import { Meta, Canvas, Controls, ArgTypes } from '@storybook/addon-docs/blocks'
+import * as Examples from './Disclosure.stories'
+
+<Meta of={Examples} />
+
+# Disclosure
+
+Reveal an optional hint or detailed trace. Keep the immediate result and correction visible outside the disclosure.
+
+## Anatomy and states
+
+Native details contains a summary and its body. The browser supplies its direction marker and tracks the open and closed states. The interactive target uses space.8 internal padding.
+
+## Keyboard, content and reflow
+
+Tab to the summary. Space or Enter toggles the content and retains focus. Use a short label naming the content in PL and EN. The expanded body follows the summary in reading order. The target has a 48 px minimum in both dimensions. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
+
+## API and example
+
+Import `Disclosure` from `src/components/base/Disclosure`. label is the required summary string. children is the required React content. The disclosure starts closed and uses native toggle behavior.
+
+<Canvas of={Examples.Playground} />
+<Controls of={Examples.Playground} />
+<ArgTypes of={Examples} />
+
+Put an optional clue behind Show hint. Hiding an input error here makes recovery harder. Show that correction with the field. Choose [TextField](?path=/docs/base-textfield--docs) for reporting a field error.

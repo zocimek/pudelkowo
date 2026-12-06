@@ -1,0 +1,16 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks'
+import * as Examples from './Learning.stories'
+
+<Meta of={Examples} />
+
+# Learning
+
+Use Learning for one question and a learner’s attempt. Choose [Lab](?path=/docs/patterns-lab--docs) for inspection of program state. Import `Learning` from `src/components/patterns/Learning`.
+
+A main region renders the required question string, optional context node, required attempt and result nodes, then optional hint. Supply a localized prompt and native controls. The attempt includes the labeled answer and Check. A failed result offers retry. Retry restores focus to the answer. Use the Learning activity gap between these regions. Group separate activities with the Learning section gap. The prompt precedes the attempt and feedback in reading order. Tab moves through Answer, Check, Retry on failure and the optional hint. Activating Retry returns focus to Answer.
+
+An optional hint may reveal the next thing to inspect. Putting the learner’s correction inside the hint hides their next action. Keep the error beside its field. The runnable Retry journey exercises state and focus together. A prop Playground would require supplying React regions through Controls.
+
+<Canvas of={Examples.Retry} />
+
+[B01–B08, P1 and P2](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#accepted-resolutions)

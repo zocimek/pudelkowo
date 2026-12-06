@@ -1,0 +1,22 @@
+import { Meta, Canvas, Controls, ArgTypes } from '@storybook/addon-docs/blocks'
+import * as Examples from './ProgramOutput.stories'
+
+<Meta of={Examples} />
+
+# ProgramOutput
+
+Present the complete accumulated output. Choose StepSummary for the text appended by one instruction.
+
+## Anatomy, states and accessibility
+
+A labeled section contains a heading and either a localized empty explanation or a preformatted value. Leading and trailing spaces, blank lines and the final newline survive. Soft wrapping supports narrow widths. Static output adds no Tab stop. There is no separate live region for output because StepSummary announces the step.
+
+## API and example
+
+Import `ProgramOutput` from `src/components/product/ProgramOutput`. Required value is the complete string and locale is pl or en. Supply an empty string before printing. There are no callbacks.
+
+<Canvas of={Examples.Playground} />
+<Controls of={Examples.Playground} />
+<ArgTypes of={Examples} />
+
+Pass the original string including spaces. Trimming it would change the learner’s result. See [StepSummary](?path=/docs/product-stepsummary--docs) for the last operation. [B02–B07 and P1–P2](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)

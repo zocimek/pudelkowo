@@ -2,6 +2,8 @@
 @import './design-system/styles/tokens.css';
 @import './design-system/styles/fonts.css';
 @import './design-system/styles/controls.css';
+@import './design-system/styles/memory.css';
+@import './design-system/styles/lab.css';
 @source "./";
 
 @theme {

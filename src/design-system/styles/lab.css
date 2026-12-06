@@ -1,0 +1,17 @@
+[data-instruction] {
+  display: grid;
+  gap: var(--layout-lab-group);
+  padding: var(--space-8);
+  border: var(--control-border-width) solid var(--border-control);
+}
+[data-instruction][data-executed='true'] {
+  border-inline-start: var(--instruction-row-executed-marker);
+}
+[data-instruction][aria-current='step'] {
+  border-inline-end: var(--instruction-row-next-marker);
+}
+[data-output] {
+  font: var(--type-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

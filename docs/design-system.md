@@ -19,6 +19,11 @@ Open [Focus and motion](http://localhost:6006/?path=/docs/foundations-focus-and-
 - [Disclosure](http://localhost:6006/?path=/docs/base-disclosure--docs)
 - [Header](http://localhost:6006/?path=/docs/product-header--docs)
 
+- [MemoryBox](http://localhost:6006/?path=/docs/product-memorybox--docs)
+- [InstructionRow](http://localhost:6006/?path=/docs/product-instructionrow--docs)
+- [StepSummary](http://localhost:6006/?path=/docs/product-stepsummary--docs)
+- [ProgramOutput](http://localhost:6006/?path=/docs/product-programoutput--docs)
+
 ## Usage and accessibility
 
 Run `npm run build-storybook` to create the static catalog in `storybook-static/`. To verify both themes and the app and catalog under nested deployment paths, install the three browser engines once and run the complete browser gate:
@@ -43,3 +48,7 @@ Foundation panels use 16 px internal padding, the native field uses 8 px, and th
 Use a semantic CSS role or its Tailwind alias from the [shared stylesheet](../src/design-system/styles/tokens.css). Run `npm run check:tokens` for focused feedback or `npm run check` for the application gate. Use complete static class strings for each state. Use background utilities for surfaces, memory fills and actions, text utilities for text, feedback and execution roles, border utilities for control boundaries, and outline utilities for focus rings. Style SVGs and Lucide icons through CSS roles. The guard checks authored presentation attributes and common direct style or class writes. Namespaced attribute setters, Typed OM, CSSOM, direct JSX runtime calls and markup embedded in HTML strings require review. Its conservative attribute checks also flag native image dimensions and select size. Changes to the token inventory require an approved contract revision and a matching guard fixture. When migrating a legacy declaration, remove its path/value occurrence from the [baseline](../tools/token-guard/baseline.json). Structural syntax and exceptions with their owner and purpose live in the [guard policy](../tools/token-guard/policy.mjs).
 
 Locally the check compares with the merge base of HEAD and the fetched `origin/main`. Fetch main before validating a branch. Pull requests compare with the event's base SHA. Each feature-branch push compares with the merge base with the default branch. A push to the default branch compares with its previous tip. The command prints the selected SHA and fails when the revision is unavailable. Before a comparison revision contains the first baseline, the ceiling comes from the merged Stage 1a source tree.
+
+## What is missing
+
+The owner’s question about perceiving repeated spaces, blank lines and a final newline remains open. Inspect the exact ProgramOutput specimen with VoiceOver/Safari and NVDA/Firefox before proposing a presentation aid. Record speech and visual observations separately.

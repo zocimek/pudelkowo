@@ -8,8 +8,8 @@ Deliver stages 2–5 on one implementation PR from c5acf63. Preserve D02/D03/D06
 ## Progress
 
 - [x] 2.1 Build native controls, Header, attached references and verify the narrow keyboard journey.
-- [ ] 3.1 Compare MemoryBox appearances and record owner selection.
-- [ ] 3.2 Implement state components, formatter and exact output. Verify independent traces.
+- [x] 3.1 Compare MemoryBox appearances and record owner selection.
+- [x] 3.2 Implement state components, formatter and exact output. Verify independent traces.
 - [ ] 4.1 Compose Learning and Lab. Verify bilingual responsive journeys and record AT observations.
 - [ ] 5.1 Finish shell adoption, contributor guide, independent exercise and capability record.
 - [ ] 5.2 Complete independent review, CI, exact-head QA and present for owner acceptance.
@@ -34,3 +34,9 @@ Stage 3a comparison screenshots are attached to [PR #16](https://github.com/zoci
 
 The owner selected native PR attachments for future QA. The GitHub descriptor owns the operation and SDLC links to it. Independent review verified the v2.99.0 syntax and partial-upload behavior. The installed v2.105.0 binary exposes the required option.
 Existing evidence refs retain their historical links. Next: publish the selected MemoryBox evidence against its committed revision.
+
+## 2026-12-06 · Stage 3
+
+The owner selected shallow relief. At 320 × 568 all four locale/theme combinations fit two columns and two rows at 24 px; at 200% text all four switch to one column at 48 px. DOM Range measurements confirm the seven-character value fits on one line.
+Shipped editable row composition, deterministic before/after step explanation and exact program output. The independent documentation review corrected the array indexing, output whitespace explanation and open AT question.
+Check passed with 35 unit tests at 100% per file and integration. Build, 12 E2E cases, 25 stories in each theme and 80 deployment checks passed. Next: compose Learning and Lab journeys.

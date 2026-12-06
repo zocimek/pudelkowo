@@ -1,6 +1,11 @@
 import type { Locale } from './index'
 
 const en = {
+  box: 'Box',
+  previous: 'Previously',
+  compare: 'Memory boxes',
+  flat: 'Flat',
+  physical: 'Subtle relief',
   synthetic: 'Synthetic example',
   step: 'Step',
   input: 'Starting input',
@@ -13,6 +18,11 @@ const en = {
 export const designCopy: Record<Locale, typeof en> = {
   en,
   pl: {
+    box: 'Pudełko',
+    previous: 'Poprzednio',
+    compare: 'Pudełka pamięci',
+    flat: 'Płaskie',
+    physical: 'Subtelnie wypukłe',
     synthetic: 'Przykład demonstracyjny',
     step: 'Krok',
     input: 'Dane początkowe',

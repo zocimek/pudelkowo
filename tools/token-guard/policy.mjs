@@ -22,6 +22,48 @@ export const structuralDeclarations = new Set([
 // Each exception identifies its owner and the exact surface where it applies.
 export const exceptions = [
   [
+    'src/design-system/styles/lab.css',
+    'padding: var(--space-8)',
+    'Inset the editor fieldset.',
+  ],
+  [
+    'src/design-system/styles/lab.css',
+    'border-inline-end: var(--instruction-row-next-marker)',
+    'Keep next and executed markers visible together.',
+  ],
+  [
+    'src/design-system/styles/lab.css',
+    'white-space: pre-wrap',
+    'Preserve exact program output on wrapped lines.',
+  ],
+  [
+    'src/design-system/styles/lab.css',
+    'overflow-wrap: anywhere',
+    'Allow long unbroken output to reflow.',
+  ],
+
+  [
+    'src/design-system/styles/memory.css',
+    'padding: var(--space-12)',
+    'Inset the box definition by the approved 12 px stop.',
+  ],
+  [
+    'src/design-system/styles/memory.css',
+    'grid-template-columns: repeat(\n    auto-fit,\n    minmax(min(100%, calc(7ch + var(--space-32))), 1fr)\n  )',
+    'Reflow the matched comparison while preserving complete signed values.',
+  ],
+  [
+    'src/design-system/styles/memory.css',
+    'border-bottom: var(--stroke-3) solid var(--border-control)',
+    'A thicker lower edge simulates a shallow box in the owner comparison.',
+  ],
+  [
+    'src/design-system/styles/memory.css',
+    'border-inline-end: var(--stroke-3) solid var(--border-control)',
+    'Use the same shallow edge on the side of the comparison box.',
+  ],
+
+  [
     'src/design-system/styles/controls.css',
     'padding: var(--space-8)',
     'Inset the native control inside its boundary.',

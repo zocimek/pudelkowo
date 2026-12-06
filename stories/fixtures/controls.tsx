@@ -1,0 +1,62 @@
+import { useState } from 'react'
+import {
+  TextField,
+  type TextFieldProps,
+} from '../../src/components/base/TextField'
+import { Select, type SelectProps } from '../../src/components/base/Select'
+import { Header, type HeaderProps } from '../../src/components/Header'
+import { designCopy } from '../../src/locales/design'
+import type { Locale } from '../../src/locales'
+
+export function FieldExample({
+  args,
+  locale,
+}: {
+  args: TextFieldProps
+  locale: Locale
+}) {
+  const [value, setValue] = useState(args.value)
+  const [edited, setEdited] = useState(false)
+  const copy = designCopy[locale]
+  return (
+    <TextField
+      label={args.label}
+      value={value}
+      error={
+        edited ? (/^-?\d+$/.test(value) ? undefined : copy.invalid) : args.error
+      }
+      onChange={(next) => {
+        setValue(next)
+        setEdited(true)
+        args.onChange(next)
+      }}
+    />
+  )
+}
+export function SelectExample({ args }: { args: SelectProps }) {
+  const [value, setValue] = useState(args.value)
+  return (
+    <Select
+      label={args.label}
+      value={value}
+      options={args.options}
+      onChange={(next) => {
+        setValue(next)
+        args.onChange(next)
+      }}
+    />
+  )
+}
+export function HeaderExample({ args }: { args: HeaderProps }) {
+  const [locale, setLocale] = useState(args.locale)
+  return (
+    <Header
+      page={args.page}
+      locale={locale}
+      onLanguageChange={(next) => {
+        setLocale(next)
+        args.onLanguageChange(next)
+      }}
+    />
+  )
+}

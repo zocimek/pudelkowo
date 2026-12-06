@@ -7,7 +7,7 @@ Deliver stages 2–5 on one implementation PR from c5acf63. Preserve D02/D03/D06
 
 ## Progress
 
-- [ ] 2.1 Build native controls, Header, attached references and verify the narrow keyboard journey.
+- [x] 2.1 Build native controls, Header, attached references and verify the narrow keyboard journey.
 - [ ] 3.1 Compare MemoryBox appearances and record owner selection.
 - [ ] 3.2 Implement state components, formatter and exact output. Verify independent traces.
 - [ ] 4.1 Compose Learning and Lab. Verify bilingual responsive journeys and record AT observations.
@@ -17,3 +17,10 @@ Deliver stages 2–5 on one implementation PR from c5acf63. Preserve D02/D03/D06
 ## 2026-12-06
 
 Verified main equals the PR #15 merge and checked the closing reviews of #13 and #15. Keep the token guard's accepted detection limits. Run check, E2E and Storybook for each stage. Next: Stage 2.
+
+## 2026-12-06 · Stage 2
+
+Shipped four native controls and migrated Header. Removed its baseline entries and documented the guard's reviewed limits. PR #16 owns this run.
+Independent documentation review verified the callback, locale Controls, numeric recovery and 14 catalog links after corrections.
+Clean install, audit (zero), check (26 unit tests, 100% per file and integration), build, 12 E2E cases, 14 stories in each theme and 72 deployment checks passed. The 320 × 568 header retained its hash, language, visible focus and 48 px targets in three engines.
+Next: present matched MemoryBox variants for the owner's selection.

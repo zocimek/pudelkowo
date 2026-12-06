@@ -1,0 +1,26 @@
+import { Meta, Canvas, Controls, ArgTypes } from '@storybook/addon-docs/blocks'
+import * as Examples from './Select.stories'
+
+<Meta of={Examples} />
+
+# Select
+
+Choose one instruction from a known set. Use TextField for a number the learner types.
+
+## Anatomy and states
+
+A visible wrapping label names the native single-select. Each option has separate stable value and display text. A selected option remains available on reopening. The interactive target uses space.8 internal padding.
+
+## Keyboard, content and reflow
+
+Tab into the select. Use the platform's native option chooser and arrow keys. Preserve the official Polish opcode in both locales. Put extended explanations outside the closed chooser where necessary. The target has a 48 px minimum in both dimensions. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
+
+## API and example
+
+Import `Select` from `src/components/base/Select`. label, value, options and onChange are required. Each option has string value and label. onChange receives the selected string value. Supply an initial value present in options.
+
+<Canvas of={Examples.Playground} />
+<Controls of={Examples.Playground} />
+<ArgTypes of={Examples} />
+
+Keep Wczytaj do visible when describing a read in English. Translating the opcode breaks correspondence with the exercise. Translate the explanation instead. Choose [TextField](?path=/docs/base-textfield--docs) for entering free text.

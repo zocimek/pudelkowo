@@ -1,0 +1,50 @@
+[data-control='button'],
+[data-control='field'] input,
+[data-control='field'] select,
+[data-control='disclosure'] summary,
+[data-header] a {
+  font: var(--type-label);
+  min-height: var(--control-target-min);
+  min-width: var(--control-target-min);
+  max-width: 100%;
+  border: var(--control-border-width) solid var(--border-control);
+  border-radius: var(--shape-control);
+  padding: var(--space-8);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+}
+[data-header] a {
+  display: inline-flex;
+  align-items: center;
+}
+[data-control='button']:enabled,
+[data-header] a[aria-current] {
+  background: var(--action-primary);
+  color: var(--text-on-action);
+}
+[data-control='button'][aria-pressed='false'] {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+}
+[data-control='button'][aria-pressed='true'],
+[data-header] a[aria-current] {
+  text-decoration: underline;
+}
+[data-control='button']:disabled {
+  border-style: dashed;
+  color: var(--text-secondary);
+}
+[data-control='field'] {
+  display: grid;
+  gap: var(--layout-lab-group);
+  font: var(--type-label);
+}
+[data-control='field'] [role='alert'] {
+  color: var(--feedback-error);
+}
+[data-header] {
+  padding-block: var(--space-8);
+}
+[data-header] nav {
+  flex-wrap: wrap;
+}

@@ -22,6 +22,37 @@ export const structuralDeclarations = new Set([
 // Each exception identifies its owner and the exact surface where it applies.
 export const exceptions = [
   [
+    'src/design-system/styles/controls.css',
+    'padding: var(--space-8)',
+    'Inset the native control inside its boundary.',
+  ],
+  [
+    'src/design-system/styles/controls.css',
+    'padding-block: var(--space-8)',
+    'Inset the header at the top and bottom.',
+  ],
+  [
+    'src/design-system/styles/controls.css',
+    'display: inline-flex',
+    'Align navigation link labels within the hit target.',
+  ],
+  [
+    'src/design-system/styles/controls.css',
+    'text-decoration: underline',
+    'Mark selection independently of color.',
+  ],
+  [
+    'src/design-system/styles/controls.css',
+    'border-style: dashed',
+    'Mark disabled actions independently of color.',
+  ],
+  [
+    'src/design-system/styles/controls.css',
+    'flex-wrap: wrap',
+    'Keep navigation reachable on a short phone.',
+  ],
+
+  [
     'src/screens/SectionScreen.tsx',
     'max-w-lg',
     'Limit line length of the section description.',

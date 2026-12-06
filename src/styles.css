@@ -1,6 +1,7 @@
 @import 'tailwindcss' source(none);
 @import './design-system/styles/tokens.css';
 @import './design-system/styles/fonts.css';
+@import './design-system/styles/controls.css';
 @source "./";
 
 @theme {
@@ -27,15 +28,9 @@ body {
 .control {
   @apply inline-flex min-h-touch min-w-touch items-center justify-center rounded-lg px-3 font-semibold;
 }
-.brand-block,
 .toy-block {
   @apply grid place-items-center rounded-xl bg-box-a font-black;
   box-shadow: inset 0 -4px #0001;
-}
-.brand-block {
-  width: 40px;
-  height: 40px;
-  transform: rotate(-6deg);
 }
 .toy-block {
   width: clamp(44px, 8vw, 72px);

@@ -17,6 +17,8 @@ The Product Owner chose three first-release behaviors in discovery on 2026-12-07
 
 In the final walkthrough the Product Owner approved an editable first-visit example that waits for the learner to act. An existing standalone draft takes priority even when empty. The owner also chose to keep the failed case's input active after a program edit so the learner can try the correction immediately. The debugger identifies the active source and offers a one-action return to the saved manual input.
 
+The owner also approved a choice when a task is updated: continue from the learner’s earlier program (preferred) or start fresh. The original draft and results stay with the earlier revision. Restoring earlier program text through an edit does not revive its verdict. Check during Play pauses at a committed instruction boundary and requires explicit resumption. [Product Owner confirmation on PR #54](https://github.com/zocimek/pudelkowo/pull/54#issuecomment-7483696296)
+
 D02/D03 and R01/R05/R06 protect free guest entry, original tasks and free scenario order. R04 and D06/D07 govern language evidence and runtime selection. D04/D05, D08/D09 and R07/R08 govern private ownership, access, save acknowledgements and result provenance. N02–N04 keep creator tools, contest infrastructure and public rankings outside this journey. The Product Owner retains these decisions and their change procedure in the [brief](product-brief.md).
 
 ## Evidence and current behavior
@@ -53,7 +55,7 @@ The [Code.org Maze introduction](https://studio.code.org/hoc/1) connects adding 
 ## Architecture and execution contract
 
 1. **Prepare.** The editor owns stable row identities, incomplete field text, configured input and selection. Validate bounded draft shape at load and message boundaries. Resolve named jumps to one-based display lines and engine destinations when preparing an immutable program revision. The core owns instruction validation and transitions. Form feedback can identify an incomplete field without predicting a machine result. Treat program text and printed output as data.
-2. **Execute.** Subject to #5, a pure Go package serves native verification and the WASM adapter in a dedicated Web Worker. It has no React, browser, clock, network or database dependency. Step, Run, Play and each Check case call the same transition. JS schedules and presents observations. Use a generation, run/request identity, revision and ordered replies to reject obsolete messages, including across worker replacement, reset, edit and profile handoff. Bind private callbacks to the shell's authorized context. A worker load or version mismatch leaves the draft editable and offers retry. Include the worker, matching loader, reusable runtime bytes and bundled case data in the successfully loaded application assets, including under a nested static deployment path. Verify disconnection before the first visit to Playground as well as after worker initialization. Initialization may be lazy. The D07 cold-click protocol measures its isolated experiment separately. An already-loaded app can then run, grade, reset and restart a worker offline. Offline cold launch and content downloads belong elsewhere.
+2. **Execute.** Subject to #5, a pure Go package serves native verification and the WASM adapter in a dedicated Web Worker. It has no React, browser, clock, network or database dependency. Step, Run, Play and each Check case call the same transition. JS schedules and presents observations. Use a generation, run/request identity, revision and ordered replies to reject obsolete messages, including across worker replacement, reset, edit and profile handoff. Bind private callbacks to the shell's authorized context. A worker load or version mismatch leaves the draft editable and offers retry. Declare offline execution ready only when the worker entry, matching loader and imports, runtime and required bundled case data are actually available for both initial use and worker recreation under the deployment subpath. Loading the shell HTML alone establishes no such guarantee. Preload transfer, impact on shell startup and retained memory in production remain unmeasured. In #24, measure these costs on the target device and choose how to retain or reacquire the resources locally after testing feasibility. If resources are missing, preserve edits, show the unavailable state and offer retry. D07 measures its own cold-click experiment with runtime assets initially unfetched. Offline cold launch and content downloads belong elsewhere.
 3. **Observe.** A committed transition identifies the executed row, next row or END, count, previous and current A–D, input cursor, exact output append and actual branch outcome/destination where applicable. Explain it with deterministic localized templates. Report the consumed value on a read, before → after on a change, literal appended text on a print, tested operands and selected destination on a condition, destination on a jump and a clear unchanged state where applicable. A rejected instruction has its own diagnostic and never masquerades as a completed step. Keep only the bounded state needed for the current observation. No LLM, simulated trace or history of every machine state.
 
 | Action | Observable contract |
@@ -80,9 +82,11 @@ flowchart LR
     entity_5 -->|one outcome per attempted case| entity_4
 ```
 
-The Lab supplies a versioned draft payload to the existing persistence owners. It contains the playground or material ID and revision, ordered rows with stable IDs, operand text including unfinished edits, branch references and configured manual input. Use absence of a draft in its workspace to distinguish first entry from a saved zero-row draft. Changing the material revision must not silently overwrite an earlier draft or regrade its results. Preserve historical work for the matching revision and label an unavailable revision. Replaying a failed case selects its input for the debugger without overwriting the draft’s manual input. During a repair, retain the selected case input and its source label across the execution reset. Switching back to manual input takes one action and prepares a fresh execution with the saved value. Keep execution snapshots, pace ticks, box values and full traces out of save and sync.
+The Lab supplies a versioned draft payload to the existing persistence owners. It contains the playground or material ID and revision, ordered rows with stable IDs, operand text including unfinished edits, branch references, configured manual input and a durable program edit-version ID. Use absence of a draft in its workspace to distinguish first entry from a saved zero-row draft. Changing the material revision must not silently overwrite an earlier draft or regrade its results. Preserve historical work for the matching revision and label an unavailable revision. Replaying a failed case selects its input for the debugger without overwriting the draft’s manual input. During a repair, retain the selected case input and its source label across the execution reset. Switching back to manual input takes one action and prepares a fresh execution with the saved value. Keep execution snapshots, pace ticks, box values and full traces out of save and sync.
 
-Resolve direct/scenario entries through the educational core’s author-declared standalone flag and exact scenario membership. Reject a scenario-only direct link with the existing unavailable/back path. Keep historical resolution with the catalog owner. If the English body is unavailable, render the complete Polish body with its language label while controls remain in the interface locale. Preserve original example and program data in either language. Each programming activity pins its authored prompt, examples and nonempty bounded case set to a material ID/revision. Each case has a stable identity within that revision, ordered integer input and independently solved expected output. The result binds the tested program revision, material/case-set revision and terminal status to the local attempt. Store only bounded practice records needed by D09. A stale result cannot complete revised work. Schema design for shared records, migrations and transport belongs to #28/#33/#35. Preserve old records on a failed or unsupported read. Exercise the first persisted format against prior-version fixtures on subsequent changes. [Compatibility contract](../../BACKWARD_COMPATIBILITY.md)
+Allocate a fresh opaque edit-version ID when initializing a draft and on each real program edit, including an incomplete operand change. Allocate offline with collision resistance across devices and tabs, even for simultaneous edits of the same base. Checkpoint the ID with its corresponding program in one consistent save. Restoring, retrying or syncing that version preserves its ID. Selection, presentation, input source/data and execution controls do not edit the program. Material revision identifies the authored task, worker generation rejects obsolete messages and record revision protects conditional writes. None identifies a program edit. Keep the ID format private to the persistence contract.
+
+Resolve direct/scenario entries through the educational core’s author-declared standalone flag and exact scenario membership. Use the educational core’s planned unavailable-material state and Library return for a scenario-only direct link. The shipped router currently recognizes the slug shape only. Keep historical resolution with the catalog owner. If the English body is unavailable, render the complete Polish body with its language label while controls remain in the interface locale. Preserve original example and program data in either language. Each programming activity pins its authored prompt, examples and nonempty bounded case set to a material ID/revision. Each case has a stable identity within that revision, ordered integer input and independently solved expected output. Within the owning workspace a Check result carries the exact program edit-version ID, material ID and revision, identity of the immutable authored case set at that revision, and terminal status. Compare the entire binding before presenting the result as current, including after reload. A changed case set requires a new authored revision. An interrupted or failed check cannot become a pass even with a matching binding. Store only bounded practice records needed by D09. A stale result cannot complete revised work. Schema design for shared records, migrations and transport belongs to #28/#33/#35. Preserve old records on a failed or unsupported read. Exercise the first persisted format against prior-version fixtures on subsequent changes. [Compatibility contract](../../BACKWARD_COMPATIBILITY.md)
 
 ## Delta
 
@@ -103,8 +107,32 @@ The Lab SHALL restore an existing draft first and initialize a new draft for its
 
 ##### Scenario: Open a programming task
 
-- WHEN a learner opens a programming task with no draft for that activity and revision
+- WHEN the authorized workspace has no draft for the programming activity at any revision
 - THEN initialize its editor from the material author's optional starter, or leave it empty if none is supplied. Subsequent visits restore the learner's task draft, including a saved empty one. The standalone example belongs only to Playground.
+
+#### ADDED Requirement: Continue a task after a material update
+
+The Lab SHALL give an existing draft for the current material revision precedence, including an empty draft. If only an earlier draft exists for that activity in the same workspace, explain the update and offer two explicit choices before initializing the new draft. Identify the source material revision. “Safely readable” means the saved draft structure can be validated for editing, including unfinished instructions.
+
+##### Scenario: Continue or start fresh
+
+- WHEN revision 2 replaces revision 1 and the learner chooses the preferred action, Continue with my program
+- THEN copy the selected earlier draft’s validated editable rows, targets and manual input into a new revision-2 draft with a fresh edit-version ID at step zero. Retain revision 1 and its historical results. Show the new draft as unchecked. Check uses revision 2’s independently authored cases.
+- WHEN the learner chooses Start fresh instead
+- THEN initialize revision 2 from its optional starter or an empty program. Preserve the earlier draft and history in either path. Leaving without choosing creates no replacement draft.
+- WHEN revisions 1 and 2 both have drafts and revision 3 has none
+- THEN offer the highest earlier revision with a safely readable draft for this learner and activity, labelled with its revision. If revision 2 is unreadable, disclose that and offer the readable revision 1 explicitly. If a revision has unresolved competing versions, use the existing conflict choice before copying a specific version. Bind Continue to the source version shown. If that source changes while the choice is open, refresh the choice before copying.
+- WHEN the earlier material can no longer be loaded but its saved program is safely readable
+- THEN label the old material unavailable and offer the same choices. Continuing requires no reconstruction of the old task or automatic translation of instructions. If the draft cannot be safely read, preserve it, explain the recovery limit and offer a fresh start for the new revision.
+
+##### Scenario: A draft or its owner changes during the choice
+
+- WHEN a revision-2 draft already exists, or another tab creates one while the choice is open
+- THEN restore the existing revision-2 draft. Both creation paths require an authorized create-if-absent for that activity and revision. If two offline devices create competing drafts, preserve both through #35 conflict resolution on sync. A delayed or retried write cannot overwrite either silently.
+- WHEN the account or active profile changes before listing, copying or committing a draft
+- THEN detach the previous context, ignore late replies and offer only drafts belonging to the newly authorized workspace. For a signed-in learner, guest work and sibling history are ineligible sources. A returning guest can continue only from the same guest workspace.
+
+The Lab owns the choice and editable payload. #28/#33 own scoped lookup and safe writes, #35 owns sync conflicts, and the catalog owns availability of exact material revisions. The learner explicitly copies program data. This flow requires neither a program migration service nor a comparison of the semantics of task revisions.
 
 #### ADDED Requirement: Edit a numbered program without losing jump intent
 
@@ -133,6 +161,15 @@ The editor SHALL keep the edited program and input and invalidate execution and 
 - WHEN the learner only opens a fragment, leaves its value unchanged, changes view or locale
 - THEN the program revision, check currency and committed execution state survive. Editing manual input resets the manual run for the new data. An authored check using fixed case inputs remains bound to its unchanged program and case set.
 
+##### Scenario: Reload, edit then revert, and edit on two devices
+
+- WHEN a checked program and result are restored in their original workspace with the same edit-version, material and case-set binding
+- THEN the local result remains current. Resetting the worker or changing the manual input leaves that authored result current.
+- WHEN the learner edits a checked program and then edits it back to identical text
+- THEN both changes receive new edit-version IDs. After saving and reloading, the earlier result remains stale until a new Check finishes against the restored version and current cases. A late reply for either prior version cannot mark the restored one checked.
+- WHEN two devices edit the same saved base independently while offline
+- THEN their versions have distinct IDs. A result for one cannot match the other, including after conflict resolution. A failed or partial save cannot pair an ID with the wrong rows.
+
 ### Capability: isolated-interactive-execution
 
 #### ADDED Requirement: Execute documented instructions deterministically in the worker
@@ -148,8 +185,10 @@ The Lab SHALL expose one bounded execution semantics for manual, paced, batched 
 
 ##### Scenario: Run after disconnect and interrupt safely
 
-- WHEN a guest disconnects after the application and Lab assets load, then steps, runs a loop, presses Stop, resets and starts again
+- WHEN a guest first opens the shell under a subpath, waits for verified offline readiness, disconnects before ever opening Playground, then enters it, steps, runs a loop, presses Stop, resets and starts again
 - THEN the editor remains responsive, Stop settles at a real boundary, no later update advances that run, reset clears machine state and the new run works offline. A watchdog or load failure reports the reason, retains edits and allows recovery. A stopped, timed-out, limited or failed case cannot pass.
+- WHEN #24 forcibly terminates the worker during execution while the network is still unavailable
+- THEN exercise the normal recovery action, create a new worker, run the same program from step zero and check the bundled cases against their expected outputs with network requests blocked. Verify that a missing required resource before readiness prevents the ready indication. Record production transfer, shell startup and memory costs separately from the unchanged D07 budget gates.
 
 #### ADDED Requirement: Observe and control a real instruction transition
 
@@ -162,11 +201,18 @@ The debugger SHALL distinguish selection, latest execution and next action and p
 - WHEN the learner resumes Play repeatedly, reaches a cap, or changes speed before starting Run or Check
 - THEN resume retains the cumulative count, the last permitted transition determines END or limit, and fast Run and Check use their own unrestricted-by-pace scheduling. Automated ticks never renew session idle time.
 
+##### Scenario: Study in the Lab through a signed-in session
+
+- WHEN a signed-in learner uses the keyboard or pointer on a visible learning surface to Step, start Play, Run or Check, edit a program or otherwise interact with the exercise
+- THEN the Lab uses the shell’s existing activity contract. Local actions with no private request qualify for its throttled foreground signal. A qualifying private operation uses the shell’s original-request rules. The first live save of a real edit follows D09. No Lab heartbeat or replay of offline activity is needed.
+- WHEN only Play ticks, worker replies, polling, retries or autosave catch-up occur
+- THEN the idle deadline does not advance. Verify the manual and unattended journeys at the shell’s existing time boundaries. A guest performs the same learning actions with the account service unavailable. [Shell activity acceptance scenario](2026-12-07-accounts-profiles-application-shell.md#scenario-study-locally-for-longer-than-the-idle-window)
+
 ### Capability: assembly-solution-check
 
 #### ADDED Requirement: Grade a revision against independently authored cases
 
-The Lab SHALL run each case sequentially from fresh state, compare complete output exactly and report a local verdict only after every required case succeeds.
+The Lab SHALL run each case sequentially from fresh state, compare complete output exactly and report a local pass only after every required case succeeds.
 
 ##### Scenario: Check an original task and find a mismatch
 
@@ -175,20 +221,43 @@ The Lab SHALL run each case sequentially from fresh state, compare complete outp
 - WHEN an earlier case has passed but a subsequent case is wrong, interrupted, exceeds a budget or fails to execute
 - THEN distinguish mismatch, interruption, limit, execution failure and unrun cases. Preserve completed case evidence and report no overall pass. A fresh, complete successful check can pass locally. Saving or syncing this result never changes its validation provenance under R08.
 
+##### Scenario: Check while Play has an instruction in flight
+
+- WHEN the learner starts Check during Play
+- THEN cancel future ticks, settle the in-flight Step once, and freeze the debugger at its acknowledged boundary with the current input source, cursor, boxes, output, next line and cumulative count. If the instruction reached END, a limit or an execution error first, retain that terminal status. If the boundary cannot be acknowledged, report interruption via the watchdog recovery path.
+- WHEN Check runs its fresh case machines and finishes, is stopped, or hits a case or whole-check limit
+- THEN report the actual case outcomes independently. Keep the still-resumable debugger paused at the same boundary. Only an explicit Step or Play may advance it, with its original limits and remaining budget. A terminal debugger stays terminal. No result or queued tick resumes playback.
+- WHEN an acknowledged pause is followed by a watchdog termination during Check
+- THEN mark the active case interrupted and queued cases unrun. Preserve the single acknowledged debugger checkpoint in the same live workspace. If its machine was lost, restore that exact paused boundary after worker recovery, including the remaining execution budget. Assert that an explicit Step advances once from there. While recovery is unavailable, show the interruption and offer retry. Never present an unacknowledged case transition as a debugger step.
+- WHEN a real program edit or a profile switch supersedes the revision or context during pause or checking
+- THEN cancel obsolete work and ignore late replies. An edit resets execution for the new version and marks old checks stale. A handoff conceals the old workspace. Neither restores the old paused state.
+
 #### ADDED Requirement: Reproduce a failed case and recheck a repair
 
 The Lab SHALL open a matching case and program revision in the debugger at step zero.
 
 ##### Scenario: Trace the tray example
 
-- WHEN the manual input is 9 and the authored cases for inputs 0, 2 and 4 expect `0`, `6` and `12` and the prototype repair fixture's program produces `0`, `4` and `8`, select the second case
-- THEN start with case input 2 unread, no output, four zero boxes and the first instruction next. Opening replay executes nothing. Step reads 2 into A and finishing reproduces `4`. This original teaching fixture requires #45 coverage of the operations and permitted input domain before production use.
+The task asks for the number of counters on three trays, each holding the input number of counters. The independent answer key is three groups of one, two or four: exactly `3`, `6` and `12`, with no separator or trailing newline. All three inputs lie in D07’s default input domain. #45 must verify the instructions and box operands against the applicable documented semantics before production use.
+
+| Line | Before repair | After repair |
+| --- | --- | --- |
+| 1 | Wczytaj do A | Wczytaj do A |
+| 2 | Zwiększ B o A | Zwiększ B o A |
+| 3 | Zwiększ B o A | Zwiększ B o A |
+| 4 | Wypisz pudełko B | Zwiększ B o A |
+| 5 | | Wypisz pudełko B |
+
+From zero, adding A twice leaves B equal to two groups and the print produces `2`, `4`, `8`. The repaired program adds the third group before printing. These expected strings come from the task and hand calculation.
+
+- WHEN manual input is 9 and Check reports expected `6` and actual `4` for input 2, select that failed case
+- THEN start with case input 2 unread, no output, four zero boxes and the first instruction next. Opening replay executes nothing. Step reads 2 into A and finishing reproduces `4`.
 - WHEN the learner returns to Build and inserts the missing addition
 - THEN reset to step zero, mark the old verdict stale and disable replay from that obsolete result. Keep case 2’s input visibly selected and manual input 9 saved. Starting with Step, Play or Run now reads 2 at line 1 of the edited program. Finishing that run prints `6` and leaves the old check stale.
 - WHEN the learner switches to their own input in one action
 - THEN identify manual input 9 as active and prepare line 1 with 9 unread. The edited program is preserved.
 - WHEN the learner selects Check with either input source active
-- THEN check all required cases afresh with their own inputs 0, 2 and 4, obtain `0`, `6`, `12` and report the new local pass. Verify both starts independently: with case input 2 selected, Check leaves that source and its committed observation intact. With manual input 9 selected, Check likewise leaves that source and its observation intact. A task or case revision change prevents replaying the old mismatch against different evidence.
+- THEN check all required cases afresh with their own inputs 1, 2 and 4, obtain `3`, `6`, `12` and report the new local pass. Verify both starts independently: with case input 2 selected, Check leaves that source and its committed observation intact. With manual input 9 selected, Check likewise leaves that source and its observation intact. A task or case revision change prevents replaying the old mismatch against different evidence.
 
 ## Draft continuity at the shell boundary
 
@@ -226,5 +295,5 @@ The Lab must checkpoint changed drafts within a few seconds where permitted, and
 2. **#24, put a small verified program through the worker.** Deliver static subpath loading, prepare, Step, full-speed Run, Stop and Reset with a bounded case and no account dependency. Test cancellation, stale replies, failure/retry, exact cap boundaries and offline restart. Extend only to fixture-covered operations. Keep unfinished capabilities out of published tasks.
 3. **#24, edit and observe.** Connect the compact editor and accessible row actions to the prepared revision. Exercise move/delete/repair via both input methods. Add Build/Execution and paced Play using Step. Test in-flight Pause, speed change and edit during Run/Play against the independently derived trace. Verify the last-to-next transition on a short phone, keyboard path, localization, active input and empty program.
 4. **#26, grade and repair.** Extend the educational-core build validator for an explicit programming response. Reject empty, malformed or oversized case sets and inconsistent examples. Require independently reviewed expected strings and case inputs at the material revision. Test whitespace mismatches, interruption, stale results and failed-case replay through the production browser entry. Use original acceptance fixtures under the educational core's separate acceptance/release builds and distribution gates.
-5. **#28, #33, #35, integrate continuity as each owner ships.** Test local resume, unavailable storage, two tabs and corrupt records first. Test private expiry in A followed by same-profile versus different-account/profile sign-in, offline logout/cancel, delayed acknowledgement and two-device conflicts against the existing shell contract. Keep callbacks, queued writes and debug observations isolated. Private gates need separate sign-off.
+5. **#28, #33, #35, integrate continuity as each owner ships.** Test local resume with current and stale verdicts, a material revision change with an unavailable historical task, concurrent creation, unavailable storage and corrupt records first. Test private expiry in A followed by same-profile versus different-account/profile sign-in, offline logout/cancel, delayed acknowledgement and two-device conflicts against the existing shell contract. Keep callbacks, queued writes and debug observations isolated. Private gates need separate sign-off.
 6. **Verify and archive the delivered Delta.** For every delivery use independent expected outcomes and the repository's per-file 100% statements, branches, functions and lines targets for new testable logic. Use the V8 gate for TypeScript and the Go baseline’s per-file statement profiles, per-function checks, missed-block control and explicit evidence for branches and other metrics the Go tooling cannot measure directly. Keep real worker/native conformance and browser integration separate from unit coverage. Run the normal app build/check, E2E and affected catalog gates. Test older routes and locale under a deployment subpath. Apply each delivered requirement to its capability file in the implementing PR and retain this dated specification as history.

@@ -3,17 +3,14 @@
 ## .ai/specs/product-brief.md
 
 Backlog source: .ai/specs/product-brief.md
-Last filed: 2026-12-07 (prior issue bodies). Pending tracker synchronization after final owner approval of this contract:
-
-- Add D08 to decisions in play in #31, #32, #33 and #36. In #32 use “authorized account manager” for the actor. Q05 still governs actual authority.
-- In #33 keep #31 for preferences, add #30 for material-linked records and #32 for family contexts. In #36 keep #31 for session exit, add #33 for pending learning writes and #32 for family switching.
+Verified after PR #53 merged: #31, #32, #33 and #36 cite D08. Issue #32 names the authorized account manager and retains Q05 for authority. Issue #33 distinguishes preferences (#31), material-linked records (#30) and family contexts (#32). Issue #36 distinguishes session exit (#31), pending writes (#33) and family switching (#32). [Tracker reconciliation](https://github.com/zocimek/pudelkowo/pull/53#issuecomment-7482803961)
 
 ### Next feature specifications under D08
 
 | Order | Existing stories and scope | Delivery consequence |
 | --- | --- | --- |
 | 1. [Accounts, Profiles & Application Shell](2026-12-07-accounts-profiles-application-shell.md) | #31 guest and individual access, #32 authorized family profiles, the preference portion of #33, and session exit from #36. Reuse E07-S01 navigation. | Guest navigation can ship with the existing shell. Authenticated work retains #2–#4. Profile preferences and revocation can be exercised before the catalog or learning-record storage. #33 retains #30 for material-linked records. #36 retains #33 for pending learning writes. Family-specific cases depend on #32. |
-| 2. Assembly Laboratory | #24 and #45 for interpreter, editor and debugger, #26 for checking. | Writing this spec follows accounts. Guest execution has no login dependency. #5, reviewed semantics and independent traces still gate implementation. |
+| 2. [Assembly Laboratory](2026-12-07-assembly-laboratory.md) | #24 and #45 for interpreter, editor and debugger, #26 for checking. | Writing this spec follows accounts. Guest execution has no login dependency. #5, reviewed semantics and independent traces still gate implementation. |
 
 After both specifications, revisit the design system using the three owner-provided references. Academy, achievement, synchronization and practice stories stay in their existing epics. Q05/Q06 apply to affected account operations. These priorities change neither the tracker IDs nor the release order of independent guest stories.
 

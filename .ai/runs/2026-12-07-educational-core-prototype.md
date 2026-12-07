@@ -37,3 +37,8 @@ Next: use the approved map when construction begins.
 ## 2026-12-07 · Closed Assembly cards and route coverage
 Added fixture recognition by ordered opcodes and operands, shared case outcomes and full-product route lookup. All three equivalent insertion positions independently produce the repaired program and 0/6/12.
 Passed 54 unit cases and 100% coverage on both simulation modules. Next: connect the screens and verify the journeys in Chromium.
+
+## 2026-12-07 · Connect the full journey
+Connected the fifteen frames to the local review engine and added the shared editor, academy, family records and manual practice clock. EX01 exposes both counts and its question before the optional hint.
+Chromium walked the nine flows and the 180 screen/appearance combinations. Fixed enlarged block layout overflow, prioritized unfinished work for resume and bounded the two exceptional traces. Type checking and the 54 simulation tests passed.
+Next: repeat the browser and repository gates on the published revision and hand off to UX review.

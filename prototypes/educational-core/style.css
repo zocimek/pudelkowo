@@ -143,3 +143,74 @@ form,
   display: flex;
   flex-wrap: wrap;
 }
+.trays,
+.actions,
+.operands,
+.boxes,
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: center;
+}
+.trays span,
+.editor.blocks fieldset {
+  padding: var(--space-8);
+  background: var(--box-b);
+  border-radius: var(--shape-group);
+  border: 1px solid var(--border-control);
+}
+.primary-link a,
+.frame button:not([data-control]),
+.frame select {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-target-min);
+  max-width: 100%;
+  padding: var(--space-8);
+  border: 1px solid var(--border-control);
+  border-radius: var(--shape-control);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  font: var(--type-label);
+}
+.primary-link a {
+  background: var(--action-primary);
+  color: var(--text-on-action);
+  margin-block: var(--space-16);
+}
+.editor fieldset {
+  min-width: 0;
+  margin-block: var(--space-8);
+  padding: var(--space-8);
+}
+.editor.sentence .operands {
+  display: inline-flex;
+}
+.editor.blocks .operands {
+  padding: var(--space-8);
+  border-inline-start: var(--focus-width) solid var(--action-primary);
+}
+.editor.listing fieldset {
+  padding-block: var(--space-4);
+}
+.frame .check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.frame .check input {
+  width: auto;
+}
+.frame nav {
+  margin-block: var(--space-16);
+}
+.frame [data-lab],
+.frame [data-step-group],
+.frame [data-instruction] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.frame [data-lab] > *,
+.frame .operands {
+  min-width: 0;
+}

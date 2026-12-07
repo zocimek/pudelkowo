@@ -1,0 +1,122 @@
+import { useState } from 'react'
+import type { Locale } from '../../src/locales'
+import { Learning } from '../../src/components/patterns/Learning'
+import { TextField } from '../../src/components/base/TextField'
+import { Button } from '../../src/components/base/Button'
+import { Feedback } from '../../src/components/product/Feedback'
+import { copy } from './journey-copy'
+import { pl, en } from './messages'
+import { paths } from './simulation'
+export function Academy({
+  locale,
+  go,
+  record,
+}: {
+  locale: Locale
+  go: (p: string) => void
+  record: (done: boolean) => void
+}) {
+  const t = copy(locale),
+    [stage, setStage] = useState(0),
+    [hints, setHints] = useState(0),
+    [value, setValue] = useState(''),
+    [result, setResult] = useState<boolean | null>(null)
+  function next() {
+    setStage(stage + 1)
+    setResult(null)
+    setValue('')
+    record(false)
+  }
+  return (
+    <>
+      <Learning
+        question={stage === 0 ? t('academy') : t('lesson')}
+        context={
+          <p>
+            {stage === 0
+              ? t('lesson')
+              : stage === 1
+                ? t('predict')
+                : stage === 2
+                  ? t('gap')
+                  : t('done')}
+          </p>
+        }
+        attempt={
+          stage === 0 ? (
+            <Button label={t('begin')} onClick={next} />
+          ) : stage === 3 ? (
+            <Button label={t('program')} onClick={() => go(paths.memberLab)} />
+          ) : (
+            <>
+              {stage === 1 ? (
+                <TextField
+                  label={t('predict')}
+                  value={value}
+                  onChange={(v) => {
+                    setValue(v)
+                    setResult(null)
+                  }}
+                />
+              ) : (
+                <label>
+                  {t('gap')}{' '}
+                  <select
+                    value={value}
+                    onChange={(e) => {
+                      setValue(e.target.value)
+                      setResult(null)
+                    }}
+                  >
+                    <option value="">{t('choose')}</option>
+                    {['Wypisz pudełko A', 'Zwiększ B o A', 'Zwiększ A o B'].map(
+                      (v) => (
+                        <option key={v}>{v}</option>
+                      ),
+                    )}
+                  </select>
+                </label>
+              )}
+              <Button
+                label={(locale === 'pl' ? pl : en).check}
+                onClick={() => {
+                  const correct =
+                    value === (stage === 1 ? '8' : 'Zwiększ B o A')
+                  setResult(correct)
+                  if (correct && stage === 2) {
+                    record(true)
+                    setStage(3)
+                  }
+                }}
+              />
+              {stage === 1 && (
+                <>
+                  {hints < 2 && (
+                    <button onClick={() => setHints(hints + 1)}>
+                      {t('hint')}
+                    </button>
+                  )}
+                  {hints > 0 && <p>{t('hint1')}</p>}
+                  {hints > 1 && <p>{t('hint2')}</p>}
+                  {result && (
+                    <>
+                      <p>{t('explain')}</p>
+                      <button onClick={next}>{t('next')}</button>
+                    </>
+                  )}
+                </>
+              )}
+            </>
+          )
+        }
+        result={
+          <Feedback
+            message={result === null ? '' : t(result ? 'good' : 'bad')}
+            state={result === null ? 'empty' : result ? 'success' : 'error'}
+          />
+        }
+      />
+      <button onClick={() => go(paths.guide)}>{t('guide')}</button>
+    </>
+  )
+}

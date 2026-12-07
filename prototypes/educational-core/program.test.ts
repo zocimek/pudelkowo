@@ -53,7 +53,8 @@ it('walks both branches, invalid target and bounded loop', () => {
   ])
   expect(trace('F4', 4)[2]?.branch).toBe(false)
   for (const card of ['F5', 'F6'] as const) {
-    expect(recognize(programs[card], '0')).toBe(card)
+    expect(recognize(programs[card], card === 'F5' ? '0' : '4')).toBe(card)
+    expect(recognize(programs[card], '2')).toBeUndefined()
     expect(caseResults(programs[card]).every((c) => !c.passed)).toBe(true)
   }
   expect(trace('F6', 4).map((f) => f.next)).toEqual([1, 2, 2, 2, null])

@@ -45,6 +45,8 @@ export function recognize(
   if (!['0', '2', '4'].includes(input)) return
   const shape = JSON.stringify(rows)
   const card = cards.find((id) => JSON.stringify(programs[id]) === shape)
+  if ((card === 'F5' && input !== '0') || (card === 'F6' && input !== '4'))
+    return
   return card === 'F3' && input !== '0' ? 'F4' : card
 }
 export function trace(card: Card, input: number): Snapshot[] {

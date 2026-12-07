@@ -9,6 +9,9 @@ import { Feedback } from '../../src/components/product/Feedback'
 import { Learning } from '../../src/components/patterns/Learning'
 import { pl, en, inversePrompt, inverseHint } from './messages'
 import { paths, destination, question, check } from './simulation'
+import { useJourney } from './journey'
+import { copy } from './journey-copy'
+import type { Layout } from './Workbench'
 import './course-engine/comments.js'
 import './course-engine/prototype.js'
 import './course-engine/prototype.css'
@@ -20,8 +23,44 @@ declare global {
     __PROTOTYPE_START__: () => boolean
   }
 }
-const screens = ['s01', 's02', 's03', 's04'] as const
-const defaults = [paths.library, paths.scenario, paths.shared, paths.missing]
+const screens = Array.from(
+  { length: 15 },
+  (_, i) => 's' + String(i + 1).padStart(2, '0'),
+)
+const screenNames = [
+  'Library',
+  'Scenario',
+  'Question',
+  'Unavailable',
+  'Program',
+  'Home',
+  'Academy',
+  'Instruction guide',
+  'Progress',
+  'Account',
+  'Profiles',
+  'Transfer',
+  'Saved versions',
+  'Practice',
+  'Settings',
+]
+const defaults = [
+  paths.library,
+  paths.scenario,
+  paths.shared,
+  paths.missing,
+  paths.lab,
+  paths.home,
+  paths.academy,
+  paths.guide,
+  paths.progress,
+  paths.access,
+  paths.profiles,
+  paths.transfer,
+  paths.sync,
+  paths.practice,
+  paths.settings,
+]
 function readPath() {
   const requested = new URLSearchParams(location.search).get('material')
   return (
@@ -29,7 +68,7 @@ function readPath() {
     (location.hash
       ? (defaults[screens.findIndex((s) => '#' + s === location.hash)] ??
         paths.missing)
-      : paths.library)
+      : paths.home)
   )
 }
 function href(path: string, variant: string) {
@@ -48,15 +87,22 @@ function App() {
   const [attempts, setAttempts] = useState<Record<string, Attempt>>({})
   const navigating = useRef(false)
   const fieldArea = useRef<HTMLFormElement>(null)
+  const j = useJourney(locale, path, variant, show, link)
+  const tx = copy(locale)
   const t = locale === 'pl' ? pl : en,
     item = question(path),
-    key = item + '@1',
+    key =
+      j.owner + '-' + (j.owner === 'guest' ? 0 : j.epoch) + '-' + item + '@1',
     attempt = attempts[key] ?? { raw: '' }
   const member = path === paths.inverse || path === paths.total
   function update(value: Attempt) {
+    j.record(path, value.result === 'success')
+    if (value.result) j.recordScore(value.result === 'success' ? '1/1' : '0/1')
     setAttempts((prev) => ({ ...prev, [key]: value }))
   }
   function show(next: string, mode = variant, push = true) {
+    j.entering(next)
+    next = j.guard(next)
     const url = href(next, mode)
     if (push) history.pushState(null, '', url)
     else history.replaceState(null, '', url)
@@ -84,9 +130,14 @@ function App() {
     )
   }, [key, attempt.result])
   useLayoutEffect(() => {
-    history.replaceState(null, '', href(path, variant))
+    const initial = j.guard(path)
+    if (initial !== path) {
+      j.entering(path)
+      setPath(initial)
+    }
+    history.replaceState(null, '', href(initial, variant))
     window.__PROTOTYPE_START__()
-    const visits = [{ path, variant }]
+    const visits = [{ path: initial, variant }]
     // The engine keeps screen IDs. Mirror its transitions with material identity
     // so two visits to s03 can restore two different questions.
     let pickingScreen = false
@@ -109,6 +160,11 @@ function App() {
             path: defaults[screens.findIndex((s) => s === id)] ?? paths.missing,
             variant: 'full',
           }
+        }
+        const allowed = j.guard(visit.path)
+        if (allowed !== visit.path) {
+          show(visit.path)
+          return
         }
         history.replaceState(null, '', href(visit.path, visit.variant))
         flushSync(() => {
@@ -210,83 +266,141 @@ function App() {
             {listing(paths.scenario, t.scenario, t.trays)}
             {listing(paths.shared, t.task, t.inverse, true)}
             {listing(paths.lock, t.task, t.lock)}
+            {listing(paths.lab, tx('program'), t.trays)}
           </ul>
         </>
       )}
     </>,
     <>
       <h1>{t.trays}</h1>
-      {context}
+      <p>{t.setting}</p>
+      {variant !== 'minimal' && (
+        <section aria-label={tx('layerTitle')}>
+          <h2>{tx('layerTitle')}</h2>
+          <div className="trays" aria-hidden="true">
+            {[1, 2, 3, 4].map((n) => (
+              <span key={n}>● ● ●</span>
+            ))}
+          </div>
+          <p>
+            {tx('byTray')}: <samp>3+3+3+3 = 12</samp>
+          </p>
+          <p>
+            {tx('byLayer')}: <samp>4+4+4 = 12</samp>
+          </p>
+          <p>
+            <samp>A+A+A</samp>
+          </p>
+          <p>{tx('aQuestion')}</p>
+          <Disclosure label={tx('hint')}>
+            <p>{tx('aHint')}</p>
+          </Disclosure>
+        </section>
+      )}
       <h2>{t.select}</h2>
       <ul>
         {listing(paths.total, t.task, t.total)}
         {listing(paths.inverse, t.task, t.inverse, true)}
+        {listing(paths.academy, tx('academy'), tx('lesson'))}
+        {listing(paths.memberLab, tx('program'), t.trays)}
       </ul>
       {link(paths.library, t.library)}
     </>,
     <>
-      <Learning
-        question={t[item]}
-        context={
-          <>
-            {fallback && languageLabel}
-            <p lang={item === 'inverse' ? 'pl' : locale}>
-              {item === 'inverse'
-                ? inversePrompt
-                : item === 'total'
-                  ? t.totalPrompt
-                  : t.lockPrompt}
+      {j.isPractice ? (
+        <Learning
+          question={t[item]}
+          context={
+            <p>
+              {item === 'total'
+                ? t.setting + ' ' + t.totalPrompt
+                : t.lockPrompt}
             </p>
-            {member && (
-              <Disclosure key={path} label={t.context}>
-                {context}
-              </Disclosure>
-            )}
-          </>
-        }
-        attempt={
-          <form
-            ref={fieldArea}
-            onSubmit={(e) => {
-              e.preventDefault()
-              update({ ...attempt, result: check(item, attempt.raw) })
-            }}
-          >
-            <TextField
-              label={t.answer}
-              value={attempt.raw}
-              onChange={(raw) => update({ raw })}
-            />
-            <Button label={t.check} type="submit" onClick={() => {}} />
-          </form>
-        }
-        result={
-          <div id="attempt-result">
-            <Feedback
-              state={
-                attempt.result === 'success'
-                  ? 'success'
-                  : attempt.result
-                    ? 'error'
-                    : 'empty'
-              }
-              message={message}
-              recovery={
-                attempt.result === 'wrong' ? (
-                  <p lang={item === 'inverse' ? 'pl' : locale}>
-                    {item === 'inverse'
-                      ? inverseHint
-                      : item === 'total'
-                        ? t.totalHint
-                        : t.lockHint}
-                  </p>
-                ) : undefined
-              }
-            />
-          </div>
-        }
-      />
+          }
+          attempt={
+            j.practice.stage === 'active' ? (
+              <>
+                <TextField
+                  label={t.answer}
+                  value={j.practice.drafts[j.practiceIndex]!}
+                  onChange={(v) => j.writePractice(v)}
+                />
+                <Button
+                  label={tx('submit')}
+                  onClick={() =>
+                    j.writePractice(j.practice.drafts[j.practiceIndex]!, true)
+                  }
+                />
+              </>
+            ) : null
+          }
+          result={<p role="status">{j.practice.saved ? tx('saved') : ''}</p>}
+        />
+      ) : (
+        <Learning
+          question={t[item]}
+          context={
+            <>
+              {fallback && languageLabel}
+              <p lang={item === 'inverse' ? 'pl' : locale}>
+                {item === 'inverse'
+                  ? inversePrompt
+                  : item === 'total'
+                    ? t.totalPrompt
+                    : t.lockPrompt}
+              </p>
+              {member && (
+                <Disclosure key={path} label={t.context}>
+                  {context}
+                </Disclosure>
+              )}
+            </>
+          }
+          attempt={
+            <form
+              ref={fieldArea}
+              onSubmit={(e) => {
+                e.preventDefault()
+                update({ ...attempt, result: check(item, attempt.raw) })
+              }}
+            >
+              <TextField
+                label={t.answer}
+                value={attempt.raw}
+                onChange={(raw) => update({ raw })}
+              />
+              <Button label={t.check} type="submit" onClick={() => {}} />
+            </form>
+          }
+          result={
+            <div id="attempt-result">
+              <Feedback
+                state={
+                  attempt.result === 'success'
+                    ? 'success'
+                    : attempt.result
+                      ? 'error'
+                      : 'empty'
+                }
+                message={message}
+                recovery={
+                  attempt.result === 'wrong' ? (
+                    <p lang={item === 'inverse' ? 'pl' : locale}>
+                      {item === 'inverse'
+                        ? inverseHint
+                        : item === 'total'
+                          ? t.totalHint
+                          : t.lockHint}
+                    </p>
+                  ) : undefined
+                }
+              />
+            </div>
+          }
+        />
+      )}
       <nav>
+        {j.isPractice && link(paths.practice, tx('practice'))}
         {member && link(paths.scenario, t.other)}
         {link(paths.library, t.library)}
       </nav>
@@ -296,12 +410,24 @@ function App() {
       <p>{t.missing}</p>
       {link(paths.library, t.library)}
     </>,
+    ...j.pages,
   ]
   const notes = [
     '#29 · Mixed or empty fixture library. Observe the first choice.',
     '#22 · Optional rules and example. Observe free choice of a question.',
     '#21 / #22 · Local fixture checks. Observe correction and return to context.',
     '#29 · Missing fixture link. Observe recovery to the library.',
+    '#24–26 · Closed traces. Observe source, destination and recovery.',
+    '#28/#31 · Guest start. Observe the first independent action.',
+    '#23/#25 · Prediction and gap. Observe the first hint.',
+    '#27 · Two worked instruction examples.',
+    '#28/#33/#37/#40 · Sample history and submission receipts.',
+    '#31 · Fictional adult account. No credentials.',
+    '#32 · Two pre-authorized aliases.',
+    '#34 · Prepared transfer and retry receipt.',
+    '#35 · Two local device cards.',
+    '#39/#40 · Manual clock and submitted answers.',
+    '#36 · Simulated shared-device exit.',
   ]
   return (
     <>
@@ -309,7 +435,17 @@ function App() {
       {screens.map((id, i) => (
         <section className="screen" key={id} id={id}>
           <div className="screen-meta">{id}</div>
-          <div className="frame">{body[i]}</div>
+          <div className="frame">
+            {body[i]}
+            {id !== 's06' && (
+              <nav aria-label={tx('home')}>
+                {link(paths.home, tx('home'))}
+                {j.owner !== 'guest' &&
+                  id !== 's15' &&
+                  link(paths.settings, tx('settings'))}
+              </nav>
+            )}
+          </div>
           <aside className="notes">
             <p className="note">{notes[i]}</p>
           </aside>
@@ -327,7 +463,7 @@ function App() {
                   e.preventDefault()
                 }}
               >
-                {id} · {['Library', 'Scenario', 'Question', 'Unavailable'][i]}
+                {id} · {screenNames[i]}
               </a>
             ))}
           </nav>
@@ -360,6 +496,8 @@ function App() {
               value=""
               onChange={(e) => {
                 const [mode, next] = e.target.value.split('|')
+                if (mode === 'firstVisit') setAttempts({})
+                j.preset(mode!)
                 show(next!, mode!)
               }}
             >
@@ -375,6 +513,25 @@ function App() {
                 ['full', paths.shared, 'Shared standalone'],
                 ['full', paths.lock, 'Exact code'],
                 ['full', paths.missing, 'Missing link'],
+                ['firstVisit', paths.home, 'P01 · First visit'],
+                ['preparing', paths.lab, 'P06 · Preparing'],
+                ['unavailable', paths.lab, 'P06 · Unavailable'],
+                ...['F1', 'F2', 'F3', 'F4', 'F5', 'F6'].map((id) => [
+                  id,
+                  paths.lab,
+                  id,
+                ]),
+                ['full', paths.academy, 'P08 · Lesson'],
+                ['return', paths.home, 'P09 · Return visit'],
+                ['nosave', paths.progress, 'P09 · Storage unavailable'],
+                ['damaged', paths.progress, 'P09 · Damaged record'],
+                ['failedSave', paths.progress, 'P10 · Save failed'],
+                ['submissionError', paths.progress, 'P10 · Check fails'],
+                ['private', paths.privateProgress, 'P11 · Private link'],
+                ['family', paths.transfer, 'P12 · Transfer'],
+                ['devices', paths.sync, 'P13 · Conflict'],
+                ['expire', paths.practice, 'P14 · Expiry'],
+                ['family', paths.settings, 'P15 · Shared device'],
               ].map(([mode, next, label]) => (
                 <option key={label} value={mode + '|' + next}>
                   {label}
@@ -382,10 +539,33 @@ function App() {
               ))}
             </select>
           </label>
+          <label>
+            Editor layout{' '}
+            <select
+              aria-label="Editor layout"
+              value={j.layout}
+              onChange={(e) => j.setLayout(e.target.value as Layout)}
+            >
+              {['sentence', 'blocks', 'listing'].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          {j.practice.stage === 'active' && (
+            <button
+              onClick={() => {
+                if (j.practice.seconds <= 10) j.expire()
+                else j.advance()
+              }}
+            >
+              Advance 10 seconds
+            </button>
+          )}
           <button
             onClick={() => {
               setAttempts({})
-              show(paths.library, 'full')
+              j.reset()
+              show(paths.home, 'full')
             }}
           >
             Reset simulation

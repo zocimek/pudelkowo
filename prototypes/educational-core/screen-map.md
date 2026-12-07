@@ -1,6 +1,6 @@
 # Pudełkowo · complete product journey
 
-**Approved for construction by the Product Owner on 2026-12-07:** 15 screens and decisions D1–D6, with the EX01 observation sequence below. The [first prototype and observation guide](README.md) identify what was built and checked at `75ad946` (s01–s04). The table below describes the planned experience, including planned changes to those four views. Screen IDs remain stable for review comments. Each state name is scoped to its screen. Locale, theme, editor layout, fixture and entry route are independent dimensions.
+**Approved for construction by the Product Owner on 2026-12-07:** 15 screens and decisions D1–D6, with the EX01 observation sequence below. The [preview and observation guide](README.md) covers the full journey and preserves historical s01–s04 evidence at `75ad946`. The table below defines the experience exercised by the prototype. Screen IDs remain stable for review comments. Each state name is scoped to its screen. Locale, theme, editor layout, fixture and entry route are independent dimensions.
 
 The [brief and its nine Key flows](../../.ai/specs/product-brief.md#key-flows), [backlog](../../.ai/specs/backlog.md), [Educational Core Delta](../../.ai/specs/2026-12-07-educational-core-materials-and-library.md), [shared-device contracts](../../.ai/specs/2026-12-04-full-stack-foundations.md) and [design guide](../../docs/design-system.md) supply the criteria. Q02 limits execution claims, Q03 governs distribution, Q05/Q06 leave authority, access, retention and deletion policy open. This session uses fictional material and preset authorized profiles. Only guest learning is required to begin.
 
@@ -62,7 +62,7 @@ Display “Symulacja przykładu” / “Example simulation” beside the control
 | ID | Program and input | Hand-derived trace / learner-visible result |
 | --- | --- | --- |
 | F1 starter | 1 read A; 2 add A to B; 3 add A to B; 4 print B. Input 4. | Lines 1→2→3→4→end. A=4; B=4 then 8; output `8`. Check actual 0/4/8 against expected 0/6/12: pass/fail/fail. |
-| F2 repair | Insert a third “Zwiększ B o A” immediately before print in F1. | Lines 1→2→3→4→5→end. A=4; B=4,8,12; print `12`. Three sums of input give actual 0/6/12, all pass. Deleting the inserted row restores F1. |
+| F2 repair | Insert a third “Zwiększ B o A” between read and print in F1. All three insertion positions produce the same ordered instructions and operands. | Lines 1→2→3→4→5→end. A=4; B=4,8,12; print `12`. Three sums of input give actual 0/6/12, all pass. Deleting the inserted row restores F1. |
 | F3 zero branch | 1 read A; 2 if A=0 go to 6 else 3; 3–5 add A to B; 6 print B. Input 0. | 1→2→6→end. Read zero, test true, B stays zero, output `0`. |
 | F4 other branch | Same conditional program, input 4. | 1→2→3→4→5→6→end. Test false, B=4,8,12; output `12`. For input 2 the same path yields B=2,4,6 and output `6`. |
 | F5 invalid target | F3 with true target changed to 7, input 0. | After reading A=0, line 2 selects absent line 7. Show the offending target, stop with empty output, check cannot pass. Restore target 6 to recover F3. |

@@ -1,8 +1,6 @@
 # Lesson 07 · preview and family observation
 
-**Available today:** the local React preview implements the earlier s01–s04 guest reasoning flow. Its [historical QA evidence](https://github.com/zocimek/pudelkowo/pull/52#issuecomment-7473631019) belongs to commit `75ad946`. The [gray revision](../discovery/educational-core/revision-001/README.md) records its own offline browser walk.
-
-**Approved scope:** the [complete map](screen-map.md) retains these IDs and adds s05–s15. The revised s01–s04 behavior and all eleven additional screens await implementation. Use the script below after technical verification of the full journey.
+The React preview implements the [approved 15-screen journey](screen-map.md). Start as a guest at s06, open the tray scenario and move between reasoning, the lesson and the Assembly editor. The same session also supports practice, progress and the fictional family account. The [gray revision](../discovery/educational-core/revision-001/README.md) is the separate input for the planned synthetic panel.
 
 ## Start the preview
 
@@ -13,11 +11,11 @@ sh prototypes/educational-core/prepare-engine.sh ../ai-leaders/lekcja-07/silnik-
 npm exec -- vite prototypes/educational-core --host 127.0.0.1 --port 4177 --strictPort
 ```
 
-Open [the exercise library](http://127.0.0.1:4177/). The course directory checked for this lesson contains no explicit redistribution grant. The preparation command copies the original engine and styles to an ignored directory and sets the ID in the local comments file. The semantic CSS bridge belongs to the prototype. Running the command again restores the initial course seed. Browser-local threads use the educational-core key.
+Open [the first visit](http://127.0.0.1:4177/). The course directory checked for this lesson contains no explicit redistribution grant. The preparation command copies the original engine and styles to an ignored directory and sets the ID in the local comments file. The semantic CSS bridge belongs to the prototype. Running the command again restores the initial course seed. Browser-local threads use the educational-core key.
 
 ## Planned family observation
 
-Begin at **s06 First visit** in presentation mode with the review tools collapsed. Use only fictional records. The facilitator records the first independent action, exact point of hesitation, first parent cue and ensuing action. Keep prompts and observations anonymous. The following tasks describe the planned build.
+Begin at **s06 First visit** in presentation mode with the review tools collapsed. Use only fictional records. The facilitator records the first independent action, exact point of hesitation, first parent cue and ensuing action. Keep prompts and observations anonymous. Use the review presets between tasks to restore their starting conditions.
 
 1. Say “Masz chwilę, żeby spróbować czegoś nowego. Pokaż, od czego chcesz zacząć.” Wait without pointing or naming a destination. Record whether the child begins without signing in.
 2. On s02 start EX01 with the hint closed. Let the child see four trays of three counted both ways (3+3+3+3 and 4+4+4), then show A+A+A. Read “Co może tu oznaczać A? Pokaż na tackach”. Record the first words or gesture, including “nie wiem”. Then record any hint, who initiated it, and the child's explanation or gesture afterwards. If the child opens the hint before responding, record that order and mark the first response as after the hint. The child may go straight to s05 without speaking, entering an answer or opening the hint; record that choice.
@@ -28,11 +26,13 @@ Begin at **s06 First visit** in presentation mode with the review tools collapse
 
 To review a moment afterwards, expand **Prototype review**, choose **Comment**, click an element in the learner frame, clear the prefilled **Your name for review comments** field or enter a neutral alias, then enter an anonymous note and choose **Add comment**. Use **Threads** for replies or resolution. Choose **Export Markdown** to download `prototype-feedback.md`. A screenshot or exported comment should identify only the screen and interaction. Close the panel, choose **Clickable** and collapse the review tools to resume.
 
-## Rehearse the built four-screen version
+## Rehearse the full journey
 
-The toolbar contains locale, theme, screen map and simulation choices. Use **Simulation** for the empty library, a scenario without optional material, a direct question or an unavailable link. Turn **Presentation** off to inspect all four frames and their notes. **Show hotspots** marks actions. **Reset simulation** restores the populated library and clears attempts. Reload starts a fresh attempt at the current material URL. Thread data stays in this browser.
+Expand **Prototype review** to choose a language, theme, screen, simulation or editor layout. Presentation shows the current screen. Turn it off to inspect the frames and notes. **Show hotspots** marks interactive elements. **Reset simulation** clears the session and opens s06. Reload starts fresh at the current material URL. Review threads stay in this browser.
 
-The two numeric fixtures accept signed and padded integer answers. The lock requires the three-character code. The fixture checks are local, single-line demonstrations. The release validator, full authoring contract, publishing pipeline and production application remain separate. The adult can switch PL/EN and theme during a question. The inverse question and its correction guidance have a Polish-only body. The library and question views label this in English.
+The [fixture and preset tables](screen-map.md) give the expected visible outcomes. Use F1 for the repair task. Insert an addition after the read or either existing addition. Switch layouts while stepping to compare the same program and cursor. An unsupported program stays visible for inspection. **Reset** in the editor restores F1 after an unsupported edit. F3–F6 demonstrate a conditional, an invalid target and bounded playback.
+
+The clock uses the moderator's **Advance 10 seconds** control or the expiry preset. Only the last submitted answer for each question counts. Login, transfer, sending and conflict choices play local sample records. Use the preset accounts and shape labels. A reload clears learning data. Numeric answers and exact lock codes use local fixture checks. The inverse question and its correction guidance have a Polish-only body, identified in the English interface.
 
 ## Repeat technical checks
 
@@ -42,9 +42,14 @@ With the preview running, use the existing root tooling:
 npm exec -- tsc -p prototypes/educational-core
 npm exec -- vitest run -c prototypes/educational-core/vitest.config.ts --coverage
 node prototypes/educational-core/verify.mjs
+node prototypes/educational-core/verify-journeys.mjs
 ```
 
-The browser runner uses an isolated Chromium context and synthetic comments. Its screenshots stay in the ignored .qa directory. The root check, E2E and Storybook commands cover the existing application. The preview has its own Vite entry and loads the course engine only here. The production build uses the root application entry.
+The browser runners use an isolated Chromium context and synthetic comments. Their screenshots stay in the ignored .qa directory. The root check, E2E and Storybook commands cover the existing application. The preview has its own Vite entry and loads the course engine only here. The production build uses the root application entry.
+
+## UX handoff
+
+For the separate full-product UX review, walk the nine mapped flows and use the same repair in each editor. The planned native panel uses the [gray artifact, panel and two-run protocol](screen-map.md#delivery-and-research-sequence-after-approval). Record comprehension and independence during subsequent observation with a family.
 
 ## Historical verification · 2026-12-07 · 75ad946
 

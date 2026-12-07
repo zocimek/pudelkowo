@@ -16,7 +16,7 @@ try {
     page.getByLabel('Simulation', { exact: true }).selectOption({ label })
   const field = () => current.getByRole('textbox')
   const shot = (name) => page.screenshot({ path: evidence + name + '.png' })
-  await page.goto('http://127.0.0.1:4177')
+  await page.goto('http://127.0.0.1:4177/?material=exercises#s01')
   await expect(current.locator('h1')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(current.getByRole('link').first()).toBeFocused()
@@ -103,9 +103,9 @@ try {
           if (label === 'Minimal scenario')
             await expect(current.locator('samp')).toHaveCount(0)
           if (label === 'Empty library')
-            await expect(current.getByRole('link')).toHaveCount(0)
+            await expect(current.locator('li a')).toHaveCount(0)
           if (label === 'Missing link') {
-            await current.getByRole('link').click()
+            await current.getByRole('link').first().click()
             await expect(current).toHaveAttribute('id', 's01')
           }
           expect(
@@ -135,7 +135,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 })
   await review.locator('summary').click()
   await button('Presentation').click()
-  await expect(page.locator('.screen:visible')).toHaveCount(4)
+  await expect(page.locator('.screen:visible')).toHaveCount(15)
   for (const id of ['s04', 's03', 's02', 's01']) {
     await page.locator('.screen-nav a[href="#' + id + '"]').click()
     await expect(current).toHaveAttribute('id', id)

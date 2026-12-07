@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
 } from 'react'
+import { assemblyCopy } from '../../src/locales/assembly'
+import { opcodes } from './workspaceProgram'
 import type { Locale } from '../../src/locales'
 import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
@@ -30,7 +32,11 @@ import {
   type Box,
 } from './program'
 
-export type Layout = 'sentence' | 'blocks' | 'listing'
+const studyOperations = operations.filter(
+  (op) => op !== 'Wypisz napis' && op !== 'Przejdź do nowej linii',
+)
+
+export type Layout = 'orbita' | 'sentence' | 'blocks' | 'listing'
 export type Draft = { rows: readonly Row[]; input: string }
 export function Workbench({
   locale,
@@ -432,8 +438,15 @@ export function Workbench({
       )
     return (
       <>
-        {fragment(0, t('instruction'), operations)}{' '}
-        {op === 'Skocz do' ? (
+        {fragment(
+          0,
+          t('instruction'),
+          operations,
+          (value) => assemblyCopy[locale].operations[opcodes[value as Row[0]]],
+        )}{' '}
+        {op === 'Przejdź do nowej linii' ? null : op === 'Wypisz napis' ? (
+          fragment(1, t('source'))
+        ) : op === 'Skocz do' ? (
           target(1)
         ) : (
           <>
@@ -630,7 +643,12 @@ export function Workbench({
                   )}
                   {executed && (
                     <small className="box-step">
-                      {t('executedBlock')} {executed} · {rows[executed - 1]![0]}
+                      {t('executedBlock')} {executed} ·{' '}
+                      {
+                        assemblyCopy[locale].operations[
+                          opcodes[rows[executed - 1]![0]]
+                        ]
+                      }
                     </small>
                   )}
                   {controls}
@@ -713,9 +731,9 @@ export function Workbench({
                         data-open={paletteOpen}
                       >
                         <h3>{t('palette')}</h3>
-                        {operations.map((op) => (
+                        {studyOperations.map((op) => (
                           <button
-                            key={op}
+                            key={assemblyCopy[locale].operations[opcodes[op]]}
                             draggable
                             onDragStart={(e) => beginDrag(e, { op })}
                             onDragEnd={finishDrag}
@@ -726,7 +744,8 @@ export function Workbench({
                               )
                             }
                           >
-                            <span aria-hidden="true">＋</span> {op}
+                            <span aria-hidden="true">＋</span>{' '}
+                            {assemblyCopy[locale].operations[opcodes[op]]}
                           </button>
                         ))}
                       </div>

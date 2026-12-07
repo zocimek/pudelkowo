@@ -1,17 +1,17 @@
 # Lesson 07 · preview and family observation
 
-The React preview implements the [approved 15-screen journey](screen-map.md). Start as a guest at s06, open the tray scenario and move between reasoning, the lesson and the Assembly editor. The same session also supports practice, progress and the fictional family account. The [gray revision](../discovery/educational-core/revision-001/README.md) is the separate input for the planned synthetic panel.
+The React preview implements the [Orbita route map](screen-map.md). Start as a guest at s06, open the tray scenario and move between reasoning, the lesson and the Assembly editor. The same session also supports practice, progress and the fictional family account. The [gray revision](../discovery/educational-core/revision-001/README.md) is the separate input for the planned synthetic panel.
 
 ## Start the preview
 
-Use the repository's Node version and root npm installation. From the repository root, prepare the reviewer engine from your own Lesson 07 course directory and start Vite:
+Use the repository's Node version and install the locked dependencies with `npm ci`. From the repository root, prepare the reviewer engine from your own Lesson 07 course directory and start Vite:
 
 ```sh
 sh prototypes/educational-core/prepare-engine.sh ../ai-leaders/lekcja-07/silnik-przegladu
 npm exec -- vite prototypes/educational-core --host 127.0.0.1 --port 4177 --strictPort
 ```
 
-Open [the first visit](http://127.0.0.1:4177/). The course directory checked for this lesson contains no explicit redistribution grant. The preparation command copies the original engine and styles to an ignored directory and sets the ID in the local comments file. The semantic CSS bridge belongs to the prototype. Running the command again restores the initial course seed. Browser-local threads use the educational-core key.
+Open [guest home](http://127.0.0.1:4177/?material=home#s06), [the assigned tray task](http://127.0.0.1:4177/?material=exercise/demo-program#s05) or [the standalone Lab](http://127.0.0.1:4177/?material=playground#s19). The course directory checked for this lesson contains no explicit redistribution grant. The preparation command copies the original engine and styles to an ignored directory and sets the ID in the local comments file. The semantic CSS bridge belongs to the prototype. Running the command again restores the initial course seed. Browser-local threads use the educational-core key.
 
 ## Planned family observation
 
@@ -31,11 +31,11 @@ To review a moment afterwards, expand **Prototype review**, choose **Comment**, 
 
 Expand **Prototype review** to choose a language, theme, screen, simulation or editor layout. Presentation shows the current screen. Turn it off to inspect the frames and notes. **Show hotspots** marks interactive elements. **Reset simulation** clears the session and opens s06. Reload starts fresh at a public material URL. A private URL opens the demo access screen. Review threads stay in this browser.
 
-The [fixture and preset tables](screen-map.md) give the expected visible outcomes. Use F1 for the repair task. Insert an addition after the read or either existing addition. Switch layouts while stepping to compare the same program and cursor. Click a line number for row actions. Click an instruction, box, amount or jump target to edit that fragment. Enter a signed integer or choose a box for the source. Drag a row, use the arrows, or focus its number and press Alt+Up/Down. If the destination disappears, replace the missing target. **Reset** rewinds the current draft. An empty draft resets to F1. F3–F6 demonstrate a conditional, an invalid target and bounded playback.
+The [inventory and acceptance walks](screen-map.md#acceptance-walks) distinguish guest, individual, family learner and family manager entry. Public Academy opens its path, then the tray lesson. Use **Prototype review → Simulation** to load F1–F6, an empty library, conflicting devices, a pending offline exit or a trusted learner return. **Editor layout** switches the assigned task between Orbita and the three moderator studies. Use F1 again between comparison trials.
 
-Open [the block workshop](http://127.0.0.1:4177/?material=exercise/demo-program&layout=blocks#s05) for this iteration. Click a palette instruction to add below the selected block. Without a selection it appends. On a narrow screen open **＋ Dodaj instrukcję** first. Drag from the palette to a gap for a precise insertion position, including the beginning or end. Select a block by clicking, tapping or pressing Enter on its number. The selected block shows a compact ↑/↓ pair beside the grip and × on its right; the number and sentence stay in place. An arrow moves the block one position and keeps focus on that arrow. × removes that block. To move a block, drag its grip, use the arrows or press Alt+Up/Down on its number. A short block such as Wypisz pudełko B fits on one row at 320 px, while a long Jeżeli wraps beside the actions. Click the marked opcode to replace it in place. The amount, box and jump destination survive when the new instruction uses them. Replacing an unexecuted block in an unfinished run keeps the current boxes and cursor, so the next Step demonstrates the replacement.
+In the assigned Lab, close or reopen the task above Build, Execution or Results. Click a palette entry to append it, or drag to the marked gap. The line arrows move the instruction while incoming jumps keep their destination. Change a field in place. The number option in the operand picker accepts a typed integer. Switching PL/EN preserves the draft.
 
-Open **Treść i przykłady** to keep the task examples beside your work. **Przebieg** opens the current execution. **Krok** advances one instruction. Check the starter in **Układaj**, then choose **Prześledź** beside input 2. The trace starts with empty output and zeroed boxes. Step to read 2 into A, then finish to see 4 in the console. Return to the draft, insert the third addition before Print and check again to see all three cases pass. The previous results stay marked as stale until that check.
+For the repair walk, check F1, replay the failed second case and Step until the program prints 4 for input 2. Return to editing, append an increase and move it above Print. The previous verdict is stale until the next check. The repaired program prints 0, 6 and 12 on fresh runs. The standalone Lab has its own draft and manual input.
 
 The clock uses the moderator's **Advance 5 seconds** control or the expiry preset. Only the last submitted answer for each question counts. Login, transfer, sending and conflict choices play local sample records. Use the preset accounts and shape labels. A reload clears learning data. Numeric answers and exact lock codes use local fixture checks. The inverse question and its correction guidance have a Polish-only body, identified in the English interface.
 
@@ -46,18 +46,20 @@ With the preview running, use the existing root tooling:
 ```sh
 npm exec -- tsc -p prototypes/educational-core
 npm exec -- vitest run -c prototypes/educational-core/vitest.config.ts --coverage
-node prototypes/educational-core/verify.mjs
-node prototypes/educational-core/verify-journeys.mjs
-node prototypes/educational-core/verify-owner.mjs
-node prototypes/educational-core/verify-blocks.mjs
+node prototypes/educational-core/verify-orbita.mjs
+node prototypes/educational-core/verify-routes.mjs
+node prototypes/educational-core/verify-workspace.mjs
 node prototypes/educational-core/verify-trace.mjs
+node prototypes/educational-core/verify-blocks.mjs
 ```
 
 The browser runners use an isolated Chromium context and synthetic comments. Their screenshots stay in the ignored .qa directory. The root check, E2E and Storybook commands cover the existing application. The preview has its own Vite entry and loads the course engine only here. The production build uses the root application entry.
 
 ## UX handoff
 
-The current checkpoint is the owner’s review of the [Blocks workshop](http://127.0.0.1:4177/?material=exercise/demo-program&layout=blocks#s05) and its case-tracing journey before family or synthetic sessions. After that review, walk the nine mapped flows and use the same repair in each editor. The planned native panel uses the [gray artifact, panel and two-run protocol](screen-map.md#delivery-and-research-sequence-after-approval). Record comprehension and independence during subsequent observation with a family.
+The owner reviews the running Orbita prototype and the [mapped acceptance walks](screen-map.md#acceptance-walks) before research. The verified #55 catalog provides the visual reference. Serve its extracted static artifact at port 4318 and run `node prototypes/educational-core/compare-orbita.mjs` to capture matching PL/light home, collapsed editing and failed-case frames at desktop and phone sizes in `.qa/`. Set `ORBITA_CATALOG_URL` to use another catalog root, including its trailing slash. The reviewed prototype uses its own task wording, original F1 cases and the live demonstration's session data.
+
+The planned synthetic panel uses the [gray artifact and two-run protocol](screen-map.md#delivery-and-research-sequence-after-approval). The [family observation](#planned-family-observation) records comprehension and independence after owner review.
 
 ## Historical verification · 2026-12-07 · 75ad946
 

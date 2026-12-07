@@ -1,20 +1,30 @@
+import { editorRows } from './workspaceProgram'
+import { sentence } from '../../stories/laboratory/rowModel'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Locale } from '../../src/locales'
 import { Button } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
-import { MemoryBox } from '../../src/components/product/MemoryBox'
+import { accountCopy } from '../../stories/account/copy'
+import { AccountPanel } from '../../stories/account/Scene'
+import { TextField } from '../../src/components/base/TextField'
+import { learningCopy } from '../../stories/learning/copy'
+import { LiveLab } from './LiveLab'
+import { LearnerHome } from '../../src/design-system/learner/LearnerHome'
+import { TrayFigure } from '../../src/design-system/learner/TrayFigure'
+import { assemblyCopy } from '../../src/locales/assembly'
 import { Academy } from './Academy'
 import { Workbench, type Layout, type Draft } from './Workbench'
 import { copy } from './journey-copy'
 import { en, pl } from './messages'
-import { paths, check } from './simulation'
+import { paths, check, destination } from './simulation'
 import { programs, type Card } from './program'
 
-type Owner = 'guest' | 'circle' | 'triangle'
+type Owner = 'guest' | 'circle' | 'triangle' | 'individual' | 'created'
 type Work = { path: string; done: boolean }
 type Receipt = 'local' | 'pending' | 'confirmed' | 'failure'
 const privatePaths: string[] = [
   paths.privateProgress,
+  paths.manage,
   paths.profiles,
   paths.transfer,
   paths.sync,
@@ -30,6 +40,8 @@ const newPractice = () => ({
 })
 const initialWork = (): Record<Owner, Work[]> => ({
   guest: [],
+  individual: [],
+  created: [],
   circle: [{ path: paths.academy, done: false }],
   triangle: [{ path: paths.lock, done: false }],
 })
@@ -51,7 +63,7 @@ export function useJourney(
   const [layout, setLayout] = useState<Layout>(() =>
       new URLSearchParams(location.search).get('layout') === 'blocks'
         ? 'blocks'
-        : 'sentence',
+        : 'orbita',
     ),
     [labVersion, setLabVersion] = useState(0),
     [availability, setAvailability] = useState('ready')
@@ -80,15 +92,75 @@ export function useJourney(
   }
   const [savedTrace, setSavedTrace] = useState(false)
   const receipt = receipts[owner] ?? 'local'
-  const [homeStepped, setHomeStepped] = useState(false)
+  const [scratch, setScratch] = useState<Partial<Record<Owner, Draft>>>({})
   const [lessonVersion, setLessonVersion] = useState(0)
   const ownerWork = works[owner]
   const resumable = ownerWork.find((work) => !work.done)
+  const account = accountCopy[locale]
+  const [kind, setKind] = useState<'individual' | 'family'>('individual')
+  const sessionKind = useRef<'family' | 'individual'>('family')
+  const manager = useRef(false)
+  const [family, setFamily] = useState<('circle' | 'triangle' | 'created')[]>([
+    'circle',
+    'triangle',
+  ])
+  const [alias, setAlias] = useState('')
+  const [aliasDraft, setAliasDraft] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [aliasError, setAliasError] = useState(false)
+  const [challenge, setChallenge] = useState<
+    'sent' | 'opened' | 'expired' | 'complete'
+  >('expired')
+  const [recovery, setRecovery] = useState<
+    'request' | 'sent' | 'opened' | 'expired' | 'complete'
+  >('request')
+  const managementReturn = useRef<string>(paths.privateProgress)
+  const [denied, setDenied] = useState(false)
+  const [trust, setTrust] = useState(false)
+  const [offline, setOffline] = useState(false)
+  const [pendingExit, setPendingExit] = useState(false)
+  const selectedKind = useRef<'individual' | 'family'>('individual')
+  function ownerName(id: Owner) {
+    return id === 'individual'
+      ? account.individual
+      : id === 'created'
+        ? alias
+        : t(id === 'guest' ? 'guest' : id)
+  }
+  function enterAccount() {
+    if (pendingExit) return
+    auth.current = true
+    sessionKind.current = kind
+    manager.current = kind === 'family'
+    setOwner(kind === 'individual' ? 'individual' : 'guest')
+    setSignedOut(false)
+    setCreating(false)
+    setDenied(false)
+    show(kind === 'individual' ? paths.privateProgress : paths.profiles)
+  }
   function guard(next: string) {
     if (privatePaths.includes(next) && !auth.current) return paths.access
+    if (
+      auth.current &&
+      manager.current &&
+      (next === paths.transfer ||
+        next === paths.sync ||
+        next === paths.privateProgress)
+    )
+      return paths.profiles
+    if (next === paths.manage || next === paths.profiles) {
+      if (sessionKind.current === 'individual') return paths.privateProgress
+      if (next === paths.profiles && !manager.current) return paths.manage
+    }
     return next
   }
   function entering(next: string) {
+    if (
+      (next === paths.manage || next === paths.profiles) &&
+      !manager.current &&
+      path !== paths.manage
+    )
+      managementReturn.current = path === paths.settings ? returnPath : path
     if (next === paths.guide && path !== paths.guide) setGuideFrom(path)
     if (next === paths.settings && path !== paths.settings) {
       setReturnPath(path)
@@ -160,6 +232,9 @@ export function useJourney(
   }
   function logout() {
     auth.current = false
+    manager.current = false
+    setTrust(false)
+    setScratch((old) => ({ guest: old.guest }))
     setOwner('guest')
     setSavedTrace(false)
     setSignedOut(true)
@@ -177,7 +252,17 @@ export function useJourney(
     show(paths.home, 'full')
   }
   function reset() {
-    setHomeStepped(false)
+    setScratch({})
+    setOffline(false)
+    setPendingExit(false)
+    setAlias('')
+    setCreating(false)
+    manager.current = false
+    setFamily(['circle', 'triangle'])
+    setAccess('choice')
+    setRecovery('request')
+    setChallenge('expired')
+    setTrust(false)
     auth.current = false
     setOwner('guest')
     setSavedTrace(false)
@@ -195,7 +280,7 @@ export function useJourney(
     setEpoch((n) => n + 1)
     setAvailability('ready')
     setLabVersion((n) => n + 1)
-    setLayout('sentence')
+    setLayout('orbita')
   }
   function move(partial: boolean) {
     const outstanding = works.guest.filter((w) => selected.includes(w.path))
@@ -235,6 +320,27 @@ export function useJourney(
     )
   }
   function preset(mode: string) {
+    if (mode === 'trustedReturn') {
+      auth.current = true
+      sessionKind.current = 'family'
+      manager.current = false
+      setOwner('circle')
+      setTrust(true)
+      setSignedOut(false)
+      setFamily(['circle', 'triangle'])
+      setWorks((old) => ({
+        ...old,
+        circle: [{ path: paths.lab, done: false }],
+      }))
+    }
+    if (mode === 'offlineExit') {
+      setOffline(true)
+      auth.current = true
+      sessionKind.current = 'family'
+      manager.current = false
+      setOwner('circle')
+    }
+    if (mode === 'trustDenied') setTrust(false)
     if (mode === 'firstVisit') reset()
     if (mode === 'lesson') setLessonVersion((n) => n + 1)
     if (mode === 'return') {
@@ -277,6 +383,9 @@ export function useJourney(
         ['failedSave', 'submissionError', 'family', 'devices'].includes(mode)
       ) {
         auth.current = true
+        sessionKind.current = 'family'
+        manager.current = false
+        setFamily(['circle', 'triangle'])
         setOwner('circle')
       }
       if (mode === 'failedSave') {
@@ -312,13 +421,11 @@ export function useJourney(
   }
   function page(heading: string, body: ReactNode) {
     return (
-      <>
-        <h1>{heading}</h1>
+      <AccountPanel heading={heading} note={account.demo}>
         {body}
-      </>
+      </AccountPanel>
     )
   }
-  const note = <small>{t('sim')}</small>
   const score = practice.submitted.map((raw, i) =>
     raw !== null && check(i === 0 ? 'total' : 'lock', raw) === 'success'
       ? 1
@@ -326,78 +433,101 @@ export function useJourney(
   )
   const pages = [
     <>
-      <Workbench
-        key={owner + '-' + labVersion + '-' + epoch}
-        locale={locale}
-        layout={layout}
-        draft={drafts[owner] ?? seedDraft}
-        onDraft={changeDraft}
-        onStart={() => {
-          if (!ownerWork.some((w) => w.path === paths.lab)) record(paths.lab)
-        }}
-        onCheck={(passing, total) => {
-          record(paths.lab, passing === total)
-          recordScore(passing + '/' + total)
-        }}
-        active={[paths.lab, paths.memberLab].some((p) => p === path)}
-        help={link(paths.guide, t('blocksHelp'))}
-        availability={availability}
-        retry={() => setAvailability('ready')}
-      />
+      {layout === 'orbita' ? (
+        availability === 'ready' ? (
+          <LiveLab
+            key={owner + '-' + labVersion + '-' + epoch}
+            locale={locale}
+            draft={drafts[owner] ?? seedDraft}
+            active={path === paths.lab || path === paths.memberLab}
+            onDraft={changeDraft}
+            onStart={() => {
+              if (!ownerWork.some((w) => w.path === paths.lab))
+                record(paths.lab)
+            }}
+            onCheck={(n, total) => {
+              record(paths.lab, n === total)
+              recordScore(n + '/' + total)
+            }}
+          />
+        ) : (
+          <section data-section-screen="">
+            <h1>{t('program')}</h1>
+            <p>
+              {t(availability === 'preparing' ? 'preparing' : 'unavailable')}
+            </p>
+            {button(t('retry'), () => setAvailability('ready'))}
+          </section>
+        )
+      ) : (
+        <div className="research-editor">
+          <Workbench
+            key={owner + '-' + labVersion + '-' + epoch}
+            locale={locale}
+            layout={layout}
+            draft={drafts[owner] ?? seedDraft}
+            onDraft={changeDraft}
+            onStart={() => {
+              if (!ownerWork.some((w) => w.path === paths.lab))
+                record(paths.lab)
+            }}
+            onCheck={(passing, total) => {
+              record(paths.lab, passing === total)
+              recordScore(passing + '/' + total)
+            }}
+            active={[paths.lab, paths.memberLab].some((p) => p === path)}
+            help={link(paths.guide, t('blocksHelp'))}
+            availability={availability}
+            retry={() => setAvailability('ready')}
+          />
+        </div>
+      )}
       <nav>
+        {layout === 'orbita' && link(paths.guide, t('blocksHelp'))}
         {link(paths.scenario, q.trays)}
         {link(paths.progress, t('progress'))}
       </nav>
     </>,
-    page(
-      resumable ? t('unfinished') : t('homeTitle'),
-      <>
-        {signedOut && <p>{t('signedOut')}</p>}
-        {owner !== 'guest' && (
-          <small>
-            {t('active')}: {t(owner)}
-          </small>
-        )}
-        {resumable ? (
-          <div className="resume-card primary-link">
-            {link(resumable.path, t('resume') + ' · ' + title(resumable.path))}
-          </div>
-        ) : (
-          <section className="home-demo">
-            <dl className="boxes">
-              <MemoryBox
-                letter="A"
-                locale={locale}
-                value={homeStepped ? 3 : 2}
-                previous={homeStepped ? 2 : undefined}
-              />
-            </dl>
-            <strong>{t('homeInstruction')}</strong>
-            {homeStepped ? (
-              <div className="primary-link">
-                {link(paths.lab, t('workshop'))}
-              </div>
-            ) : (
-              <Button
-                label={t('homeStep')}
-                onClick={() => setHomeStepped(true)}
-              />
-            )}
-          </section>
-        )}
-        <nav className="menu">
-          {link(paths.scenario, t('start'))}
-          {link(paths.library, q.library)}
-          {link(paths.academy, t('academy'))}
-          {link(paths.practice, t('practice'))}
-          {link(paths.progress, t('progress'))}
-          {link(
-            auth.current ? paths.profiles : paths.access,
-            t(auth.current ? 'profiles' : 'account'),
-          )}
-        </nav>
-      </>,
-    ),
+    <>
+      <LearnerHome
+        key={owner + '-' + epoch}
+        locale={locale}
+        returning={!!resumable}
+        activity={
+          resumable
+            ? {
+                title: title(resumable.path),
+                href:
+                  '?material=' +
+                  encodeURIComponent(resumable.path) +
+                  '#' +
+                  destination(resumable.path),
+              }
+            : undefined
+        }
+        links={{
+          lab: '?material=' + paths.lab + '#s05',
+          academy: '?material=' + paths.academyPath + '#s20',
+          library: '?material=' + paths.library + '#s01',
+        }}
+      />
+      {signedOut && <p role="status">{t('signedOut')}</p>}
+      {pendingExit && (
+        <section data-account-panel="">
+          <p>{account.pendingBody}</p>
+          {button(account.reconnect, () => {
+            setPendingExit(false)
+            setOffline(false)
+          })}
+        </section>
+      )}
+      <nav data-journey-links="">
+        {link(paths.scenario, t('start'))}
+        {link(paths.practice, t('practice'))}
+        {link(paths.progress, t('progress'))}
+        {link(auth.current ? paths.settings : paths.access, t('account'))}
+      </nav>
+    </>,
     <Academy
       key={owner + '-' + epoch + '-' + lessonVersion}
       locale={locale}
@@ -407,13 +537,14 @@ export function useJourney(
     page(
       t('guide'),
       <>
-        {note}
-        <Disclosure label="Zwiększ">
-          <p>Zwiększ B o A</p>
+        <Disclosure label={assemblyCopy[locale].operations.add}>
+          <p>
+            {assemblyCopy[locale].operations.add} B {assemblyCopy[locale].by} A
+          </p>
           <p>{t('addHelp')}</p>
         </Disclosure>
-        <Disclosure label="Jeżeli">
-          <p>Jeżeli A = 0</p>
+        <Disclosure label={assemblyCopy[locale].operations.condition}>
+          <p>{assemblyCopy[locale].operations.condition} A = 0</p>
           <p>{t('branchHelp')}</p>
         </Disclosure>
         {link(guideFrom, t('back'))}
@@ -440,13 +571,13 @@ export function useJourney(
           })}
         {owner !== 'guest' && (
           <small>
-            {t('active')}: {t(owner)}
+            {t('active')}: {ownerName(owner)}
           </small>
         )}
         {!ownerWork.length ? (
           <p>{t('none')}</p>
         ) : (
-          <ul>
+          <ul data-account-list="">
             {ownerWork.map((w) => (
               <li key={w.path}>
                 {link(
@@ -474,7 +605,6 @@ export function useJourney(
           </Disclosure>
         )}
         <h2>{t('sendTitle')}</h2>
-        {note}
         {results[owner] && (
           <p>
             {t('score')}: {results[owner]}
@@ -499,65 +629,147 @@ export function useJourney(
             <nav>
               {link(paths.transfer, t('transfer'))}
               {link(paths.sync, t('device'))}
-              {link(paths.profiles, t('profiles'))}
+              {sessionKind.current === 'family' &&
+                link(paths.profiles, account.manage)}
             </nav>
           </>
         )}
       </>,
     ),
     page(
-      t('account'),
+      account.access,
       <>
-        {note}
         {access === 'private' && <p>{t('private')}</p>}
-        {['login', 'register'].includes(access) ? (
+        {pendingExit ? (
           <>
-            <p>{t(access as 'login' | 'register')}</p>
-            {button(t('enter'), () => {
-              auth.current = true
-              setSignedOut(false)
-              show(paths.profiles)
+            <p>{account.pendingBody}</p>
+            {button(account.reconnect, () => {
+              setPendingExit(false)
+              setOffline(false)
             })}
           </>
+        ) : access === 'register' || access === 'login' ? (
+          <>
+            <h2>{account[access]}</h2>
+            <p>{access === 'register' ? account.policy : account.loginBody}</p>
+            <fieldset>
+              <legend>{account.kind}</legend>
+              {(['individual', 'family'] as const).map((k) => (
+                <label key={k} data-account-choice="">
+                  <input
+                    type="radio"
+                    name="fixture-account-kind"
+                    checked={kind === k}
+                    onChange={() => setKind(k)}
+                  />
+                  {account[k]}
+                </label>
+              ))}
+            </fieldset>
+            {access === 'login' && (
+              <>
+                <label data-account-choice="">
+                  <input
+                    type="checkbox"
+                    disabled={variant === 'trustDenied'}
+                    checked={trust}
+                    onChange={(e) => setTrust(e.target.checked)}
+                  />
+                  {account.trust}
+                </label>
+                <p>
+                  {variant === 'trustDenied'
+                    ? account.unavailableTrust
+                    : account.trustHelp}
+                </p>
+              </>
+            )}
+            {button(
+              access === 'login' ? t('enter') : account.requestLink,
+              () => {
+                if (access === 'login') enterAccount()
+                else {
+                  selectedKind.current = kind
+                  setChallenge('sent')
+                  show(paths.verify)
+                }
+              },
+            )}
+            {button(account.cancel, () => setAccess('choice'))}
+          </>
         ) : (
-          <div className="actions">
-            {button(t('login'), () => setAccess('login'))}
-            {button(t('register'), () => setAccess('register'))}
+          <div data-account-actions="">
+            {button(account.login, () => {
+              setTrust(false)
+              setAccess('login')
+            })}
+            {button(account.register, () => setAccess('register'))}
           </div>
         )}
-        {link(paths.home, t('guest'))}
+        {link(paths.recover, account.recover)} {link(paths.home, account.guest)}
       </>,
     ),
     page(
-      t('profiles'),
-      auth.current ? (
+      account.picker,
+      manager.current && auth.current ? (
         <>
-          {note}
-          <div className="actions">
-            {(['circle', 'triangle'] as const).map((alias) => (
-              <Button
-                key={alias}
-                label={t(alias)}
-                pressed={owner === alias}
-                onClick={() => {
-                  setOwner(alias)
-                  resetTransfer()
-                  setDeviceStage(0)
-                  setStorage('')
-                  show(paths.privateProgress)
+          <p>{family.length ? account.pickerBody : account.noProfiles}</p>
+          {creating ? (
+            <>
+              <TextField
+                label={account.alias}
+                value={aliasDraft}
+                error={aliasError ? account.otherAlias : undefined}
+                onChange={(v) => {
+                  setAliasDraft(v)
+                  setAliasError(false)
                 }}
               />
-            ))}
-          </div>
-          {owner !== 'guest' && (
-            <p>
-              {t('active')}: {t(owner)}
-            </p>
+              {button(account.create, () => {
+                if (
+                  !aliasDraft.trim() ||
+                  family.some((f) => ownerName(f) === aliasDraft.trim())
+                ) {
+                  setAliasError(true)
+                  return
+                }
+                setAlias(aliasDraft.trim())
+                setFamily((old) => [...old, 'created'])
+                setCreating(false)
+              })}
+              {button(account.cancel, () => setCreating(false))}
+            </>
+          ) : (
+            <>
+              <div data-account-actions="">
+                {family.map((id) => (
+                  <Button
+                    key={id}
+                    label={ownerName(id)}
+                    onClick={() => {
+                      manager.current = false
+                      setOwner(id)
+                      setDenied(false)
+                      resetTransfer()
+                      setDeviceStage(0)
+                      setStorage('')
+                      show(paths.privateProgress)
+                    }}
+                  />
+                ))}
+              </div>
+              {!family.includes('created') &&
+                button(account.create, () => {
+                  setAliasDraft('')
+                  setAliasError(false)
+                  setCreating(true)
+                })}
+            </>
           )}
-          {link(paths.settings, t('settings'))}
+          {link(paths.settings, account.logout)}
         </>
       ) : (
-        link(paths.access, t('account'))
+        <p>{account.permissionBody}</p>
       ),
     ),
     page(
@@ -566,15 +778,14 @@ export function useJourney(
         link(paths.access, t('account'))
       ) : (
         <>
-          {note}
           <p>
-            {t('active')}: {t(owner)}
+            {t('active')}: {ownerName(owner)}
           </p>
           {transferStage === 'select' ? (
             <>
               <p>{t('selectWork')}</p>
               {works.guest.map((w) => (
-                <label key={w.path} className="check">
+                <label key={w.path} data-account-choice="">
                   <input
                     type="checkbox"
                     checked={selected.includes(w.path)}
@@ -605,7 +816,7 @@ export function useJourney(
                 button(t('retry'), () => move(false))}
             </>
           )}
-          {link(paths.profiles, t('cancel'))}
+          {link(paths.privateProgress, t('cancel'))}
           {link(paths.privateProgress, t('progress'))}
         </>
       ),
@@ -616,7 +827,6 @@ export function useJourney(
         link(paths.access, t('account'))
       ) : (
         <>
-          {note}
           {deviceStage < 2 ? (
             <>
               <p>{t(deviceStage === 0 ? 'saved' : 'tablet')}</p>
@@ -627,6 +837,22 @@ export function useJourney(
           ) : deviceStage === 2 ? (
             <>
               <p>{t('conflict')}</p>
+              <div data-account-version="">
+                <h3>{t('desktop')}</h3>
+                <pre>
+                  {editorRows(programs.F1)
+                    .map((r) => sentence(r, [], locale))
+                    .join('\n')}
+                </pre>
+              </div>
+              <div data-account-version="">
+                <h3>{t('tablet')}</h3>
+                <pre>
+                  {editorRows(programs.F2)
+                    .map((r) => sentence(r, [], locale))
+                    .join('\n')}
+                </pre>
+              </div>
               {(['F1', 'F2'] as const).map((card) => (
                 <Button
                   key={card}
@@ -653,7 +879,6 @@ export function useJourney(
     page(
       t('practice'),
       <>
-        {note}
         {practice.stage === 'rules' ? (
           <>
             <p>{t('rules')}</p>
@@ -664,7 +889,7 @@ export function useJourney(
           </>
         ) : practice.stage === 'active' ? (
           <>
-            <p>
+            <p data-practice-clock="">
               {t('seconds')}: {practice.seconds}
             </p>
             <nav>
@@ -698,8 +923,8 @@ export function useJourney(
       t('settings'),
       auth.current ? (
         <>
-          {note}
-          <p>{owner === 'guest' ? t('account') : t(owner)}</p>
+          <p>{owner === 'guest' ? t('account') : ownerName(owner)}</p>
+          <p>{trust ? account.trusted : account.untrusted}</p>
           {exitStage === 'warning' ? (
             <>
               <p>{t('warning')}</p>
@@ -707,11 +932,15 @@ export function useJourney(
                 setExitStage('cancelled')
                 show(returnPath)
               })}
-              {button(t('exit'), logout)}
+              {button(t('exit'), () => {
+                setPendingExit(offline)
+                logout()
+              })}
             </>
           ) : (
             <>
-              {link(paths.profiles, t('profiles'))}
+              {sessionKind.current === 'family' &&
+                link(paths.profiles, account.manage)}
               {button(t('exit'), () => setExitStage('warning'))}
             </>
           )}
@@ -720,9 +949,124 @@ export function useJourney(
         link(paths.access, t('account'))
       ),
     ),
+    page(
+      account.recover,
+      <>
+        <p role="status">
+          {recovery === 'expired'
+            ? account.expiredLink
+            : recovery === 'complete'
+              ? account.resetDone
+              : recovery === 'sent'
+                ? account.sentBody
+                : account.policy}
+        </p>
+        {recovery === 'request' || recovery === 'expired' ? (
+          button(account.requestLink, () => setRecovery('sent'))
+        ) : recovery === 'sent' ? (
+          <>
+            {button(account.openLink, () => setRecovery('opened'))}
+            {button(t('expireLink'), () => setRecovery('expired'))}
+          </>
+        ) : recovery === 'opened' ? (
+          button(account.reset, () => {
+            if (auth.current) logout()
+            setRecovery('complete')
+            show(paths.recover)
+          })
+        ) : (
+          button(account.login, () => {
+            setAccess('login')
+            show(paths.access)
+          })
+        )}
+        {link(paths.access, account.cancel)}
+      </>,
+    ),
+    page(
+      account.activate,
+      <>
+        <p role="status">
+          {challenge === 'expired'
+            ? account.expiredLink
+            : challenge === 'complete'
+              ? t('verified')
+              : account.sentBody}
+        </p>
+        {challenge === 'expired' ? (
+          button(account.resend, () => {
+            setAccess('register')
+            show(paths.access)
+          })
+        ) : challenge === 'sent' ? (
+          <>
+            {button(account.openLink, () => setChallenge('opened'))}
+            {button(t('expireLink'), () => setChallenge('expired'))}
+          </>
+        ) : challenge === 'opened' ? (
+          button(account.activate, () => {
+            setChallenge('complete')
+            setKind(selectedKind.current)
+            if (selectedKind.current === 'family') {
+              setFamily([])
+              setAlias('')
+            }
+          })
+        ) : (
+          button(account.login, () => {
+            setAccess('login')
+            show(paths.access)
+          })
+        )}
+        {link(paths.access, account.cancel)}
+      </>,
+    ),
+    page(
+      account.confirm,
+      auth.current && sessionKind.current === 'family' ? (
+        <>
+          <p>{t('managerPrompt')}</p>
+          {denied && <p role="alert">{account.permissionBody}</p>}
+          {button(t('confirmFixture'), () => {
+            manager.current = true
+            setDenied(false)
+            show(paths.profiles)
+          })}
+          {button(t('denyFixture'), () => setDenied(true))}
+          {link(managementReturn.current, account.cancel)}
+        </>
+      ) : (
+        <p>{account.permissionBody}</p>
+      ),
+    ),
+    <LiveLab
+      key={'scratch-' + owner + '-' + epoch}
+      locale={locale}
+      scratch
+      active={path === paths.scratch}
+      draft={scratch[owner] ?? seedDraft}
+      onDraft={(d) => setScratch((old) => ({ ...old, [owner]: d }))}
+      onStart={() => {}}
+      onCheck={() => {}}
+    />,
+    <div data-learning-scene="">
+      <header>
+        <h1>{learningCopy[locale].pathTitle}</h1>
+        <p>{learningCopy[locale].pathText}</p>
+      </header>
+      <section data-learner-hero="">
+        <div>
+          <h2>{t('lesson')}</h2>
+          <p>{learningCopy[locale].lessonAbout}</p>
+          {link(paths.academy, learningCopy[locale].continue)}
+        </div>
+        <TrayFigure locale={locale} />
+      </section>
+    </div>,
   ]
   return {
     pages,
+    ownerLabel: ownerName(owner),
     guard,
     entering,
     preset,

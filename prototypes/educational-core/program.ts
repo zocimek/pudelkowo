@@ -8,6 +8,8 @@ export const operations = [
   'Wypisz pudełko',
   'Jeżeli',
   'Skocz do',
+  'Wypisz napis',
+  'Przejdź do nowej linii',
 ] as const
 export type Row = readonly [(typeof operations)[number], ...string[]]
 export const addition: Row = ['Zwiększ', 'B', 'A']
@@ -46,11 +48,20 @@ export const samples: Record<Row[0], Row> = {
   'Wypisz pudełko': ['Wypisz pudełko', 'B'],
   Jeżeli: ['Jeżeli', 'A', '=', '0', 'end', 'end'],
   'Skocz do': ['Skocz do', 'end'],
+  'Wypisz napis': ['Wypisz napis', ''],
+  'Przejdź do nowej linii': ['Przejdź do nowej linii'],
 }
 
 export function replaceOperation(row: Row, op: Row[0]): Row {
   const prior = row[0]
   if (prior === op) return row
+  if (
+    op === 'Wypisz napis' ||
+    op === 'Przejdź do nowej linii' ||
+    prior === 'Wypisz napis' ||
+    prior === 'Przejdź do nowej linii'
+  )
+    return samples[op]
   const destination =
     prior === 'Jeżeli' ? row[4]! : prior === 'Skocz do' ? row[1]! : 'end'
   if (op === 'Skocz do') return [op, destination]
@@ -120,7 +131,9 @@ export function simulate(rows: readonly Row[], input: number) {
         frame.boxes[box] = input
         frame.consumed++
       }
-    } else if (op === 'Wypisz pudełko') frame.output += String(frame.boxes[box])
+    } else if (op === 'Wypisz napis') frame.output += target
+    else if (op === 'Przejdź do nowej linii') frame.output += '\n'
+    else if (op === 'Wypisz pudełko') frame.output += String(frame.boxes[box])
     else if (op === 'Skocz do') jump = target
     else if (op === 'Jeżeli') {
       const right = operand(rhs!)

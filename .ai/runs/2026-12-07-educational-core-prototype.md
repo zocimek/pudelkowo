@@ -75,9 +75,9 @@ Next: owner review of the row, then stage 1 visual directions A/B in Storybook.
 ## Progress
 
 - [x] 1.1 Integrate the accepted Orbita main revision and preserve revision-001.
-- [ ] 2.1 Connect the public shell and assigned and standalone labs to the live prototype.
-- [ ] 3.1 Migrate the remaining learning, progress and family compositions.
-- [ ] 4.1 Verify the nine walks, matched visual evidence and anonymous feedback export.
+- [x] 2.1 Connect the public shell and assigned and standalone labs to the live prototype.
+- [x] 3.1 Migrate the remaining learning, progress and family compositions.
+- [ ] 4.1 Verify the fourteen mapped walks, matched visual evidence and anonymous feedback export.
 - [ ] 5.1 Publish the verified revision and owner handoff on PR #52.
 
 ### 2026-12-07 · Orbita adoption
@@ -94,3 +94,8 @@ Next: connect the guest repair walk to actual execution, then exercise the remai
 
 Separated the Laboratory workspace, catalog list and account panel from their demonstration data. The shared home accepts the current learner activity. Preserved the original catalog presets and restored contrast in the archived direction stories.
 The guest repair walk passed at 320 and 1440 pixels using the extracted workspace. Next: publish the live routes and verify the full catalog, including language-switch focus.
+
+### 2026-12-07 · Connect the learner and family journeys
+
+Connected the Orbita shell, learning materials, separate scratch draft and assigned workspace to session state. The live simulator preserves jump destinations and grades literal output. Added local verification, recovery, empty-family setup, handoff and confirmed return to management.
+Chromium exercised the mapped walks, participant layouts, feedback export, literal 17, drag insertion and the failed-case repair. Independent documentation review corrected home, layout switching and exit outcome descriptions. Next: repeat validation on the published candidate and attach matching catalog/prototype frames.

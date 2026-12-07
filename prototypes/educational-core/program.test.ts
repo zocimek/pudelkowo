@@ -227,3 +227,44 @@ it('preserves compatible instruction fields and outgoing destinations', () => {
     arrange([['Skocz do', '2'], arithmetic], [-1, 0, 1], samples.Ustaw),
   ).toEqual([samples.Ustaw, ['Skocz do', '3'], arithmetic])
 })
+
+import { editorRows, learnerProgram } from './workspaceProgram'
+it('preserves destinations, signed operands and exact text across editor moves', () => {
+  const rows: Row[] = [
+    ['Ustaw', 'D', '-13'],
+    ['Skocz do', '4'],
+    ['Wypisz napis', 'bad'],
+    ['Wypisz pudełko', 'D'],
+    ['Przejdź do nowej linii'],
+    ['Wypisz napis', ' x  '],
+    ['Jeżeli', 'D', '=', 'D', 'end', '2'],
+  ]
+  const editable = editorRows(rows)
+  expect(learnerProgram(editable)).toEqual(rows)
+  const moved = [
+    editable[0]!,
+    editable[1]!,
+    editable[3]!,
+    editable[4]!,
+    editable[5]!,
+    editable[6]!,
+    editable[2]!,
+  ]
+  expect(learnerProgram(moved)[1]).toEqual(['Skocz do', '3'])
+  expect(simulate(learnerProgram(moved), 0).frames.at(-1)?.output).toBe(
+    '-13\n x  ',
+  )
+  expect(
+    learnerProgram(moved.filter((r) => r.id !== editable[3]!.id))[1],
+  ).toEqual(['Skocz do', 'missing'])
+  expect(learnerProgram(editorRows(programs.F1))).toEqual(programs.F1)
+})
+it('uses fresh compatible defaults when switching to or from literal output', () => {
+  for (const [prior, op, next] of [
+    [['Ustaw', 'B', '2'], 'Wypisz napis', ['Wypisz napis', '']],
+    [['Ustaw', 'B', '2'], 'Przejdź do nowej linii', ['Przejdź do nowej linii']],
+    [['Wypisz napis', 'abc'], 'Ustaw', ['Ustaw', 'B', '2']],
+    [['Przejdź do nowej linii'], 'Zwiększ', ['Zwiększ', 'B', 'A']],
+  ] as const)
+    expect(replaceOperation(prior, op)).toEqual(next)
+})

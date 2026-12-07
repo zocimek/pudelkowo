@@ -144,8 +144,8 @@ try {
     const review = page.locator('.review')
     if (!(await review.evaluate((e) => e.open)))
       await review.locator('summary').click()
-    await page.getByLabel('Language', { exact: true }).selectOption('en')
-    await page.getByLabel('Theme', { exact: true }).selectOption('dark')
+    await review.getByLabel('Language', { exact: true }).selectOption('en')
+    await review.getByLabel('Theme', { exact: true }).selectOption('dark')
     if (width === 320)
       await page.evaluate(
         () => (document.documentElement.style.fontSize = '200%'),
@@ -154,7 +154,7 @@ try {
     await expect(results.locator('h2')).toHaveText('1 of 3 cases passed')
     await results.locator('[data-case="2"] button').press('Enter')
     for (const layout of ['sentence', 'listing', 'blocks']) {
-      await page.getByLabel('Editor layout').selectOption(layout)
+      await review.getByLabel('Editor layout').selectOption(layout)
       await expect(panel.locator('.console-read')).toHaveText(
         'Nothing read yet.',
       )

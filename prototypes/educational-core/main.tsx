@@ -1,7 +1,18 @@
+import { LayerFigure } from './LayerFigure'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
-import { readLocale, saveLocale } from '../../src/localePreference'
+import { LibraryCatalog } from '../../stories/learning/LibraryCatalog'
+import { LearnerShell } from '../../src/design-system/learner/LearnerShell'
+import type { LearnerSection } from '../../src/design-system/learner/navigation'
+import {
+  readAppearance,
+  saveAppearance,
+  applyAppearance,
+  parseAppearance,
+  readLocale,
+  saveLocale,
+} from '../../src/localePreference'
 import { Button } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
 import { TextField } from '../../src/components/base/TextField'
@@ -24,7 +35,7 @@ declare global {
   }
 }
 const screens = Array.from(
-  { length: 15 },
+  { length: 20 },
   (_, i) => 's' + String(i + 1).padStart(2, '0'),
 )
 const screenNames = [
@@ -43,6 +54,11 @@ const screenNames = [
   'Saved versions',
   'Practice',
   'Settings',
+  'Recovery',
+  'Verification',
+  'Return to management',
+  'Standalone Laboratory',
+  'Academy path',
 ]
 const defaults = [
   paths.library,
@@ -60,6 +76,11 @@ const defaults = [
   paths.sync,
   paths.practice,
   paths.settings,
+  paths.recover,
+  paths.verify,
+  paths.manage,
+  paths.scratch,
+  paths.academyPath,
 ]
 function readPath() {
   const requested = new URLSearchParams(location.search).get('material')
@@ -88,7 +109,7 @@ function App() {
     () => new URLSearchParams(location.search).get('variant') ?? 'full',
   )
   const [locale, setLocale] = useState(readLocale)
-  const [dark, setDark] = useState(false)
+  const [appearance, setAppearance] = useState(readAppearance)
   const [attempts, setAttempts] = useState<Record<string, Attempt>>({})
   const navigating = useRef(false)
   const fieldArea = useRef<HTMLFormElement>(null)
@@ -148,8 +169,9 @@ function App() {
   useLayoutEffect(() => {
     saveLocale(locale)
     document.documentElement.lang = locale
-    document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-  }, [locale, dark])
+    applyAppearance(appearance)
+    saveAppearance(appearance)
+  }, [locale, appearance])
   useLayoutEffect(() => {
     const input = fieldArea.current?.querySelector('input')
     input?.setAttribute('aria-describedby', 'attempt-result')
@@ -158,7 +180,16 @@ function App() {
       String(!!attempt.result && attempt.result !== 'success'),
     )
   }, [key, attempt.result])
+  const currentNavigation = useRef({
+    show,
+    guard: j.guard,
+    entering: j.entering,
+  })
   useLayoutEffect(() => {
+    currentNavigation.current = { show, guard: j.guard, entering: j.entering }
+  })
+  useLayoutEffect(() => {
+    if (variant !== 'full') j.preset(variant)
     const initial = j.guard(path)
     if (initial !== path) {
       j.entering(path)
@@ -190,11 +221,12 @@ function App() {
             variant: 'full',
           }
         }
-        const allowed = j.guard(visit.path)
+        const allowed = currentNavigation.current.guard(visit.path)
         if (allowed !== visit.path) {
-          show(visit.path)
+          currentNavigation.current.show(visit.path)
           return
         }
+        currentNavigation.current.entering(visit.path)
         history.replaceState(null, '', href(visit.path, visit.variant))
         flushSync(() => {
           setPath(visit.path)
@@ -207,7 +239,7 @@ function App() {
       pickingScreen = false
     }
     function restore() {
-      show(
+      currentNavigation.current.show(
         readPath(),
         new URLSearchParams(location.search).get('variant') ?? 'full',
         false,
@@ -284,33 +316,47 @@ function App() {
       ').'
   }
   const body = [
-    <>
-      <h1>{t.library}</h1>
-      {variant === 'empty' ? (
-        <p>{t.emptyLibrary}</p>
-      ) : (
-        <>
-          <p>{t.choose}</p>
-          <ul>
-            {listing(paths.scenario, t.scenario, t.trays)}
-            {listing(paths.shared, t.task, t.inverse, true)}
-            {listing(paths.lock, t.task, t.lock)}
-            {listing(paths.lab, tx('program'), t.trays)}
-          </ul>
-        </>
-      )}
-    </>,
-    <>
+    <LibraryCatalog
+      locale={locale}
+      emptyMessage={t.emptyLibrary}
+      entries={
+        variant === 'empty'
+          ? []
+          : [
+              {
+                name: t.trays,
+                kind: 'scenario',
+                detail: t.setting,
+                href: href(paths.scenario, variant),
+              },
+              {
+                name: t.inverse,
+                kind: 'single',
+                detail: locale === 'en' ? t.polish : t.inverse,
+                href: href(paths.shared, variant),
+              },
+              {
+                name: t.lock,
+                kind: 'single',
+                detail: t.lockPrompt,
+                href: href(paths.lock, variant),
+              },
+              {
+                name: tx('program'),
+                kind: 'single',
+                detail: tx('programTask'),
+                href: href(paths.lab, variant),
+              },
+            ]
+      }
+    />,
+    <div data-learning-scene="">
       <h1>{t.trays}</h1>
       <p>{t.setting}</p>
       {variant !== 'minimal' && (
-        <section aria-label={tx('layerTitle')}>
+        <section data-learning-panel="" aria-label={tx('layerTitle')}>
           <h2>{tx('layerTitle')}</h2>
-          <div className="trays" aria-hidden="true">
-            {[1, 2, 3, 4].map((n) => (
-              <span key={n}>● ● ●</span>
-            ))}
-          </div>
+          <LayerFigure locale={locale} />
           <p>
             {tx('byTray')}: <samp>3+3+3+3 = 12</samp>
           </p>
@@ -327,18 +373,20 @@ function App() {
         </section>
       )}
       <h2>{t.select}</h2>
-      <ul>
+      <ul data-learning-list="">
         {listing(paths.total, t.task, t.total)}
         {listing(paths.inverse, t.task, t.inverse, true)}
         {listing(paths.academy, tx('academy'), tx('lesson'))}
         {listing(paths.memberLab, tx('program'), t.trays)}
       </ul>
       {link(paths.library, t.library)}
-    </>,
+    </div>,
     <>
+      <h1>{t[item]}</h1>
       {j.isPractice ? (
         <Learning
-          question={t[item]}
+          embedded
+          question={t.answer}
           context={
             <p>
               {item === 'total'
@@ -367,7 +415,8 @@ function App() {
         />
       ) : (
         <Learning
-          question={t[item]}
+          embedded
+          question={t.answer}
           context={
             <>
               {fallback && languageLabel}
@@ -435,9 +484,15 @@ function App() {
       </nav>
     </>,
     <>
-      <h1>{t.absent}</h1>
-      <p>{t.missing}</p>
-      {link(paths.library, t.recover)}
+      <div data-learning-scene="">
+        <header>
+          <h1>{t.absent}</h1>
+        </header>
+        <section data-learning-panel="">
+          <p>{t.missing}</p>
+          {link(paths.library, t.recover)}
+        </section>
+      </div>
     </>,
     ...j.pages,
   ]
@@ -457,29 +512,97 @@ function App() {
     '#35 · Two local device cards.',
     '#39/#40 · Manual clock and submitted answers.',
     '#36 · Simulated shared-device exit.',
+    'One-use recovery link fixture.',
+    'Explicit activation fixture.',
+    'Fresh family manager proof fixture.',
+    'Independent scratch draft.',
+    'Open the tray lesson.',
   ]
   return (
     <>
-      <header className="brand">Pudełkowo</header>
-      {screens.map((id, i) => (
-        <section className="screen" key={id} id={id}>
-          <div className="screen-meta">{id}</div>
-          <div className="frame">
-            {body[i]}
-            {id !== 's06' && (
-              <nav aria-label={tx('home')}>
-                {link(paths.home, tx('home'))}
-                {j.owner !== 'guest' &&
-                  id !== 's15' &&
-                  link(paths.settings, tx('settings'))}
-              </nav>
-            )}
-          </div>
-          <aside className="notes">
-            <p className="note">{notes[i]}</p>
-          </aside>
-        </section>
-      ))}
+      <div
+        onClick={(e) => {
+          if (
+            e.defaultPrevented ||
+            e.metaKey ||
+            e.ctrlKey ||
+            e.shiftKey ||
+            e.altKey ||
+            !(e.target instanceof Element)
+          )
+            return
+          const anchor = e.target.closest('a[href]')
+          if (!anchor) return
+          const url = new URL(anchor.getAttribute('href')!, location.href)
+          const material = url.searchParams.get('material')
+          if (
+            url.origin === location.origin &&
+            url.pathname === location.pathname &&
+            material
+          ) {
+            e.preventDefault()
+            show(material)
+          }
+        }}
+      >
+        <LearnerShell
+          locale={locale}
+          appearance={appearance}
+          onAppearanceChange={setAppearance}
+          onLocaleChange={setLocale}
+          section={
+            (
+              {
+                s01: 'library',
+                s02: 'library',
+                s03: 'exercise',
+                s04: 'missing',
+                s05: 'lab',
+                s06: 'home',
+                s07: 'academy',
+                s08: 'academy',
+                s09: 'progress',
+                s14: 'training',
+                s19: 'lab',
+                s20: 'academy',
+              } as Record<string, LearnerSection>
+            )[destination(path)] ?? 'account'
+          }
+          profileLabel={j.owner === 'guest' ? undefined : j.ownerLabel}
+          links={{
+            home: href(paths.home, variant),
+            academy: href(paths.academyPath, variant),
+            lab: href(paths.scratch, variant),
+            library: href(paths.library, variant),
+            training: href(paths.practice, variant),
+            progress: href(paths.progress, variant),
+            account: href(
+              j.owner === 'guest' ? paths.access : paths.settings,
+              variant,
+            ),
+          }}
+        >
+          {screens.map((id, i) => (
+            <section className="screen" key={id} id={id}>
+              <div className="screen-meta">{id}</div>
+              <div className="frame">
+                {body[i]}
+                {id !== 's06' && (
+                  <nav aria-label={tx('home')}>
+                    {link(paths.home, tx('home'))}
+                    {j.owner !== 'guest' &&
+                      id !== 's15' &&
+                      link(paths.settings, tx('settings'))}
+                  </nav>
+                )}
+              </div>
+              <aside className="notes">
+                <p className="note">{notes[i]}</p>
+              </aside>
+            </section>
+          ))}
+        </LearnerShell>
+      </div>
       <details className="review">
         <summary>Prototype review</summary>
         <div className="doc-toolbar" lang="en">
@@ -511,9 +634,10 @@ function App() {
             Theme{' '}
             <select
               aria-label="Theme"
-              value={dark ? 'dark' : 'light'}
-              onChange={(e) => setDark(e.target.value === 'dark')}
+              value={appearance}
+              onChange={(e) => setAppearance(parseAppearance(e.target.value))}
             >
+              <option>system</option>
               <option>light</option>
               <option>dark</option>
             </select>
@@ -561,6 +685,9 @@ function App() {
                 ['devices', paths.sync, 'P13 · Conflict'],
                 ['expire', paths.practice, 'P14 · Expiry'],
                 ['family', paths.settings, 'P15 · Shared device'],
+                ['trustedReturn', paths.home, 'Trusted learner return'],
+                ['offlineExit', paths.settings, 'Offline exit'],
+                ['trustDenied', paths.access, 'Trust unavailable'],
               ].map(([mode, next, label]) => (
                 <option key={label} value={mode + '|' + next}>
                   {label}
@@ -585,8 +712,10 @@ function App() {
                 }
               }}
             >
-              {['sentence', 'blocks', 'listing'].map((v) => (
-                <option key={v}>{v}</option>
+              {['orbita', 'sentence', 'blocks', 'listing'].map((v) => (
+                <option key={v} value={v}>
+                  {v === 'orbita' ? 'Orbita' : v}
+                </option>
               ))}
             </select>
           </label>

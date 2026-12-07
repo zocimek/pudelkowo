@@ -272,7 +272,22 @@ const labels = {
   pick: ['Wybierz zadanie', 'Choose a task'],
   cancel: ['Anuluj', 'Cancel'],
   resumeLesson: ['Wróć do lekcji', 'Return to lesson'],
+  layerCaption: [
+    'Cztery tacki. Pionki na każdej: {n}. W pudełku B: {b}.',
+    'Four trays. Pieces on each: {n}. In box B: {b}.',
+  ],
   layerTitle: ['Cztery tacki po trzy pionki', 'Four trays of three pieces'],
+  verified: [
+    'Adres potwierdzony. Możesz się zalogować.',
+    'Address verified. You can now sign in.',
+  ],
+  expireLink: ['Zasymuluj wygaśnięcie linku', 'Simulate link expiry'],
+  managerPrompt: [
+    'Potwierdź dostęp opiekuna w tej sesji pokazowej.',
+    'Confirm manager access in this example session.',
+  ],
+  confirmFixture: ['Potwierdź jako opiekun', 'Confirm as manager'],
+  denyFixture: ['Pokaż odmowę', 'Show refusal'],
   newTask: ['Nowe zadanie', 'New task'],
 } satisfies Record<string, [string, string]>
 export function copy(locale: Locale) {

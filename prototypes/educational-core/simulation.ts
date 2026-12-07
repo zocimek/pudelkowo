@@ -19,12 +19,27 @@ export const paths = {
   sync: 'devices',
   practice: 'practice',
   settings: 'settings',
+  recover: 'recover',
+  verify: 'verify',
+  manage: 'family/confirm',
+  scratch: 'playground',
+  academyPath: 'academy/path',
   practiceTotal: 'practice/total',
   practiceLock: 'practice/lock',
 } as const
 export type Item = 'total' | 'inverse' | 'lock'
 export function destination(path: string) {
   switch (path) {
+    case paths.recover:
+      return 's16'
+    case paths.verify:
+      return 's17'
+    case paths.manage:
+      return 's18'
+    case paths.scratch:
+      return 's19'
+    case paths.academyPath:
+      return 's20'
     case paths.library:
       return 's01'
     case paths.scenario:

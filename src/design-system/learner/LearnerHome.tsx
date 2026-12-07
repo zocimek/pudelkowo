@@ -61,7 +61,7 @@ export function LearnerHome({
               </a>
             </div>
           </div>
-          <div data-first-step="" aria-live="polite">
+          <div key={locale} data-first-step="" aria-live="polite">
             <b>A = {stepped ? '3' : '2'}</b>
             {stepped && <p>{t.changed}</p>}
           </div>

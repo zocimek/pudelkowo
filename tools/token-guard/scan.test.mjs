@@ -43,6 +43,14 @@ test('only an individual pointer-highlighted option may suppress its native outl
 
 test('drag handles leave touch scrolling and pointer editing available on the program', () => {
   const file = 'src/design-system/styles/program-drag.css'
+  const rowPadding = 'padding-block: calc(var(--layout-lab-subgroup) + 0.5lh)'
+  assert.deepEqual(
+    scan(file, '[data-drop-slot]{' + rowPadding + '}', policy),
+    [],
+  )
+  assert.deepEqual(scan(file, '[data-row-grip]{' + rowPadding + '}', policy), [
+    rowPadding,
+  ])
   assert.deepEqual(
     scan(
       file,

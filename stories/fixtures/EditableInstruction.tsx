@@ -110,9 +110,10 @@ export function EditableInstruction({
         ...(missing
           ? [{ value: r[key], label: copy.missing, lang: locale }]
           : []),
-        ...rows.map((item) => ({
+        ...rows.map((item, index) => ({
           value: item.id,
           label: destination(item.id, rows, locale),
+          searchText: String(index + 1),
         })),
         { value: 'end', label: destination('end', rows, locale), lang: locale },
       ],

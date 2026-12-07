@@ -42,19 +42,21 @@ export function PracticeScene({
   const [task, setTask] = useState(0)
   const activities = [t.work, t.otherWork]
   const questions = [t.trayQuestion, t.robotQuestion]
-  const title = {
-    rules: t.practice,
-    active: t.practice,
-    result: t.done,
-    expired: t.expired,
-    history: t.history,
-    empty: t.history,
-    loading: t.history,
-    unavailable: t.history,
-    pending: t.history,
-    confirmed: t.history,
-    error: t.history,
-  }[state]
+  const title = (
+    {
+      rules: 'practice',
+      active: 'practice',
+      result: 'done',
+      expired: 'expired',
+      history: 'history',
+      empty: 'history',
+      loading: 'history',
+      unavailable: 'history',
+      pending: 'history',
+      confirmed: 'history',
+      error: 'history',
+    } as const
+  )[state]
   function openTask(index: number) {
     setTask(index)
     setAnswer('')
@@ -66,7 +68,7 @@ export function PracticeScene({
     setState('active')
   }
   return (
-    <Scene title={title} note={t.fixture}>
+    <Scene title={title} locale={locale} note={t.fixture}>
       {state === 'rules' && (
         <>
           <h2>{t.rules}</h2>

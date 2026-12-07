@@ -52,7 +52,8 @@
 }
 @media (pointer: fine) and (not (any-pointer: coarse)) {
   [data-drop-slot] {
-    padding-block: var(--layout-lab-region);
+    /* The fine-pointer row stacks two controls, each with a line of text. */
+    padding-block: calc(var(--layout-lab-subgroup) + 0.5lh);
   }
 }
 [data-program-empty] {

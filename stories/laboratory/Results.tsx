@@ -81,7 +81,7 @@ export function Results({
         {t.local} · {t.provenance}
       </p>
       {stale && (
-        <p role="status" data-caution="">
+        <p key={locale} role="status" data-caution="">
           {t.stale}
         </p>
       )}

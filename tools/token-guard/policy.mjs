@@ -85,6 +85,12 @@ export const exceptions = [
   ],
   [
     'src/design-system/styles/program-drag.css',
+    'padding-block: calc(var(--layout-lab-subgroup) + 0.5lh)',
+    'The fine-pointer row stacks two movement controls. Grow the insertion slot by the second text line as its type enlarges.',
+    '[data-drop-slot]',
+  ],
+  [
+    'src/design-system/styles/program-drag.css',
     'touch-action: none',
     'Reserve a finger gesture on the two grips for placement. Keep page scrolling available on instructions and their fields.',
     '[data-row-grip], [data-palette-grip]',

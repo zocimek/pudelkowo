@@ -69,8 +69,8 @@ const GapContext = createContext<{
   label: string
 }>({ dragging: false, index: null, label: '' })
 
-// During a gesture, move one row-sized slot from the tail to the indicated
-// gap. Its height stays in the list until release, including during autoscroll.
+// After first entering the list, retain one slot until release so the
+// final gap remains under the pointer during autoscroll.
 function Gap({ index, tail = false }: { index: number; tail?: boolean }) {
   const hint = useContext(GapContext)
   const active = hint.index === index
@@ -100,9 +100,13 @@ export function ProgramDrag({
 }) {
   const copy = labCopy[locale]
   const [gap, setGap] = useState<number | null>(null)
+  const [enteredProgram, setEnteredProgram] = useState(false)
   const [notice, setNotice] = useState<
-    | { key: 'dragging'; label: string }
-    | { key: 'dragFinished' | 'dragUnchanged' | 'dragCancelled' }
+    | { key: 'dragging'; label: string; locale: Locale }
+    | {
+        key: 'dragFinished' | 'dragUnchanged' | 'dragCancelled'
+        locale: Locale
+      }
     | null
   >(null)
   const dragging = notice?.key === 'dragging'
@@ -112,23 +116,28 @@ export function ProgramDrag({
       plugins={plugins}
       modifiers={modifiers}
       onDragStart={({ operation }) =>
-        setNotice({ key: 'dragging', label: operation.source!.data.label })
+        setNotice({
+          key: 'dragging',
+          label: operation.source!.data.label,
+          locale,
+        })
       }
       onCollision={({ collisions }, manager) => {
         const area =
           collisions[0] &&
           manager.registry.droppables.get(collisions[0].id)!.element!
-        setGap(
-          area
-            ? insertionTarget(manager.dragOperation.position.current, area)
-            : null,
-        )
+        const index = area
+          ? insertionTarget(manager.dragOperation.position.current, area)
+          : null
+        setGap(index)
+        if (index !== null) setEnteredProgram(true)
       }}
       onDragEnd={({ operation, canceled, nativeEvent }) => {
         setGap(null)
+        setEnteredProgram(false)
         const target = operation.target?.element
         if (canceled || !target || gap === null) {
-          setNotice({ key: 'dragCancelled' })
+          setNotice({ key: 'dragCancelled', locale })
           return
         }
         // A non-pointer end uses the same tracked position as the preview.
@@ -139,27 +148,36 @@ export function ProgramDrag({
             ? { x: nativeEvent.clientX, y: nativeEvent.clientY }
             : operation.position.current
         if (insertionTarget(position, target) === null) {
-          setNotice({ key: 'dragCancelled' })
+          setNotice({ key: 'dragCancelled', locale })
           return
         }
         const source = operation.source!.data
         if (source.kind === 'palette') {
           onInsert?.(source.value, gap)
-          setNotice({ key: 'dragFinished' })
+          setNotice({ key: 'dragFinished', locale })
         } else {
           setNotice({
+            locale,
             key: onMove(source.value, gap) ? 'dragFinished' : 'dragUnchanged',
           })
         }
       }}
     >
       <GapContext.Provider
-        value={{ dragging, index: gap, label: copy.insertHere }}
+        value={{
+          dragging: dragging && enteredProgram,
+          index: gap,
+          label: copy.insertHere,
+        }}
       >
         {children}
       </GapContext.Provider>
-      <span className="sr-only" aria-live="polite" lang={locale}>
-        {notice && copy[notice.key]}
+      <span
+        className="sr-only"
+        aria-live="polite"
+        lang={notice?.locale ?? locale}
+      >
+        {notice && labCopy[notice.locale][notice.key]}
         {notice?.key === 'dragging' && (
           <>
             {' '}

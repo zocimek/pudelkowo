@@ -49,6 +49,69 @@ test('verification allows the mailbox holder to choose a family, create a learne
   await expect(page.getByText('River')).toHaveCount(0)
 })
 
+for (const example of [
+  {
+    storyId: 'screens-account--access',
+    state: 'create',
+    action: 'Create a profile',
+    en: 'Choose another profile name.',
+    pl: 'Podaj inną nazwę profilu.',
+  },
+  {
+    storyId: 'screens-continuity--version-conflict',
+    state: 'conflict',
+    action: 'Choose this version · Device version',
+    en: 'You can return to the selected draft.',
+    pl: 'Możesz wrócić do wybranego szkicu.',
+  },
+]) {
+  test(
+    example.state +
+      ' keeps the notice and learner state through language changes',
+    async ({ page }) => {
+      await page.goto(story(example.storyId, example.state))
+      if (example.state === 'create')
+        await page.getByLabel('Profile name').fill('Mika')
+      await page
+        .getByRole('button', { name: example.action, exact: true })
+        .click()
+      const status = page.getByRole('main').getByRole('status')
+      await expect(status).toHaveText(example.en)
+      // Only new messages are live additions. A translation edits the existing text node.
+      await expect(status).toHaveAttribute('aria-relevant', 'additions')
+      const originalText = await status.evaluateHandle(
+        (node) => node.firstElementChild!.firstChild,
+      )
+      for (const [language, message] of [
+        ['PL', example.pl],
+        ['EN', example.en],
+      ] as const) {
+        const languageControl = page.getByRole('button', {
+          name: language,
+          exact: true,
+        })
+        await languageControl.click()
+        await expect(status).toHaveText(message)
+        await expect(languageControl).toBeFocused()
+        expect(
+          await status.evaluate(
+            (node, text) => node.firstElementChild!.firstChild === text,
+            originalText,
+          ),
+        ).toBe(true)
+      }
+      if (example.state === 'create')
+        await expect(page.getByLabel('Profile name')).toHaveValue('Mika')
+      else {
+        await page.getByText('Program draft', { exact: true }).click()
+        await expect(page.getByRole('main').locator('pre')).toHaveText(
+          'Read into A\nIncrease B by A',
+        )
+      }
+    },
+  )
+}
+
 test('incomplete offline exit keeps the warning visible while practicing as a guest', async ({
   page,
 }) => {

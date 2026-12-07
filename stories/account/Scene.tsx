@@ -1,12 +1,27 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import type { Locale } from '../../src/locales'
+import { accountCopy, type AccountCopy } from './copy'
 import './account.css'
+
+export type NoticeKey =
+  | 'resent'
+  | 'resetDone'
+  | 'revoked'
+  | 'otherAlias'
+  | 'imported'
+  | 'recovered'
+  | 'synced'
 
 export function Scene({
   title,
+  locale,
   note,
+  notice,
   children,
 }: {
-  title: string
+  title: keyof AccountCopy
+  locale: Locale
+  notice?: NoticeKey | null
   note: string
   children: ReactNode
 }) {
@@ -19,10 +34,21 @@ export function Scene({
   return (
     <section data-account-scene="">
       <h1 tabIndex={-1} ref={heading}>
-        {title}
+        {accountCopy[locale][title]}
       </h1>
       <p data-fixture-note="">{note}</p>
-      <div data-account-panel="">{children}</div>
+      <div data-account-panel="">
+        {children}
+        {notice !== undefined && (
+          <div
+            role="status"
+            aria-relevant="additions"
+            className={notice ? '' : 'sr-only'}
+          >
+            {notice && <p key={notice}>{accountCopy[locale][notice]}</p>}
+          </div>
+        )}
+      </div>
     </section>
   )
 }

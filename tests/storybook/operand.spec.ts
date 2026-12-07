@@ -215,3 +215,30 @@ test('standard and compact inputs, buttons and selects align side by side', asyn
     }
   }
 })
+
+for (const locale of ['en', 'pl'] as const) {
+  test(
+    'choose a jump destination by its line number in ' + locale,
+    async ({ page }) => {
+      await page.goto(build(locale, 'light', 'branchTrue'))
+      const en = locale === 'en'
+      const target = page.getByRole('combobox', {
+        name: en ? 'If true · Line 02' : 'Jeśli tak · Linia 02',
+      })
+      await expect(target).toHaveText(en ? 'line 4' : '4')
+      await target.press('Enter')
+      const third = page.getByRole('option', {
+        name: en ? 'line 3' : '3',
+        exact: true,
+      })
+      await expect(third).toBeVisible()
+      await page.keyboard.press('3')
+      await expect(third).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(target).toBeFocused()
+      await expect(target).toHaveText(en ? 'line 3' : '3')
+      await target.press('1')
+      await expect(target).toHaveText(en ? 'line 1' : '1')
+    },
+  )
+}

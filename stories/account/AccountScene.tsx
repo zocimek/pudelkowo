@@ -4,8 +4,8 @@ import { Button } from '../../src/components/base/Button'
 import { TextField } from '../../src/components/base/TextField'
 import { Select } from '../../src/components/base/Select'
 import type { Locale } from '../../src/locales'
-import { accountCopy } from './copy'
-import { Scene } from './Scene'
+import { accountCopy, type AccountCopy } from './copy'
+import { Scene, type NoticeKey } from './Scene'
 
 export const accountStates = [
   'login',
@@ -60,10 +60,10 @@ export function AccountScene({
   const [trusted, setTrusted] = useState(initial === 'trusted')
   const [guestAnswer, setGuestAnswer] = useState('')
   const [guestFeedback, setGuestFeedback] = useState(false)
-  const [message, setMessage] = useState('')
+  const [notice, setNotice] = useState<NoticeKey | null>(null)
   function go(next: AccountState) {
     setPassword('')
-    setMessage('')
+    setNotice(null)
     setState(next)
   }
   const secondary = (label: string, next: AccountState) => (
@@ -118,13 +118,13 @@ export function AccountScene({
       {t.guest}
     </a>
   )
-  let title: string, body: ReactNode
+  let title: keyof AccountCopy, body: ReactNode
   switch (state) {
     case 'login':
     case 'invalidLogin':
     case 'limited':
     case 'storageDenied': {
-      title = t.login
+      title = 'login'
       body = (
         <>
           <p>{t.loginBody}</p>
@@ -169,7 +169,7 @@ export function AccountScene({
     }
     case 'register':
     case 'recover':
-      title = state === 'register' ? t.register : t.recover
+      title = state === 'register' ? 'register' : 'recover'
       body = (
         <>
           <p>{state === 'register' ? t.policy : t.sentBody}</p>
@@ -182,7 +182,7 @@ export function AccountScene({
       break
     case 'verifyPending':
     case 'resetPending':
-      title = t.sent
+      title = 'sent'
       body = (
         <>
           <p>{t.sentBody}</p>
@@ -190,18 +190,18 @@ export function AccountScene({
           <Button
             variant="secondary"
             label={t.resend}
-            onClick={() => setMessage(t.resent)}
+            onClick={() => setNotice('resent')}
           />
         </>
       )
       break
     case 'expiredLink':
-      title = t.expiredLink
+      title = 'expiredLink'
       body = primary(t.requestLink, 'recover')
       break
     case 'reset':
     case 'verify':
-      title = state === 'reset' ? t.reset : t.activate
+      title = state === 'reset' ? 'reset' : 'activate'
       body = form(
         <>
           {pass(t.newPassword)}
@@ -217,11 +217,11 @@ export function AccountScene({
             />
           )}
         </>,
-        title,
+        t[title],
         () => {
           if (state === 'reset') {
             go('login')
-            setMessage(t.resetDone)
+            setNotice('resetDone')
           } else {
             setFromSettings(false)
             setNames([])
@@ -232,7 +232,7 @@ export function AccountScene({
       break
     case 'confirm':
     case 'security':
-      title = state === 'confirm' ? t.confirm : t.security
+      title = state === 'confirm' ? 'confirm' : 'security'
       body = (
         <>
           <p>{state === 'confirm' ? t.confirmBody : t.revokeBody}</p>
@@ -244,7 +244,7 @@ export function AccountScene({
                 go(names.length ? 'profiles' : 'emptyProfiles')
               else {
                 go(kind === 'individual' ? 'individual' : 'family')
-                setMessage(t.revoked)
+                setNotice('revoked')
               }
             },
           )}
@@ -261,7 +261,7 @@ export function AccountScene({
       break
     case 'profiles':
     case 'emptyProfiles':
-      title = t.picker
+      title = 'picker'
       body = (
         <>
           <p>{names.length ? t.pickerBody : t.noProfiles}</p>
@@ -284,7 +284,7 @@ export function AccountScene({
       )
       break
     case 'create':
-      title = t.create
+      title = 'create'
       body = (
         <>
           {form(
@@ -298,7 +298,7 @@ export function AccountScene({
             () => {
               const name = alias.trim()
               if (!name || names.includes(name)) {
-                setMessage(t.otherAlias)
+                setNotice('otherAlias')
                 return
               }
               setNames([...names, name])
@@ -313,7 +313,7 @@ export function AccountScene({
     case 'individual':
     case 'family':
     case 'trusted':
-      title = t.settings
+      title = 'settings'
       body = (
         <>
           <h2>
@@ -357,7 +357,7 @@ export function AccountScene({
       break
     case 'expired':
     case 'denied':
-      title = state === 'expired' ? t.session : t.permission
+      title = state === 'expired' ? 'session' : 'permission'
       body = (
         <>
           <p>{state === 'expired' ? t.sessionBody : t.permissionBody}</p>
@@ -367,7 +367,7 @@ export function AccountScene({
       )
       break
     case 'loggedOut':
-      title = t.loggedOut
+      title = 'loggedOut'
       body = (
         <>
           <p>{t.outBody}</p>
@@ -378,7 +378,7 @@ export function AccountScene({
       break
     case 'incomplete':
     case 'logoutPending':
-      title = state === 'incomplete' ? t.incomplete : t.pending
+      title = state === 'incomplete' ? 'incomplete' : 'pending'
       body = (
         <>
           <p role="status">
@@ -412,9 +412,8 @@ export function AccountScene({
       break
   }
   return (
-    <Scene title={title} note={t.demo}>
+    <Scene title={title} locale={locale} note={t.demo} notice={notice}>
       {body}
-      {message && <p role="status">{message}</p>}
     </Scene>
   )
 }

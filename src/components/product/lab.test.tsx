@@ -208,6 +208,7 @@ it('keeps operands and both branch targets inside one readable instruction', () 
   expect(screen.getAllByRole('combobox')).toHaveLength(6)
   const input = screen.getByRole('textbox', { name: 'Operand' })
   expect(input.getAttribute('aria-describedby')).toBe('operand-issue')
+  expect(screen.getByText('by').getAttribute('lang')).toBe('en')
   expect(screen.getByText('then jump to').getAttribute('lang')).toBe('en')
   fireEvent.change(input, { target: { value: '4' } })
   expect(change).toHaveBeenCalledWith({ kind: 'number', value: '4' })
@@ -229,14 +230,17 @@ it('keeps operands and both branch targets inside one readable instruction', () 
       family="flow"
       instruction={instruction}
       operand={{
-        sourceLabel: 'Źródło argumentu',
-        numberLabel: 'Argument',
+        sourceLabel: 'Operand source',
+        numberLabel: 'Operand',
         value: { kind: 'box', value: 'D' },
         onChange: change,
       }}
     />,
   )
-  expect(screen.queryByText('o')).toBeNull()
+  expect(
+    screen.getByRole('combobox', { name: 'Operand source' }).textContent,
+  ).toBe('D')
+  expect(screen.queryByText('by')).toBeNull()
   view.rerender(
     <InstructionFields locale="en" instruction={instruction} family="output" />,
   )

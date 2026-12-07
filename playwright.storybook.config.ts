@@ -16,6 +16,7 @@ export default defineConfig({
         '**/overlays.spec.ts',
         '**/operand.spec.ts',
         '**/laboratory-language.spec.ts',
+        '**/live-progress.spec.ts',
       ],
       use: { browserName },
     })),

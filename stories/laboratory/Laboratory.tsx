@@ -543,7 +543,9 @@ export function Laboratory({
                   onSelect={setSelected}
                   onChange={change}
                 />
-                <div role="status">{edited ? t.edited : ''}</div>
+                <div key={locale} role="status">
+                  {edited ? t.edited : ''}
+                </div>
                 {recovery()}
                 {inputControls()}
               </section>
@@ -556,11 +558,15 @@ export function Laboratory({
                 {t.effect}
               </h2>
               {signal !== 'ready' && (
-                <p data-caution="" role="status">
+                <p key={'signal-' + locale} data-caution="" role="status">
                   {t[signal]}
                 </p>
               )}
-              <div data-step-effect="" aria-live="polite">
+              <div
+                key={'effect-' + locale}
+                data-step-effect=""
+                aria-live="polite"
+              >
                 {effect ? (
                   <>
                     <small>

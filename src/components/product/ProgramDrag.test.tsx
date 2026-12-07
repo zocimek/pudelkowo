@@ -109,9 +109,13 @@ it('registers live row and palette sources, announces their placement and commit
   const insert = vi.fn(),
     move = vi.fn().mockReturnValue(false),
     click = vi.fn()
-  const canvas = (count: number, allowInsert: boolean) => (
+  const canvas = (
+    count: number,
+    allowInsert: boolean,
+    locale: 'pl' | 'en' = 'en',
+  ) => (
     <ProgramDrag
-      locale="en"
+      locale={locale}
       onInsert={allowInsert ? insert : undefined}
       onMove={move}
     >
@@ -196,8 +200,7 @@ it('registers live row and palette sources, announces their placement and commit
       document.querySelector('[data-program-drag-preview]')?.textContent,
     ).toBe('Increase'),
   )
-  expect(slots()).toHaveLength(1)
-  expect(slots()[0]!.hasAttribute('data-drop-index')).toBe(false)
+  expect(slots()).toHaveLength(0)
   async function moveContact(x: number, y: number, pointerType = 'mouse') {
     pointer(document.body, 'pointermove', x, y, pointerType)
     await waitFor(() => {
@@ -229,6 +232,11 @@ it('registers live row and palette sources, announces their placement and commit
   await release(130, 140, 'touch')
   expect(slots()).toHaveLength(0)
   expect(insert).toHaveBeenLastCalledWith('add', 0)
+  const announcement = screen.getByText('Drag finished.')
+  view.rerender(canvas(1, true, 'pl'))
+  expect(announcement.textContent).toBe('Drag finished.')
+  expect(announcement.getAttribute('lang')).toBe('en')
+  view.rerender(canvas(1, true))
   const grip = screen.getByTitle('Move line')
   expect(grip.hasAttribute('tabindex')).toBe(false)
   expect(grip.getAttribute('aria-hidden')).toBe('true')

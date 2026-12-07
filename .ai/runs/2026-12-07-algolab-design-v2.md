@@ -103,7 +103,7 @@ Opus’s first incremental review prompted explicit handling of releases without
 ### Phase 7: Size the insertion marker and present Assembly in the interface language
 
 - [x] 7.1 Review the revised Assembly presentation contract.
-- [ ] 7.2 Verify the temporary row-sized insertion marker and PL/EN instructions throughout the learner journey. Publish browser evidence and independent signoff on the reviewed head.
+- [x] 7.2 Verify the temporary row-sized insertion marker and PL/EN instructions throughout the learner journey. [Browser comparison](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7495643303). The PR tracks independent signoff, CI and owner authorization for the exact head.
 
 **Owner correction, 7 December.** Polish retains official InstaLogik naming. English presents complete English instructions and parameters while execution, draft identity, jump references, literal data and interchange remain locale independent. The baseline English Build reproduced the Polish opcode labels. The original slot measured 24 px, including idle space. Submit the revised Assembly requirement to independent specification review before implementing the localization change.
 
@@ -112,3 +112,5 @@ Opus’s first incremental review prompted explicit handling of releases without
 **Contract clarification, 7 December.** The Storybook specification passed. For the Assembly re-review, distinguish contributor glossary examples from learner-facing features, name the affected existing consumers and clarify the existing symbolic Next destination. Switching languages preserves in-flight work and its committed observation.
 
 **Assembly and insertion verification, 7 December.** Both specification blobs passed independent Opus review. The localized editor, drag preview and execution share opcode identifiers across languages. Switching from either Storybook’s toolbar or the learner header preserves the edited draft and replay. The browser measured an active slot of 74 px beside a 78 px desktop row and 58 px beside a 58 px touch row in both locales and themes. No slot occupied space before or after release. Final source-review and CI receipts are tracked on [PR #55](https://github.com/zocimek/pudelkowo/pull/55).
+
+**Review corrections, 7 December.** Opus identified repeated progress announcements, an early layout shift during palette pickup, numeric jump typeahead, stale account notices and a weak locale assertion. Browser and DOM regressions now cover each affected path. Before entering either a populated or empty program, the input stays at its original position. A visible insertion gap follows text enlargement along with the stacked movement controls; a release with no displayed destination cancels. See the [PR handoff](https://github.com/zocimek/pudelkowo/pull/55) for the incremental re-review, CI, final recording and current merge decision.

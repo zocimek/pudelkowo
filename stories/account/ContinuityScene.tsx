@@ -3,7 +3,7 @@ import { Button } from '../../src/components/base/Button'
 import type { Locale } from '../../src/locales'
 import { row, sentence } from '../laboratory/fixtures'
 import { accountCopy } from './copy'
-import { Scene } from './Scene'
+import { Scene, type NoticeKey } from './Scene'
 
 export const continuityStates = [
   'drafts',
@@ -29,7 +29,7 @@ export function ContinuityScene({
   const t = accountCopy[locale]
   const [view, setView] = useState(initial)
   const [selected, setSelected] = useState<number[]>([])
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<NoticeKey | null>(null)
   const [version, setVersion] = useState(1)
   const [transferred, setTransferred] = useState<number[]>([])
   const names = [t.work, t.otherWork]
@@ -37,19 +37,21 @@ export function ContinuityScene({
     rows.map((item) => sentence(item, rows, locale)).join('\n'),
   )
   function go(next: ContinuityState) {
-    setNotice('')
+    setNotice(null)
     setView(next)
   }
-  const title = {
-    drafts: t.continuity,
-    transfer: t.import,
-    conflict: t.conflict,
-    restore: t.restore,
-    sync: t.sync,
-    wrongProfile: t.permission,
-  }[view]
+  const title = (
+    {
+      drafts: 'continuity',
+      transfer: 'import',
+      conflict: 'conflict',
+      restore: 'restore',
+      sync: 'sync',
+      wrongProfile: 'permission',
+    } as const
+  )[view]
   return (
-    <Scene title={title} note={t.demo}>
+    <Scene title={title} locale={locale} note={t.demo} notice={notice}>
       {view === 'drafts' && (
         <>
           <h2>{t.active} · Mika</h2>
@@ -122,7 +124,7 @@ export function ContinuityScene({
               setTransferred([...new Set([...transferred, ...selected])])
               setSelected([])
               go('drafts')
-              setNotice(t.imported)
+              setNotice('imported')
             }}
           />
         </>
@@ -141,7 +143,7 @@ export function ContinuityScene({
                 onClick={() => {
                   setVersion(i)
                   go('drafts')
-                  setNotice(t.recovered)
+                  setNotice('recovered')
                 }}
               />
             </section>
@@ -157,7 +159,7 @@ export function ContinuityScene({
             label={t.restore}
             onClick={() => {
               go('drafts')
-              setNotice(t.recovered)
+              setNotice('recovered')
             }}
           />
         </>
@@ -170,7 +172,7 @@ export function ContinuityScene({
             label={t.ack}
             onClick={() => {
               go('drafts')
-              setNotice(t.synced)
+              setNotice('synced')
             }}
           />
         </>
@@ -183,7 +185,6 @@ export function ContinuityScene({
           </a>
         </>
       )}
-      {notice && <p role="status">{notice}</p>}
     </Scene>
   )
 }

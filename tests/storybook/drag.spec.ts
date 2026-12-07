@@ -237,6 +237,7 @@ test('escape, release outside and dropping a row back in place keep the recorded
   await expect(list.locator('[data-drop-slot]')).toHaveCount(0)
   await startDrag(page, palette(page, 'Set'))
   await expect(preview(page)).toHaveText('Set')
+  expect((await list.boundingBox())!.height).toBe(idleHeight)
   await movePointerTo(page, lines(page).first(), 0.15)
   const insertion = marker(page, 0)
   await expect(insertion).toHaveText('Insert here')
@@ -319,7 +320,19 @@ test('dragging the first instruction into an empty program selects it', async ({
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(screen('empty-program', 'en', 'light'))
   await expect(lines(page)).toHaveCount(0)
-  await insertAt(page, palette(page, 'Read into'), 0)
+  const empty = program(page)
+  const restHeight = (await empty.boundingBox())!.height
+  const inputOffset = () =>
+    page
+      .locator('[data-labor-input]')
+      .evaluate((el) => el.getBoundingClientRect().top + scrollY)
+  const restInputOffset = await inputOffset()
+  await startDrag(page, palette(page, 'Read into'))
+  expect((await empty.boundingBox())!.height).toBe(restHeight)
+  expect(await inputOffset()).toBe(restInputOffset)
+  await moveToGap(page, 0)
+  await page.mouse.up()
+  await expect(preview(page)).toHaveCount(0)
   await expect(verbs(page)).toHaveText(['Read into'])
   await expect(selected(page, 0)).toBeFocused()
 })

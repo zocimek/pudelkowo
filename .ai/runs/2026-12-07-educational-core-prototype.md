@@ -84,3 +84,8 @@ Next: owner review of the row, then stage 1 visual directions A/B in Storybook.
 
 Merged main at 21a4982. Preserved the lessons from both branches and the historical research prototype.
 The accepted screen map and Laboratory contract govern the live migration. Next, connect s06 and s05.
+
+### 2026-12-07 · Reconcile the route map
+
+Compared D04/D08/D09, the account and Laboratory contracts and the accepted catalog. The new target has 20 views, 92 scoped states and 14 walks. Separate recovery, verification, return to management, scratch work and the Academy path from existing stable material links.
+Next: connect the guest repair walk to actual execution, then exercise the remaining learning and fictional account transitions.

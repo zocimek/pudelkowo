@@ -38,6 +38,8 @@ export function useJourney(
   variant: string,
   show: (p: string, v?: string) => void,
   link: (p: string, label: ReactNode) => ReactNode,
+  clearDamagedAnswer: () => void,
+  transferAnswer: (path: string, recipient: Owner) => void,
 ) {
   const t = copy(locale),
     q = locale === 'pl' ? pl : en
@@ -71,6 +73,7 @@ export function useJourney(
     setResults((old) => ({ ...old, [owner]: value }))
     setReceipt('local')
   }
+  const [savedTrace, setSavedTrace] = useState(false)
   const receipt = receipts[owner] ?? 'local'
   const ownerWork = works[owner]
   const resumable = ownerWork.find((work) => !work.done)
@@ -151,6 +154,7 @@ export function useJourney(
   function logout() {
     auth.current = false
     setOwner('guest')
+    setSavedTrace(false)
     setSignedOut(true)
     setAccess('choice')
     setExitStage('settings')
@@ -168,6 +172,7 @@ export function useJourney(
   function reset() {
     auth.current = false
     setOwner('guest')
+    setSavedTrace(false)
     setResults({})
     setDrafts({})
     setWorks(initialWork())
@@ -193,6 +198,21 @@ export function useJourney(
       guest: old.guest.filter((w) => !moved.has(w.path)),
       [owner]: [...old[owner].filter((w) => !moved.has(w.path)), ...moving],
     }))
+    for (const w of moving) {
+      if (
+        [paths.total, paths.shared, paths.inverse, paths.lock].some(
+          (p) => p === w.path,
+        )
+      )
+        transferAnswer(w.path, owner)
+    }
+    if (moving.length) setReceipt('local')
+    if (
+      moved.has(paths.total) &&
+      moving.some((w) => w.path === paths.total && w.done)
+    ) {
+      setResults((old) => ({ ...old, [owner]: '1/1' }))
+    }
     if (moved.has(paths.lab)) {
       setDrafts((old) => ({
         ...old,
@@ -232,7 +252,10 @@ export function useJourney(
       ].includes(mode)
     ) {
       setStorage(['nosave', 'damaged', 'failedSave'].includes(mode) ? mode : '')
-      if (['history', 'return', 'family'].includes(mode))
+      if (
+        ['history', 'return', 'family'].includes(mode) &&
+        !(mode === 'return' && practiceByOwner.guest?.stage === 'active')
+      )
         setWorks((old) => ({
           ...old,
           guest: [
@@ -246,6 +269,19 @@ export function useJourney(
       ) {
         auth.current = true
         setOwner('circle')
+      }
+      if (mode === 'failedSave') {
+        setSavedTrace(false)
+        setDrafts((old) => ({ ...old, circle: seedDraft }))
+        setWorks((old) => ({
+          ...old,
+          circle: [
+            { path: paths.lab, done: false },
+            ...old.circle.filter((w) => w.path !== paths.lab),
+          ],
+        }))
+        setResults((old) => ({ ...old, circle: '1/3' }))
+        setLabVersion((n) => n + 1)
       }
       if (mode === 'submissionError') {
         setResults((old) => ({ ...old, circle: '0/1' }))
@@ -355,8 +391,16 @@ export function useJourney(
           </p>
         )}
         {storage === 'failedSave' &&
-          button(t('retrySave'), () => setStorage(''))}
-        {storage === 'damaged' && link(paths.library, t('newTask'))}
+          button(t('retrySave'), () => {
+            setStorage('')
+            setSavedTrace(true)
+          })}
+        {storage === 'damaged' &&
+          button(t('newTask'), () => {
+            clearDamagedAnswer()
+            setStorage('')
+            show(paths.shared)
+          })}
         {owner !== 'guest' && (
           <small>
             {t('active')}: {t(owner)}
@@ -384,6 +428,7 @@ export function useJourney(
         {owner !== 'guest' && (
           <Disclosure label={t('history')}>
             <p>{t('version')} 1</p>
+            {owner === 'circle' && savedTrace && <p>{t('savedTrace')}</p>}
             {ownerWork.map((w) => (
               <p key={w.path}>
                 {title(w.path)} · {t(w.done ? 'done' : 'started')}
@@ -405,7 +450,7 @@ export function useJourney(
           <>
             <div className="actions">
               {receipt === 'local' &&
-                button(t('send'), () => setReceipt('pending'))}
+                button(t('send'), () => setReceipt('pending'), !results[owner])}
               {receipt === 'pending' &&
                 button(t('receipt'), () => {
                   setReceipt(submitFails ? 'failure' : 'confirmed')
@@ -658,7 +703,7 @@ export function useJourney(
     advance: () =>
       updatePractice({
         ...practice,
-        seconds: Math.max(0, practice.seconds - 10),
+        seconds: Math.max(0, practice.seconds - 5),
       }),
     expire: () => finishPractice(true),
   }

@@ -56,6 +56,7 @@ try {
     await expect(screen.getByText(hint, { exact: true })).toBeHidden()
   }
   await page.getByLabel('Language', { exact: true }).selectOption('pl')
+  await shot('tray-example')
   await screen.getByRole('link', { name: /Program do liczenia/ }).click()
   await verifyId('s05')
   for (const [i, layout] of ['sentence', 'blocks', 'listing'].entries()) {
@@ -104,6 +105,23 @@ try {
   await expect(
     screen.getByRole('button', { name: 'Krok', exact: true }),
   ).toBeEnabled()
+  for (let remaining = 4; remaining > 0; remaining--) {
+    const remove = screen.getByRole('button', {
+      name: 'Usuń linię 1',
+      exact: true,
+    })
+    await remove.focus()
+    await page.keyboard.press('Enter')
+    await expect(screen.locator('fieldset')).toHaveCount(remaining - 1)
+  }
+  await expect(
+    screen.getByRole('button', { name: 'Dodaj instrukcję', exact: true }),
+  ).toBeFocused()
+  await expect(
+    screen.getByRole('button', { name: 'Krok', exact: true }),
+  ).toBeDisabled()
+  await button('Od początku')
+  await expect(screen.locator('fieldset')).toHaveCount(4)
   for (const [card, out] of [
     ['F3', '0'],
     ['F4', '12'],
@@ -163,25 +181,55 @@ try {
     await button('Zapisz odpowiedź')
   }
   await link('Ile liczmanów?')
+  const tick = () =>
+    toolbar.getByRole('button', { name: 'Advance 5 seconds' }).click()
+  await tick()
+  await tick()
   await submit('11')
+  await tick()
+  await tick()
+  await tick()
   await submit('12')
   await link('Trening na czas')
   await link('Kod kłódki')
+  await tick()
+  await tick()
+  await tick()
   await submit('008')
   await screen.getByRole('textbox').fill('007')
   await preset('P14 · Expiry')
   await button('Pokaż podsumowanie')
   await expect(screen.getByText('Twój wynik: 1/2')).toBeVisible()
   await link('Historia pracy')
-  await expect(screen.getByText('Twój wynik: 1/2')).toBeVisible()
+  await expect(
+    screen.getByRole('listitem').filter({ hasText: 'Trening na czas' }),
+  ).toContainText('1/2')
+  await screen.getByRole('link', { name: /Trening na czas.*Gotowe/ }).click()
+  await button('Nowy trening')
+  await button('Zacznij')
+  await tick()
+  await preset('P09 · Return visit')
+  await screen.getByRole('link', { name: /Wróć do zadania/ }).click()
+  await verifyId('s14')
+  await expect(screen.getByText(/55/)).toBeVisible()
+  await link('Ile liczmanów?')
+  await submit('12')
+  await link('Trening na czas')
+  await link('Kod kłódki')
+  await submit('007')
+  await link('Trening na czas')
+  await button('Zakończ trening')
+  await button('Pokaż podsumowanie')
+  await expect(screen.getByText('Twój wynik: 2/2')).toBeVisible()
   await preset('P09 · Return visit')
   await screen.getByRole('link', { name: /Wróć do zadania/ }).click()
   await verifyId('s05')
   await preset('P09 · Storage unavailable')
   await expect(screen.getByText(/Zapis jest niedostępny/)).toBeVisible()
   await preset('P09 · Damaged record')
-  await link('Nowe zadanie')
-  await verifyId('s01')
+  await button('Nowe zadanie')
+  await verifyId('s03')
+  await expect(screen.getByRole('textbox')).toHaveValue('')
   await preset('P11 · Private link')
   await verifyId('s10')
   await button('Utwórz konto pokazowe')
@@ -204,6 +252,12 @@ try {
   await expect(screen.locator('fieldset')).toHaveCount(5)
   await preset('P10 · Save failed')
   await button('Spróbuj zapisać ponownie')
+  await link('Kto się uczy?')
+  await button('Trójkąt')
+  await link('Kto się uczy?')
+  await button('Koło')
+  await screen.getByText('Historia pracy', { exact: true }).click()
+  await expect(screen.getByText(/Próby: 1\/3/)).toBeVisible()
   await preset('P10 · Check fails')
   await button('Wyślij do sprawdzenia')
   await button('Pokaż wynik sprawdzenia')

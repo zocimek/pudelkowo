@@ -87,12 +87,36 @@ function App() {
   const [attempts, setAttempts] = useState<Record<string, Attempt>>({})
   const navigating = useRef(false)
   const fieldArea = useRef<HTMLFormElement>(null)
-  const j = useJourney(locale, path, variant, show, link)
+  const j = useJourney(
+    locale,
+    path,
+    variant,
+    show,
+    link,
+    () =>
+      setAttempts((old) => ({
+        ...old,
+        [keyFor(j.owner, 'inverse')]: { raw: '' },
+      })),
+    (moved, recipient) =>
+      setAttempts((old) => {
+        const item = question(moved)
+        const source = keyFor('guest', item)
+        const next = { ...old }
+        next[keyFor(recipient, item)] =
+          next[source] ??
+          (item === 'total' ? { raw: '12', result: 'success' } : { raw: '' })
+        delete next[source]
+        return next
+      }),
+  )
+  function keyFor(owner: string, item: string): string {
+    return owner + '-' + (owner === 'guest' ? 0 : j.epoch) + '-' + item + '@1'
+  }
   const tx = copy(locale)
   const t = locale === 'pl' ? pl : en,
     item = question(path),
-    key =
-      j.owner + '-' + (j.owner === 'guest' ? 0 : j.epoch) + '-' + item + '@1',
+    key = keyFor(j.owner, item),
     attempt = attempts[key] ?? { raw: '' }
   const member = path === paths.inverse || path === paths.total
   function update(value: Attempt) {
@@ -408,7 +432,7 @@ function App() {
     <>
       <h1>{t.absent}</h1>
       <p>{t.missing}</p>
-      {link(paths.library, t.library)}
+      {link(paths.library, t.recover)}
     </>,
     ...j.pages,
   ]
@@ -554,11 +578,11 @@ function App() {
           {j.practice.stage === 'active' && (
             <button
               onClick={() => {
-                if (j.practice.seconds <= 10) j.expire()
+                if (j.practice.seconds <= 5) j.expire()
                 else j.advance()
               }}
             >
-              Advance 10 seconds
+              Advance 5 seconds
             </button>
           )}
           <button

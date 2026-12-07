@@ -1,7 +1,8 @@
 export const pl = {
   library: 'Biblioteka ćwiczeń',
   choose: 'Co chcesz rozwiązać?',
-  scenario: 'Scenariusz',
+  recover: 'Wybierz inne zadanie',
+  scenario: 'Jedna historia, kilka pytań',
   task: 'Zadanie',
   trays: 'Tacki z liczmanami',
   total: 'Ile liczmanów?',
@@ -40,7 +41,8 @@ export const pl = {
 export const en: typeof pl = {
   library: 'Exercise library',
   choose: 'What would you like to solve?',
-  scenario: 'Scenario',
+  recover: 'Choose another exercise',
+  scenario: 'One story, several questions',
   task: 'Exercise',
   trays: 'Counting trays',
   total: 'How many counters?',

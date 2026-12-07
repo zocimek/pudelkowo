@@ -139,6 +139,10 @@ const labels = {
     'This record cannot be read. Start the task again.',
   ],
   failedSave: ['Nie udało się zapisać pracy.', 'Couldn’t save your work.'],
+  savedTrace: [
+    'Program do liczenia · wejście 4 → wynik 8, oczekiwano 12. Próby: 1/3. Zapisano program z dwoma dodawaniami.',
+    'Counting program · input 4 → output 8, expected 12. Cases: 1/3. Saved the program with two additions.',
+  ],
   retrySave: ['Spróbuj zapisać ponownie', 'Try saving again'],
   history: ['Historia pracy', 'Work history'],
   version: ['Wersja zadania', 'Task version'],

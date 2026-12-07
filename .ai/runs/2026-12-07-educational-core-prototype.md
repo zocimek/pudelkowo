@@ -42,3 +42,8 @@ Passed 54 unit cases and 100% coverage on both simulation modules. Next: connect
 Connected the fifteen frames to the local review engine and added the shared editor, academy, family records and manual practice clock. EX01 exposes both counts and its question before the optional hint.
 Chromium walked the nine flows and the 180 screen/appearance combinations. Fixed enlarged block layout overflow, prioritized unfinished work for resume and bounded the two exceptional traces. Type checking and the 54 simulation tests passed.
 Next: repeat the browser and repository gates on the published revision and hand off to UX review.
+
+## 2026-12-07 · Family fixture recovery and QA handoff
+Independent guide review identified unreachable clock readings, lost practice resume, damaged-record recovery and missing revision evidence. Corrected the fixtures and learner labels, then exercised retry, reopening Circle, active practice return, expiry at 1/2 and manual finish at 2/2.
+Verified the 15/68/9 inventory, document links and fixture arithmetic. Root check, production build, 12 E2E and 94 Storybook cases passed. The full-journey browser matrix passed at 320/768/1440 in PL/EN and both themes, including enlarged editor layouts.
+Next: publish exact-head technical evidence in PR #52, then review the full UX and conduct the approved native gray panel before family observation.

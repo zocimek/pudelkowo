@@ -28,11 +28,11 @@ To review a moment afterwards, expand **Prototype review**, choose **Comment**, 
 
 ## Rehearse the full journey
 
-Expand **Prototype review** to choose a language, theme, screen, simulation or editor layout. Presentation shows the current screen. Turn it off to inspect the frames and notes. **Show hotspots** marks interactive elements. **Reset simulation** clears the session and opens s06. Reload starts fresh at the current material URL. Review threads stay in this browser.
+Expand **Prototype review** to choose a language, theme, screen, simulation or editor layout. Presentation shows the current screen. Turn it off to inspect the frames and notes. **Show hotspots** marks interactive elements. **Reset simulation** clears the session and opens s06. Reload starts fresh at a public material URL. A private URL opens the demo access screen. Review threads stay in this browser.
 
 The [fixture and preset tables](screen-map.md) give the expected visible outcomes. Use F1 for the repair task. Insert an addition after the read or either existing addition. Switch layouts while stepping to compare the same program and cursor. An unsupported program stays visible for inspection. **Reset** in the editor restores F1 after an unsupported edit. F3–F6 demonstrate a conditional, an invalid target and bounded playback.
 
-The clock uses the moderator's **Advance 10 seconds** control or the expiry preset. Only the last submitted answer for each question counts. Login, transfer, sending and conflict choices play local sample records. Use the preset accounts and shape labels. A reload clears learning data. Numeric answers and exact lock codes use local fixture checks. The inverse question and its correction guidance have a Polish-only body, identified in the English interface.
+The clock uses the moderator's **Advance 5 seconds** control or the expiry preset. Only the last submitted answer for each question counts. Login, transfer, sending and conflict choices play local sample records. Use the preset accounts and shape labels. A reload clears learning data. Numeric answers and exact lock codes use local fixture checks. The inverse question and its correction guidance have a Polish-only body, identified in the English interface.
 
 ## Repeat technical checks
 

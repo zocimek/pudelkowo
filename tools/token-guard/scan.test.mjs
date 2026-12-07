@@ -69,6 +69,22 @@ test('drag handles leave touch scrolling and pointer editing available on the pr
   )
 })
 
+test('the reading measure belongs to task prose and the palette width to the build grid', () => {
+  for (const [file, selector, rule] of [
+    ['src/design-system/styles/lab.css', '[data-task-body]', 'max-width: 68ch'],
+    [
+      'stories/laboratory/laboratory.css',
+      "[data-labor-grid='build']",
+      'grid-template-columns: minmax(0, 1fr) 19rem',
+    ],
+  ]) {
+    assert.deepEqual(scan(file, selector + '{' + rule + '}', policy), [])
+    assert.deepEqual(scan(file, '[data-row-grip]{' + rule + '}', policy), [
+      rule,
+    ])
+  }
+})
+
 test('overlay and editor geometry stays scoped to its consumer', () => {
   const values = [
     'position: fixed',

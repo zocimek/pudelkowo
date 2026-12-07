@@ -28,7 +28,8 @@ import { reorderAtGap } from '../../src/components/product/programOrder'
 import { InstructionRow } from '../../src/components/product/InstructionRow'
 import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
-import { TrayFigure } from '../../src/design-system/learner/TrayFigure'
+import { TaskInstructions } from '../../src/components/product/TaskInstructions'
+import { taskMaterial, type MaterialVariant } from './taskMaterial'
 import { labText } from './copy'
 import { Editor, Palette } from './Editor'
 import { DraftStatus, Results } from './Results'
@@ -56,12 +57,16 @@ export type LaboratoryProps = {
   initialView: View
   preset: Preset
   saveState: SaveState
+  material?: MaterialVariant
+  initialTaskOpen?: boolean
 }
 export function Laboratory({
   locale,
   initialView,
   preset,
   saveState,
+  material,
+  initialTaskOpen = true,
 }: LaboratoryProps) {
   const t = labText[locale]
   const [paletteLayout, setPaletteLayout] = useState<{
@@ -70,16 +75,10 @@ export function Laboratory({
   }>({ compact: false, focusedInstruction: null })
   const compactPalette = paletteLayout.compact
   const [rows, setRows] = useState(() => initialRows(preset))
-  const playground = [
-    'scratch',
-    'empty',
-    'error',
-    'limit',
-    'longValue',
-    'longProgram',
-  ].includes(preset)
+  const task = taskMaterial(preset, locale, material)
+  const scratch = task === null
   const [view, setView] = useState(
-    initialView === 'check' && playground ? 'build' : initialView,
+    initialView === 'check' && scratch ? 'build' : initialView,
   )
   const [selected, setSelected] = useState<string | undefined>(
     rows[Math.min(2, rows.length - 1)]?.id,
@@ -134,9 +133,6 @@ export function Laboratory({
   )
   const [stale, setStale] = useState(false)
   const [edited, setEdited] = useState(false)
-  const [taskOpen, setTaskOpen] = useState(
-    () => !window.matchMedia('(max-width: 47rem)').matches,
-  )
   const host = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const workspace = host.current!
@@ -210,9 +206,11 @@ export function Laboratory({
   const last = trace ? trace.length - 1 : 0
   const exhausted = matches(rows, 'error') && trace?.at(-1)?.next === 2
   const loop = matches(rows, 'limit')
-  const scratch = playground
   const isText = preset === 'whitespace'
   const isBranch = preset === 'branchTrue' || preset === 'branchFalse'
+  const modes: View[] = scratch
+    ? ['build', 'execution']
+    : ['build', 'execution', 'check']
   const title = scratch
     ? t.playground
     : isText
@@ -446,301 +444,287 @@ export function Laboratory({
           data-labor-tabs=""
         >
           <Tabs.List data-labor-modes="" aria-label={t.lab}>
-            {(
-              ['build', 'execution', ...(scratch ? [] : ['check'])] as View[]
-            ).map((mode) => (
+            {modes.map((mode) => (
               <Tabs.Trigger key={mode} value={mode}>
                 {mode === 'check' ? t.results : t[mode]}
               </Tabs.Trigger>
             ))}
           </Tabs.List>
-          <ProgramDrag
-            locale={locale}
-            onInsert={(op, gap) => add(op as Op, gap)}
-            onMove={(id, gap) => {
-              const next = reorderAtGap(rows, id, gap)
-              if (next !== rows) change(next, id, true)
-              return next !== rows
-            }}
-          >
-            <Tabs.Content value="build" data-labor-grid="build">
-              {!scratch && (
-                <details
-                  data-labor-anatomy="task"
-                  open={taskOpen}
-                  onToggle={(e) => setTaskOpen(e.currentTarget.open)}
-                >
-                  <summary>{t.task}</summary>
-                  {!isBranch && !isText && <TrayFigure locale={locale} />}
-                  <p>
-                    {isText
-                      ? t.spacePrompt
-                      : isBranch
-                        ? t.branchPrompt
-                        : t.prompt}
-                  </p>
-                  <div data-labor-example="">
-                    <strong>{t.example}</strong>
-                    <dl>
-                      <div>
-                        <dt>{t.input}</dt>
-                        <dd>{isText ? t.emptyInput : isBranch ? '2' : '4'}</dd>
-                      </div>
-                      <div>
-                        <dt>{t.output}</dt>
-                        <dd>
-                          <pre data-output="">
-                            {isText ? 'A  B\n' : isBranch ? '0' : '12'}
-                          </pre>
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                </details>
-              )}
-              {compactPalette && (
-                <details data-labor-palette="">
-                  <summary>{t.add}</summary>
-                  <Palette locale={locale} onAdd={add} />
-                </details>
-              )}
-              <section data-labor-anatomy="editor">
-                <header>
-                  <h2>{t.program}</h2>
-                  {draftStatus()}
-                </header>
-                <div data-labor-actions="">
-                  <Button
-                    label={t.step}
-                    icon={<StepForward />}
-                    disabled={!canStep}
-                    onClick={advance}
-                  />
-                  {!scratch && (
-                    <Button
-                      label={t.check}
-                      variant="outline"
-                      disabled={!checkable}
-                      onClick={check}
-                    />
-                  )}
-                  {scratch && (
-                    <Confirmation
-                      destructive
-                      title={t.confirm}
-                      description={t.clearDescription}
-                      action={t.clear}
-                      cancel={t.cancel}
-                      onConfirm={() => change([], undefined)}
-                      focusAfterConfirm={firstPaletteChoice}
-                    />
-                  )}
-                </div>
-                <Editor
-                  rows={rows}
-                  locale={locale}
-                  selected={selected}
-                  onSelect={setSelected}
-                  onChange={change}
-                />
-                <div key={locale} role="status">
-                  {edited ? t.edited : ''}
-                </div>
-                {recovery()}
-                {inputControls()}
-              </section>
-              {!compactPalette && <Palette locale={locale} onAdd={add} />}
-            </Tabs.Content>
-          </ProgramDrag>
-          <Tabs.Content value="execution" data-labor-grid="execution">
-            <section data-labor-anatomy="observation">
-              <h2 data-view-heading="" tabIndex={-1}>
-                {t.effect}
-              </h2>
-              {signal !== 'ready' && (
-                <p key={'signal-' + locale} data-caution="" role="status">
-                  {t[signal]}
-                </p>
-              )}
-              <div
-                key={'effect-' + locale}
-                data-step-effect=""
-                aria-live="polite"
+          <Tabs.Content value={view} data-labor-workspace="">
+            {task && (
+              <TaskInstructions
+                locale={locale}
+                label={t.task}
+                summary={task.summary}
+                illustration={task.illustration}
+                initialOpen={initialTaskOpen}
               >
-                {effect ? (
-                  <>
-                    <small>
-                      {t.executed} · {t.line} {executed}
-                    </small>
-                    <h3 lang={locale}>{names[executed! - 1]}</h3>
-                    <strong>
-                      {effect.effects.map((message, i) => (
-                        <Fragment key={message}>
-                          {i > 0 && ' · '}
-                          {snapshot.branch !== null &&
-                          nextName &&
-                          message.endsWith(nextName) ? (
-                            <>
-                              {message.slice(0, -nextName.length)}
-                              <span lang={locale}>{nextName}</span>
-                            </>
-                          ) : (
-                            message
-                          )}
-                        </Fragment>
-                      ))}
-                    </strong>
-                  </>
-                ) : (
-                  <p>{t.initial}</p>
-                )}
-              </div>
-              <div data-labor-next="">
-                <small>{t.next}</small>
-                <p>
-                  {snapshot.next === null ? (
-                    t.complete
-                  ) : nextName ? (
-                    <>
-                      {t.line} {snapshot.next} ·{' '}
-                      <span lang={locale}>{nextName}</span>
-                    </>
-                  ) : (
-                    t.empty
+                {task.body}
+              </TaskInstructions>
+            )}
+            {view === 'build' && (
+              <ProgramDrag
+                locale={locale}
+                onInsert={(op, gap) => add(op as Op, gap)}
+                onMove={(id, gap) => {
+                  const next = reorderAtGap(rows, id, gap)
+                  if (next !== rows) change(next, id, true)
+                  return next !== rows
+                }}
+              >
+                <div data-labor-grid="build">
+                  {compactPalette && (
+                    <details data-labor-palette="">
+                      <summary>{t.add}</summary>
+                      <Palette locale={locale} onAdd={add} />
+                    </details>
                   )}
-                </p>
-              </div>
-              {recovery()}
-            </section>
-            <ExecutionControls
-              label={t.controls}
-              playback={
-                signal === 'historical' ? (
-                  <Button label={t.restart} onClick={rewind} />
-                ) : (
-                  <>
-                    <Button
-                      label={t.step}
-                      icon={<StepForward />}
-                      onClick={advance}
-                      disabled={!canStep || playback !== 'paused'}
-                    />
-                    <Button
-                      variant="secondary"
-                      label={playback === 'playing' ? t.pause : t.play}
-                      icon={playback === 'playing' ? <Pause /> : <Play />}
-                      disabled={
-                        (!canStep && playback !== 'playing') ||
-                        playback === 'running'
-                      }
-                      onClick={() =>
-                        setPlayback(
-                          playback === 'playing' ? 'paused' : 'playing',
-                        )
-                      }
-                    />
-                    <Select
-                      label={t.pace}
-                      value={speed}
-                      onChange={setSpeed}
-                      options={(['slow', 'medium', 'fast'] as const).map(
-                        (value) => ({ value, label: t[value] }),
+                  <section data-labor-anatomy="editor">
+                    <header>
+                      <h2>{t.program}</h2>
+                      {draftStatus()}
+                    </header>
+                    <div data-labor-actions="">
+                      <Button
+                        label={t.step}
+                        icon={<StepForward />}
+                        disabled={!canStep}
+                        onClick={advance}
+                      />
+                      {!scratch && (
+                        <Button
+                          label={t.check}
+                          variant="outline"
+                          disabled={!checkable}
+                          onClick={check}
+                        />
                       )}
+                      {scratch && (
+                        <Confirmation
+                          destructive
+                          title={t.confirm}
+                          description={t.clearDescription}
+                          action={t.clear}
+                          cancel={t.cancel}
+                          onConfirm={() => change([], undefined)}
+                          focusAfterConfirm={firstPaletteChoice}
+                        />
+                      )}
+                    </div>
+                    <Editor
+                      rows={rows}
+                      locale={locale}
+                      selected={selected}
+                      onSelect={setSelected}
+                      onChange={change}
                     />
-                  </>
-                )
-              }
-              run={
-                signal !== 'historical' && (
-                  <>
-                    <Button
-                      label={t.run}
-                      variant="outline"
-                      icon={<FastForward />}
-                      disabled={!canStep || playback !== 'paused'}
-                      onClick={() => setPlayback('running')}
-                    />
-                    <Button
-                      label={t.stop}
-                      variant="ghost"
-                      icon={<Square />}
-                      disabled={playback === 'paused'}
-                      onClick={() => {
-                        setPlayback('paused')
-                        setSignal('stopped')
-                      }}
-                    />
-                    <Button
-                      label={t.reset}
-                      variant="ghost"
-                      icon={<RotateCcw />}
-                      onClick={rewind}
-                    />
-                  </>
-                )
-              }
-              navigation={
-                <Button
-                  label={t.edit}
-                  variant="ghost"
-                  icon={<ArrowLeft />}
-                  onClick={() => go('build')}
-                />
-              }
-            />
-            <section data-labor-anatomy="memory">
-              <h2>{t.boxes}</h2>
-              <dl data-memory-grid="">
-                {letters.map((letter) => (
-                  <MemoryBox
-                    key={letter}
-                    locale={locale}
-                    letter={letter}
-                    value={snapshot.boxes[letter]}
-                    previous={previous?.boxes[letter]}
-                  />
-                ))}
-              </dl>
-            </section>
-            <section data-labor-anatomy="io" data-labor-io="">
-              <div>
-                <h2>{t.input}</h2>
-                <p>
-                  {t.consumedCount}: <code>{snapshot.consumed}</code>
-                </p>
-                {inputControls()}
-              </div>
-              <ProgramOutput locale={locale} value={snapshot.output} />
-            </section>
-            <section data-labor-anatomy="trace">
-              <h2>{t.trace}</h2>
-              <ol>
-                {names.map((name, i) => (
-                  <InstructionRow
-                    key={rows[i]!.id}
-                    line={i + 1}
-                    locale={locale}
-                    executed={executed === i + 1}
-                    next={snapshot.next === i + 1}
+                    <div key={locale} role="status">
+                      {edited ? t.edited : ''}
+                    </div>
+                    {recovery()}
+                    {inputControls()}
+                  </section>
+                  {!compactPalette && <Palette locale={locale} onAdd={add} />}
+                </div>
+              </ProgramDrag>
+            )}
+            {view === 'execution' && (
+              <div data-labor-grid="execution">
+                <section data-labor-anatomy="observation">
+                  <h2 data-view-heading="" tabIndex={-1}>
+                    {t.effect}
+                  </h2>
+                  {signal !== 'ready' && (
+                    <p key={'signal-' + locale} data-caution="" role="status">
+                      {t[signal]}
+                    </p>
+                  )}
+                  <div
+                    key={'effect-' + locale}
+                    data-step-effect=""
+                    aria-live="polite"
                   >
-                    <span lang={locale}>{name}</span>
-                  </InstructionRow>
-                ))}
-              </ol>
-            </section>
+                    {effect ? (
+                      <>
+                        <small>
+                          {t.executed} · {t.line} {executed}
+                        </small>
+                        <h3 lang={locale}>{names[executed! - 1]}</h3>
+                        <strong>
+                          {effect.effects.map((message, i) => (
+                            <Fragment key={message}>
+                              {i > 0 && ' · '}
+                              {snapshot.branch !== null &&
+                              nextName &&
+                              message.endsWith(nextName) ? (
+                                <>
+                                  {message.slice(0, -nextName.length)}
+                                  <span lang={locale}>{nextName}</span>
+                                </>
+                              ) : (
+                                message
+                              )}
+                            </Fragment>
+                          ))}
+                        </strong>
+                      </>
+                    ) : (
+                      <p>{t.initial}</p>
+                    )}
+                  </div>
+                  <div data-labor-next="">
+                    <small>{t.next}</small>
+                    <p>
+                      {snapshot.next === null ? (
+                        t.complete
+                      ) : nextName ? (
+                        <>
+                          {t.line} {snapshot.next} ·{' '}
+                          <span lang={locale}>{nextName}</span>
+                        </>
+                      ) : (
+                        t.empty
+                      )}
+                    </p>
+                  </div>
+                  {recovery()}
+                </section>
+                <ExecutionControls
+                  label={t.controls}
+                  playback={
+                    signal === 'historical' ? (
+                      <Button label={t.restart} onClick={rewind} />
+                    ) : (
+                      <>
+                        <Button
+                          label={t.step}
+                          icon={<StepForward />}
+                          onClick={advance}
+                          disabled={!canStep || playback !== 'paused'}
+                        />
+                        <Button
+                          variant="secondary"
+                          label={playback === 'playing' ? t.pause : t.play}
+                          icon={playback === 'playing' ? <Pause /> : <Play />}
+                          disabled={
+                            (!canStep && playback !== 'playing') ||
+                            playback === 'running'
+                          }
+                          onClick={() =>
+                            setPlayback(
+                              playback === 'playing' ? 'paused' : 'playing',
+                            )
+                          }
+                        />
+                        <Select
+                          label={t.pace}
+                          value={speed}
+                          onChange={setSpeed}
+                          options={(['slow', 'medium', 'fast'] as const).map(
+                            (value) => ({ value, label: t[value] }),
+                          )}
+                        />
+                      </>
+                    )
+                  }
+                  run={
+                    signal !== 'historical' && (
+                      <>
+                        <Button
+                          label={t.run}
+                          variant="outline"
+                          icon={<FastForward />}
+                          disabled={!canStep || playback !== 'paused'}
+                          onClick={() => setPlayback('running')}
+                        />
+                        <Button
+                          label={t.stop}
+                          variant="ghost"
+                          icon={<Square />}
+                          disabled={playback === 'paused'}
+                          onClick={() => {
+                            setPlayback('paused')
+                            setSignal('stopped')
+                          }}
+                        />
+                        <Button
+                          label={t.reset}
+                          variant="ghost"
+                          icon={<RotateCcw />}
+                          onClick={rewind}
+                        />
+                      </>
+                    )
+                  }
+                  navigation={
+                    <Button
+                      label={t.edit}
+                      variant="ghost"
+                      icon={<ArrowLeft />}
+                      onClick={() => go('build')}
+                    />
+                  }
+                />
+                <section data-labor-anatomy="memory">
+                  <h2>{t.boxes}</h2>
+                  <dl data-memory-grid="">
+                    {letters.map((letter) => (
+                      <MemoryBox
+                        key={letter}
+                        locale={locale}
+                        letter={letter}
+                        value={snapshot.boxes[letter]}
+                        previous={previous?.boxes[letter]}
+                      />
+                    ))}
+                  </dl>
+                </section>
+                <section data-labor-anatomy="io" data-labor-io="">
+                  <div>
+                    <h2>{t.input}</h2>
+                    <p>
+                      {t.consumedCount}: <code>{snapshot.consumed}</code>
+                    </p>
+                    {inputControls()}
+                  </div>
+                  <ProgramOutput locale={locale} value={snapshot.output} />
+                </section>
+                <section data-labor-anatomy="trace">
+                  <h2>{t.trace}</h2>
+                  <ol>
+                    {names.map((name, i) => (
+                      <InstructionRow
+                        key={rows[i]!.id}
+                        line={i + 1}
+                        locale={locale}
+                        executed={executed === i + 1}
+                        next={snapshot.next === i + 1}
+                      >
+                        <span lang={locale}>{name}</span>
+                      </InstructionRow>
+                    ))}
+                  </ol>
+                </section>
+              </div>
+            )}
+            {view === 'check' && (
+              <Results
+                locale={locale}
+                cases={cases}
+                stale={stale}
+                available={checkable}
+                onCheck={check}
+                onReplay={replay}
+                onEdit={() => go('build')}
+                onRestore={restore}
+              />
+            )}
           </Tabs.Content>
-          <Tabs.Content value="check">
-            <Results
-              locale={locale}
-              cases={cases}
-              stale={stale}
-              available={checkable}
-              onCheck={check}
-              onReplay={replay}
-              onEdit={() => go('build')}
-              onRestore={restore}
-            />
-          </Tabs.Content>
+          {modes
+            .filter((mode) => mode !== view)
+            .map((mode) => (
+              <Tabs.Content key={mode} value={mode} />
+            ))}
         </Tabs.Root>
       )}
       <footer>{t.demo}</footer>

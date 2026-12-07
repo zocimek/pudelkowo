@@ -17,7 +17,7 @@ Tab to the summary. Space or Enter toggles the content and retains focus. Use a 
 
 ## API and example
 
-Import `Disclosure` from `src/components/base/Disclosure`. label is the required summary string. children is the required React content. The disclosure starts closed and uses native toggle behavior.
+Import `Disclosure` from `src/components/base/Disclosure`. Pass a concise label in `label` and the revealed content in `children`. The label accepts text or noninteractive inline content. A disclosure starts closed by default. Use `initialOpen` for content a learner should see on entry, such as an assigned task. The browser handles subsequent toggles.
 
 <Canvas of={Examples.Playground} />
 <Controls of={Examples.Playground} />

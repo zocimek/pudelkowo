@@ -318,18 +318,57 @@ export const exceptions = [
     'Public shell reading measure, illustration geometry or responsive navigation.',
   ]),
   ...[
-    'max-height: 9rem',
-    'width: 7ch',
-    'container: laboratory / inline-size',
-    'grid-template-columns: clamp(16rem, 24%, 20rem) minmax(0, 1fr) 19rem',
-    'grid-template-columns: minmax(0, 1fr) 19rem',
-    'grid-template-columns: minmax(0, 1fr)',
-    'grid-column: auto',
-    'grid-column: 1/-1',
-  ].map((value) => [
-    'stories/laboratory/laboratory.css',
+    [
+      'container: task-instructions / inline-size',
+      '[data-task-instructions]',
+      'Measure the available reading area, including at enlarged text.',
+    ],
+    [
+      'max-width: 68ch',
+      '[data-task-body]',
+      'Use the same readable line length as educational material elsewhere.',
+    ],
+    [
+      'list-style-type: decimal',
+      '[data-task-body] ol',
+      'Preserve the order of authored steps after the CSS reset.',
+    ],
+    [
+      'list-style-type: disc',
+      '[data-task-body] ul',
+      'Preserve the bullets of authored task lists after the CSS reset.',
+    ],
+    [
+      'max-height: 9rem',
+      '[data-task-illustration] figure svg',
+      'Bound the task figure independently of the length of the reading material.',
+    ],
+    [
+      'grid-template-columns: minmax(0, 3fr) minmax(0, 2fr)',
+      '[data-task-layout]:has([data-task-illustration])',
+      'Reserve a second reading column only for an authored illustration.',
+    ],
+  ].map(([value, selector, reason]) => [
+    'src/design-system/styles/lab.css',
     value,
-    'Reflow the task, program and monitor, while preserving the separately named row tools and operands.',
+    reason,
+    selector,
+  ]),
+  [
+    'stories/laboratory/laboratory.css',
+    'grid-template-columns: minmax(0, 1fr) 19rem',
+    'Keep the desktop program and instruction palette tracks independent of task disclosure.',
+    "[data-labor-grid='build']",
+  ],
+  ...[
+    "[data-labor-grid='build']:has([data-labor-palette])",
+    '[data-labor-io]',
+    "[data-labor-grid='execution']",
+  ].map((selector) => [
+    'stories/laboratory/laboratory.css',
+    'grid-template-columns: minmax(0, 1fr)',
+    'Stack the narrow program, execution regions and exact input/output without overflowing the page.',
+    selector,
   ]),
   [
     '.storybook/preview.css',

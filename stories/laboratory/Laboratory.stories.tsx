@@ -6,6 +6,7 @@ import { StoryShell } from '../learning/StoryShell'
 import { labText } from './copy'
 import { Laboratory, type LaboratoryProps } from './Laboratory'
 import { presets, saveStates } from './fixtures'
+import { materialVariants } from './taskMaterial'
 
 type Args = Omit<LaboratoryProps, 'locale'> & { profile?: 'guest' | 'mika' }
 const meta = {
@@ -18,11 +19,24 @@ const meta = {
     },
     profile: { control: 'select', options: ['guest', 'mika'] },
     preset: { control: 'select', options: presets },
+    material: {
+      control: 'select',
+      options: materialVariants,
+      description:
+        'Reading variants of Three trays. Other tasks keep their own material. The playground has no task.',
+    },
+    initialTaskOpen: {
+      control: 'boolean',
+      description:
+        'Start a task expanded on first entry. Turn off to inspect its collapsed summary.',
+    },
     saveState: { control: 'select', options: saveStates },
   },
   args: {
     initialView: 'build',
     preset: 'repaired',
+    material: 'short',
+    initialTaskOpen: true,
     saveState: 'memory',
     profile: 'guest',
   },
@@ -44,6 +58,8 @@ const meta = {
           key={args.initialView + args.preset + args.saveState + args.profile}
           initialView={args.initialView}
           preset={args.preset}
+          material={args.material}
+          initialTaskOpen={args.initialTaskOpen}
           saveState={args.saveState}
           locale={locale}
         />
@@ -55,6 +71,29 @@ export default meta
 type Story = StoryObj<typeof meta>
 export const Build: Story = {
   parameters: { checkpoints: inventory['screens-laboratory--build'] },
+  play: async (ctx) => {
+    await scan(ctx, 'initial')
+  },
+}
+export const ExtendedTask: Story = {
+  args: { material: 'extended' },
+  parameters: { checkpoints: inventory['screens-laboratory--extended-task'] },
+  play: async (ctx) => {
+    await scan(ctx, 'initial')
+  },
+}
+export const ConditionalProgram: Story = {
+  args: { preset: 'branchTrue' },
+  parameters: {
+    checkpoints: inventory['screens-laboratory--conditional-program'],
+  },
+  play: async (ctx) => {
+    await scan(ctx, 'initial')
+  },
+}
+export const CollapsedTask: Story = {
+  args: { initialTaskOpen: false },
+  parameters: { checkpoints: inventory['screens-laboratory--collapsed-task'] },
   play: async (ctx) => {
     await scan(ctx, 'initial')
   },

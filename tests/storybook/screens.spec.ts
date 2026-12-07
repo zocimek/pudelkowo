@@ -213,7 +213,7 @@ test('return from a private draft keeps the sample profile and task', async ({
   ).toBeVisible()
 })
 
-test('a learner on a short phone sees the first instruction and can distinguish Check from Results', async ({
+test('a learner on a short phone can close the task, reach the first instruction and distinguish Check from Results', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
@@ -223,6 +223,12 @@ test('a learner on a short phone sees the first instruction and can distinguish 
   const row = page.locator('[data-labor-program] li').first()
   await expect(row).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
+  const task = page.locator('[data-labor-anatomy=task] > details')
+  await expect(task).toHaveJSProperty('open', true)
+  await task.locator('summary').press('Enter')
+  await expect(task).toHaveJSProperty('open', false)
+  await expect(row).toBeInViewport()
+  await row.scrollIntoViewIfNeeded()
   await expect(row).toBeInViewport({ ratio: 1 })
   await expect(
     page.getByRole('tab', { name: 'Wyniki', exact: true }),
@@ -248,7 +254,7 @@ test('the sign-in waiting state keeps guest access available', async ({
   await expect(page).toHaveURL(/screens-learning--home/)
 })
 
-test('the task gives its desktop column back to the editor and the phone palette opens on demand', async ({
+test('the editor keeps its desktop width when reading instructions and the phone palette opens on demand', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1152, height: 850 })
@@ -270,7 +276,7 @@ test('the task gives its desktop column back to the editor and the phone palette
     })
   expect(await lineCount()).toBe(1)
   await task.locator('summary').click()
-  expect(await width()).toBeGreaterThan(before)
+  expect(await width()).toBeCloseTo(before, 2)
   expect(await lineCount()).toBe(1)
   await page.setViewportSize({ width: 320, height: 568 })
   const toggle = page.locator('[data-labor-palette] summary')

@@ -52,6 +52,12 @@ F numbers refer to the approved audit. Brief rule numbers are prefixed with “b
 | B07 | R01/R02/A01, F4/F8 | The empty-input error gives a line and a recovery action. | Show the effect of an attempt. On error, identify the location, explain the problem and offer correction and retry. In an empty state, explain what can appear there. | An error provides information for the next experiment. | Requirement · essential |
 | B08 | A01, owner, brief R06/N04 | Learning history belongs to the individual. | Show the learner's own attempts and results privately. An achievement may acknowledge a learning action. Keep feedback visible and continued practice freely available. | A learner can resume after a break without penalty. | Requirement · essential |
 
+### Laboratory workspace
+
+For an assigned task, place one full-width native disclosure between the view switcher and the workspace. Open it on first entry. The whole summary toggles with a click, Enter or Space. A collapsed summary may include a short context supplied by the author. Keep the learner’s choice across Build, Execution and Results. Standalone practice omits the panel. [Product Owner decision](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7496077191)
+
+Keep prose at reading width and group authored examples with their expected output. Reflow optional diagrams, tables, formulas and additional paragraphs into reading order on narrow screens. Opening the task changes the vertical position of the workspace. Build keeps the same editor and palette widths in either state, with the established responsive palette at smaller widths. The disclosure controls presentation only.
+
 ## Accepted resolutions
 
 - **P1 · Focus and density.** Learning Mode organizes a lesson, exercise or scenario around one question, its representation and the learner's attempt. Lab Mode brings the editor, execution controls, boxes, input, output and trace closer together. These are two screen patterns in one design system. The task determines the layout. Both support both themes, with no separate mode switch. Sources: R01–R04, F5–6.

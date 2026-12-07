@@ -17,6 +17,7 @@ export default defineConfig({
         '**/operand.spec.ts',
         '**/laboratory-language.spec.ts',
         '**/live-progress.spec.ts',
+        '**/workspace.spec.ts',
       ],
       use: { browserName },
     })),

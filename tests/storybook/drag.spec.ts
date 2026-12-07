@@ -149,8 +149,13 @@ for (const [locale, theme] of [
       await page.mouse.up()
       await expect(rows).toHaveCount(4)
 
+      const task = page.locator('[data-labor-anatomy=task] > details')
+      await expect(task).toHaveJSProperty('open', true)
       await insertAt(page, palette(page, labels.newline), 0)
       await expect(selected(page, 0)).toBeFocused()
+      // Keep the growing program's last drop target within the pointer viewport.
+      await task.locator('summary').click()
+      await expect(task).toHaveJSProperty('open', false)
       await insertAt(page, palette(page, labels.text), 4)
       await expect(selected(page, 4)).toBeFocused()
       await insertAt(page, palette(page, labels.set), 6)

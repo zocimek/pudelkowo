@@ -138,7 +138,8 @@ const en = {
   inputUnavailable: 'This example has no recorded run for this input.',
   noCases: 'This playground has no authored test cases.',
   branchTask: 'Choose a branch',
-  branchPrompt: 'Read a number. Follow the branch chosen by the comparison.',
+  branchPrompt:
+    'Read a number. If it equals 2, print 0. Otherwise print the number followed by 0, with no space between them.',
 }
 export const labText: Record<Locale, typeof en> = {
   en,
@@ -282,6 +283,6 @@ export const labText: Record<Locale, typeof en> = {
     noCases: 'Ten plac zabaw nie ma przypisanych przypadków testowych.',
     branchTask: 'Wybierz gałąź',
     branchPrompt:
-      'Wczytaj liczbę. Przejdź do linii wskazanej przez wynik porównania.',
+      'Wczytaj liczbę. Jeśli jest równa 2, wypisz 0. W przeciwnym razie wypisz tę liczbę, a tuż po niej 0, bez spacji.',
   },
 }

@@ -11,8 +11,7 @@
   letter-spacing: var(--type-title-tracking);
 }
 [data-laboratory] h2,
-[data-laboratory] h3,
-[data-labor-anatomy='task'] summary {
+[data-laboratory] h3 {
   font: var(--type-subheading);
 }
 [data-labor-crumb],
@@ -40,10 +39,15 @@
   gap: var(--layout-lab-group);
 }
 [data-labor-tabs] {
-  container: laboratory / inline-size;
   display: grid;
   min-width: 0;
   gap: var(--layout-lab-section);
+}
+[data-labor-workspace] {
+  min-width: 0;
+}
+[data-labor-workspace] > [data-task-instructions] {
+  margin-block-end: var(--layout-lab-section);
 }
 [data-labor-tabs] [role='tabpanel'][hidden] {
   display: none;
@@ -83,13 +87,7 @@
   gap: var(--layout-lab-section);
 }
 [data-labor-grid='build'] {
-  grid-template-columns: clamp(16rem, 24%, 20rem) minmax(0, 1fr) 19rem;
-}
-[data-labor-grid='build']:where(:not(:has([data-labor-anatomy='task'][open]))) {
   grid-template-columns: minmax(0, 1fr) 19rem;
-}
-[data-labor-grid='build'] [data-labor-anatomy='task']:not([open]) {
-  grid-column: 1/-1;
 }
 [data-labor-grid='execution'] {
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.05fr);
@@ -110,7 +108,7 @@
 [data-labor-anatomy='io'] {
   grid-area: io;
 }
-[data-labor-anatomy],
+[data-labor-anatomy]:not([data-task-instructions]),
 [data-labor-palette],
 [data-labor-grid] > [data-instruction-palette] {
   min-width: 0;
@@ -130,21 +128,6 @@
 }
 [data-labor-palette] [data-instruction-palette] > h2 {
   display: none;
-}
-details[data-labor-anatomy='task'] {
-  display: block;
-}
-[data-labor-anatomy='task'] summary {
-  cursor: pointer;
-  align-content: center;
-}
-[data-labor-anatomy='task'] > p {
-  font: var(--type-body);
-  margin-block: var(--layout-lab-subgroup);
-}
-[data-labor-anatomy='task'] figure svg {
-  width: 100%;
-  max-height: 9rem;
 }
 [data-labor-example],
 [data-step-effect],
@@ -259,33 +242,9 @@ details[data-labor-anatomy='task'] {
   border-block-start: var(--control-border-width) solid var(--border-divider);
   padding-block: var(--layout-lab-subgroup);
 }
-@container laboratory (max-width: 64em) {
-  [data-labor-grid='build'] {
-    grid-template-columns: minmax(0, 1fr) 19rem;
-  }
-  [data-labor-anatomy='task'] {
-    grid-column: 1/-1;
-  }
-}
 /* The narrow palette precedes the editor in both reading and keyboard order. */
 [data-labor-grid='build']:has([data-labor-palette]) {
   grid-template-columns: minmax(0, 1fr);
-}
-/* When both disclosures fit on one line, keep the first instruction in view. */
-@container laboratory (min-width: 17em) {
-  [data-labor-grid='build']:has([data-labor-palette]:not([open])):has(
-      [data-labor-anatomy='task']:not([open])
-    ) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  [data-labor-grid='build']:has([data-labor-palette]:not([open]))
-    [data-labor-anatomy='task']:not([open]) {
-    grid-column: auto;
-  }
-  [data-labor-grid='build']:has([data-labor-palette])
-    [data-labor-anatomy='editor'] {
-    grid-column: 1/-1;
-  }
 }
 [data-labor-grid='build']:has([data-labor-palette]) > details:not([open]) {
   padding: var(--layout-inline) var(--inset-control);
@@ -305,12 +264,6 @@ details[data-labor-anatomy='task'] {
   }
   [data-labor-grid='execution'] {
     grid-template-columns: minmax(0, 1fr);
-  }
-  [data-labor-anatomy='trace'] {
-    grid-column: auto;
-  }
-  [data-labor-anatomy='task']:not([open]) {
-    padding-block: var(--layout-inline);
   }
   [data-labor-crumb] {
     display: none;

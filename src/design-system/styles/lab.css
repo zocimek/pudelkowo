@@ -410,3 +410,96 @@ li[data-instruction][aria-current='step']::after {
     flex-direction: column;
   }
 }
+
+[data-task-instructions] {
+  container: task-instructions / inline-size;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  background: var(--surface-panel);
+  border: var(--control-border-width) solid var(--border-divider);
+  border-radius: var(--shape-group);
+}
+[data-task-instructions] summary {
+  align-content: center;
+  cursor: pointer;
+  border: 0;
+  border-radius: var(--shape-group);
+  padding-inline: var(--inset-panel);
+  font: var(--type-label);
+}
+[data-task-summary] {
+  margin-inline-start: var(--layout-lab-group);
+  color: var(--text-secondary);
+  font: var(--type-meta);
+}
+[data-task-instructions] details[open] [data-task-summary] {
+  display: none;
+}
+[data-task-layout] {
+  display: grid;
+  align-items: start;
+  gap: var(--layout-lab-section);
+  padding: var(--inset-panel);
+  border-block-start: var(--control-border-width) solid var(--border-divider);
+}
+[data-task-body] {
+  min-width: 0;
+  max-width: 68ch;
+  display: grid;
+  gap: var(--layout-lab-subgroup);
+  font: var(--type-body);
+}
+[data-task-body] [data-labor-example] {
+  justify-self: start;
+  max-width: 100%;
+}
+[data-task-body] [data-labor-example] pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+[data-task-examples] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--layout-lab-subgroup);
+}
+[data-task-body] ol,
+[data-task-body] ul {
+  padding-inline-start: var(--layout-learning);
+}
+[data-task-body] ol {
+  list-style-type: decimal;
+}
+[data-task-body] ul {
+  list-style-type: disc;
+}
+[data-task-body] table {
+  width: 100%;
+  font: var(--type-interface);
+}
+[data-task-body] caption,
+[data-task-body] th,
+[data-task-body] td {
+  text-align: start;
+}
+[data-task-body] caption {
+  padding-block-end: var(--layout-inline);
+  font: var(--type-label);
+}
+[data-task-body] th,
+[data-task-body] td {
+  padding: var(--layout-inline) var(--inset-control);
+  border-block-end: var(--control-border-width) solid var(--border-divider);
+}
+[data-task-illustration] {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-task-illustration] figure svg {
+  max-width: 100%;
+  max-height: 9rem;
+}
+@container task-instructions (min-width: 44em) {
+  [data-task-layout]:has([data-task-illustration]) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}

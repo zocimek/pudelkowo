@@ -1,6 +1,8 @@
-# Observe a guest solving an exercise
+# Lesson 07 · preview and family observation
 
-This local prototype is for a child and an observing adult. It explores the [approved screen map](screen-map.md) using the existing Learning components. The [neutral revision](../discovery/educational-core/revision-001/README.md) records the first browser walk.
+**Available today:** the local React preview implements the earlier s01–s04 guest reasoning flow. Its [historical QA evidence](https://github.com/zocimek/pudelkowo/pull/52#issuecomment-7473631019) belongs to commit `75ad946`. The [gray revision](../discovery/educational-core/revision-001/README.md) records its own offline browser walk.
+
+**Proposed:** the [complete map](screen-map.md) retains these IDs and adds s05–s15. The revised s01–s04 behavior and all eleven additional screens await owner approval and implementation. Use the script below after technical verification of the full journey.
 
 ## Start the preview
 
@@ -13,20 +15,20 @@ npm exec -- vite prototypes/educational-core --host 127.0.0.1 --port 4177 --stri
 
 Open [the exercise library](http://127.0.0.1:4177/). The course directory checked for this lesson contains no explicit redistribution grant. The preparation command copies the original engine and styles to an ignored directory and sets the ID in the local comments file. The semantic CSS bridge belongs to the prototype. Running the command again restores the initial course seed. Browser-local threads use the educational-core key.
 
-## Run the observation
+## Planned family observation
 
-Start at the library in presentation mode with Prototype review collapsed. Invite the learner to choose a scenario and work independently. Give them time to decide what to click. Record each step as independent, prompted or skipped, and capture the words or action that led to a hesitation.
+Begin at **s06 First visit** in presentation mode with the review tools collapsed. Use only fictional records. The facilitator records the first independent action, exact point of hesitation, first parent cue and ensuing action. Keep prompts and observations anonymous. The following tasks describe the planned build.
 
-1. Find an exercise in the library.
-2. Describe what the question asks in your own words.
-3. Enter an answer and check it.
-4. After an incorrect answer, try again. If the first answer succeeds, invite the child to explore what happens with another answer and record that prompt.
-5. Choose another question from the same scenario.
-6. Return to the first question and inspect the response.
+1. Say “Masz chwilę, żeby spróbować czegoś nowego. Pokaż, od czego chcesz zacząć.” Wait without pointing or naming a destination. Record whether the child begins without signing in.
+2. On s02 let the child count the same counters in two ways. Ask “Co oznacza A w A+A+A? Pokaż na tackach.” Record the child's explanation before offering help. A parent can offer a first cue when needed; record what it changed.
+3. In s03 ask the child to check an answer, correct a mistake, choose another activity and return. In s07 let the child predict a value, reveal a clue if needed and complete the missing instruction. Record whether the parent helps with the problem, the algorithm or the controls.
+4. Run the same F1 repair in all three editor layouts using the [comparison protocol](screen-map.md#compare-three-layouts). The moderator alone changes layouts. Before each trial restore the starter, input 4, zero boxes, cursor on line 1 and empty output. Record layout/order, source A identified, destination B identified, correct edit, independent Step, number and wording of prompts, and first parent intervention. Rotate the assigned orders across sessions and flag prior exposure. Ask what changed in the boxes and why. Use F3/F4 afterwards to inspect each branch.
+5. Give the child the timed set, then ask them to find their unfinished work and say whether their guest score has been sent (it is still on this device). Later, with the authorized demo profile, explicitly submit a saved result and ask what the pending and confirmed labels mean. Record score comprehension separately from sending status.
+6. Ask the parent to choose an authorized demo profile, move selected guest work, inspect a conflict and leave the device from the active child profile. Observe what the family expects to remain on the device. Actual reload starts a fresh learning session in the prototype. The return and deadline cards illustrate production #28/#39 continuity without physical storage or an actual second device.
 
 To review a moment afterwards, expand **Prototype review**, choose **Comment**, click an element in the learner frame, clear the prefilled **Your name for review comments** field or enter a neutral alias, then enter an anonymous note and choose **Add comment**. Use **Threads** for replies or resolution. Choose **Export Markdown** to download `prototype-feedback.md`. A screenshot or exported comment should identify only the screen and interaction. Close the panel, choose **Clickable** and collapse the review tools to resume.
 
-## Rehearse a specific situation
+## Rehearse the built four-screen version
 
 The toolbar contains locale, theme, screen map and simulation choices. Use **Simulation** for the empty library, a scenario without optional material, a direct question or an unavailable link. Turn **Presentation** off to inspect all four frames and their notes. **Show hotspots** marks actions. **Reset simulation** restores the populated library and clears attempts. Reload starts a fresh attempt at the current material URL. Thread data stays in this browser.
 
@@ -44,7 +46,7 @@ node prototypes/educational-core/verify.mjs
 
 The browser runner uses an isolated Chromium context and synthetic comments. Its screenshots stay in the ignored .qa directory. The root check, E2E and Storybook commands cover the existing application. The preview has its own Vite entry and loads the course engine only here. The production build uses the root application entry.
 
-## Verification record · 2026-12-07
+## Historical verification · 2026-12-07 · 75ad946
 
 The browser runner exercised all eight fixture presets in both languages and both themes at 320 × 568, 768 × 900 and 1440 × 900. Keyboard entry from the library, context disclosure focus, incorrect submissions, a shared draft, exact formatting, history, reload, reset and the review thread lifecycle are covered by explicit assertions. Enlarged text was checked at 200% in Chromium. The feedback uses one status region on the visible question. Speech output with a screen reader and the child's ability to use the flow independently remain unverified.
 

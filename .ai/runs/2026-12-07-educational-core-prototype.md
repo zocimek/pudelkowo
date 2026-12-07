@@ -23,3 +23,8 @@ Next: collect the real observation and anonymous feedback, then present proposed
 Expanded the map to 15 screens and traced all nine named brief flows to E08–E10, including explicit final submission and safe shared-device exit.
 Checked story criteria, Q05/Q06 boundaries and the native synthetic panel contract. The original verified prototype remains available while the expanded plan awaits approval.
 Next: obtain approval for the map, simulation boundaries and panel composition before building the full journey.
+
+## 2026-12-07 · Opus review dispositions and approval proposal
+Compared the live PR and comments to reviewed head edcd9fe. Revised the map, family script and PR description against all nine acceptance checks; the executable four-screen QA remains pinned to 75ad946.
+Verified 15 screens, 68 named states, nine brief flows, fixture traces, scoring and document links. Independent review clarified submission labels, saved revisions, focus recovery and observation order.
+Next: owner decision on D1–D6 before construction or research.

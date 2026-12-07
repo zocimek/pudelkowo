@@ -95,6 +95,12 @@ export const exceptions = [
     'Let the pointer reach the program through the visual preview.',
     '[data-program-drag-preview]',
   ],
+  [
+    'src/design-system/styles/program-drag.css',
+    'visibility: hidden',
+    'One inactive slot reserves the exact localized marker size at the end of the droppable program.',
+    '[data-drop-slot]:not([data-drop-index])',
+  ],
   ...scoped(
     'src/design-system/styles/program-drag.css',
     'Reserve room for the insertion marker and the palette grip hit area.',

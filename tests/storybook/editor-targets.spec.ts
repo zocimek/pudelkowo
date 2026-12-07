@@ -18,7 +18,21 @@ function build(
   )
 }
 
-async function checkControls(page: Page, minimum: number) {
+async function checkControls(
+  page: Page,
+  minimum: number,
+  paletteLayout: 'sidebar' | 'disclosure',
+) {
+  const palette = page.locator('[data-instruction-palette]')
+  await expect(palette).toHaveCount(1)
+  if (paletteLayout === 'disclosure') {
+    const disclosure = page.locator('[data-labor-palette]')
+    await expect(disclosure.locator('summary')).toBeVisible()
+    if (!(await disclosure.evaluate((node: HTMLDetailsElement) => node.open))) {
+      await disclosure.locator('summary').click()
+    }
+  }
+  await expect(palette.getByRole('button').first()).toBeVisible()
   const selected = page.locator('[data-labor-program] li[data-selected=true]')
   const problems = await selected.evaluate((row, size) => {
     const issues: string[] = []
@@ -69,10 +83,6 @@ async function checkControls(page: Page, minimum: number) {
       '[data-row-tools] svg, fieldset > button[data-icon-only] svg',
     ),
   ).toHaveCount(4)
-  const paletteToggle = page.locator(
-    '[data-labor-palette]:not([open]) > summary',
-  )
-  if (await paletteToggle.isVisible()) await paletteToggle.click()
   const ordinary = page.locator(
     '[data-labor-actions] button, [data-instruction-palette] button, [data-labor-input] input, [data-labor-modes] button',
   )
@@ -129,10 +139,10 @@ for (const kind of ['mouse', 'touch', 'hybrid'] as const) {
             .locator('[lang=pl]'),
         ).toHaveText('Jeżeli')
         const minimum = kind === 'mouse' ? 24 : 48
-        await checkControls(page, minimum)
+        await checkControls(page, minimum, 'sidebar')
         await page.setViewportSize({ width: 320, height: 568 })
         await page.addStyleTag({ content: 'html {font-size:200% !important}' })
-        await checkControls(page, minimum)
+        await checkControls(page, minimum, 'disclosure')
         await operand.press('End')
         await expect(operand).toBeFocused()
         await expect(operand).toHaveValue('-999999')
@@ -145,7 +155,7 @@ for (const kind of ['mouse', 'touch', 'hybrid'] as const) {
         await expect(
           page.getByRole('textbox', { name: 'Operand · Line 01' }),
         ).toHaveValue('-999999')
-        await checkControls(page, minimum)
+        await checkControls(page, minimum, 'disclosure')
         await page.getByRole('tab', { name: 'Execution', exact: true }).click()
         await expect(
           page
@@ -423,4 +433,40 @@ test.describe('dragging with touch', () => {
       },
     )
   }
+})
+
+test('the palette moves before the editor when enlarged text consumes its desktop column', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(build('preset:repaired'))
+  const sidebar = page.locator(
+    "[data-labor-grid='build'] > [data-instruction-palette]",
+  )
+  await expect(sidebar.getByRole('button')).toHaveCount(9)
+  const enlarged = await page.addStyleTag({
+    content: 'html {font-size:200% !important}',
+  })
+  const disclosure = page.locator('[data-labor-palette]')
+  const editor = page.locator("[data-labor-anatomy='editor']")
+  await expect(disclosure.locator('summary')).toBeVisible()
+  expect(
+    await disclosure.evaluate((el) =>
+      el.nextElementSibling?.getAttribute('data-labor-anatomy'),
+    ),
+  ).toBe('editor')
+  await expect(sidebar).toHaveCount(0)
+  await disclosure.locator('summary').press('Enter')
+  const insert = disclosure.getByRole('button', {
+    name: 'Wypisz napis',
+    exact: true,
+  })
+  const lines = editor.locator('[data-labor-program] > li[data-selected]')
+  const count = await lines.count()
+  await insert.press('Enter')
+  await expect(lines).toHaveCount(count + 1)
+  await enlarged.evaluate((el) => el.parentNode?.removeChild(el))
+  await expect(sidebar.getByRole('button')).toHaveCount(9)
+  await expect(disclosure).toHaveCount(0)
+  await expect(lines).toHaveCount(count + 1)
 })

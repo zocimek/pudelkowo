@@ -106,7 +106,7 @@ it('registers live row and palette sources, announces their placement and commit
     return null
   }
   const insert = vi.fn(),
-    move = vi.fn(),
+    move = vi.fn().mockReturnValue(false),
     click = vi.fn()
   const canvas = (count: number, allowInsert: boolean) => (
     <ProgramDrag
@@ -154,6 +154,9 @@ it('registers live row and palette sources, announces their placement and commit
     </ProgramDrag>
   )
   const view = render(canvas(1, true))
+  const slots = () => document.querySelectorAll('[data-drop-slot]')
+  expect(slots()).toHaveLength(1)
+  expect(slots()[0]!.hasAttribute('data-drop-index')).toBe(false)
   const button = screen.getByRole('button', { name: 'Zwiększ' })
   function pointer(
     target: HTMLElement | Document,
@@ -212,7 +215,14 @@ it('registers live row and palette sources, announces their placement and commit
       '+ Insert here',
     ),
   )
-  await release(130, 65, 'touch')
+  expect(slots()).toHaveLength(1)
+  // The pointerup has crossed a row midpoint. Commit the gap the learner saw.
+  expect(
+    screen.getByText('Zwiększ', { selector: '[aria-live] span' }).lang,
+  ).toBe('pl')
+  await release(130, 140, 'touch')
+  expect(slots()).toHaveLength(1)
+  expect(slots()[0]!.hasAttribute('data-drop-index')).toBe(false)
   expect(insert).toHaveBeenLastCalledWith('add', 0)
   const grip = screen.getByTitle('Move line')
   expect(grip.hasAttribute('tabindex')).toBe(false)
@@ -224,6 +234,7 @@ it('registers live row and palette sources, announces their placement and commit
   )
   await release(135, 140)
   expect(move).toHaveBeenLastCalledWith('r1', 1)
+  expect(screen.getByText('The line stayed in place.')).toBeDefined()
   start(grip, 120, 65)
   await moveContact(130, 65)
   await waitFor(() =>
@@ -241,8 +252,22 @@ it('registers live row and palette sources, announces their placement and commit
   fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
   await waitFor(() => expect(manager!.dragOperation.status.idle).toBe(true))
   expect(move).toHaveBeenCalledTimes(1)
+  // The provider may end without a native pointer event. The visible gap
+  // and its tracked position are still available in the operation snapshot.
+  move.mockReturnValue(true)
+  start(grip, 120, 65)
+  await moveContact(135, 140)
+  await waitFor(() =>
+    expect(document.querySelector('[data-drop-index="1"]')).toBeTruthy(),
+  )
+  act(() => manager!.actions.stop())
+  await waitFor(() => expect(manager!.dragOperation.status.idle).toBe(true))
+  expect(move).toHaveBeenCalledTimes(2)
+  expect(screen.getByText('Drag finished.')).toBeDefined()
   view.rerender(canvas(0, false))
   expect(screen.getByText('Empty')).toBeDefined()
+  expect(slots()).toHaveLength(1)
+  expect(slots()[0]!.hasAttribute('data-drop-index')).toBe(false)
   start(button)
   await moveContact(135, 100)
   await waitFor(() =>

@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react'
 import * as Tabs from '@radix-ui/react-tabs'
 import {
@@ -52,13 +51,6 @@ import {
 } from './fixtures'
 import './laboratory.css'
 
-const paletteBreakpoint = '(max-width: 54rem)'
-function subscribeToWidth(notify: () => void) {
-  const narrowWorkspace = window.matchMedia(paletteBreakpoint)
-  narrowWorkspace.addEventListener('change', notify)
-  return () => narrowWorkspace.removeEventListener('change', notify)
-}
-
 export type LaboratoryProps = {
   locale: Locale
   initialView: View
@@ -72,10 +64,7 @@ export function Laboratory({
   saveState,
 }: LaboratoryProps) {
   const t = labText[locale]
-  const compactPalette = useSyncExternalStore(
-    subscribeToWidth,
-    () => window.matchMedia(paletteBreakpoint).matches,
-  )
+  const [compactPalette, setCompactPalette] = useState(false)
   const [rows, setRows] = useState(() => initialRows(preset))
   const playground = [
     'scratch',
@@ -145,6 +134,20 @@ export function Laboratory({
     () => !window.matchMedia('(max-width: 47rem)').matches,
   )
   const host = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const workspace = host.current!
+    const heading = workspace.querySelector('h1')!
+    function measure() {
+      const em = parseFloat(getComputedStyle(workspace).fontSize)
+      setCompactPalette(workspace.clientWidth <= 49 * em)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(workspace)
+    // The title also resizes when text is enlarged without resizing the viewport.
+    observer.observe(heading)
+    return () => observer.disconnect()
+  }, [])
   const nextId = useRef(0)
   const focusAfterBuildChange = useRef(false)
   const input = testInput ?? manual
@@ -419,6 +422,7 @@ export function Laboratory({
             onMove={(id, gap) => {
               const next = reorderAtGap(rows, id, gap)
               if (next !== rows) change(next, id, true)
+              return next !== rows
             }}
           >
             <Tabs.Content value="build" data-labor-grid="build">
@@ -501,7 +505,6 @@ export function Laboratory({
                   onSelect={setSelected}
                   onChange={change}
                 />
-
                 <div role="status">{edited ? t.edited : ''}</div>
                 {recovery()}
                 {inputControls()}

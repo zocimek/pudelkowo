@@ -87,9 +87,13 @@ Firefox on macOS and Linux crashed during the catalog accessibility scan with du
 ### Phase 6: Place instructions and experiment with input
 
 - [x] 6.1 Revise the task, palette and program layout. Append on activation, preview an exact insertion boundary during a drag, and preserve the observed revision on cancellation and no-op moves. Separate editable input from its samples.
-- [ ] 6.2 Exercise the real mouse, keyboard and touch paths. Compare the reviewed baseline, publish a drag recording and obtain incremental review and current-head CI.
+- [x] 6.2 Exercise the real mouse, keyboard and touch paths. Compare the reviewed baseline, publish a drag recording and obtain incremental review and current-head CI.
 
 **Baseline, 7 December.** At 1440 px with the task open the palette was 247 px wide. The longest opcode wrapped; at 1152 px two opcodes wrapped. With row 2 selected a palette click inserted row 3 in a six-row program. The existing grip supported only row-to-row native drops and displayed no insertion preview. The accepted OperandField remains part of the integration journey.
 
 **Placement and input implementation, 7 December.** Build uses a 19rem palette and a flexible editor. Below the three-column reading width the prompt moves above the workspace. On a small phone both closed disclosures share a line so the learner can see the first instruction. A palette click appends; a drag shows a localized insertion gap before committing. The current dnd-kit pointer sensor preserves immediate independent clicks and the row receives focus after React commits.
 The browser demonstrated the actual insert and free-form input. All 78 unit tests, 82 guard tests and the per-file coverage gate passed. The focused Linux suite exposed a release-coordinate discrepancy after a long scroll in Firefox. Complete the cross-engine placement gate and independent signoff on the PR before owner acceptance.
+
+**Placement verification, 7 December.** Reserving one marker height keeps the last gap under a stationary pointer during autoscroll. The original Firefox failure passed three repeated releases. The palette follows the workspace and its text size; at 1152 px all nine labels fit in its 304 px column. The provider observed the insertion marker before release and focus on the new line afterward. Returning a drag to its palette button, a no-op move and the next ordinary click have separate regression coverage.
+
+Opus’s first incremental review prompted explicit handling of releases without a native event, Polish pronunciation inside the English announcement and feedback when the row stays in place. The cold accessibility run now includes the drag dependencies in its initial bundle. The [PR handoff](https://github.com/zocimek/pudelkowo/pull/55) records the exact-head CI, source review, matched screenshots and drag recording. Owner authorization is required to merge.

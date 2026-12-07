@@ -72,6 +72,7 @@ function SampleProgram({
           setRows(next)
           setSelected(id)
         }
+        return next !== rows
       }}
     >
       <Editor

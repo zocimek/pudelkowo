@@ -267,11 +267,6 @@ details[data-labor-anatomy='task'] {
     grid-column: 1/-1;
   }
 }
-@container laboratory (max-width: 49em) {
-  [data-labor-grid='build'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 /* The narrow palette precedes the editor in both reading and keyboard order. */
 [data-labor-grid='build']:has([data-labor-palette]) {
   grid-template-columns: minmax(0, 1fr);

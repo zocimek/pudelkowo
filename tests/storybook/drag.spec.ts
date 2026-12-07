@@ -199,8 +199,7 @@ test('escape, release outside and dropping a row back in place keep the recorded
   await expect(preview(page)).toHaveCount(0)
 
   await startDrag(page, lines(page).first().locator('[data-row-grip]'))
-  await movePointerTo(page, lines(page).last(), 0.85)
-  await expect(marker(page, 4)).toBeVisible()
+  await moveToGap(page, 4)
   await page.mouse.move(2, 2, { steps: 10 })
   await expect(page.locator('[data-drop-index]')).toHaveCount(0)
   await page.mouse.up()
@@ -232,6 +231,25 @@ test('escape, release outside and dropping a row back in place keep the recorded
       exact: true,
     }),
   ).toHaveCount(0)
+})
+
+test('releasing over the source palette button cancels and the next click appends exactly once', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 })
+  await page.goto(screen('build', 'pl', 'light', 'preset:branchTrue'))
+  const source = palette(page, 'Ustaw')
+  await startDrag(page, source)
+  await moveToGap(page, 0)
+  await movePointerTo(page, source, 0.5)
+  await expect(page.locator('[data-drop-index]')).toHaveCount(0)
+  await page.mouse.up()
+  await expect(preview(page)).toHaveCount(0)
+  await expect(lines(page)).toHaveCount(4)
+  await source.click()
+  await expect(lines(page)).toHaveCount(5)
+  await expect(verbs(page).last()).toHaveText('Ustaw')
+  await expect(selected(page, 4)).toBeFocused()
 })
 
 test('dragging the first instruction into an empty program selects it', async ({

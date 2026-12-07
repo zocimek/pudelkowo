@@ -64,13 +64,22 @@ class ContactPreview extends Modifier<DragDropManager> {
 }
 const modifiers = [ContactPreview]
 const GapContext = createContext({ index: null as number | null, label: '' })
-function Gap({ index }: { index: number }) {
+// Keep one marker-sized space in the list, including before pickup and while
+// outside. Moving it from the tail to the indicated gap preserves the measured
+// droppable bounds even when pointerup lands on the last pixel of the marker.
+function Gap({ index, tail = false }: { index: number; tail?: boolean }) {
   const hint = useContext(GapContext)
-  return hint.index === index ? (
-    <span data-drop-index={index} aria-hidden="true">
+  const active = hint.index === index
+  if (!active && !(tail && hint.index === null)) return null
+  return (
+    <span
+      data-drop-slot=""
+      data-drop-index={active ? index : undefined}
+      aria-hidden="true"
+    >
       + {hint.label}
     </span>
-  ) : null
+  )
 }
 
 export function ProgramDrag({
@@ -81,19 +90,24 @@ export function ProgramDrag({
 }: {
   children: ReactNode
   onInsert?: (op: string, gap: number) => void
-  onMove: (id: string, gap: number) => void
+  onMove: (id: string, gap: number) => boolean
   locale: Locale
 }) {
   const copy = labCopy[locale]
   const [gap, setGap] = useState<number | null>(null)
-  const [announcement, setAnnouncement] = useState('')
+  const [announcement, setAnnouncement] = useState<ReactNode>('')
   return (
     <DragDropProvider
       sensors={sensors}
       plugins={plugins}
       modifiers={modifiers}
       onDragStart={({ operation }) =>
-        setAnnouncement(copy.dragging + ' · ' + operation.source!.data.label)
+        setAnnouncement(
+          <>
+            {copy.dragging} ·{' '}
+            <span lang="pl">{operation.source!.data.label}</span>
+          </>,
+        )
       }
       onCollision={({ collisions }, manager) => {
         const area =
@@ -107,23 +121,31 @@ export function ProgramDrag({
       }}
       onDragEnd={({ operation, canceled, nativeEvent }) => {
         setGap(null)
-        if (canceled || !operation.target) {
+        const target = operation.target?.element
+        if (canceled || !target || gap === null) {
           setAnnouncement(copy.dragCancelled)
           return
         }
-        const release = nativeEvent as PointerEvent
-        const at = insertionTarget(
-          { x: release.clientX, y: release.clientY },
-          operation.target.element!,
-        )
-        if (gap === null || at === null) {
+        // A non-pointer end uses the same tracked position as the preview.
+        // A final pointerup can cross the outer edge between animation frames:
+        // cancel an actual release outside, but never silently choose a new gap.
+        const position =
+          nativeEvent instanceof PointerEvent
+            ? { x: nativeEvent.clientX, y: nativeEvent.clientY }
+            : operation.position.current
+        if (insertionTarget(position, target) === null) {
           setAnnouncement(copy.dragCancelled)
           return
         }
-        setAnnouncement(copy.dragFinished)
         const source = operation.source!.data
-        if (source.kind === 'palette') onInsert?.(source.value, gap)
-        else onMove(source.value, gap)
+        if (source.kind === 'palette') {
+          onInsert?.(source.value, gap)
+          setAnnouncement(copy.dragFinished)
+        } else {
+          setAnnouncement(
+            onMove(source.value, gap) ? copy.dragFinished : copy.dragUnchanged,
+          )
+        }
       }}
     >
       <GapContext.Provider value={{ index: gap, label: copy.insertHere }}>
@@ -160,7 +182,7 @@ export function ProgramList({
     return (
       <div ref={ref} data-labor-program="" data-program-empty="">
         <p>{empty}</p>
-        <Gap index={0} />
+        <Gap index={0} tail />
       </div>
     )
   return (
@@ -205,7 +227,7 @@ export function ProgramLine({
     <li ref={drag.ref} data-selected={selected}>
       <Gap index={index} />
       <div data-drop-before="">{children(grip)}</div>
-      {last && <Gap index={index + 1} />}
+      {last && <Gap index={index + 1} tail />}
     </li>
   )
 }

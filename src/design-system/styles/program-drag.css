@@ -29,7 +29,10 @@
   padding-block: 0;
   padding-inline-end: 0;
 }
-[data-drop-index] {
+[data-drop-slot]:not([data-drop-index]) {
+  visibility: hidden;
+}
+[data-drop-slot] {
   display: flex;
   align-items: center;
   min-height: var(--layout-lab-region);

@@ -35,7 +35,6 @@ const en = {
   down: 'Move down',
   remove: 'Remove',
   grip: 'Drag to move',
-
   clear: 'Start empty',
   confirm: 'Clear the program?',
   clearDescription: 'This will remove all instructions in this playground.',
@@ -179,7 +178,6 @@ export const labText: Record<Locale, typeof en> = {
     down: 'Przenieś niżej',
     remove: 'Usuń',
     grip: 'Przeciągnij, aby przenieść',
-
     clear: 'Zacznij od pustego programu',
     confirm: 'Wyczyścić program?',
     clearDescription: 'Usuniesz wszystkie instrukcje z tego placu zabaw.',

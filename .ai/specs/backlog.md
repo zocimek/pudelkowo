@@ -49,6 +49,8 @@ The original E06 batch was filed on 2026-12-04. PRs #7–#10 supplied specificat
 | E08-S01-T01 | [#44](https://github.com/zocimek/pudelkowo/issues/44) | Validate original activity and scenario records | Reviewed activity and scenario examples |
 | E08-S04-T01 | [#45](https://github.com/zocimek/pudelkowo/issues/45) | Establish production conformance fixtures and worker parity | #5 decision; owner-backed reference per behavior; Q02 for disputed semantics |
 
+**Deferred within Now (#22/#41).** Revisit scenario illustrations and questions that ask the learner to explain a relationship when selecting the original collection for #41. The first #22 increment uses text and uniquely checkable answers.
+
 
 ### Persistent Learning
 

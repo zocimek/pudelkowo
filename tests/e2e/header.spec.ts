@@ -20,9 +20,6 @@ for (const locale of ['pl', 'en']) {
         'href',
         '#/exercises',
       )
-      const more = header.locator('summary')
-      await more.focus()
-      await page.keyboard.press('Enter')
       const controls = await header
         .locator('a:visible,button:visible,summary:visible,select:visible')
         .all()
@@ -49,6 +46,12 @@ for (const locale of ['pl', 'en']) {
       await page.keyboard.press('Enter')
       await expect(en).toHaveAttribute('aria-pressed', 'true')
       await expect(page).toHaveURL(/#\/exercise\/boxes$/)
+      await header.getByRole('link', { name: 'Progress' }).press('Enter')
+      await expect(
+        page.getByRole('heading', { name: 'Progress', exact: true }),
+      ).toBeFocused()
+      await expect(menu).toHaveAttribute('aria-expanded', 'false')
+      await expect(menu).toHaveAccessibleName('Navigation · Progress')
     },
   )
 }

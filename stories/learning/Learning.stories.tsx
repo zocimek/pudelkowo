@@ -23,6 +23,7 @@ const sections: Record<LearningView, LearnerSection> = {
 const meta = {
   title: 'Screens/Learning',
   parameters: { layout: 'fullscreen' },
+  argTypes: { view: { control: 'select', options: Object.keys(sections) } },
   render: ({ view }, { globals }) => (
     <StoryShell
       section={sections[view]}
@@ -105,6 +106,7 @@ export const Scenario: Story = {
       t = learningCopy[context.globals.locale === 'pl' ? 'pl' : 'en']
     await scan(context, 'initial')
     await userEvent.click(c.getByRole('button', { name: t.memberB }))
+    await expect(c.getByRole('heading', { name: t.memberB })).toHaveFocus()
     await userEvent.type(c.getByRole('textbox', { name: t.answer }), '4')
     await userEvent.click(c.getByRole('button', { name: t.check }))
     await userEvent.click(c.getByText(t.shared))
@@ -128,6 +130,7 @@ export const Revision: Story = {
       t = learningCopy[context.globals.locale === 'pl' ? 'pl' : 'en']
     await scan(context, 'initial')
     await userEvent.click(c.getByRole('button', { name: t.old }))
+    await expect(c.getByRole('heading', { name: t.inverse })).toHaveFocus()
     await expect(c.getByRole('textbox')).toHaveValue('3')
     await scan(context, 'selected')
   },

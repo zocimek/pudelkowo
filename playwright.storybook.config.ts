@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
+  globalSetup: './tools/browser-preflight.mjs',
   testDir: './tests/storybook',
   use: { serviceWorkers: 'block' },
   projects: [

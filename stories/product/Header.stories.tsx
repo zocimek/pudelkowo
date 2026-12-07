@@ -13,6 +13,7 @@ const argTypes = {
   locale: { control: 'select', options: ['pl', 'en'] },
   onLanguageChange: { control: false },
   links: { control: false },
+  publicNavigation: { control: 'boolean' },
   profileLabel: { control: 'text' },
   appearanceControl: { control: false },
 } as const satisfies Required<

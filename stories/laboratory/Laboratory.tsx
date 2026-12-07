@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { Pause, Play, RotateCcw, Square, StepForward } from 'lucide-react'
 import type { Locale } from '../../src/locales'
 import { letters, formatStep } from '../../src/components/product/step'
@@ -127,6 +127,7 @@ export function Laboratory({
           locale,
         )
       : null
+  const nextName = snapshot.next === null ? undefined : names[snapshot.next - 1]
   const last = trace ? trace.length - 1 : 0
   const exhausted = matches(rows, 'error') && trace?.at(-1)?.next === 2
   const loop = matches(rows, 'limit')
@@ -447,8 +448,24 @@ export function Laboratory({
                       <small>
                         {t.executed} · {t.line} {executed}
                       </small>
-                      <h3>{names[executed! - 1]}</h3>
-                      <strong>{effect.effects.join(' · ')}</strong>
+                      <h3 lang="pl">{names[executed! - 1]}</h3>
+                      <strong>
+                        {effect.effects.map((message, i) => (
+                          <Fragment key={message}>
+                            {i > 0 && ' · '}
+                            {snapshot.branch !== null &&
+                            nextName &&
+                            message.endsWith(nextName) ? (
+                              <>
+                                {message.slice(0, -nextName.length)}
+                                <span lang="pl">{nextName}</span>
+                              </>
+                            ) : (
+                              message
+                            )}
+                          </Fragment>
+                        ))}
+                      </strong>
                     </>
                   ) : (
                     <p>{t.initial}</p>
@@ -457,15 +474,16 @@ export function Laboratory({
                 <div data-labor-next="">
                   <small>{t.next}</small>
                   <p>
-                    {snapshot.next === null
-                      ? t.complete
-                      : names[snapshot.next - 1]
-                        ? t.line +
-                          ' ' +
-                          snapshot.next +
-                          ' · ' +
-                          names[snapshot.next - 1]
-                        : t.empty}
+                    {snapshot.next === null ? (
+                      t.complete
+                    ) : nextName ? (
+                      <>
+                        {t.line} {snapshot.next} ·{' '}
+                        <span lang="pl">{nextName}</span>
+                      </>
+                    ) : (
+                      t.empty
+                    )}
                   </p>
                 </div>
                 <div data-labor-actions="">
@@ -580,7 +598,7 @@ export function Laboratory({
                       executed={executed === i + 1}
                       next={snapshot.next === i + 1}
                     >
-                      {name}
+                      <span lang="pl">{name}</span>
                     </InstructionRow>
                   ))}
                 </ol>

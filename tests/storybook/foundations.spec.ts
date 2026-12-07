@@ -423,7 +423,7 @@ test('production loads its local Polish sans face under the nested app path', as
   const failures = await observeDeployment(page, app)
   await page.goto(app)
   await expect(
-    page.getByRole('heading', { name: 'Co zrobi ta instrukcja?' }),
+    page.getByRole('heading', { name: 'Pracownia', exact: true }),
   ).toBeVisible()
   expect(
     await page.evaluate(async () => {

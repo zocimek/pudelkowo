@@ -59,6 +59,10 @@ export function HeaderExample({ args }: { args: HeaderProps }) {
   return (
     <Header
       page={args.page}
+      publicNavigation={args.publicNavigation}
+      links={args.links}
+      profileLabel={args.profileLabel}
+      appearanceControl={args.appearanceControl}
       locale={locale}
       onLanguageChange={(next) => {
         setLocale(next)

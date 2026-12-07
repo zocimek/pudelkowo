@@ -49,7 +49,7 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4174 --strictPort
 ```
 
-In a second terminal, inspect the accessible controls and try the language and navigation flow. The final title should be **Progress · Pudełkowo**.
+In a second terminal, inspect the accessible controls and try the language and navigation flow. The final title should be **Progress · AlgoLab**.
 
 ```sh
 npm run test:browser -- open http://127.0.0.1:4174

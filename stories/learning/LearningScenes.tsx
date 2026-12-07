@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
 import { Select } from '../../src/components/base/Select'
@@ -138,17 +138,17 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
                 : t.tryPrediction}
           </p>
           <div data-material-hint="">
-            {hints > 0 && <p>{t.firstHint}</p>}
-            {hints > 1 && <p>{t.secondHint}</p>}
-            {hints < 2 && (
-              <div>
-                <Button
-                  variant="secondary"
-                  label={t.hint}
-                  onClick={() => setHints(hints + 1)}
-                />
-              </div>
-            )}
+            <div aria-live="polite">
+              {hints > 0 && <p>{t.firstHint}</p>}
+              {hints > 1 && <p>{t.secondHint}</p>}
+            </div>
+            <div>
+              <Button
+                variant="secondary"
+                label={hints === 2 ? t.hideHints : t.hint}
+                onClick={() => setHints((hints + 1) % 3)}
+              />
+            </div>
           </div>
           {prediction === 8 && (
             <a
@@ -222,9 +222,21 @@ function Library({ locale, href }: Context) {
     </div>
   )
 }
+function useScreenHeading(step: string | number | null) {
+  const title = useRef<HTMLHeadingElement>(null)
+  const previous = useRef(step)
+  useEffect(() => {
+    if (previous.current !== step) {
+      previous.current = step
+      title.current?.focus()
+    }
+  }, [step])
+  return title
+}
 function Standalone({ locale, href, updated }: { updated: boolean } & Context) {
   const t = learningCopy[locale]
   const [edition, setEdition] = useState<1 | 2 | null>(updated ? null : 1)
+  const title = useScreenHeading(edition)
   const [attempt, setAttempt] = useState<Attempt>(
     updated ? { value: '3', result: null } : empty,
   )
@@ -232,7 +244,9 @@ function Standalone({ locale, href, updated }: { updated: boolean } & Context) {
     <div data-learning-scene="">
       <header>
         <a href={href(link('library'))}>{t.sectionLibrary}</a>
-        <h1>{edition === null ? t.revision : t.inverse}</h1>
+        <h1 ref={title} tabIndex={-1}>
+          {edition === null ? t.revision : t.inverse}
+        </h1>
         <p>{edition === null ? t.revisionText : t.inverseText}</p>
       </header>
       {edition === null ? (
@@ -275,13 +289,14 @@ function Scenario({
   const [member, setMember] = useState<'a' | 'b' | null>(
     initialMember ? 'a' : null,
   )
+  const title = useScreenHeading(member)
   const [attempts, setAttempts] = useState({ a: empty, b: empty })
   return (
     <div data-learning-scene="">
       <header>
         <a href={href(link('library'))}>{t.sectionLibrary}</a>
         <p data-meta="">{t.scenario}</p>
-        <h1>
+        <h1 ref={title} tabIndex={-1}>
           {member === null ? t.setup : member === 'a' ? t.memberA : t.memberB}
         </h1>
       </header>

@@ -7,7 +7,7 @@ import { labText } from './copy'
 import { Laboratory, type LaboratoryProps } from './Laboratory'
 import { presets, saveStates } from './fixtures'
 
-type Args = Omit<LaboratoryProps, 'locale'>
+type Args = Omit<LaboratoryProps, 'locale'> & { profile?: 'guest' | 'mika' }
 const meta = {
   title: 'Screens/Laboratory',
   parameters: { layout: 'fullscreen' },
@@ -16,23 +16,32 @@ const meta = {
       control: 'select',
       options: ['build', 'execution', 'check'],
     },
+    profile: { control: 'select', options: ['guest', 'mika'] },
     preset: { control: 'select', options: presets },
     saveState: { control: 'select', options: saveStates },
   },
-  args: { initialView: 'build', preset: 'repaired', saveState: 'memory' },
+  args: {
+    initialView: 'build',
+    preset: 'repaired',
+    saveState: 'memory',
+    profile: 'guest',
+  },
   render: (args, ctx) => (
     <StoryShell
       section="lab"
       profileLabel={
-        ['syncing', 'acknowledged', 'conflict'].includes(args.saveState)
-          ? 'Ala'
+        args.profile === 'mika' ||
+        ['syncing', 'acknowledged', 'conflict', 'reauth'].includes(
+          args.saveState,
+        )
+          ? 'Mika'
           : undefined
       }
       locale={ctx.globals.locale === 'pl' ? 'pl' : 'en'}
     >
       {(locale) => (
         <Laboratory
-          key={args.initialView + args.preset + args.saveState}
+          key={args.initialView + args.preset + args.saveState + args.profile}
           initialView={args.initialView}
           preset={args.preset}
           saveState={args.saveState}

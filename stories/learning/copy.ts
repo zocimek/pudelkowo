@@ -39,11 +39,11 @@ const pl = {
   wrong: 'Spróbuj jeszcze raz. Policz jedną grupę, potem drugą.',
   correct: 'Tak! Dobrze policzone.',
   hint: 'Pokaż podpowiedź',
+  hideHints: 'Ukryj podpowiedzi',
   firstHint: 'Zacznij od liczby żetonów na jednej tacy.',
   secondHint: 'Dodaj 4 z pierwszej tacy i 4 z drugiej.',
   next: 'Ułóż program w Laboratorium',
   back: 'Wróć do biblioteki',
-  other: 'Wybierz inne zadanie ze scenariusza',
   revision: 'Materiał ma nową wersję',
   revisionText:
     'Masz rozpoczętą odpowiedź w wersji 1. Możesz do niej wrócić albo zacząć wersję 2 z pustym polem.',
@@ -53,12 +53,8 @@ const pl = {
   absent: 'Materiał jest niedostępny',
   absentText:
     'W tym zbiorze nie ma materiału z podanego odnośnika. Możesz wybrać inne zadanie.',
-  unavailable: 'Niedostępny materiał',
   exerciseText: 'Dzielenie na równe grupy.',
   membersText: 'Dwa zadania o tym samym układzie tac.',
-  libraryDemo: 'Przykład materiału edukacyjnego',
-  progress: 'Ukończone w tej misji',
-  source: 'Przejdź do ścieżki nauki',
   returnTo: 'Wróć do scenariusza',
 }
 const en: typeof pl = {
@@ -101,11 +97,11 @@ const en: typeof pl = {
   wrong: 'Try again. Count one group, then the next.',
   correct: 'Yes! You counted correctly.',
   hint: 'Show a hint',
+  hideHints: 'Hide hints',
   firstHint: 'Start with the number of counters on one tray.',
   secondHint: 'Add 4 from the first tray and 4 from the second.',
   next: 'Build a program in the Laboratory',
   back: 'Back to the library',
-  other: 'Choose another activity in this scenario',
   revision: 'A new edition is available',
   revisionText:
     'Your answer belongs to edition 1. You can return to it or start edition 2 with an empty field.',
@@ -115,12 +111,8 @@ const en: typeof pl = {
   absent: 'Material unavailable',
   absentText:
     'This collection has no material at that link. Choose another problem from the library.',
-  unavailable: 'Unavailable material',
   exerciseText: 'Divide a collection into equal groups.',
   membersText: 'Two activities about the same set of trays.',
-  libraryDemo: 'Example learning material',
-  progress: 'Completed in this mission',
-  source: 'Go to the learning path',
   returnTo: 'Back to the scenario',
 }
 export const learningCopy: Record<Locale, typeof pl> = { pl, en }

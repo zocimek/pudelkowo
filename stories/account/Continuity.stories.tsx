@@ -17,6 +17,7 @@ const meta = {
     <StoryShell
       locale={ctx.globals.locale === 'pl' ? 'pl' : 'en'}
       section="progress"
+      profileLabel={state === 'wrongProfile' ? undefined : 'Mika'}
     >
       {(locale, href) => (
         <ContinuityScene

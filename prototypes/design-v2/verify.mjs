@@ -4,6 +4,10 @@ import { strict as assert } from 'node:assert'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { chromium } from 'playwright'
+import requireBrowserAccess from '../../tools/browser-preflight.mjs'
+
+// The hybrid-input check launches a local engine even when the main browser uses CDP.
+requireBrowserAccess()
 
 const axeScript = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 

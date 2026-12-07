@@ -16,7 +16,7 @@ const meta = {
   render: ({ state }, ctx) => (
     <StoryShell
       locale={ctx.globals.locale === 'pl' ? 'pl' : 'en'}
-      section="training"
+      section={ctx.id === 'screens-practice--history' ? 'progress' : 'training'}
     >
       {(locale) => (
         <PracticeScene key={state} locale={locale} initial={state} />

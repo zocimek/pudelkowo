@@ -66,7 +66,7 @@ npm run test:storybook
 
 The terminal lists each story's declared checkpoints, including the focus specimen's invalid and recovered states. A missing scan, axe violation or incomplete finding fails the gate. The nested deployment check exercises attached MDX, Controls, reset and the ArgTypes table. The [implementation plan](../.ai/runs/2026-12-05-storybook-tooling.md) records dependency selection and negative probes.
 
-The production shell follows the system color scheme. The deployment check scans its text contrast in Chromium, Firefox and WebKit under light and dark system preferences. Both Storybook theme passes verify the rendered canvas at every checkpoint with the opposite system preference.
+The production shell follows the system color scheme until the learner selects a theme. The explicit selection applies to the document and browser chrome and persists when local preference storage is available. The deployment check scans its text contrast in Chromium, Firefox and WebKit under light and dark system preferences. Both Storybook theme passes verify the rendered canvas at every checkpoint with the opposite system preference.
 
 ## Inspect foundations
 
@@ -80,7 +80,7 @@ The [Learning composition reference](http://localhost:6006/?path=/docs/patterns-
 
 Identify every synthetic specimen visibly in its current language. Use the existing synthetic label from the [design catalog](../src/locales/design.ts), as the shipped examples do.
 
-Write learner-facing PL and EN strings in the [typed catalogs](../src/locales/). Both locales retain official Polish instruction names. Label input, program and output separately, explain what changed and give a specific retry action. Preserve output bytes, including spaces and final newlines. See [B02, B03, B06 and B07](../.ai/design/references.md#screen-decisions) and the [reference traces](../.ai/specs/research/2026-12-05-assembly-runtime-reference.md).
+Write shipped PL/EN strings in the [typed catalogs](../src/locales/). Catalog-only examples can own a typed PL/EN fixture beside their stories, as in [Learning](../stories/learning/copy.ts). Both locales retain official Polish instruction names. Label input, program and output separately, explain what changed and give a specific retry action. Preserve output bytes, including spaces and final newlines. See [B02, B03, B06 and B07](../.ai/design/references.md#screen-decisions) and the [reference traces](../.ai/specs/research/2026-12-05-assembly-runtime-reference.md).
 
 ## What to avoid
 
@@ -95,6 +95,10 @@ Use a semantic CSS role or its Tailwind alias from the [shared stylesheet](../sr
 Locally the check compares with the merge base of HEAD and the fetched `origin/main`. Fetch main before validating a branch. Pull requests compare with the event's base SHA. Each feature-branch push compares with the merge base with the default branch. A push to the default branch compares with its previous tip. The command prints the selected SHA and fails when the revision is unavailable. Before a comparison revision contains the first baseline, the ceiling comes from the merged Stage 1a source tree.
 
 ## What is missing
+
+The independent attempt-history exercise found two decisions without a product contract. A per-case Check result does not define the aggregate status of a whole attempt with mixed, interrupted or unrun cases. Keep fixture outcomes explicit until a history consumer defines its taxonomy. The Library has a zero-match message; a live announcement of every positive filter count needs assistive-technology evidence before adoption. For private work, verify a return link reaches the intended task **and learner context**, retaining locale and appearance. [Assembly contract](../.ai/specs/2026-12-07-assembly-laboratory.md) · [Account scope](../.ai/specs/2026-12-07-accounts-profiles-application-shell.md)
+
+The history, account and Lab screens show example records. A future real consumer must supply the actual owner, save boundary, material revision and local or independent result from its service. Public enrollment and durable private autosave remain subject to Q05/Q06. Physical touch comfort and independent understanding of the diagrams need learner observation. [Accounts](../.ai/specs/2026-12-07-accounts-profiles-application-shell.md) · [Lab](../.ai/specs/2026-12-07-assembly-laboratory.md)
 
 The owner’s question about perceiving repeated spaces, blank lines and a final newline remains open. The manual VoiceOver/Safari and NVDA/Firefox sessions have not been performed. The owner accepted Stage 4 and deferred both observations for later completion. Follow the [manual test sequence](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7454345782) on the revision under test before proposing a presentation aid. Record speech and visual observations separately.
 

@@ -53,6 +53,8 @@ Run `npm run check` and `npm run build` for application changes. For interface c
 
 Every new feature with unit-testable logic must achieve **100% unit-test coverage** of statements, branches, functions and lines in each affected source file. Assert observable outcomes and failure recovery. Keep tests independent of implementation details and derive expected results independently of the code under test. Run `npm run test:coverage` and keep new logic inside its scope.
 
+On a macOS Codex session with `CODEX_SANDBOX=seatbelt`, request native browser approval before any browser launch, including one-off probes and fresh-worktree test runs. An existing approved CDP session can be used for checks that only attach. Keep independent suites from competing for the same preview ports. The repository test entry points fail early in this restricted environment.
+
 For the Assembly interpreter, cover every opcode, branch, boundary and execution limit with expected state and output traces. For instruction validation, assert acceptance, rejection and the precise diagnostic. For solution grading, cover whitespace-sensitive differences, fresh state per case and failed or interrupted runs. Keep worker and browser integration tests separate from the unit coverage gate.
 
 

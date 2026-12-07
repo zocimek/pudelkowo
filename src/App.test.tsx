@@ -9,14 +9,12 @@ afterEach(cleanup)
 it('labels the current section and its exercise detail for assistive technology', () => {
   window.history.replaceState(null, '', '#/exercises')
   render(<App />)
-  const link = screen.getByRole('link', { name: 'Biblioteka' })
+  const link = screen.getByRole('link', { name: 'Zadania' })
   expect(link.getAttribute('aria-current')).toBe('page')
   window.history.replaceState(null, '', '#/exercise/boxes')
   fireEvent(window, new Event('hashchange'))
   expect(
-    screen
-      .getByRole('link', { name: 'Biblioteka' })
-      .getAttribute('aria-current'),
+    screen.getByRole('link', { name: 'Zadania' }).getAttribute('aria-current'),
   ).toBe('location')
   expect(document.title).toBe('Zadanie · AlgoLab')
 })
@@ -45,8 +43,32 @@ it('explains a failed save and clears the notice after a successful retry', () =
 })
 
 it('renders the learner home inside a single public main landmark', () => {
-  window.history.replaceState(null, '', '#/')
+  window.history.replaceState(null, '', '#/home')
   render(<App />)
   expect(screen.getAllByRole('main')).toHaveLength(1)
-  expect(screen.getByRole('heading', { level: 1 })).toBeDefined()
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+    'Co zrobi ta instrukcja?',
+  )
+  expect(screen.queryByRole('link', { name: 'Akademia' })).toBeNull()
+  expect(screen.getByText('Zwiększ A o 1').getAttribute('lang')).toBe('pl')
+})
+
+it('saves an explicit theme or explains its session-only fallback independently of the language', () => {
+  vi.spyOn(preference, 'saveAppearance')
+    .mockReturnValueOnce(false)
+    .mockReturnValue(true)
+  vi.spyOn(preference, 'saveLocale').mockReturnValue(false)
+  render(<App />)
+  const theme = screen.getByRole('combobox', { name: 'Motyw' })
+  fireEvent.change(theme, { target: { value: 'dark' } })
+  expect(document.documentElement.dataset.shellTheme).toBe('dark')
+  expect(screen.getByRole('status').textContent).toContain('Wybrany motyw')
+  fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+  expect(screen.getByRole('status').textContent).toContain('Your theme choice')
+  expect(screen.getByRole('status').textContent).toContain(
+    'Your language choice',
+  )
+  fireEvent.change(theme, { target: { value: 'system' } })
+  expect(screen.getByRole('status').textContent).not.toContain('theme')
+  expect(screen.getByRole('status').textContent).toContain('language')
 })

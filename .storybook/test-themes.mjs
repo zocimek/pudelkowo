@@ -5,6 +5,9 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
+import requireBrowserAccess from '../tools/browser-preflight.mjs'
+
+requireBrowserAccess()
 const vitest = fileURLToPath(
   new URL('vitest.mjs', import.meta.resolve('vitest/package.json')),
 )

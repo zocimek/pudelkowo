@@ -18,7 +18,7 @@ PR: #55
 
 ### Phase 2: Migrate and document
 
-- [ ] 2.1 Update foundations, guards, components and screen compositions in the existing Storybook after approval
+- [x] 2.1 Update foundations, guards, components and screen compositions in the existing Storybook after approval — 7d723dd
 
 ### Phase 3: Verify and hand off
 
@@ -26,3 +26,10 @@ PR: #55
 - [ ] 3.2 Report lesson checklist evidence, migration plan for PR #52 and current HEAD for owner acceptance
 
 **2.1 implementation checkpoint, 7 December.** The accepted Orbita tokens, guard, shared public shell, learner components and full-screen catalog are implemented. The guide links screens to their source contracts. The local check and production build pass with 100% in every covered source file. Isolated token and accessibility probes failed for the planted violations and passed after removal. Continue at 3.1 with the independent exercise, current-head browser gates and Opus review.
+
+**3.1 independent exercise.** In an isolated checkout of 7d723dd the contributor recorded 14 decisions before implementation (8 rule, 6 example, 0 guess). The read-only audit split per-case presentation from whole-attempt taxonomy and identified two unrecorded choices. Audited inventory: 8 rules, 7 examples, 2 guesses across 17 choices. The two gaps and profile-return check are recorded in the contributor guide. The local exercise uses synthetic history with filter, first-use empty, zero matches, recovery and return to task; 28 small-phone browser checkpoints covered both locales and themes. The exercise added no presentation literals.
+
+**3.1 code review.** Independent Claude Opus 5.5 reviewed 7d723dd in a clean detached checkout. Its initial request for changes covered the production root, usable destinations, menu/appearance behavior and missing production-consumer regression evidence. Browser observations below belong to the author and exercise runner.
+
+**3.1 corrections, 7 December.** Restored the production root, established destinations and route labels. Added document theme persistence, menu recovery, correct Polish pronunciation, same-profile draft return and short-phone recovery wrapping. The React editor now has direct mouse, touch and hybrid geometry checks. On macOS, the native test entry points detect the restricted Codex GUI context before launching an engine. The standalone E2E passed in all three engines with a single native worker.
+The [isolated GitHub Actions run](https://github.com/zocimek/pudelkowo/actions/runs/47859709144) rejected a planted literal color and an unnamed button. Its logs identify the stylesheet and five full-screen Laboratory stories in both themes. Re-run independent review on the corrected commit and attach the final browser comparisons.

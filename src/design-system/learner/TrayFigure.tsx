@@ -6,7 +6,7 @@ export function TrayFigure({
   collected = 0,
 }: {
   locale: Locale
-  collected?: number
+  collected?: 0 | 1 | 2 | 3
 }) {
   const t = learnerCopy[locale]
   return (
@@ -15,8 +15,6 @@ export function TrayFigure({
         viewBox="0 0 352 176"
         role="img"
         aria-label={
-          t.trayCaption +
-          '. ' +
           t.emptyTrays +
           ': ' +
           collected +

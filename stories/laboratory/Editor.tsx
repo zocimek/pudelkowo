@@ -25,7 +25,7 @@ export function Palette({
       {ops.map((op) => (
         <button type="button" key={op} onClick={() => onAdd(op)}>
           <Plus aria-hidden="true" />
-          {operations[op]}
+          <span lang="pl">{operations[op]}</span>
         </button>
       ))}
     </div>
@@ -98,7 +98,9 @@ export function Editor({
                   {destination(item.id, rows, locale)}
                 </option>
               ))}
-              <option value="end">{t.end}</option>
+              <option lang="pl" value="end">
+                {destination('end', rows, locale)}
+              </option>
             </select>
           )
         }
@@ -165,7 +167,7 @@ export function Editor({
                 onChange={(e) => update({ op: e.target.value as Op })}
               >
                 {Object.entries(operations).map(([op, name]) => (
-                  <option key={op} value={op}>
+                  <option lang="pl" key={op} value={op}>
                     {name}
                   </option>
                 ))}
@@ -201,7 +203,9 @@ export function Editor({
               )}
               {['add', 'subtract', 'set', 'condition'].includes(r.op) && (
                 <>
-                  {r.op === 'set' ? ' na ' : r.op === 'condition' ? '' : ' o '}
+                  {r.op !== 'condition' && (
+                    <span lang="pl">{r.op === 'set' ? 'na' : 'o'}</span>
+                  )}
                   <input
                     data-operand=""
                     aria-label={label(t.source)}
@@ -222,8 +226,8 @@ export function Editor({
               {r.op === 'jump' && target('yes')}
               {r.op === 'condition' && (
                 <>
-                  {' '}
-                  skocz do {target('yes')} inaczej skocz do {target('no')}
+                  <span lang="pl">skocz do</span> {target('yes')}{' '}
+                  <span lang="pl">inaczej skocz do</span> {target('no')}
                 </>
               )}
             </span>

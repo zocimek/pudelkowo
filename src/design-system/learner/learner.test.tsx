@@ -106,3 +106,60 @@ it('keeps the original header section identifiers working', () => {
     screen.getByRole('link', { name: 'Library' }).getAttribute('aria-current'),
   ).toBe('page')
 })
+
+it('dismisses the nested navigation scopes and returns the keyboard to their opener', () => {
+  const { container } = render(
+    <>
+      <LearnerShell locale="en" section="training" onLocaleChange={vi.fn()}>
+        <h1 tabIndex={-1}>Task</h1>
+      </LearnerShell>
+    </>,
+  )
+  const mobile = screen.getByRole('button', { name: 'Navigation · Training' })
+  const details = container.querySelector('details')!
+  const summary = container.querySelector('summary')!
+  expect(summary.getAttribute('aria-current')).toBe('location')
+  fireEvent.click(mobile)
+  details.open = true
+  fireEvent.keyDown(summary, { key: 'Enter' })
+  expect(details.open).toBe(true)
+  fireEvent.keyDown(summary, { key: 'Escape' })
+  expect(details.open).toBe(false)
+  expect(document.activeElement).toBe(summary)
+  fireEvent.keyDown(summary, { key: 'Escape' })
+  expect(mobile.getAttribute('aria-expanded')).toBe('false')
+  expect(document.activeElement).toBe(mobile)
+  fireEvent.keyDown(mobile, { key: 'Escape' })
+  fireEvent.click(mobile)
+  details.open = true
+  fireEvent.focusIn(details.querySelector('a')!)
+  expect(details.open).toBe(true)
+  fireEvent.focusIn(mobile)
+  expect(details.open).toBe(false)
+  fireEvent.pointerDown(screen.getByRole('heading'))
+  expect(mobile.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(mobile)
+  details.open = true
+  fireEvent.click(screen.getByRole('link', { name: 'Account' }))
+  expect(details.open).toBe(false)
+  expect(mobile.getAttribute('aria-expanded')).toBe('false')
+})
+
+it('offers only legacy destinations on the public shell and closes navigation on activation', () => {
+  render(
+    <LearnerShell
+      publicNavigation
+      locale="en"
+      section="missing"
+      onLocaleChange={vi.fn()}
+    >
+      Test
+    </LearnerShell>,
+  )
+  const nav = screen.getByRole('button', { name: 'Navigation' })
+  fireEvent.keyDown(nav, { key: 'Escape' })
+  fireEvent.click(nav)
+  fireEvent.click(screen.getByRole('link', { name: 'Exercises' }))
+  expect(nav.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
+})

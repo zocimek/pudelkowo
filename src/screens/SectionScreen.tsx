@@ -15,7 +15,7 @@ export function SectionScreen({
       className="grid items-center gap-learning sm:grid-cols-[1fr_auto]"
     >
       <div className="grid gap-lab-subgroup">
-        <h1>{title}</h1>
+        <h1 tabIndex={-1}>{title}</h1>
         <p>{description}</p>
         {page === 'missing' && (
           <a data-return="" href="#/playground">

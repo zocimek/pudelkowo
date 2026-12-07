@@ -102,7 +102,7 @@ export function initialRows(preset: Preset): Row[] {
 export function destination(value: string, rows: Row[], locale: Locale) {
   const line = rows.findIndex((r) => r.id === value)
   return value === 'end'
-    ? labText[locale].end
+    ? 'końca'
     : line === -1
       ? labText[locale].missing
       : String(line + 1)

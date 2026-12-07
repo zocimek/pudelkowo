@@ -58,7 +58,10 @@ export function ContinuityScene({
                   {t.draft} · {t.local}
                 </p>
               </div>
-              <a data-return="" href={href('screens-laboratory--build')}>
+              <a
+                data-return=""
+                href={href('screens-laboratory--build') + '&args=profile:mika'}
+              >
                 {t.inspect}
               </a>
             </li>

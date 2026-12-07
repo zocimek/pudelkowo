@@ -1,5 +1,5 @@
 export const learnerRoutes = {
-  home: '#/',
+  home: '#/home',
   academy: '#/academy',
   lab: '#/playground',
   library: '#/exercises',

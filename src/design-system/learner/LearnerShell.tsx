@@ -14,6 +14,7 @@ export type LearnerShellProps = {
   onAppearanceChange?: (appearance: Appearance) => void
   links?: LearnerLinks
   profileLabel?: string
+  publicNavigation?: boolean
 }
 export function LearnerShell({
   section,
@@ -24,6 +25,7 @@ export function LearnerShell({
   onAppearanceChange,
   links,
   profileLabel,
+  publicNavigation,
 }: LearnerShellProps) {
   const [local, setLocal] = useState<Appearance>('system')
   const theme = appearance ?? local
@@ -31,7 +33,9 @@ export function LearnerShell({
   return (
     <div data-learner-shell="" data-shell-theme={theme} lang={locale}>
       <Header
+        key={section}
         page={section}
+        publicNavigation={publicNavigation}
         locale={locale}
         onLanguageChange={onLocaleChange}
         links={links}

@@ -42,15 +42,15 @@ B01–B08 and P1–P3 continue to govern every candidate. In particular P1 allow
 
 The original lesson in the AI Tech Leaders course is `lekcja-06.md`, sections *Ćwiczenie 1*, *Ćwiczenie 2*, *Zadanie domowe* and *Checklista*. The companion archive is `Downloads/lekcja-06-cwiczenia.zip`. Its exercise prompts for this work are `wykrywacz-aplikacja-devmentor.txt`, `od-opinii-do-decyzji-devmentor.txt` and `od-decyzji-do-tokenow-devmentor.txt`. The latter translates an **accepted** direction into tokens. The next stages use `storybook-devmentor.txt` (0 inventory, 1 foundations, 2 base components, 3 product compositions, 4 teaching pages, 5 verification) and `test-agentem-devmentor.txt`.
 
-Homework items 1–2 use the browser audit and the cards above, including the everyday and negative references. The owner selected Orbita and approved editor density at Gate A. Items 3–5 follow the selected direction. Resume through the PR's Open Mercato tracking plan.
+Homework items 1–2 are the browser audit and reference decisions above. The approved token proposal, the migrated catalog and the independent implementation exercise supply items 3–5. The [PR tracking plan](../../runs/2026-12-07-algolab-design-v2.md) records execution.
 
-| Original completion check | Evidence or owner of remaining work |
+| Original completion check | Evidence |
 | --- | --- |
-| Distinguish application defaults from decisions | [Phase A audit](audit.md) and the reference comparisons above. |
-| Choose a component foundation and explain it | Existing approved native React controls, TypeScript, Tailwind and Storybook supply browser semantics and the shared learning/Lab catalog. [Choice and rationale](../references.md#component-foundation) |
-| Use semantic tokens throughout components | B2–B3 migrate in place after approval. |
-| Know text/background contrast in both themes | B2 records measured pairs for the selected palette. |
-| Document when each component is unsuitable | B3/B6 check each migrated story and identify the alternative. |
-| Prove the token job blocks an offending PR | C1 runs the updated guard against a seeded violation and inspects CI. |
-| Resolve every fresh agent guess | C2 records counts, justified rules and remaining entries in *What is missing*. |
-| Prove Storybook accessibility fails on a violation in CI | C1 exercises both themes and the catalog failure path, including the checks affected by #14/#50. |
+| Distinguish application defaults from decisions | [Measured app, catalog and prototype audit](audit.md) and the reference comparisons above. |
+| Choose a component foundation and explain it | Native React controls, TypeScript, Tailwind and Storybook supply browser semantics and the shared learning/Lab catalog. [Choice and rationale](../references.md#component-foundation) |
+| Use semantic tokens throughout components | The [token contract](../tokens.md) and [guard inventory](../../../tools/token-guard/contract.json) identify roles, permitted consumers and scoped structural values. The same guard runs on CI. |
+| Know text/background contrast in both themes | [Accepted color and placement measurements](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7486630138), [foundations and rendered contrast checks](../../../tests/storybook/foundations.spec.ts). |
+| Document when each component is unsuitable | The attached usage pages explain usage boundaries, alternatives, names and keyboard interaction. The [guide and screen map](../../../docs/design-system.md) link the components to learner journeys. |
+| Prove the token job rejects an offending change | A planted CSS color in the real Lab stylesheet fails the same guard used in the verification job. [Isolated CI probe and job logs](https://github.com/zocimek/pudelkowo/actions/runs/47859709144) |
+| Resolve every fresh agent guess | [Frozen decisions, independent classification and working example](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7487606298). The two audited assumptions are recorded with their limits in [What is missing](../../../docs/design-system.md#what-is-missing). |
+| Prove Storybook accessibility fails on a violation in CI | An unnamed native button in the real Laboratory fails the accessibility gate. The restored catalog exercises both themes and the [missing-theme and deployment path regressions](../../../tests/storybook/deployment.spec.ts). [Isolated CI probe](https://github.com/zocimek/pudelkowo/actions/runs/47859709144) · [PR checks](https://github.com/zocimek/pudelkowo/pull/55/checks) |

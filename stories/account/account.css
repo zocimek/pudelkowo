@@ -67,7 +67,7 @@
   padding: var(--inset-panel);
   border-radius: var(--shape-control);
 }
-[data-account-version] pre {
+[data-account-panel] pre {
   font: var(--type-code);
   white-space: pre-wrap;
 }

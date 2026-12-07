@@ -12,11 +12,12 @@ for (const colorScheme of ['dark', 'light'] as const) {
   for (const locale of ['pl', 'en'] as const) {
     for (const [url, heading] of [
       [
-        app,
+        app + '#/home',
         locale === 'pl'
           ? 'Co zrobi ta instrukcja?'
           : 'What will this instruction do?',
       ],
+      [app, locale === 'pl' ? 'Pracownia' : 'Playground'],
       [exercise, locale === 'pl' ? 'Zadanie' : 'Exercise'],
     ] as const) {
       test(`${heading} uses readable surfaces with a ${colorScheme} system preference`, async ({

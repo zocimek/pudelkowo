@@ -122,3 +122,32 @@ for (const locale of ['pl', 'en'])
       },
     )
   }
+
+test('the mobile catalog header restores focus on Escape, marks secondary location and closes on selection', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-practice--history&viewMode=story&globals=locale:en;theme:light',
+  )
+  const header = page.getByRole('banner')
+  const menu = header.getByRole('button', { name: 'Navigation · Progress' })
+  const more = header.locator('summary')
+  await menu.press('Enter')
+  await expect(more).toHaveAccessibleName('More')
+  await expect(more).toHaveAttribute('aria-current', 'location')
+  await more.press('Enter')
+  await header.getByRole('link', { name: 'Training' }).press('Escape')
+  await expect(more).toBeFocused()
+  await expect(header.locator('details')).not.toHaveAttribute('open', '')
+  await more.press('Escape')
+  await expect(menu).toBeFocused()
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await menu.press('Enter')
+  await more.press('Enter')
+  await header.getByRole('link', { name: 'Training' }).press('Enter')
+  await expect(
+    header.getByRole('button', { name: 'Navigation · Training' }),
+  ).toHaveAttribute('aria-expanded', 'false')
+})

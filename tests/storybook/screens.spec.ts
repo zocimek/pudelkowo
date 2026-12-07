@@ -109,3 +109,30 @@ test('manual finish freezes the local result and failed validation can return to
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('status')).toHaveText('Validation pending')
 })
+
+test('recovered source wraps on a short phone at double text size while preserving exact data', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(story('screens-continuity--drafts', 'restore'))
+  await page.addStyleTag({ content: 'html {font-size:200%}' })
+  const code = page.getByRole('main').locator('pre')
+  await expect(code).toHaveText('Wczytaj do A\nZwiększ B o A\nWypisz pudełko B')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  )
+})
+
+test('return from a private draft keeps the sample profile and task', async ({
+  page,
+}) => {
+  await page.goto(story('screens-continuity--drafts'))
+  await page.getByRole('link', { name: 'Open activity' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Three trays', exact: true }),
+  ).toBeVisible()
+  await page.getByRole('banner').locator('summary').click()
+  await expect(
+    page.getByRole('link', { name: 'Mika', exact: true }),
+  ).toBeVisible()
+})

@@ -265,7 +265,7 @@ details[data-labor-anatomy='task'] {
 [data-row-tools] {
   gap: 0;
 }
-[data-labor-program] svg {
+[data-labor-program] :is(button, [data-row-grip]) svg {
   width: var(--icon-editor);
   height: var(--icon-editor);
 }

@@ -5,9 +5,11 @@
   min-height: 100vh;
   overflow-wrap: anywhere;
 }
+:root[data-shell-theme='light'],
 [data-learner-shell][data-shell-theme='light'] {
   color-scheme: light;
 }
+:root[data-shell-theme='dark'],
 [data-learner-shell][data-shell-theme='dark'] {
   color-scheme: dark;
 }
@@ -75,9 +77,21 @@
 [data-nav-more] summary {
   cursor: pointer;
 }
-[data-nav-more] summary::after {
-  content: '⌄';
-  margin-inline-start: var(--layout-inline);
+[data-mobile-menu] svg,
+[data-nav-more] summary svg {
+  width: var(--icon-control-size);
+  height: var(--icon-control-size);
+  stroke-width: var(--icon-control-stroke);
+}
+[data-mobile-menu] svg > *,
+[data-nav-more] summary svg > * {
+  vector-effect: non-scaling-stroke;
+}
+[data-mobile-menu] {
+  gap: var(--layout-inline);
+}
+[data-mobile-context] {
+  font: var(--type-meta);
 }
 [data-nav-more] div {
   position: absolute;

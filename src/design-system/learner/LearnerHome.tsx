@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { BookOpen, LibraryBig } from 'lucide-react'
-import type { Locale } from '../../locales'
+import { catalogs, type Locale } from '../../locales'
 import { learnerCopy } from '../../locales/learner'
 import { Button } from '../../components/base/Button'
 import { learnerRoutes, type LearnerLinks } from './navigation'
@@ -10,9 +10,11 @@ export function LearnerHome({
   locale,
   returning = false,
   links,
+  publicNavigation = false,
 }: {
   locale: Locale
   returning?: boolean
+  publicNavigation?: boolean
   links?: LearnerLinks
 }) {
   const t = learnerCopy[locale]
@@ -21,7 +23,7 @@ export function LearnerHome({
   return (
     <div data-learning-scene="">
       <header>
-        <h1>{returning ? t.returnTitle : t.welcome}</h1>
+        <h1 tabIndex={-1}>{returning ? t.returnTitle : t.welcome}</h1>
         <p>{returning ? t.returnText : t.guest}</p>
       </header>
       {returning ? (
@@ -40,7 +42,7 @@ export function LearnerHome({
         <section data-learner-hero="">
           <div>
             <h2>
-              <code>Zwiększ A o 1</code>
+              <code lang="pl">Zwiększ A o 1</code>
             </h2>
             <p>{t.welcomeText}</p>
             <div data-learner-actions="">
@@ -48,7 +50,11 @@ export function LearnerHome({
                 label={stepped ? t.reset : t.step}
                 onClick={() => setStepped(!stepped)}
               />
-              <a href={href.lab}>{t.startLab}</a>
+              <a href={href.lab}>
+                {publicNavigation
+                  ? catalogs[locale].pages.playground.title
+                  : t.startLab}
+              </a>
             </div>
           </div>
           <div data-first-step="" aria-live="polite">
@@ -57,24 +63,26 @@ export function LearnerHome({
           </div>
         </section>
       )}
-      <section>
-        <h2>{t.explore}</h2>
-        <ul data-learning-list="" data-explore="">
-          {(['academy', 'library'] as const).map((dest) => (
-            <li key={dest}>
-              <a href={href[dest]}>
-                {dest === 'academy' ? (
-                  <BookOpen aria-hidden="true" />
-                ) : (
-                  <LibraryBig aria-hidden="true" />
-                )}
-                {t[dest]}
-              </a>
-              <p>{dest === 'academy' ? t.academyText : t.libraryText}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {!publicNavigation && (
+        <section>
+          <h2>{t.explore}</h2>
+          <ul data-learning-list="" data-explore="">
+            {(['academy', 'library'] as const).map((dest) => (
+              <li key={dest}>
+                <a href={href[dest]}>
+                  {dest === 'academy' ? (
+                    <BookOpen aria-hidden="true" />
+                  ) : (
+                    <LibraryBig aria-hidden="true" />
+                  )}
+                  {t[dest]}
+                </a>
+                <p>{dest === 'academy' ? t.academyText : t.libraryText}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

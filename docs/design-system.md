@@ -79,3 +79,9 @@ Locally the check compares with the merge base of HEAD and the fetched `origin/m
 ## What is missing
 
 The owner’s question about perceiving repeated spaces, blank lines and a final newline remains open. The manual VoiceOver/Safari and NVDA/Firefox sessions have not been performed. The owner accepted Stage 4 and deferred both observations for later completion. Follow the [manual test sequence](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7454345782) on the revision under test before proposing a presentation aid. Record speech and visual observations separately.
+
+## Storybook docgen
+
+The catalog uses builder docgen with `react-docgen` on Storybook 11.0.2. Removing the two docgen settings on TypeScript 7.0.2 builds successfully but warns and falls back to the same deprecated parser. The documented side-by-side setup generated server metadata and passed the Controls and ArgTypes tests with `tsc` 7.0.2, but the workspace’s `typescript` package then exposed 6.0.3 to consumers, including editors using the workspace version. Keep the explicit fallback so the CLI and editors using the workspace version both use TypeScript 7. [Storybook’s TypeScript integration](https://storybook.js.org/docs/configure/integration/typescript#typescript-7)
+
+Recheck at the first stable TypeScript 7.1+ upgrade, or before upgrading to Storybook 12, which removes builder docgen. Remove the fallback settings and the direct parser dependency when a clean build generates server-side component metadata and both `npx tsc --version` and the installed package named `typescript` report version 7. Run `npm run typecheck` and `npm run test:storybook`. Verify that the attached MDX ArgTypes table includes inherited props and that editing and resetting Controls updates the rendered example. A fallback warning means the migration is incomplete.

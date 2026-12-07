@@ -9,6 +9,7 @@ export default {
     '@storybook/addon-a11y',
   ],
   core: { disableTelemetry: true },
+  // TS 7.0 lacks the docgen API. See docs/design-system.md#storybook-docgen.
   features: { docgenServer: false },
   typescript: { reactDocgen: 'react-docgen' },
 } satisfies StorybookConfig

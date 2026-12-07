@@ -1,6 +1,6 @@
 # Educational Core prototype
 
-Goals: Verify the guest exercise journey, observe a learner and return approved decisions to the spec in one PR.
+Goals: Rehearse the full guest, programming, practice and family journeys, run two synthetic panels, and prepare real observation before proposing specification changes.
 Specification: [Educational Core](../specs/2026-12-07-educational-core-materials-and-library.md)
 Status: in-progress
 
@@ -18,3 +18,8 @@ Next: build the React prototype and verify the review controls and simulation.
 Built the four approved screens and connected the ignored local review engine. The Vite preview uses the existing root dependencies.
 Verified the browser matrix, review operations and fixture coverage. Independent review solved all keys and identified the author field in exports; the observer instructions now cover it.
 Next: collect the real observation and anonymous feedback, then present proposed changes for owner approval in the same PR.
+
+## 2026-12-07 · Complete product map for approval
+Expanded the map to 15 screens and traced all nine named brief flows to E08–E10, including explicit final submission and safe shared-device exit.
+Checked story criteria, Q05/Q06 boundaries and the native synthetic panel contract. The original verified prototype remains available while the expanded plan awaits approval.
+Next: obtain approval for the map, simulation boundaries and panel composition before building the full journey.

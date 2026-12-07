@@ -166,6 +166,11 @@ test('the sign-in waiting state keeps guest access available', async ({
   await expect(
     page.getByRole('button', { name: 'Sign in', exact: true }),
   ).toBeDisabled()
+  await expect(
+    page.getByRole('button', { name: 'Sign in', exact: true }),
+  ).toHaveAccessibleDescription(
+    'Wait a little before trying again. You can continue learning as a guest.',
+  )
   await page.getByRole('link', { name: 'Learn as a guest' }).click()
   await expect(page).toHaveURL(/screens-learning--home/)
 })

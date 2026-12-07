@@ -2,7 +2,7 @@
 
 Goal: Choose a visual language for independent learning across Academy, Lab and accounts, then migrate the existing catalog in one PR.
 Source doc: [Assembly Laboratory](../specs/2026-12-07-assembly-laboratory.md), [Accounts, Profiles & Application Shell](../specs/2026-12-07-accounts-profiles-application-shell.md), [Educational Core](../specs/2026-12-07-educational-core-materials-and-library.md).
-Status: implemented; current-head receipts in PR #55; owner acceptance pending
+Status: in-progress
 
 Compare the existing application, catalog and PR #52 to the three supplied studies in a browser. Use matched scenes and hand-derived data. The owner selected Orbita, the indigo/neutral direction and 24/48 px compact editor targets at Gate A. Private data policy and disputed interpreter semantics retain their existing owners.
 
@@ -34,7 +34,8 @@ PR: #55
 **3.1 corrections, 7 December.** Restored the production root, established destinations and route labels. Added document theme persistence, menu recovery, correct Polish pronunciation, same-profile draft return and short-phone recovery wrapping. The React editor now has direct mouse, touch and hybrid geometry checks. On macOS, the native test entry points detect the restricted Codex GUI context before launching an engine. The standalone E2E passed in all three engines with a single native worker.
 The [isolated GitHub Actions run](https://github.com/zocimek/pudelkowo/actions/runs/47859709144) rejected a planted literal color and an unnamed button. Its logs identify the stylesheet and five full-screen Laboratory stories in both themes. Re-run independent review on the corrected commit and attach the final browser comparisons.
 
-
 **3.1–3.2 delivery, 7 December.** [Opus re-review of 8911cc0](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7487933445) confirmed both major findings closed. The final patch carries the device-save status into Mika’s draft, protects the documented browser provider before launch, applies stored appearance before React loads and keeps missing jump targets in the correct spoken language. The Polish 320 × 568 Build screen shows the entire first instruction while retaining full touch targets. The isolated exercise is reproducible on local branch `qa/orbita-55-independent` at 2cd62fc.
 
 [Lesson checklist and negative CI proof](../design/v2/references.md#lesson-6-handoff) · [Screen map and remaining evidence limits](../../docs/design-system.md#screen-map) · [PR #52 migration sequence](../design/v2/README.md#adopting-orbita-in-draft-pr-52). The [PR timeline](https://github.com/zocimek/pudelkowo/pull/55) carries the exact reviewed SHA, four comparison boards and the downloadable static catalog. The [checks for the current HEAD](https://github.com/zocimek/pudelkowo/pull/55/checks) are independent of the deliberately failed probe. Merge authorization remains with the Product Owner.
+
+**Acceptance handoff, 7 December.** Independent review approved b3e03c1 and identified a missing accessible description for the sample sign-in waiting state. The shared Button now connects to the visible explanation. A browser regression verifies its computed description and the guest route. Product Owner acceptance is pending.

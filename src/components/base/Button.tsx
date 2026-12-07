@@ -2,6 +2,7 @@ import type { Locale } from '../../locales'
 
 export type ButtonProps = {
   label: string
+  'aria-describedby'?: string
   type?: 'button' | 'submit'
   disabled?: boolean
   pressed?: boolean
@@ -12,6 +13,7 @@ export type ButtonProps = {
 
 export function Button({
   label,
+  'aria-describedby': describedBy,
   type = 'button',
   disabled = false,
   variant = 'primary',
@@ -25,6 +27,7 @@ export function Button({
       data-variant={variant}
       type={type}
       disabled={disabled}
+      aria-describedby={describedBy}
       aria-pressed={pressed}
       lang={lang}
       onClick={onClick && (() => onClick())}

@@ -85,6 +85,8 @@ Registered the Learning panel's block padding as one file-specific, explained de
 
 ## 2026-12-07 · Attribution correction for issue #50
 
-This correction supersedes the earlier claim that both model identities were verified in turn metadata. The contributor and separate decision reviewer identified themselves as Codex based on GPT-6. The controller’s session metadata records gpt-6.2-astra for both. They tested 132bfcb plus the [runnable exercise patch, decision tables and captures](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467309652). Keyboard journeys passed in all four combinations. The independent audit rejected three required choices: evidence order, initial answer/Check availability and padding-driven grid reflow.
+The contributor and separate decision reviewer identified themselves as Codex based on GPT-6. The controller’s session metadata records gpt-6.2-astra for both. They tested 132bfcb plus the [runnable exercise patch, decision tables and captures](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467309652). Keyboard journeys passed in all four combinations. The independent audit rejected three required choices: evidence order, initial answer/Check availability and padding-driven grid reflow.
 
 The [sealed repeat, runnable patch, probe and independent decision table](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467381197) cover the frozen brief and choice list above at a4eb2d4. The linked contributor and auditor reports identify Codex based on GPT-6. The controller’s session metadata records gpt-6.2-astra for each. All 20 keyboard checkpoints passed. The auditor verified zero unresolved required guesses. The outer inset and standalone locale parameter were discretionary.
+
+**7 December attribution clarification.** This correction supersedes the earlier claim that both model identities were verified in turn metadata.

@@ -1,5 +1,5 @@
 import { Confirmation } from '../../src/components/base/Confirmation'
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Button } from '../../src/components/base/Button'
 import { TextField } from '../../src/components/base/TextField'
 import { Select } from '../../src/components/base/Select'
@@ -44,6 +44,7 @@ export function AccountScene({
   initial: AccountState
 }) {
   const t = accountCopy[locale]
+  const waitMessage = useId()
   const [state, setState] = useState<AccountState>(initial)
   const [fromSettings, setFromSettings] = useState(false)
   const [kind, setKind] = useState(
@@ -75,16 +76,21 @@ export function AccountScene({
     children: ReactNode,
     label: string,
     onSubmit: () => void,
-    unavailable = false,
+    unavailableReason?: string,
   ) => (
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        if (!unavailable) onSubmit()
+        if (!unavailableReason) onSubmit()
       }}
     >
       {children}
-      <Button type="submit" disabled={unavailable} label={label} />
+      <Button
+        type="submit"
+        disabled={Boolean(unavailableReason)}
+        aria-describedby={unavailableReason}
+        label={label}
+      />
     </form>
   )
   const mail = (
@@ -123,7 +129,11 @@ export function AccountScene({
         <>
           <p>{t.loginBody}</p>
           {state === 'invalidLogin' && <p role="alert">{t.invalid}</p>}
-          {state === 'limited' && <p role="status">{t.limited}</p>}
+          {state === 'limited' && (
+            <p role="status" id={waitMessage}>
+              {t.limited}
+            </p>
+          )}
           {form(
             <>
               {mail}
@@ -146,7 +156,7 @@ export function AccountScene({
               setFromSettings(false)
               go(kind === 'family' ? 'confirm' : 'individual')
             },
-            state === 'limited',
+            state === 'limited' ? waitMessage : undefined,
           )}
           <div data-account-actions="">
             {secondary(t.register, 'register')}

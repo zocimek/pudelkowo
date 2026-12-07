@@ -7,6 +7,10 @@ import { scan } from '../fixtures/checkpoint'
 
 const argTypes = {
   label: { control: 'text' },
+  'aria-describedby': {
+    control: false,
+    description: 'ID of the visible explanation in the same document.',
+  },
   type: { control: 'select', options: ['button', 'submit'] },
   disabled: { control: 'boolean' },
   variant: { control: 'select', options: ['primary', 'secondary'] },

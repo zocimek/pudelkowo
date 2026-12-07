@@ -17,7 +17,7 @@ Tab to focus, then press Space or Enter. Supply a short localized verb such as K
 
 ## API and example
 
-Import `Button` from `src/components/base/Button`. Supply a localized label. Use variant="primary" for the next learning action and variant="secondary" for a supporting action. A native submit button can omit onClick so the form handles submission. onClick takes no arguments. type defaults to button and also accepts submit. disabled defaults to false. Omit pressed for a momentary action and lang to inherit the document language.
+Import `Button` from `src/components/base/Button`. Supply a localized label. Use variant="primary" for the next learning action and variant="secondary" for a supporting action. A native submit button can omit onClick so the form handles submission. onClick takes no arguments. type defaults to button and also accepts submit. disabled defaults to false. If an action is unavailable, link the visible reason to the button with aria-describedby. Omit pressed for a momentary action and lang to inherit the document language.
 
 <Canvas of={Examples.Playground} />
 <Controls of={Examples.Playground} />

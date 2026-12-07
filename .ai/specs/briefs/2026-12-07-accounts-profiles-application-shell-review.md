@@ -37,3 +37,18 @@ Claude Opus 5.5 requested changes on [the original spec](https://github.com/zoci
 | Nit, audience provenance (4824516114) | Linked D08 alongside D02 in the brief's audience statement. |
 
 Independent delta review of blob `c955b250b183ae8128ea1b69584efa518c445a97344adc3b0690c545e19bff27` against 01fdefc: **approve**, no material findings. Author `gpt-6.2-astra` and fresh reviewer `gpt-6.2-sol` verified their own turn metadata. The reviewer checked the two Opus reviews, the use of a management proof instead of a session-wide timestamp, the session and privacy cases in the Delta, D08 and pending tracker alignment. Local repository checks passed, including 12 E2E and 94 Storybook cases. These checks cover the existing application; this proposal adds no implementation.
+
+## Local learning activity and autosave
+
+[Opus incremental review](https://github.com/zocimek/pudelkowo/pull/53#pullrequestreview-6220528897) of 8729805 / c955b250 accepted all earlier dispositions. The changes below address the new review only.
+
+| Discussion | Disposition |
+| --- | --- |
+| [HIGH: local learner activity](https://github.com/zocimek/pudelkowo/pull/53#discussion_r4824752417) | Option A. Direct private reads and writes count. A visible input-driven, throttled signal covers local learning. Background work stays passive. Future saves are scoped to the owning account and profile. |
+| [Expiry scenario](https://github.com/zocimek/pudelkowo/pull/53#discussion_r4824752433) | Shell Delta covers 29:59/30:00, active study beyond 30 minutes, private reads, polling, two-tab throttle, expired/revoked signals, absolute and management deadlines and offline return. Persistence tests belong to future consumers. |
+| [LOW: cookie prefix](https://github.com/zocimek/pudelkowo/pull/53#discussion_r4824752444) | Required __Host-session in both modes. Secure, root path and host scope follow the prefix. HttpOnly and SameSite remain explicit controls. |
+| [D08 owner confirmation](https://github.com/zocimek/pudelkowo/pull/53#discussion_r4824752450) | Verified the published [Owner confirmation of D08](https://github.com/zocimek/pudelkowo/pull/53#discussion_r4825170476) and linked it from D08. |
+
+The initial independent review requested clarification of replay after reauthentication and of the volatile buffer at logout. The revised contract checks the original account/profile, rebinds eligible passive replay to the new authorized session/version, and checks its original base revision. Cancelling exit preserves volatile work; confirmed exit clears it after warning. Q06 governs durable private copies.
+
+Author: gpt-6.2-astra. Fresh reviewer: gpt-6.2-sol (own turn metadata). Initial blob f9c0c3a4fde2e81d053283d43caafdc27e4a61d5b6dc6a4a4fb70c3b4a361c32: request changes on those two points. Revised blob 0ebef2d2c16fe80890fd4fa3e1608d0daf58e6a9ecef037e3848604cce2d234b: **approve**, no remaining findings in the reviewed change. The author subsequently verified the published [Owner confirmation of D08](https://github.com/zocimek/pudelkowo/pull/53#discussion_r4825170476) and [Owner decision on local-first autosave](https://github.com/zocimek/pudelkowo/pull/53#issuecomment-7481733534) directly on PR #53. Adding those sources left the reviewed specification blob unchanged. A separate Claude Opus review of this revision is pending at the owner's request. Local check, 12 E2E and 94 Storybook tests passed.

@@ -79,7 +79,7 @@ export function Workbench({
     [editing, edit] = useState<number | null>(null)
   const selected = blocks ? selection : Math.max(0, selection)
   const root = useRef<HTMLDivElement>(null),
-    focusLine = useRef(false),
+    focusLine = useRef<string | null>(null),
     drag = useRef<{ from: number } | { op: Row[0] } | null>(null)
   const { frames, fault } = useMemo(
       () => simulate(rows, Number(runInput)),
@@ -141,20 +141,27 @@ export function Workbench({
     order: number[],
     next: number,
     inserted: Row = addition,
+    focusTarget = '.line-number',
   ) {
     setLineKeys(order.map((i) => (i === -1 ? nextKey.current++ : lineKeys[i]!)))
     select(next)
     edit(null)
-    focusLine.current = true
+    focusLine.current = focusTarget
     change(arrange(rows, order, inserted))
   }
   const indices = rows.map((_, i) => i)
-  function move(from: number, to: number) {
+  function move(from: number, to: number, focusTarget?: string) {
     if (to < 0 || to >= rows.length || from === to) return
     const order = [...indices]
     order.splice(from, 1)
     order.splice(to, 0, from)
-    restructure(order, to)
+    restructure(order, to, addition, focusTarget)
+  }
+  function remove(at: number) {
+    restructure(
+      indices.filter((i) => i !== at),
+      Math.max(0, Math.min(at, rows.length - 2)),
+    )
   }
   function insert(at: number, row: Row = addition) {
     setPaletteOpen(false)
@@ -210,10 +217,17 @@ export function Workbench({
     return e.clientY < bounds.top + bounds.height / 2 ? i : i + 1
   }
   useLayoutEffect(() => {
-    if (!focusLine.current) return
-    focusLine.current = false
+    const focusTarget = focusLine.current
+    if (!focusTarget) return
+    focusLine.current = null
+    const line = '[data-line="' + selected + '"] '
+    // An arrow at the new edge is disabled, so focus falls back to the line number.
     const button = root.current?.querySelector<HTMLElement>(
-      '[data-line="' + selected + '"] .line-number, [data-empty-add]',
+      [
+        line + focusTarget + ':not(:disabled)',
+        line + '.line-number',
+        '[data-empty-add]',
+      ].join(', '),
     )
     if (button) button.focus()
     else if (blocks) {
@@ -323,7 +337,7 @@ export function Workbench({
               onChange={(e) => {
                 update(e.target.value)
                 edit(null)
-                focusLine.current = true
+                focusLine.current = '.line-number'
               }}
             >
               {!choices.includes(value) && (
@@ -359,7 +373,7 @@ export function Workbench({
               onChange={(e) => {
                 update(e.target.value)
                 edit(null)
-                focusLine.current = true
+                focusLine.current = '.line-number'
               }}
             >
               <option value="" disabled>
@@ -469,14 +483,7 @@ export function Workbench({
           >
             ↓
           </button>
-          <button
-            onClick={() =>
-              restructure(
-                indices.filter((i) => i !== selected),
-                Math.max(0, Math.min(selected, rows.length - 2)),
-              )
-            }
-          >
+          <button onClick={() => remove(selected)}>
             {t('remove')} {selected + 1}
           </button>
         </>
@@ -782,16 +789,48 @@ export function Workbench({
                           }}
                         >
                           {blocks && (
-                            <span
-                              className="block-handle"
-                              draggable
-                              onDragStart={(e) => beginDrag(e, { from: i })}
-                              onDragEnd={finishDrag}
-                              title={t('moveBlock')}
-                              aria-hidden="true"
-                            >
-                              ⠿
-                            </span>
+                            <>
+                              <span
+                                className="block-handle"
+                                draggable
+                                onDragStart={(e) => beginDrag(e, { from: i })}
+                                onDragEnd={finishDrag}
+                                title={t('moveBlock')}
+                                aria-hidden="true"
+                              >
+                                ⠿
+                              </span>
+                              <span className="block-moves">
+                                {i === selected && (
+                                  <>
+                                    <button
+                                      className="move-up"
+                                      aria-label={t('lineUp').replace(
+                                        '{n}',
+                                        String(i + 1),
+                                      )}
+                                      disabled={i === 0}
+                                      onClick={() => move(i, i - 1, '.move-up')}
+                                    >
+                                      ↑
+                                    </button>
+                                    <button
+                                      className="move-down"
+                                      aria-label={t('lineDown').replace(
+                                        '{n}',
+                                        String(i + 1),
+                                      )}
+                                      disabled={i === rows.length - 1}
+                                      onClick={() =>
+                                        move(i, i + 1, '.move-down')
+                                      }
+                                    >
+                                      ↓
+                                    </button>
+                                  </>
+                                )}
+                              </span>
+                            </>
                           )}
                           <button
                             className="line-number"
@@ -804,24 +843,30 @@ export function Workbench({
                           >
                             {i + 1}
                           </button>
+                          <span className="sentence">{sentence(row, i)}</span>
+                          {blocks && (
+                            <span className="block-remove">
+                              {i === selected && (
+                                <button
+                                  aria-label={t('remove') + ' ' + (i + 1)}
+                                  onClick={() => remove(i)}
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </span>
+                          )}
                           {blocks && frame.next === i + 1 && (
                             <small className="block-next">
                               ▶ {t('nextLine')}
                             </small>
                           )}
-                          {blocks && i === selected && (
-                            <small className="block-selection">
-                              ✓ {t('selectedBlock')}
-                            </small>
-                          )}
-                          <span className="sentence">{sentence(row, i)}</span>
                           {executed === i + 1 && (
                             <small className="line-effect">{effect}</small>
                           )}
                           {!blocks && frame.next === i + 1 && (
                             <small className="next-line">{t('nextLine')}</small>
                           )}
-                          {blocks && i === selected && rowTools}
                         </div>
                       </Fragment>
                     ))}

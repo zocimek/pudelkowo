@@ -66,3 +66,8 @@ Next: publish exact-head screenshots and pause at owner review. The default layo
 Added task examples, editing and execution views, isolated case results and a fresh trace for each failed case. Editing invalidates the displayed results until the next check.
 Chromium verified 1/3 → input 2 → output 4 → repair → 3/3 on desktop and at 320 px, plus keyboard, selection, paused playback, zero output and independent manual execution. The nine journeys, prototype unit coverage, root checks, E2E and Storybook passed. Independent documentation review found no material issues.
 Next: publish the checked revision and screenshot sequence for owner review before synthetic or family sessions.
+
+## 2026-12-07 · Row actions inside the selected block
+Replaced the separate block action bar with ↑/↓ beside the grip and × on the right of the selected block. Every block reserves these columns and selection uses a ring and bar, so the number and sentence never move; the ✓ Selected label is gone. The narrow block screen bleeds the frame to the edge so Wypisz pudełko B fits one row at 320 px.
+verify-blocks now asserts one row with disjoint ≥24 px targets, unchanged offsets on selection, a wrapping Jeżeli, a one-position move keeping arrow focus, a grip drag, removal of the right block and EN names. Type checking, full simulation coverage, all five browser runners, root check and build passed.
+Next: owner review of the row, then stage 1 visual directions A/B in Storybook.

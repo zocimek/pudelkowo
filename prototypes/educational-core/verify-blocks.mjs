@@ -61,7 +61,11 @@ try {
   await number(2).click()
   await pal('Ustaw').click()
   await expect(number(3)).toBeFocused()
-  await expect(line(3)).toContainText('✓ Zaznaczony')
+  await expect(number(3)).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    line(3).getByRole('button', { name: 'Usuń linię 3', exact: true }),
+  ).toBeVisible()
+  await expect(line(2).locator('.block-remove button')).toHaveCount(0)
   await expect(editor.locator('[data-line]')).toHaveCount(5)
   await shot('added', editor)
   await choose(3, 'Instrukcja', 'Zmniejsz')
@@ -81,7 +85,7 @@ try {
   await expect(line(7)).toContainText('Wypisz pudełko')
   // Start from three new rows, so a jump can point to the arithmetic instruction being edited.
   while (await editor.locator('[data-line]').count()) {
-    await editor.locator('.row-tools button').last().click()
+    await editor.locator('.block-remove button').click()
   }
   await pal('Ustaw').click()
   await value(1, '10')
@@ -166,10 +170,15 @@ try {
       }),
     ).toBeVisible()
     if (touch)
-      await activate(l(5).getByRole('button', { name: 'Przesuń wyżej' }))
+      await activate(
+        l(5).getByRole('button', { name: 'Przenieś linię 5 wyżej' }),
+      )
     else await l(5).locator('.line-number').press('Alt+ArrowUp')
     await expect(l(4)).toContainText(touch ? 'Zmniejsz' : 'Jeżeli')
-    await expect(l(4).locator('.line-number')).toBeFocused()
+    // A tapped arrow keeps focus in the moved block, ready for a repeat.
+    await expect(
+      l(4).locator(touch ? '.move-up' : '.line-number'),
+    ).toBeFocused()
     await activate(frame.getByRole('button', { name: 'Krok', exact: true }))
     await expect(frame.locator('[data-box=A] strong')).toHaveText('4')
     if (touch) {
@@ -194,6 +203,84 @@ try {
   await page.goto(url)
   await preset('F3')
   await shot('mobile-condition', line(2))
+  // Row actions at 320 px: one row for a short block, natural wrapping for a long one.
+  const rect = (el) => el.boundingBox()
+  const offsets = () =>
+    line(6).evaluate((row) => {
+      const origin = row.getBoundingClientRect()
+      return ['.line-number', '.sentence'].map((part) => {
+        const box = row.querySelector(part).getBoundingClientRect()
+        return [box.x - origin.x, box.y - origin.y, box.width, box.height]
+      })
+    })
+  const unselected = await offsets()
+  await number(6).click()
+  expect(await offsets()).toEqual(unselected)
+  const parts = await Promise.all(
+    [
+      '.block-handle',
+      '.move-up',
+      '.move-down',
+      '.line-number',
+      '.sentence',
+      '.block-remove button',
+    ].map((part) => rect(line(6).locator(part))),
+  )
+  const row = await rect(line(6))
+  expect(row.height).toBeLessThan(60)
+  for (const [k, a] of parts.entries()) {
+    expect(a.y + a.height).toBeLessThanOrEqual(row.y + row.height)
+    for (const b of parts.slice(k + 1))
+      expect(
+        a.x + a.width <= b.x ||
+          b.x + b.width <= a.x ||
+          a.y + a.height <= b.y ||
+          b.y + b.height <= a.y,
+      ).toBe(true)
+  }
+  for (const part of ['.move-up', '.move-down', '.block-remove button']) {
+    const box = await rect(line(6).locator(part))
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24)
+  }
+  await shot('row-short-320', line(6))
+  await number(2).click()
+  const conditionRow = await rect(line(2)),
+    conditionText = await rect(line(2).locator('.sentence'))
+  expect(conditionText.height).toBeGreaterThan(2 * parts[4].height)
+  expect((await rect(line(2).locator('.move-up'))).y).toBeLessThan(
+    conditionRow.y + 60,
+  )
+  await shot('row-condition-320', line(2))
+  await press('Przenieś linię 2 niżej')
+  await expect(line(3)).toContainText('Jeżeli')
+  await expect(line(2)).toContainText('Zwiększ')
+  await expect(line(1)).toContainText('Wczytaj do')
+  await expect(line(3).locator('.move-down')).toBeFocused()
+  await press('Przenieś linię 3 wyżej')
+  await expect(line(2)).toContainText('Jeżeli')
+  // A pointer drag from the grip of line 6 to the visible gap above line 5.
+  await editor.locator('[data-gap="4"]').scrollIntoViewIfNeeded()
+  const grip = await rect(line(6).locator('.block-handle')),
+    target = await rect(editor.locator('[data-gap="4"]'))
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + grip.width, grip.y, { steps: 3 })
+  await page.mouse.move(target.x + target.width / 2, target.y + 8, {
+    steps: 5,
+  })
+  await page.mouse.up()
+  await expect(line(5)).toContainText('Wypisz pudełko')
+  await expect(line(6)).toContainText('Zwiększ')
+  await expect(number(5)).toHaveAttribute('aria-pressed', 'true')
+  await press('Usuń linię 5')
+  await expect(editor.locator('[data-line]')).toHaveCount(5)
+  await expect(
+    editor.locator('[data-line]').filter({ hasText: 'Wypisz pudełko' }),
+  ).toHaveCount(0)
+  await expect(line(5)).toContainText('Zwiększ')
+  // The removed print was the condition's jump target.
+  await expect(line(2)).toContainText('Brak celu')
+  await preset('F3')
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -204,6 +291,9 @@ try {
   await toolbar.getByLabel('Theme', { exact: true }).selectOption('dark')
   await review.locator('summary').click()
   await expect(line(2)).toContainText('Otherwise go to')
+  await number(2).click()
+  for (const name of ['Move line 2 up', 'Move line 2 down', 'Remove line 2'])
+    await expect(btn(name)).toBeVisible()
   await editor.locator('.palette-toggle').click()
   await expect(
     palette.getByRole('heading', { name: 'Instructions' }),
@@ -216,7 +306,7 @@ try {
   ).toBe(true)
   expect(errors).toEqual([])
   console.log(
-    'Passed blocks: seven palette items, click and end drops, stable 10−7 target, reorder and deletion, touch and keyboard at 320px, layout continuity.',
+    'Passed blocks: seven palette items, click and end drops, stable 10−7 target, reorder and deletion, touch and keyboard at 320px, one-row actions and wrapped condition at 320px, layout continuity.',
   )
 } finally {
   await browser.close()

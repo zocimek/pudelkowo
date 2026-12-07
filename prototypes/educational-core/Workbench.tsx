@@ -1,5 +1,6 @@
 import {
   Fragment,
+  type ReactNode,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -10,6 +11,8 @@ import type { Locale } from '../../src/locales'
 import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
 import { letters } from '../../src/components/product/step'
+import { Disclosure } from '../../src/components/base/Disclosure'
+import { CheckResults } from './CheckResults'
 import { Button } from '../../src/components/base/Button'
 import { copy } from './journey-copy'
 import {
@@ -39,6 +42,7 @@ export function Workbench({
   active,
   availability,
   retry,
+  help,
 }: {
   locale: Locale
   layout: Layout
@@ -48,6 +52,7 @@ export function Workbench({
   onCheck: (passing: number, total: number) => void
   active: boolean
   availability: string
+  help: ReactNode
   retry: () => void
 }) {
   const t = copy(locale),
@@ -55,7 +60,15 @@ export function Workbench({
   const [index, setIndex] = useState(0),
     [running, setRunning] = useState(false),
     [paused, setPaused] = useState(false),
-    [checked, setChecked] = useState(false)
+    [inTrace, setInTrace] = useState(false)
+  const [results, setResults] = useState<{
+    stale: boolean
+    cases: ReturnType<typeof caseResults>
+  } | null>(null)
+  const [caseInput, setCaseInput] = useState<string | null>(null)
+  const runInput = caseInput ?? input
+  const editorPlace = useRef({ scroll: 0 })
+  const switchFocus = useRef(false)
   const blocks = layout === 'blocks'
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [dropAt, setDropAt] = useState<number | null>(null)
@@ -69,8 +82,8 @@ export function Workbench({
     focusLine = useRef(false),
     drag = useRef<{ from: number } | { op: Row[0] } | null>(null)
   const { frames, fault } = useMemo(
-      () => simulate(rows, Number(input)),
-      [rows, input],
+      () => simulate(rows, Number(runInput)),
+      [rows, runInput],
     ),
     cursor = Math.min(index, frames.length - 1)
   const frame = frames[cursor]!,
@@ -82,11 +95,47 @@ export function Workbench({
     setIndex(0)
     setRunning(false)
     setPaused(false)
-    setChecked(false)
+  }
+  function openTrace() {
+    if (inTrace) return
+    editorPlace.current.scroll = window.scrollY
+    switchFocus.current = true
+    edit(null)
+    setInTrace(true)
+  }
+  function returnToEditor() {
+    if (!inTrace) return
+    setRunning(false)
+    if (running) setPaused(true)
+    switchFocus.current = true
+    setInTrace(false)
+  }
+  useLayoutEffect(() => {
+    if (!switchFocus.current) return
+    switchFocus.current = false
+    if (inTrace) {
+      const panel = root.current?.querySelector<HTMLElement>('.trace-panel')
+      panel?.scrollIntoView({ block: 'start' })
+      const firstAction = panel?.querySelector<HTMLElement>(
+        '.actions button:not(:disabled)',
+      )
+      firstAction?.focus({ preventScroll: true })
+    } else {
+      const target =
+        root.current?.querySelector<HTMLElement>(
+          '[data-line="' + selected + '"] .line-number',
+        ) ?? root.current?.querySelector<HTMLElement>('.mode-switch button')
+      target?.focus({ preventScroll: true })
+      window.scrollTo(0, editorPlace.current.scroll)
+    }
+  }, [inTrace, selected])
+  function writeProgram(rows: readonly Row[], input: string) {
+    setResults((previous) => previous && { ...previous, stale: true })
+    onDraft({ rows, input })
   }
   function change(next: readonly Row[]) {
     rewind()
-    onDraft({ rows: next, input })
+    writeProgram(next, input)
   }
   function restructure(
     order: number[],
@@ -223,6 +272,7 @@ export function Workbench({
       display = (value: string) => value,
     ) {
       const value = row[j]!
+      if (inTrace) return display(value) || '…'
       const name = label + ' ' + (i + 1)
       function update(v: string) {
         const updated = [...row] as [Row[0], ...string[]]
@@ -246,8 +296,7 @@ export function Workbench({
           !frames.slice(0, cursor).some((snapshot) => snapshot.next === i + 1)
         ) {
           setRunning(false)
-          setChecked(false)
-          onDraft({ rows: next, input })
+          writeProgram(next, input)
         } else change(next)
       }
       if (i === selected && editing === j) {
@@ -438,11 +487,106 @@ export function Workbench({
       )}
     </div>
   )
+  const controls = (
+    <div className="actions">
+      {(['step', 'run', 'stop', 'reset'] as const)
+        .filter((action) => inTrace || action !== 'stop')
+        .map((action) => (
+          <Button
+            key={action}
+            label={t(action)}
+            disabled={
+              action === 'stop'
+                ? !running
+                : action === 'reset'
+                  ? false
+                  : end || running
+            }
+            onClick={() => {
+              if (action === 'step' || action === 'run') {
+                openTrace()
+                onStart()
+              }
+              if (action === 'step') {
+                setPaused(false)
+                setIndex(cursor + 1)
+              }
+              if (action === 'run') {
+                setPaused(false)
+                setRunning(true)
+              }
+              if (action === 'stop') {
+                setRunning(false)
+                setPaused(true)
+              }
+              if (action === 'reset') {
+                rewind()
+                if (!rows.length) {
+                  setLineKeys(programs.F1.map(() => nextKey.current++))
+                  writeProgram(programs.F1, '4')
+                  select(0)
+                }
+              }
+            }}
+          />
+        ))}
+    </div>
+  )
+  const inputControl = (
+    <label className="run-input">
+      {t('input')}{' '}
+      <select
+        value={runInput}
+        onChange={(e) => {
+          rewind()
+          setCaseInput(null)
+          onDraft({ rows, input: e.target.value })
+        }}
+      >
+        {['0', '2', '4'].map((v) => (
+          <option key={v}>{v}</option>
+        ))}
+      </select>
+    </label>
+  )
   return (
-    <div ref={root} className="workshop" data-example={recognize(rows, input)}>
+    <div
+      ref={root}
+      className="workshop"
+      data-example={recognize(rows, runInput)}
+    >
       <h1>{t('program')}</h1>
       <p>{t('programTask')}</p>
-      <small>{t('sim')}</small>
+      <p className="task-example">
+        <strong>{t('taskExample')}</strong>
+      </p>
+      <Disclosure label={t('taskDetails')}>
+        <p>{t('fullTask')}</p>
+        <table className="task-examples">
+          <thead>
+            <tr>
+              <th>{t('readsExample')}</th>
+              <th>{t('shouldPrint')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              [0, 0],
+              [2, 6],
+              [4, 12],
+            ].map(([v, total]) => (
+              <tr key={v}>
+                <td>{v}</td>
+                <td>{total}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Disclosure>
+      <div className="workshop-meta">
+        <small>{t('sim')}</small>
+        {help}
+      </div>
       {busy ? (
         <>
           <p>{t(availability === 'preparing' ? 'preparing' : 'unavailable')}</p>
@@ -450,239 +594,266 @@ export function Workbench({
         </>
       ) : (
         <>
-          <section className={'editor ' + layout}>
-            <h2>{t('rows')}</h2>
-            <div className="program-workspace">
-              {blocks && (
-                <aside className="block-palette">
-                  <button
-                    className="palette-toggle"
-                    aria-expanded={paletteOpen}
-                    aria-controls="assembly-palette"
-                    onClick={() => setPaletteOpen(!paletteOpen)}
-                  >
-                    ＋ {t('add')}
-                  </button>
-                  <div
-                    id="assembly-palette"
-                    className="palette-options"
-                    data-open={paletteOpen}
-                  >
-                    <h3>{t('palette')}</h3>
-                    {operations.map((op) => (
-                      <button
-                        key={op}
-                        draggable
-                        onDragStart={(e) => beginDrag(e, { op })}
-                        onDragEnd={finishDrag}
-                        onClick={() =>
-                          insert(
-                            selected < 0 ? rows.length : selected + 1,
-                            samples[op],
-                          )
-                        }
-                      >
-                        <span aria-hidden="true">＋</span> {op}
-                      </button>
+          <div className="mode-switch">
+            <Button
+              label={t('buildMode')}
+              pressed={!inTrace}
+              onClick={returnToEditor}
+            />
+            <Button
+              label={t('traceMode')}
+              pressed={inTrace}
+              onClick={openTrace}
+            />
+          </div>
+          {inTrace ? (
+            <section className={'editor trace-editor ' + layout}>
+              <div className="trace-grid">
+                <section
+                  className="trace-panel"
+                  tabIndex={-1}
+                  aria-label={t('traceMode')}
+                >
+                  <h2>{t('traceMode')}</h2>
+                  {frame.next !== null && (
+                    <p className="trace-next">
+                      ▶ {t('nextLine')} · {frame.next}.{' '}
+                      {sentence(rows[frame.next - 1]!, frame.next - 1)}
+                    </p>
+                  )}
+                  {executed && (
+                    <small className="box-step">
+                      {t('executedBlock')} {executed} · {rows[executed - 1]![0]}
+                    </small>
+                  )}
+                  {controls}
+                  <dl className="boxes">
+                    {letters.map((b) => (
+                      <MemoryBox
+                        key={b}
+                        letter={b}
+                        value={frame.boxes[b]}
+                        previous={previous?.boxes[b]}
+                        locale={locale}
+                      />
                     ))}
-                  </div>
-                </aside>
-              )}
-              <div className="program-stack" data-dragging={dragging}>
-                {rows.map((row, i) => (
-                  <Fragment key={lineKeys[i]}>
-                    {blocks && gap(i)}
+                  </dl>
+                  <p role="status">
+                    {paused
+                      ? t('stopped')
+                      : end
+                        ? t(rows.length ? (fault ?? 'finished') : 'empty')
+                        : effect || t('ready')}
+                  </p>
+                  <section className="trace-console">
+                    <h3>{t('console')}</h3>
+                    {inputControl}
+                    <p className="console-read">
+                      {frame.consumed
+                        ? t('readValue') + ': ' + runInput
+                        : t('unread')}
+                    </p>
+                    {frame.output === '' ? (
+                      <p className="empty-output">{t('nothingPrinted')}</p>
+                    ) : (
+                      <ProgramOutput locale={locale} value={frame.output} />
+                    )}
+                  </section>
+                  <Button label={t('returnEdit')} onClick={returnToEditor} />
+                </section>
+                <section className="trace-program">
+                  <h2>{t('rows')}</h2>
+                  {rows.map((row, i) => (
                     <div
                       className="program-line"
+                      key={lineKeys[i]}
                       data-line={i}
-                      data-selected={i === selected}
                       data-executed={executed === i + 1}
                       aria-current={frame.next === i + 1 ? 'step' : undefined}
-                      onClick={(e) => {
-                        if (
-                          blocks &&
-                          e.target instanceof Element &&
-                          !e.target.closest('button,input,select')
-                        ) {
-                          select(i)
-                          edit(null)
-                        }
-                      }}
-                      draggable={!blocks}
-                      onDragStart={
-                        blocks ? undefined : (e) => beginDrag(e, { from: i })
-                      }
-                      onDragEnd={finishDrag}
-                      onDragOver={(e) => {
-                        if (drag.current) {
-                          e.preventDefault()
-                          if (blocks) setDropAt(blockPosition(e, i))
-                        }
-                      }}
-                      onDrop={(e) => {
-                        if (blocks) drop(e, blockPosition(e, i))
-                        else if (drag.current && 'from' in drag.current) {
-                          e.preventDefault()
-                          move(drag.current.from, i)
-                          finishDrag()
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (
-                          e.altKey &&
-                          (!blocks ||
-                            (e.target instanceof Element &&
-                              e.target.closest('.line-number'))) &&
-                          ['ArrowDown', 'ArrowUp'].includes(e.key)
-                        ) {
-                          e.preventDefault()
-                          move(i, i + (e.key === 'ArrowDown' ? 1 : -1))
-                        }
-                      }}
                     >
-                      {blocks && (
-                        <span
-                          className="block-handle"
-                          draggable
-                          onDragStart={(e) => beginDrag(e, { from: i })}
-                          onDragEnd={finishDrag}
-                          title={t('moveBlock')}
-                          aria-hidden="true"
-                        >
-                          ⠿
-                        </span>
-                      )}
-                      <button
-                        className="line-number"
-                        aria-label={t('line') + ' ' + (i + 1)}
-                        aria-pressed={i === selected}
-                        onClick={() => {
-                          select(blocks && selected === i ? -1 : i)
-                          edit(null)
-                        }}
-                      >
-                        {i + 1}
-                      </button>
-                      {blocks && frame.next === i + 1 && (
-                        <small className="block-next">▶ {t('nextLine')}</small>
-                      )}
-                      {blocks && i === selected && (
-                        <small className="block-selection">
-                          ✓ {t('selectedBlock')}
+                      <span>
+                        {i + 1}. {sentence(row, i)}
+                      </span>
+                      {frame.next === i + 1 && <small>▶ {t('nextLine')}</small>}
+                      {executed === i + 1 && (
+                        <small className="line-effect">
+                          {t('executedBlock')} {i + 1} · {effect}
                         </small>
                       )}
-                      <span className="sentence">{sentence(row, i)}</span>
-                      {executed === i + 1 && (
-                        <small className="line-effect">{effect}</small>
-                      )}
-                      {!blocks && frame.next === i + 1 && (
-                        <small className="next-line">{t('nextLine')}</small>
-                      )}
-                      {blocks && i === selected && rowTools}
                     </div>
-                  </Fragment>
-                ))}
-                {blocks && gap(rows.length)}
-                {!blocks && rowTools}
+                  ))}
+                </section>
               </div>
-            </div>
-          </section>
-          <div className="actions">
-            {(['step', 'run', 'stop', 'reset'] as const).map((action) => (
+            </section>
+          ) : (
+            <>
+              <section className={'editor ' + layout}>
+                <h2>{t('rows')}</h2>
+                <div className="program-workspace">
+                  {blocks && (
+                    <aside className="block-palette">
+                      <button
+                        className="palette-toggle"
+                        aria-expanded={paletteOpen}
+                        aria-controls="assembly-palette"
+                        onClick={() => setPaletteOpen(!paletteOpen)}
+                      >
+                        ＋ {t('add')}
+                      </button>
+                      <div
+                        id="assembly-palette"
+                        className="palette-options"
+                        data-open={paletteOpen}
+                      >
+                        <h3>{t('palette')}</h3>
+                        {operations.map((op) => (
+                          <button
+                            key={op}
+                            draggable
+                            onDragStart={(e) => beginDrag(e, { op })}
+                            onDragEnd={finishDrag}
+                            onClick={() =>
+                              insert(
+                                selected < 0 ? rows.length : selected + 1,
+                                samples[op],
+                              )
+                            }
+                          >
+                            <span aria-hidden="true">＋</span> {op}
+                          </button>
+                        ))}
+                      </div>
+                    </aside>
+                  )}
+                  <div className="program-stack" data-dragging={dragging}>
+                    {rows.map((row, i) => (
+                      <Fragment key={lineKeys[i]}>
+                        {blocks && gap(i)}
+                        <div
+                          className="program-line"
+                          data-line={i}
+                          data-selected={i === selected}
+                          data-executed={executed === i + 1}
+                          aria-current={
+                            frame.next === i + 1 ? 'step' : undefined
+                          }
+                          onClick={(e) => {
+                            if (
+                              blocks &&
+                              e.target instanceof Element &&
+                              !e.target.closest('button,input,select')
+                            ) {
+                              select(i)
+                              edit(null)
+                            }
+                          }}
+                          draggable={!blocks}
+                          onDragStart={
+                            blocks
+                              ? undefined
+                              : (e) => beginDrag(e, { from: i })
+                          }
+                          onDragEnd={finishDrag}
+                          onDragOver={(e) => {
+                            if (drag.current) {
+                              e.preventDefault()
+                              if (blocks) setDropAt(blockPosition(e, i))
+                            }
+                          }}
+                          onDrop={(e) => {
+                            if (blocks) drop(e, blockPosition(e, i))
+                            else if (drag.current && 'from' in drag.current) {
+                              e.preventDefault()
+                              move(drag.current.from, i)
+                              finishDrag()
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (
+                              e.altKey &&
+                              (!blocks ||
+                                (e.target instanceof Element &&
+                                  e.target.closest('.line-number'))) &&
+                              ['ArrowDown', 'ArrowUp'].includes(e.key)
+                            ) {
+                              e.preventDefault()
+                              move(i, i + (e.key === 'ArrowDown' ? 1 : -1))
+                            }
+                          }}
+                        >
+                          {blocks && (
+                            <span
+                              className="block-handle"
+                              draggable
+                              onDragStart={(e) => beginDrag(e, { from: i })}
+                              onDragEnd={finishDrag}
+                              title={t('moveBlock')}
+                              aria-hidden="true"
+                            >
+                              ⠿
+                            </span>
+                          )}
+                          <button
+                            className="line-number"
+                            aria-label={t('line') + ' ' + (i + 1)}
+                            aria-pressed={i === selected}
+                            onClick={() => {
+                              select(blocks && selected === i ? -1 : i)
+                              edit(null)
+                            }}
+                          >
+                            {i + 1}
+                          </button>
+                          {blocks && frame.next === i + 1 && (
+                            <small className="block-next">
+                              ▶ {t('nextLine')}
+                            </small>
+                          )}
+                          {blocks && i === selected && (
+                            <small className="block-selection">
+                              ✓ {t('selectedBlock')}
+                            </small>
+                          )}
+                          <span className="sentence">{sentence(row, i)}</span>
+                          {executed === i + 1 && (
+                            <small className="line-effect">{effect}</small>
+                          )}
+                          {!blocks && frame.next === i + 1 && (
+                            <small className="next-line">{t('nextLine')}</small>
+                          )}
+                          {blocks && i === selected && rowTools}
+                        </div>
+                      </Fragment>
+                    ))}
+                    {blocks && gap(rows.length)}
+                    {!blocks && rowTools}
+                  </div>
+                </div>
+              </section>
+              {controls}
+              {inputControl}
               <Button
-                key={action}
-                label={t(action)}
-                disabled={
-                  action === 'stop'
-                    ? !running
-                    : action === 'reset'
-                      ? false
-                      : end || running
-                }
+                label={t('test')}
+                disabled={!rows.length}
                 onClick={() => {
-                  if (action === 'step' || action === 'run') onStart()
-                  if (action === 'step') {
-                    setPaused(false)
-                    setIndex(cursor + 1)
-                  }
-                  if (action === 'run') {
-                    setPaused(false)
-                    setRunning(true)
-                  }
-                  if (action === 'stop') {
-                    setRunning(false)
-                    setPaused(true)
-                  }
-                  if (action === 'reset') {
-                    rewind()
-                    if (!rows.length) {
-                      setLineKeys(programs.F1.map(() => nextKey.current++))
-                      onDraft({ rows: programs.F1, input: '4' })
-                      select(0)
-                    }
-                  }
+                  const cases = caseResults(rows)
+                  setResults({ stale: false, cases })
+                  onCheck(cases.filter((r) => r.passed).length, cases.length)
                 }}
               />
-            ))}
-          </div>
-          {blocks && executed && (
-            <small className="box-step">
-              {t('executedBlock')} {executed} · {rows[executed - 1]![0]}
-            </small>
-          )}
-          <dl className="boxes">
-            {letters.map((b) => (
-              <MemoryBox
-                key={b}
-                letter={b}
-                value={frame.boxes[b]}
-                previous={previous?.boxes[b]}
-                locale={locale}
-              />
-            ))}
-          </dl>
-          <p role="status">
-            {paused
-              ? t('stopped')
-              : end
-                ? t(rows.length ? (fault ?? 'finished') : 'empty')
-                : effect || t('ready')}
-          </p>
-          <label>
-            {t('input')}{' '}
-            <select
-              value={input}
-              onChange={(e) => {
-                rewind()
-                onDraft({ rows, input: e.target.value })
-              }}
-            >
-              {['0', '2', '4'].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>{' '}
-            · {t('consumed')}: {frame.consumed}/1
-          </label>
-          <ProgramOutput locale={locale} value={frame.output} />
-          <Button
-            label={t('test')}
-            disabled={!rows.length || running}
-            onClick={() => {
-              setChecked(true)
-              const cases = caseResults(rows)
-              onCheck(cases.filter((r) => r.passed).length, cases.length)
-            }}
-          />
-          {checked && (
-            <ul>
-              {caseResults(rows).map((r) => (
-                <li key={r.input}>
-                  {t('input')}: {r.input} · {t('expected')}: {r.expected} ·{' '}
-                  {t('actual')}: {r.output || '∅'} ·{' '}
-                  {t(r.passed ? 'good' : 'bad')}
-                </li>
-              ))}
-            </ul>
+              {results && (
+                <CheckResults
+                  locale={locale}
+                  cases={results.cases}
+                  stale={results.stale}
+                  trace={(value) => {
+                    rewind()
+                    setCaseInput(value)
+                    openTrace()
+                  }}
+                />
+              )}
+            </>
           )}
         </>
       )}

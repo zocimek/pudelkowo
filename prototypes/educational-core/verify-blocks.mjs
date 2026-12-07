@@ -25,6 +25,7 @@ try {
     await element.screenshot({ path: dir + 'blocks-' + name + '.png' })
   }
   async function field(n, label) {
+    if (await btn('Wróć do edycji').isVisible()) await press('Wróć do edycji')
     await line(n)
       .getByRole('button', { name: new RegExp('^' + label + ' ' + n + ' ·') })
       .click()
@@ -96,6 +97,7 @@ try {
   await expect(line(3)).toContainText('Zmniejsz')
   await expect(number(3)).toBeFocused()
   await shot('replaced', editor)
+  await press('Przebieg')
   await expect(s.locator('[data-box=B] strong')).toHaveText('10')
   await expect(line(3)).toHaveAttribute('aria-current', 'step')
   await press('Krok')
@@ -114,6 +116,7 @@ try {
   await press('Krok')
   await expect(line(4)).toHaveAttribute('aria-current', 'step')
   await shot('moved', editor)
+  await press('Wróć do edycji')
   await number(4).click()
   await press('Usuń linię 4')
   await expect(line(2)).toContainText('Brak celu')

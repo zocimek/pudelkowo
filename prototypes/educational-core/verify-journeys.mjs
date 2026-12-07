@@ -78,18 +78,12 @@ try {
       [0, 0],
       [2, 6],
       [4, 12],
-    ])
-      await expect(
-        screen.getByText(
-          'Liczba tacek: ' +
-            input +
-            ' · Oczekiwano: ' +
-            output +
-            ' · Wypisano: ' +
-            output +
-            ' · Dobrze',
-        ),
-      ).toBeVisible()
+    ]) {
+      const cells = screen.locator('[data-case="' + input + '"] td')
+      await expect(cells.nth(0)).toContainText(String(output))
+      await expect(cells.nth(1)).toContainText(String(output))
+      await expect(cells.nth(2)).toContainText('Dobrze')
+    }
     await button('Krok')
     await button('Krok')
     const before = await screen.locator('dl').innerText()
@@ -155,7 +149,7 @@ try {
   await button('Krok')
   await button('Krok')
   await shot('program-step')
-  await link('Pomoc do instrukcji')
+  await link('Jak działają bloki?')
   await screen.getByText('Jeżeli', { exact: true }).click()
   await expect(screen.getByText(/Gdy A = 0/)).toBeVisible()
   await link('Wróć')

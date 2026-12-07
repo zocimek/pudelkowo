@@ -340,11 +340,11 @@ export function useJourney(
           recordScore(passing + '/' + total)
         }}
         active={[paths.lab, paths.memberLab].some((p) => p === path)}
+        help={link(paths.guide, t('blocksHelp'))}
         availability={availability}
         retry={() => setAvailability('ready')}
       />
       <nav>
-        {link(paths.guide, t('guide'))}
         {link(paths.scenario, q.trays)}
         {link(paths.progress, t('progress'))}
       </nav>

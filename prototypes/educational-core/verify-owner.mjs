@@ -28,6 +28,7 @@ try {
     await bar.getByLabel('Simulation', { exact: true }).selectOption({ label })
   }
   async function fragment(n, j, role = 'combobox') {
+    if (await btn('Wróć do edycji').isVisible()) await click('Wróć do edycji')
     await line(n)
       .getByRole('button', { name: new RegExp('^' + j + ' ' + n + ' ·') })
       .click()
@@ -157,6 +158,7 @@ try {
     await shot('owner-moved-target', line(3))
     await click('Krok')
     await expect(line(4)).toHaveAttribute('data-executed', 'true')
+    await click('Wróć do edycji')
     await click('Linia 4')
     await click('Usuń linię 4')
     await expect(line(2)).toContainText('Brak celu')

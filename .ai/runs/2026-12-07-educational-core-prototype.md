@@ -61,3 +61,8 @@ Type checking passed. Repeat the three browser walks and publish their exact rev
 Added a responsive seven-instruction palette, marked editable fragments, grip and insertion gaps, separate selection and execution markers, and block-specific replacement preserving compatible operands. The same row remains the jump destination after movement. A future opcode can be replaced at B=10 and stepped immediately to B=3.
 Chromium verified pointer, keyboard, emulated touch, both drop boundaries, target recovery, and PL/EN at narrow width. Passed 67 unit cases with full simulation coverage, repository check, 12 E2E and 94 Storybook cases. Independent guide review separated the F1 comparison from the replacement task.
 Next: publish exact-head screenshots and pause at owner review. The default layout and child preference await observation.
+
+## 2026-12-07 · Tracing a failed checker case in s05
+Added task examples, editing and execution views, isolated case results and a fresh trace for each failed case. Editing invalidates the displayed results until the next check.
+Chromium verified 1/3 → input 2 → output 4 → repair → 3/3 on desktop and at 320 px, plus keyboard, selection, paused playback, zero output and independent manual execution. The nine journeys, prototype unit coverage, root checks, E2E and Storybook passed. Independent documentation review found no material issues.
+Next: publish the checked revision and screenshot sequence for owner review before synthetic or family sessions.

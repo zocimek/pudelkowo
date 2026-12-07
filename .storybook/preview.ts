@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { useGlobals } from 'storybook/preview-api'
 import { applyAppearance, parseAppearance } from '../src/localePreference'
-import { StoryAppearance } from './appearance'
+import { StoryPreferences } from './preferences'
 import type { Preview } from '@storybook/react-vite'
 import { inventory } from './inventory'
 import '../src/styles.css'
@@ -50,8 +50,14 @@ const preview: Preview = {
       applyAppearance(preference)
       document.documentElement.lang = globals.locale
       return createElement(
-        StoryAppearance.Provider,
-        { value: { preference, change: (theme) => updateGlobals({ theme }) } },
+        StoryPreferences.Provider,
+        {
+          value: {
+            theme: preference,
+            changeTheme: (theme) => updateGlobals({ theme }),
+            changeLocale: (locale) => updateGlobals({ locale }),
+          },
+        },
         Story(),
       )
     },

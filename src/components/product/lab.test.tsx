@@ -31,8 +31,8 @@ it('publishes the observed step into the same status region', () => {
           consumed: 1,
           next: null,
         },
-        executed: { line: 1, name: 'Wczytaj do' },
-        program: ['Wczytaj do'],
+        executed: { line: 1, name: 'Read into A' },
+        program: ['Read into A'],
       }}
     />,
   )
@@ -85,12 +85,12 @@ it('reads trace rows without editing controls and names both edges of a self-jum
   const view = render(
     <ol>
       <InstructionRow line={1} locale="en" executed next>
-        Skocz do 1
+        Jump to line 1
       </InstructionRow>
     </ol>,
   )
   const line = screen.getByRole('listitem')
-  expect(line.textContent).toContain('Skocz do 1')
+  expect(line.textContent).toContain('Jump to line 1')
   expect(line.getAttribute('aria-current')).toBe('step')
   expect(screen.getByText('Executed')).toBeDefined()
   expect(screen.getByText('Next')).toBeDefined()
@@ -98,7 +98,7 @@ it('reads trace rows without editing controls and names both edges of a self-jum
   view.rerender(
     <ol>
       <InstructionRow line={1} locale="en" executed={false} next={false}>
-        Skocz do 1
+        Jump to line 1
       </InstructionRow>
     </ol>,
   )
@@ -120,7 +120,7 @@ it('uses the editor line selector, movement controls, diagnostic and contextual 
       onRemove={() => {}}
       notice={<span>Missing destination</span>}
     >
-      Skocz do
+      Jump to
     </InstructionRow>,
   )
   expect(screen.getByRole('group', { name: 'Line 03 · Next' })).toBeDefined()
@@ -133,15 +133,17 @@ it('adds an operation from its named palette group', () => {
   const add = vi.fn()
   render(
     <InstructionPalette
+      locale="en"
       title="Add instruction"
       onAdd={add}
       groups={[
+        { label: 'Flow', choices: [] },
         {
           label: 'Arithmetic',
           choices: [
             {
               value: 'add',
-              label: 'Zwiększ',
+              label: 'Increase',
               family: 'arithmetic',
               icon: Plus,
             },
@@ -151,7 +153,7 @@ it('adds an operation from its named palette group', () => {
     />,
   )
   expect(screen.getByRole('heading', { name: 'Arithmetic' })).toBeDefined()
-  fireEvent.click(screen.getByRole('button', { name: 'Zwiększ' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Increase' }))
   expect(add).toHaveBeenCalledWith('add')
 })
 
@@ -183,22 +185,22 @@ it('keeps operands and both branch targets inside one readable instruction', () 
   const instruction = choice('Instruction')
   const view = render(
     <InstructionFields
+      locale="en"
       family="flow"
       instruction={instruction}
       box={choice('Box')}
       comparison={choice('Comparison')}
       operand={{
-        locale: 'en',
         sourceLabel: 'Operand source',
         numberLabel: 'Operand',
-        prefix: 'o',
+        prefix: 'by',
         value: { kind: 'number', value: '?' },
         invalid: true,
         describedBy: 'operand-issue',
         onChange: change,
       }}
       jumps={[
-        { prefix: 'skocz do', target: choice('If true') },
+        { prefix: 'then jump to', target: choice('If true') },
         { target: choice('Otherwise') },
       ]}
     />,
@@ -206,11 +208,12 @@ it('keeps operands and both branch targets inside one readable instruction', () 
   expect(screen.getAllByRole('combobox')).toHaveLength(6)
   const input = screen.getByRole('textbox', { name: 'Operand' })
   expect(input.getAttribute('aria-describedby')).toBe('operand-issue')
-  expect(screen.getByText('skocz do').getAttribute('lang')).toBe('pl')
+  expect(screen.getByText('then jump to').getAttribute('lang')).toBe('en')
   fireEvent.change(input, { target: { value: '4' } })
   expect(change).toHaveBeenCalledWith({ kind: 'number', value: '4' })
   view.rerender(
     <InstructionFields
+      locale="en"
       family="output"
       instruction={instruction}
       text={{ label: 'Text', value: 'Hello', onChange: change }}
@@ -222,10 +225,10 @@ it('keeps operands and both branch targets inside one readable instruction', () 
   expect(change).toHaveBeenLastCalledWith('  A -3  ')
   view.rerender(
     <InstructionFields
+      locale="en"
       family="flow"
       instruction={instruction}
       operand={{
-        locale: 'pl',
         sourceLabel: 'Źródło argumentu',
         numberLabel: 'Argument',
         value: { kind: 'box', value: 'D' },
@@ -234,7 +237,9 @@ it('keeps operands and both branch targets inside one readable instruction', () 
     />,
   )
   expect(screen.queryByText('o')).toBeNull()
-  view.rerender(<InstructionFields instruction={instruction} family="output" />)
+  view.rerender(
+    <InstructionFields locale="en" instruction={instruction} family="output" />,
+  )
   expect(screen.queryByRole('textbox')).toBeNull()
   expect(screen.getAllByRole('combobox')).toHaveLength(1)
 })

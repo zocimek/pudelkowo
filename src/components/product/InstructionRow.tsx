@@ -39,6 +39,7 @@ export function InstructionRow({
   if (!onRemove) {
     return (
       <li
+        lang={locale}
         data-instruction=""
         data-executed={executed}
         aria-current={next ? 'step' : undefined}
@@ -53,6 +54,7 @@ export function InstructionRow({
   }
   return (
     <fieldset
+      lang={locale}
       data-instruction=""
       data-executed={executed}
       aria-current={next ? 'step' : undefined}

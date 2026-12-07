@@ -72,7 +72,15 @@ GPT-6 (Codex) authored blob `a461eec19a39b9a0fb922c15c0ae97be59157302c88337acd95
 | ID | Finding | Disposition for re-review |
 | --- | --- | --- |
 | L1 · major | Name the approved rules affected by the language correction. | The correction cites the [owner decision](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7495283915), B02 and P2. The UX rationale and Storybook design authority use the amended rule. |
-| L2 · minor | An English learner reading Polish-only material needs a vocabulary reference. | The guide provides the bilingual glossary. English editor controls remain English, and authors use the vocabulary of each task body’s locale. |
+| L2 · minor | An English learner reading Polish-only material needs a vocabulary reference. | The first revision proposed the guide as a vocabulary reference. The second review identified its contributor-only audience (L4 below). English controls and locale-specific task vocabulary were retained. |
 | L3 · minor | English sentences and recovery paths were only partly testable. | Nine instruction examples and acceptance cases cover palette, drag, end and missing targets, invalid drafts and exact text. Implementation step 3 links the cases. |
 
-Final independent verdict on this amendment: **pending**.
+Claude Opus 5.5 re-reviewed checkpoint `82873ad`. The Storybook spec (`455a412948d73b8f26f4f83b496363ece5adc0c4c3a899fd37470df76283be7f`) passed. The Assembly spec (`7ad8dd4cf04d9ce45bf19c90dd9de55e804dcb5c508d231fcfe897e79a4da438`) received **Revise**, with three minor findings. L1 was verified. L2 needed a release disposition for learners. L3 lacked a symbolic next target.
+
+| ID | Finding | Correction submitted |
+| --- | --- | --- |
+| L4 · minor | The Storybook glossary is inaccessible as in-product help. | Accept the gap for this release. The original Polish-only body and its marking survive; the bilingual Storybook table is for contributors. |
+| L5 · minor | Existing English consumers still assumed Polish display text. | PR #55 owns Home, Learning/Lab patterns and hints, Step/StepSummary, Select, the Laboratory and their existing assertions. |
+| L6 · minor | The reference also supports a symbolic next destination. | Name it “the next line” and verify reorder behavior where supported. The current editor fixtures retain row IDs and End. |
+
+The revised scenarios use GIVEN/WHEN/THEN, JSON literal notation and independent in-flight work. The P2 example now has an English counterpart. Claude Opus 5.5’s final independent verdict on Assembly blob `adf1d742517e4d34bf1cf1e825dc1a7c20c9cbb7ea409802c0b058bce3a7ce20`: **Pass**. All three minor findings closed. The controller verified the blob; the reviewer inspected the specification and affected repository contracts. The reviewer noted that D07 program B is reference evidence for future #45 work, and that reordering belongs to the editor while runtime conformance checks the resulting program order. Browser and implementation verification remain separate.

@@ -1,5 +1,5 @@
-import { useContext, useState, type ReactNode } from 'react'
-import { StoryAppearance } from '../../.storybook/appearance'
+import { useContext, type ReactNode } from 'react'
+import { StoryPreferences } from '../../.storybook/preferences'
 import { parseAppearance } from '../../src/localePreference'
 import {
   LearnerShell,
@@ -37,17 +37,11 @@ type Props = {
   profileLabel?: string
   children: (locale: Locale, href: (id: string) => string) => ReactNode
 }
-function ActiveStory({
-  section,
-  locale: startingLocale,
-  profileLabel,
-  children,
-}: Props) {
-  const [locale, setLocale] = useState(startingLocale)
-  const appearance = useContext(StoryAppearance)
-  if (!appearance)
-    throw new Error('StoryShell requires the preview appearance provider')
-  const href = (id: string) => storyHref(id, locale, appearance.preference)
+export function StoryShell({ section, locale, profileLabel, children }: Props) {
+  const preferences = useContext(StoryPreferences)
+  if (!preferences)
+    throw new Error('StoryShell requires the preview preferences provider')
+  const href = (id: string) => storyHref(id, locale, preferences.theme)
   const links = Object.fromEntries(
     Object.entries(routeStories).map(([name, id]) => [name, href(id)]),
   )
@@ -55,25 +49,13 @@ function ActiveStory({
     <LearnerShell
       section={section}
       locale={locale}
-      onLocaleChange={setLocale}
-      appearance={appearance.preference}
-      onAppearanceChange={appearance.change}
+      onLocaleChange={preferences.changeLocale}
+      appearance={preferences.theme}
+      onAppearanceChange={preferences.changeTheme}
       links={links}
       profileLabel={profileLabel}
     >
       {children(locale, href)}
     </LearnerShell>
-  )
-}
-export function StoryShell({ section, locale, profileLabel, children }: Props) {
-  return (
-    <ActiveStory
-      key={locale}
-      section={section}
-      locale={locale}
-      profileLabel={profileLabel}
-    >
-      {children}
-    </ActiveStory>
   )
 }

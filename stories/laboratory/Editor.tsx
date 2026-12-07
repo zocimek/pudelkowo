@@ -24,6 +24,7 @@ export function Palette({
 }) {
   return (
     <InstructionPalette
+      locale={locale}
       title={labText[locale].add}
       groups={operationGroups(locale)}
       onAdd={onAdd}
@@ -68,7 +69,7 @@ export function Editor({
             id={r.id}
             index={index}
             last={index === rows.length - 1}
-            label={sentence(r, rows)}
+            label={sentence(r, rows, locale)}
             selected={r.id === selected}
             gripLabel={label(t.grip)}
           >

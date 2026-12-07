@@ -77,7 +77,7 @@ test('chooses a named draft version and transfers only a selected guest draft', 
     .locator('summary')
     .click()
   await expect(page.getByRole('main').locator('pre')).toHaveText(
-    'Wczytaj do A\nZwiększ B o A',
+    'Read into A\nIncrease B by A',
   )
   await page.getByRole('button', { name: 'Transfer selected drafts' }).click()
   const transfer = page.getByRole('button', {
@@ -123,7 +123,7 @@ test('recovered source wraps on a short phone at double text size while preservi
   await page.goto(story('screens-continuity--drafts', 'restore'))
   await page.addStyleTag({ content: 'html {font-size:200%}' })
   const code = page.getByRole('main').locator('pre')
-  await expect(code).toHaveText('Wczytaj do A\nZwiększ B o A\nWypisz pudełko B')
+  await expect(code).toHaveText('Read into A\nIncrease B by A\nPrint box B')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   )
@@ -193,13 +193,13 @@ test('the task gives its desktop column back to the editor and the phone palette
   const editor = page.locator('[data-labor-anatomy=editor]')
   const choice = page
     .locator('[data-instruction-palette]')
-    .getByRole('button', { name: 'Przejdź do nowej linii' })
+    .getByRole('button', { name: 'Start a new line' })
   await expect(choice).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   const width = () => editor.evaluate((el) => el.getBoundingClientRect().width)
   const before = await width()
   const lineCount = () =>
-    choice.locator('[lang=pl]').evaluate((el) => {
+    choice.getByText('Start a new line', { exact: true }).evaluate((el) => {
       const range = document.createRange()
       range.selectNodeContents(el)
       return range.getClientRects().length

@@ -1,4 +1,5 @@
-import { useState, useRef, useLayoutEffect } from 'react'
+import { useContext, useState, useRef, useLayoutEffect } from 'react'
+import { StoryPreferences } from '../../.storybook/preferences'
 import { StepForward } from 'lucide-react'
 import type { Locale } from '../../src/locales'
 import { labCopy } from '../../src/locales/lab'
@@ -20,7 +21,7 @@ import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { StepSummary } from '../../src/components/product/StepSummary'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
 import { letters, formatStep } from '../../src/components/product/step'
-import { program, steps, start, RowFields } from './lab'
+import { program, patternSteps, start, RowFields } from './lab'
 
 export function LearningExample({
   language,
@@ -31,7 +32,8 @@ export function LearningExample({
   scenario: boolean
   failed: boolean
 }) {
-  const [locale, setLocale] = useState(language)
+  const locale = language
+  const prefs = useContext(StoryPreferences)!
   const [value, setValue] = useState(failed ? '0' : '')
   const [state, setState] = useState<FeedbackProps['state']>(
     failed ? 'error' : 'empty',
@@ -46,7 +48,11 @@ export function LearningExample({
   }
   return (
     <div lang={locale}>
-      <Header page="exercise" locale={locale} onLanguageChange={setLocale} />
+      <Header
+        page="exercise"
+        locale={locale}
+        onLanguageChange={prefs.changeLocale}
+      />
       <p>{c.runningExample}</p>
       <Learning
         question={c.question}
@@ -104,7 +110,8 @@ export function LabExample({
   initial: number
   inputValue: string
 }) {
-  const [locale, setLocale] = useState(language)
+  const locale = language
+  const prefs = useContext(StoryPreferences)!
   const [count, setCount] = useState(initial)
   const [input, setInput] = useState(inputValue)
   const [invalid, setInvalid] = useState(false)
@@ -122,6 +129,7 @@ export function LabExample({
     focusAfterEdit.current = null
   }, [removed, revision])
   const c = labCopy[locale]
+  const steps = patternSteps(locale)
   const observation = count === 0 ? null : steps[count - 1]!
   const current = observation?.current ?? start
   function step() {
@@ -141,7 +149,11 @@ export function LabExample({
   }
   return (
     <div lang={locale}>
-      <Header page="playground" locale={locale} onLanguageChange={setLocale} />
+      <Header
+        page="playground"
+        locale={locale}
+        onLanguageChange={prefs.changeLocale}
+      />
       <p>{c.runningExample}</p>
       <Lab
         prompt={c.ready}
@@ -189,7 +201,7 @@ export function LabExample({
         editor={
           <section ref={editor} aria-label={c.program} data-assembly-editor="">
             <h2>{c.program}</h2>
-            {program.map((name, index) =>
+            {program.map((r, index) =>
               removed.includes(index) ? null : (
                 <InstructionRow
                   key={revision + '-' + index}
@@ -206,7 +218,7 @@ export function LabExample({
                 >
                   <RowFields
                     locale={locale}
-                    initial={name}
+                    initial={r}
                     line={index + 1}
                     onEdit={() => {
                       setDirty(true)

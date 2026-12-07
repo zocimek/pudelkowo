@@ -1,3 +1,4 @@
+import { assemblyCopy } from './assembly'
 import type { Locale } from './index'
 
 const en = {
@@ -43,7 +44,9 @@ const en = {
   correct: 'Correct. The value in A is 3.',
   wrong: 'Check your answer. Read the first input number and try again.',
   question: 'What value will A hold after the first read?',
-  clue: 'Wczytaj do replaces the value in A with the first input number.',
+  clue:
+    assemblyCopy.en.operations.read +
+    ' replaces the value in A with the first input number.',
   empty: 'Enter an answer, then check it.',
   scenario: 'Predict the contents of A.',
   invalid: 'Line 1 needs input. Enter 3 in Starting input and retry.',
@@ -105,7 +108,9 @@ export const labCopy: Record<Locale, typeof en> = {
     wrong:
       'Sprawdź odpowiedź. Odczytaj pierwszą liczbę z danych i spróbuj ponownie.',
     question: 'Jaka wartość będzie w A po pierwszym odczycie?',
-    clue: 'Wczytaj do zastępuje wartość w A pierwszą liczbą z danych.',
+    clue:
+      assemblyCopy.pl.operations.read +
+      ' zastępuje wartość w A pierwszą liczbą z danych.',
     empty: 'Wpisz odpowiedź i ją sprawdź.',
     scenario: 'Przewidź zawartość A.',
     invalid:

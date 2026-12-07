@@ -130,14 +130,14 @@ for (const kind of ['mouse', 'touch', 'hybrid'] as const) {
         })
         await operand.fill('-999999')
         await destination.click()
-        await page.getByRole('option', { name: 'końca', exact: true }).click()
-        await expect(destination).toHaveText('końca')
-        await expect(destination.locator('[lang=pl]')).toHaveText('końca')
+        await page.getByRole('option', { name: 'the end', exact: true }).click()
+        await expect(destination).toHaveText('the end')
+        await expect(destination.locator('[lang=en]')).toHaveText('the end')
         await expect(
           page
             .getByRole('combobox', { name: 'Instruction · Line 02' })
-            .locator('[lang=pl]'),
-        ).toHaveText('Jeżeli')
+            .locator('[lang=en]'),
+        ).toHaveText('If')
         const minimum = kind === 'mouse' ? 24 : 48
         await checkControls(page, minimum, 'sidebar')
         await page.setViewportSize({ width: 320, height: 568 })
@@ -161,8 +161,10 @@ for (const kind of ['mouse', 'touch', 'hybrid'] as const) {
           page
             .locator('[data-labor-anatomy=trace] li')
             .first()
-            .locator('[lang=pl]'),
-        ).toHaveText('Jeżeli A = -999999 skocz do 4 inaczej skocz do końca')
+            .locator('[lang=en]'),
+        ).toHaveText(
+          'If A = -999999 then jump to line 4 otherwise jump to the end',
+        )
       } finally {
         await browser.close()
       }
@@ -170,7 +172,7 @@ for (const kind of ['mouse', 'touch', 'hybrid'] as const) {
   )
 }
 
-test('a removed jump destination keeps Polish program text and an English repair message', async ({
+test('a removed jump destination localizes the program text and the repair message', async ({
   page,
 }) => {
   await page.goto(build('preset:branchTrue'))
@@ -186,9 +188,9 @@ test('a removed jump destination keeps Polish program text and an English repair
   const instruction = page
     .locator('[data-labor-anatomy=trace] li')
     .nth(1)
-    .locator('[lang=pl]')
+    .locator('[lang=en]')
   await expect(instruction).toHaveText(
-    'Jeżeli A = 2 skocz do [Brak linii] inaczej skocz do 3',
+    'If A = 2 then jump to [Missing line] otherwise jump to line 3',
   )
 })
 
@@ -230,7 +232,7 @@ test('confirming an empty program returns keyboard focus to the first palette ch
   await expect(
     page.getByText('Your program is empty. Add its first instruction.'),
   ).toBeVisible()
-  const first = page.getByRole('button', { name: 'Wczytaj do', exact: true })
+  const first = page.getByRole('button', { name: 'Read into', exact: true })
   await expect(first).toBeFocused()
   // Verify the settled destination after the dialog's deferred focus restoration.
   await page.evaluate(
@@ -458,7 +460,7 @@ test('the palette moves before the editor when enlarged text consumes its deskto
   await expect(sidebar).toHaveCount(0)
   await disclosure.locator('summary').press('Enter')
   const insert = disclosure.getByRole('button', {
-    name: 'Wypisz napis',
+    name: 'Print text',
     exact: true,
   })
   const lines = editor.locator('[data-labor-program] > li[data-selected]')
@@ -477,7 +479,7 @@ test('palette focus follows the same instruction or disclosure across layout cha
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(build('preset:repaired'))
   const buttons = page.locator('[data-instruction-palette]').getByRole('button')
-  const opcode = page.getByRole('button', { name: 'Jeżeli', exact: true })
+  const opcode = page.getByRole('button', { name: 'If', exact: true })
   const disclosure = page.locator('[data-labor-palette]')
   await opcode.focus()
   const enlarged = await page.addStyleTag({

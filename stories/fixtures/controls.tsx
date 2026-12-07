@@ -96,7 +96,7 @@ export function ControlAnatomy({ locale }: { locale: Locale }) {
       <fieldset data-assembly-editor="">
         <legend>{copy.instruction}</legend>
         <div data-row-sentence="">
-          <RowFields locale={locale} initial="Zwiększ" />
+          <RowFields locale={locale} initial="add" />
         </div>
       </fieldset>
     </div>

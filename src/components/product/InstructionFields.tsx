@@ -1,31 +1,34 @@
 import { Select, type SelectProps } from '../base/Select'
 import { OperandField, type OperandFieldProps } from './OperandField'
 import type { InstructionChoice } from './InstructionPalette'
+import type { Locale } from '../../locales'
 
 type Choice = Pick<
   SelectProps,
   'value' | 'options' | 'onChange' | 'label' | 'invalid' | 'aria-describedby'
 >
 export type InstructionFieldsProps = {
+  locale: Locale
   instruction: Choice
   family: InstructionChoice<string>['family']
   box?: Choice
   comparison?: Choice
-  operand?: OperandFieldProps & { prefix?: 'na' | 'o' }
+  operand?: Omit<OperandFieldProps, 'locale'> & { prefix?: string }
   text?: {
     label: string
     value: string
     onChange: (value: string) => void
   }
   jumps?: readonly {
-    prefix?: 'skocz do' | 'inaczej skocz do'
+    prefix?: string
     target: Choice
   }[]
 }
 
-function compact(field: Choice) {
+function compact(field: Choice, locale: Locale) {
   return (
     <Select
+      lang={locale}
       density="compact"
       hideLabel
       label={field.label}
@@ -38,6 +41,7 @@ function compact(field: Choice) {
   )
 }
 export function InstructionFields({
+  locale,
   instruction,
   family,
   box,
@@ -49,15 +53,15 @@ export function InstructionFields({
   return (
     <>
       <span data-row-opcode="" data-family={family}>
-        {compact(instruction)}
+        {compact(instruction, locale)}
       </span>
-      {box && compact(box)}
-      {comparison && compact(comparison)}
+      {box && compact(box, locale)}
+      {comparison && compact(comparison, locale)}
       {operand && (
         <span data-operand-phrase="">
-          {operand.prefix && <span lang="pl">{operand.prefix}</span>}
+          {operand.prefix && <span lang={locale}>{operand.prefix}</span>}
           <OperandField
-            locale={operand.locale}
+            locale={locale}
             sourceLabel={operand.sourceLabel}
             numberLabel={operand.numberLabel}
             value={operand.value}
@@ -79,10 +83,10 @@ export function InstructionFields({
           />
         </span>
       )}
-      {jumps?.map(({ prefix, target }) => (
-        <span key={target.label} data-operand-phrase="">
-          {prefix && <span lang="pl">{prefix}</span>}
-          {compact(target)}
+      {jumps?.map(({ prefix, target }, index) => (
+        <span key={index} data-operand-phrase="">
+          {prefix && <span lang={locale}>{prefix}</span>}
+          {compact(target, locale)}
         </span>
       ))}
     </>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../../src/components/base/Button'
 import type { Locale } from '../../src/locales'
+import { row, sentence } from '../laboratory/fixtures'
 import { accountCopy } from './copy'
 import { Scene } from './Scene'
 
@@ -13,6 +14,9 @@ export const continuityStates = [
   'wrongProfile',
 ] as const
 export type ContinuityState = (typeof continuityStates)[number]
+const localRows = [row('read', 'r1'), row('add', 'r2')]
+const versions = [localRows, [...localRows, row('print', 'r3')]]
+
 export function ContinuityScene({
   locale,
   initial,
@@ -29,10 +33,9 @@ export function ContinuityScene({
   const [version, setVersion] = useState(1)
   const [transferred, setTransferred] = useState<number[]>([])
   const names = [t.work, t.otherWork]
-  const program = [
-    'Wczytaj do A\nZwiększ B o A',
-    'Wczytaj do A\nZwiększ B o A\nWypisz pudełko B',
-  ]
+  const program = versions.map((rows) =>
+    rows.map((item) => sentence(item, rows, locale)).join('\n'),
+  )
   function go(next: ContinuityState) {
     setNotice('')
     setView(next)

@@ -117,6 +117,7 @@ it('registers live row and palette sources, announces their placement and commit
     >
       <GeometryDriver />
       <InstructionPalette
+        locale="en"
         title="Add"
         onAdd={click}
         groups={[
@@ -125,7 +126,7 @@ it('registers live row and palette sources, announces their placement and commit
             choices: [
               {
                 value: 'add',
-                label: 'Zwiększ',
+                label: 'Increase',
                 family: 'arithmetic',
                 icon: Plus,
               },
@@ -139,14 +140,14 @@ it('registers live row and palette sources, announces their placement and commit
             id="r1"
             last
             index={0}
-            label="Ustaw A na 0"
+            label="Set A to 0"
             gripLabel="Move line"
             selected
           >
             {(grip) => (
               <>
                 {grip}
-                <span>Ustaw A na 0</span>
+                <span>Set A to 0</span>
               </>
             )}
           </ProgramLine>
@@ -156,9 +157,8 @@ it('registers live row and palette sources, announces their placement and commit
   )
   const view = render(canvas(1, true))
   const slots = () => document.querySelectorAll('[data-drop-slot]')
-  expect(slots()).toHaveLength(1)
-  expect(slots()[0]!.hasAttribute('data-drop-index')).toBe(false)
-  const button = screen.getByRole('button', { name: 'Zwiększ' })
+  expect(slots()).toHaveLength(0)
+  const button = screen.getByRole('button', { name: 'Increase' })
   function pointer(
     target: HTMLElement | Document,
     type: string,
@@ -194,8 +194,10 @@ it('registers live row and palette sources, announces their placement and commit
   await waitFor(() =>
     expect(
       document.querySelector('[data-program-drag-preview]')?.textContent,
-    ).toBe('Zwiększ'),
+    ).toBe('Increase'),
   )
+  expect(slots()).toHaveLength(1)
+  expect(slots()[0]!.hasAttribute('data-drop-index')).toBe(false)
   async function moveContact(x: number, y: number, pointerType = 'mouse') {
     pointer(document.body, 'pointermove', x, y, pointerType)
     await waitFor(() => {
@@ -213,17 +215,19 @@ it('registers live row and palette sources, announces their placement and commit
   await moveContact(130, 65, 'touch')
   await waitFor(() =>
     expect(document.querySelector('[data-drop-index="0"]')?.textContent).toBe(
-      '+ Insert here',
+      'Insert here',
     ),
   )
   expect(slots()).toHaveLength(1)
   // The pointerup has crossed a row midpoint. Commit the gap the learner saw.
   expect(
-    screen.getByText('Zwiększ', { selector: '[aria-live] span' }).lang,
-  ).toBe('pl')
+    screen
+      .getByText('Increase', { selector: '[aria-live] span' })
+      .closest('[lang]')
+      ?.getAttribute('lang'),
+  ).toBe('en')
   await release(130, 140, 'touch')
-  expect(slots()).toHaveLength(1)
-  expect(slots()[0]!.hasAttribute('data-drop-index')).toBe(false)
+  expect(slots()).toHaveLength(0)
   expect(insert).toHaveBeenLastCalledWith('add', 0)
   const grip = screen.getByTitle('Move line')
   expect(grip.hasAttribute('tabindex')).toBe(false)
@@ -280,8 +284,7 @@ it('registers live row and palette sources, announces their placement and commit
   listLeft = 100
   view.rerender(canvas(0, false))
   expect(screen.getByText('Empty')).toBeDefined()
-  expect(slots()).toHaveLength(1)
-  expect(slots()[0]!.hasAttribute('data-drop-index')).toBe(false)
+  expect(slots()).toHaveLength(0)
   start(button)
   await moveContact(135, 100)
   await waitFor(() =>

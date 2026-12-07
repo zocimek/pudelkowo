@@ -1,3 +1,4 @@
+import { assemblyCopy } from './assembly'
 import type { Locale } from './index'
 
 const en = {
@@ -14,7 +15,9 @@ const en = {
   input: 'Starting input',
   invalid: 'Enter a number in Starting input and try again.',
   instruction: 'Instruction',
-  longOption: 'Wczytaj do — read the next input number into box A',
+  longOption:
+    assemblyCopy.en.operations.read +
+    ' — read the next input number into box A',
   hint: 'Show hint',
   clue: 'Read the first number.',
 }
@@ -34,7 +37,9 @@ export const designCopy: Record<Locale, typeof en> = {
     input: 'Dane początkowe',
     invalid: 'Wpisz liczbę w polu Dane początkowe i spróbuj ponownie.',
     instruction: 'Instrukcja',
-    longOption: 'Wczytaj do — wczytaj kolejną liczbę z danych do pudełka A',
+    longOption:
+      assemblyCopy.pl.operations.read +
+      ' — wczytaj kolejną liczbę z danych do pudełka A',
     hint: 'Pokaż podpowiedź',
     clue: 'Odczytaj pierwszą liczbę.',
   },

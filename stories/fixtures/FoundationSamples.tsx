@@ -1,4 +1,5 @@
 import { StepForward } from 'lucide-react'
+import { assemblyCopy } from '../../src/locales/assembly'
 import type { Locale } from '../../src/locales'
 
 const copy = {
@@ -50,7 +51,7 @@ export function LayoutSample({ locale }: { locale: Locale }) {
         <h2>{t.lab}</h2>
         <section className="lab-subgroups">
           <h3>{t.editor}</h3>
-          <code>Wczytaj do A</code>
+          <code lang={locale}>{assemblyCopy[locale].operations.read} A</code>
           <p className="lab-action-label">
             <StepForward aria-hidden="true" />
             {t.step}
@@ -83,8 +84,9 @@ export function TypeSample({ locale }: { locale: Locale }) {
       <h3 data-type="subheading">{t.value}</h3>
       <p data-type="interface">{t.answer}</p>
       <p data-type="label">{t.label}</p>
-      <code data-type="code">
-        Wczytaj do A · Ł · 0/O 1/l/I 5/S 8/B · + − × ÷ ≤ ≥ ≠ √ →
+      <code data-type="code" lang={locale}>
+        {assemblyCopy[locale].operations.read} A · Ł · 0/O 1/l/I 5/S 8/B · + − ×
+        ÷ ≤ ≥ ≠ √ →
       </code>
       <div className="numeric-grid">
         {['A', 'B'].map((box) => (

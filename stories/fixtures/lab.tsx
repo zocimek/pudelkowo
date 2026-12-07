@@ -1,13 +1,29 @@
 import { useId, useState } from 'react'
 import type { Locale } from '../../src/locales'
 import { EditableInstruction } from './EditableInstruction'
-import { operations, row, rowProblem, type Op } from '../laboratory/fixtures'
+import {
+  sentence,
+  row,
+  rowProblem,
+  type Op,
+  type Row,
+} from '../laboratory/fixtures'
 import {
   type Snapshot,
   type StepObservation,
 } from '../../src/components/product/step'
 
-export const program = ['Wczytaj do', 'Zwiększ', 'Jeżeli'] as const
+export const program: Row[] = [
+  row('read', '1'),
+  { ...row('add', '2'), box: 'A', source: { kind: 'number', value: '1' } },
+  {
+    ...row('condition', '3'),
+    box: 'A',
+    compare: '>',
+    source: { kind: 'number', value: '3' },
+    yes: '2',
+  },
+]
 export const start: Snapshot = {
   boxes: { A: 0, B: 0, C: 0, D: 0 },
   consumed: 0,
@@ -23,31 +39,30 @@ const read: Snapshot = {
   branch: null,
 }
 const increment: Snapshot = { ...read, boxes: { ...read.boxes, A: 4 }, next: 3 }
-export const steps: readonly StepObservation[] = [
-  {
-    previous: start,
-    current: read,
-    executed: { line: 1, name: program[0] },
-    program,
-  },
-  {
+export function patternSteps(locale: Locale): StepObservation[] {
+  const names = program.map((r) => sentence(r, program, locale))
+  const snapshots = [
+    start,
+    read,
+    increment,
+    { ...increment, next: 2, branch: true },
+  ]
+  return names.map((name, index) => ({
+    previous: snapshots[index]!,
+    current: snapshots[index + 1]!,
+    executed: { line: index + 1, name },
+    program: names,
+  }))
+}
+export function terminal(locale: Locale): StepObservation {
+  const rows = [row('read', '1'), { ...row('print', '2'), box: 'A' }]
+  const names = rows.map((r) => sentence(r, rows, locale))
+  return {
     previous: read,
-    current: increment,
-    executed: { line: 2, name: program[1] },
-    program,
-  },
-  {
-    previous: increment,
-    current: { ...increment, next: 2, branch: true },
-    executed: { line: 3, name: program[2] },
-    program,
-  },
-]
-export const terminal: StepObservation = {
-  previous: read,
-  current: { ...read, output: '3', next: null },
-  executed: { line: 2, name: 'Wypisz pudełko' },
-  program: ['Wczytaj do', 'Wypisz pudełko'],
+    current: { ...read, output: '3', next: null },
+    executed: { line: 2, name: names[1]! },
+    program: names,
+  }
 }
 export const exactOutput = '  3  4 \n\n5\n'
 
@@ -58,20 +73,15 @@ export function RowFields({
   onEdit,
 }: {
   locale: Locale
-  initial: string
+  initial: Op | Row
   line?: number
   onEdit?: () => void
 }) {
   const problemId = useId()
   const [values, setValues] = useState(() =>
-    row(
-      (Object.keys(operations) as Op[]).find(
-        (op) => operations[op] === initial,
-      )!,
-      String(line),
-    ),
+    typeof initial === 'string' ? row(initial, String(line)) : initial,
   )
-  const targets = program.map((_, i) => row('read', String(i + 1)))
+  const targets = program
   const issue = rowProblem(values, targets, locale)
   return (
     <>

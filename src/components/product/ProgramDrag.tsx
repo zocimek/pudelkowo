@@ -15,7 +15,7 @@ import {
 } from '@dnd-kit/dom'
 import { Modifier, type DragOperation } from '@dnd-kit/abstract'
 import { pointerIntersection } from '@dnd-kit/collision'
-import { GripVertical } from 'lucide-react'
+import { GripVertical, Plus } from 'lucide-react'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import type { Locale } from '../../locales'
 import { labCopy } from '../../locales/lab'
@@ -63,21 +63,26 @@ class ContactPreview extends Modifier<DragDropManager> {
   }
 }
 const modifiers = [ContactPreview]
-const GapContext = createContext({ index: null as number | null, label: '' })
-// Keep one marker-sized space in the list, including before pickup and while
-// outside. Moving it from the tail to the indicated gap preserves the measured
-// droppable bounds even when pointerup lands on the last pixel of the marker.
+const GapContext = createContext<{
+  dragging: boolean
+  index: number | null
+  label: string
+}>({ dragging: false, index: null, label: '' })
+
+// During a gesture, move one row-sized slot from the tail to the indicated
+// gap. Its height stays in the list until release, including during autoscroll.
 function Gap({ index, tail = false }: { index: number; tail?: boolean }) {
   const hint = useContext(GapContext)
   const active = hint.index === index
-  if (!active && !(tail && hint.index === null)) return null
+  if (!hint.dragging || (!active && !(tail && hint.index === null))) return null
   return (
     <span
       data-drop-slot=""
       data-drop-index={active ? index : undefined}
       aria-hidden="true"
     >
-      + {hint.label}
+      <Plus aria-hidden="true" />
+      <span>{hint.label}</span>
     </span>
   )
 }
@@ -95,19 +100,19 @@ export function ProgramDrag({
 }) {
   const copy = labCopy[locale]
   const [gap, setGap] = useState<number | null>(null)
-  const [announcement, setAnnouncement] = useState<ReactNode>('')
+  const [notice, setNotice] = useState<
+    | { key: 'dragging'; label: string }
+    | { key: 'dragFinished' | 'dragUnchanged' | 'dragCancelled' }
+    | null
+  >(null)
+  const dragging = notice?.key === 'dragging'
   return (
     <DragDropProvider
       sensors={sensors}
       plugins={plugins}
       modifiers={modifiers}
       onDragStart={({ operation }) =>
-        setAnnouncement(
-          <>
-            {copy.dragging} ·{' '}
-            <span lang="pl">{operation.source!.data.label}</span>
-          </>,
-        )
+        setNotice({ key: 'dragging', label: operation.source!.data.label })
       }
       onCollision={({ collisions }, manager) => {
         const area =
@@ -123,7 +128,7 @@ export function ProgramDrag({
         setGap(null)
         const target = operation.target?.element
         if (canceled || !target || gap === null) {
-          setAnnouncement(copy.dragCancelled)
+          setNotice({ key: 'dragCancelled' })
           return
         }
         // A non-pointer end uses the same tracked position as the preview.
@@ -134,29 +139,37 @@ export function ProgramDrag({
             ? { x: nativeEvent.clientX, y: nativeEvent.clientY }
             : operation.position.current
         if (insertionTarget(position, target) === null) {
-          setAnnouncement(copy.dragCancelled)
+          setNotice({ key: 'dragCancelled' })
           return
         }
         const source = operation.source!.data
         if (source.kind === 'palette') {
           onInsert?.(source.value, gap)
-          setAnnouncement(copy.dragFinished)
+          setNotice({ key: 'dragFinished' })
         } else {
-          setAnnouncement(
-            onMove(source.value, gap) ? copy.dragFinished : copy.dragUnchanged,
-          )
+          setNotice({
+            key: onMove(source.value, gap) ? 'dragFinished' : 'dragUnchanged',
+          })
         }
       }}
     >
-      <GapContext.Provider value={{ index: gap, label: copy.insertHere }}>
+      <GapContext.Provider
+        value={{ dragging, index: gap, label: copy.insertHere }}
+      >
         {children}
       </GapContext.Provider>
-      <span className="sr-only" aria-live="polite">
-        {announcement}
+      <span className="sr-only" aria-live="polite" lang={locale}>
+        {notice && copy[notice.key]}
+        {notice?.key === 'dragging' && (
+          <>
+            {' '}
+            · <span>{notice.label}</span>
+          </>
+        )}
       </span>
       <DragOverlay dropAnimation={null}>
         {(source) => (
-          <span data-program-drag-preview="" aria-hidden="true" lang="pl">
+          <span data-program-drag-preview="" aria-hidden="true" lang={locale}>
             {source.data.label}
           </span>
         )}

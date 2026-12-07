@@ -15,6 +15,7 @@ export default defineConfig({
         '**/foundations.spec.ts',
         '**/overlays.spec.ts',
         '**/operand.spec.ts',
+        '**/laboratory-language.spec.ts',
       ],
       use: { browserName },
     })),

@@ -91,15 +91,38 @@ for (const [locale, theme] of [
     async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 1280 })
       await page.goto(screen('build', locale, theme, 'preset:branchTrue'))
+      const labels =
+        locale === 'pl'
+          ? {
+              newline: 'Przejdź do nowej linii',
+              read: 'Wczytaj do',
+              if: 'Jeżeli',
+              print: 'Wypisz pudełko',
+              text: 'Wypisz napis',
+              set: 'Ustaw',
+              decrease: 'Zmniejsz',
+              jump: 'Skocz do',
+            }
+          : {
+              newline: 'Start a new line',
+              read: 'Read into',
+              if: 'If',
+              print: 'Print box',
+              text: 'Print text',
+              set: 'Set',
+              decrease: 'Decrease',
+              jump: 'Jump to',
+            }
+      const line = (n: number) => (locale === 'pl' ? String(n) : 'line ' + n)
       const rows = lines(page)
       const target = rows.nth(1).getByRole('combobox', {
         name: locale === 'pl' ? /^Jeśli tak/ : /^If true/,
       })
-      await expect(target).toHaveText('4')
+      await expect(target).toHaveText(line(4))
       const alternative = page.getByRole('combobox', {
         name: locale === 'pl' ? /^W przeciwnym razie/ : /^Otherwise/,
       })
-      await expect(alternative).toHaveText('3')
+      await expect(alternative).toHaveText(line(3))
 
       const operand = rows.nth(1).getByRole('textbox')
       const origin = await point(operand)
@@ -111,40 +134,55 @@ for (const [locale, theme] of [
       await expect(operand).toHaveValue('2')
       await expect(rows).toHaveCount(4)
 
-      await insertAt(page, palette(page, 'Przejdź do nowej linii'), 0)
+      await startDrag(page, palette(page, labels.newline))
+      await expect(preview(page)).toHaveText(labels.newline)
+      await expect(preview(page)).toHaveAttribute('lang', locale)
+      const announcements = page
+        .locator('[aria-live="polite"]')
+        .filter({ hasText: labels.newline })
+      await expect(announcements).toHaveText(
+        (locale === 'pl' ? 'Przenoszenie' : 'Dragging') +
+          ' · ' +
+          labels.newline,
+      )
+      await page.keyboard.press('Escape')
+      await page.mouse.up()
+      await expect(rows).toHaveCount(4)
+
+      await insertAt(page, palette(page, labels.newline), 0)
       await expect(selected(page, 0)).toBeFocused()
-      await insertAt(page, palette(page, 'Wypisz napis'), 4)
+      await insertAt(page, palette(page, labels.text), 4)
       await expect(selected(page, 4)).toBeFocused()
-      await insertAt(page, palette(page, 'Ustaw'), 6)
+      await insertAt(page, palette(page, labels.set), 6)
       await expect(selected(page, 6)).toBeFocused()
       const expected = [
-        'Przejdź do nowej linii',
-        'Wczytaj do',
-        'Jeżeli',
-        'Wypisz pudełko',
-        'Wypisz napis',
-        'Wypisz pudełko',
-        'Ustaw',
+        labels.newline,
+        labels.read,
+        labels.if,
+        labels.print,
+        labels.text,
+        labels.print,
+        labels.set,
       ]
       await expect(verbs(page)).toHaveText(expected)
       const condition = page.getByRole('combobox', {
         name: locale === 'pl' ? /^Jeśli tak/ : /^If true/,
       })
-      await expect(condition).toHaveText('6')
-      await expect(alternative).toHaveText('4')
+      await expect(condition).toHaveText(line(6))
+      await expect(alternative).toHaveText(line(4))
 
       const movedId = await selected(page, 5).getAttribute('data-row-selector')
       await insertAt(page, rows.nth(5).locator('[data-row-grip]'), 2)
-      await expect(condition).toHaveText('3')
-      await expect(alternative).toHaveText('5')
+      await expect(condition).toHaveText(line(3))
+      await expect(alternative).toHaveText(line(5))
       await expect(selected(page, 2)).toHaveAttribute(
         'data-row-selector',
         movedId!,
       )
       await expect(selected(page, 2)).toBeFocused()
       await insertAt(page, rows.nth(2).locator('[data-row-grip]'), 7)
-      await expect(condition).toHaveText('7')
-      await expect(alternative).toHaveText('4')
+      await expect(condition).toHaveText(line(7))
+      await expect(alternative).toHaveText(line(4))
       await expect(selected(page, 6)).toHaveAttribute(
         'data-row-selector',
         movedId!,
@@ -152,17 +190,17 @@ for (const [locale, theme] of [
       await expect(selected(page, 6)).toBeFocused()
 
       await selected(page, 0).press('Enter')
-      await palette(page, 'Zmniejsz').press('Enter')
+      await palette(page, labels.decrease).press('Enter')
       await expect(rows).toHaveCount(8)
-      await expect(verbs(page).last()).toHaveText('Zmniejsz')
+      await expect(verbs(page).last()).toHaveText(labels.decrease)
       await expect(selected(page, 7)).toBeFocused()
       await expect(selected(page, 7)).toHaveAttribute('aria-pressed', 'true')
       await selected(page, 0).click()
-      await palette(page, 'Skocz do').click()
+      await palette(page, labels.jump).click()
       await expect(rows).toHaveCount(9)
-      await expect(verbs(page).last()).toHaveText('Skocz do')
+      await expect(verbs(page).last()).toHaveText(labels.jump)
       await expect(selected(page, 8)).toBeFocused()
-      await expect(condition).toHaveText('7')
+      await expect(condition).toHaveText(line(7))
     },
   )
 }
@@ -190,13 +228,36 @@ test('escape, release outside and dropping a row back in place keep the recorded
   const initialIds = await controls.evaluateAll((items) =>
     items.map((item) => item.getAttribute('data-row-selector')),
   )
-  await startDrag(page, palette(page, 'Ustaw'))
-  await expect(preview(page)).toHaveText('Ustaw')
+  const list = program(page)
+  const idleHeight = (await list.boundingBox())!.height
+  const rowHeight = (await lines(page)
+    .first()
+    .locator('[data-drop-before]')
+    .boundingBox())!.height
+  await expect(list.locator('[data-drop-slot]')).toHaveCount(0)
+  await startDrag(page, palette(page, 'Set'))
+  await expect(preview(page)).toHaveText('Set')
   await movePointerTo(page, lines(page).first(), 0.15)
-  await expect(marker(page, 0)).toHaveText('+ Insert here')
+  const insertion = marker(page, 0)
+  await expect(insertion).toHaveText('Insert here')
+  const box = (await insertion.boundingBox())!
+  expect(box.height).toBeGreaterThanOrEqual(rowHeight * 0.9)
+  expect(box.height).toBeLessThanOrEqual(rowHeight * 1.1)
+  for (const child of await insertion.locator(':scope > *').all()) {
+    const rect = (await child.boundingBox())!
+    expect(
+      Math.abs(rect.y + rect.height / 2 - (box.y + box.height / 2)),
+    ).toBeLessThan(1)
+  }
+  expect((await list.boundingBox())!.height).toBeCloseTo(
+    idleHeight + box.height,
+    0,
+  )
   await page.keyboard.press('Escape')
   await page.mouse.up()
   await expect(preview(page)).toHaveCount(0)
+  await expect(list.locator('[data-drop-slot]')).toHaveCount(0)
+  expect((await list.boundingBox())!.height).toBe(idleHeight)
 
   await startDrag(page, lines(page).first().locator('[data-row-grip]'))
   await moveToGap(page, 4)
@@ -258,8 +319,8 @@ test('dragging the first instruction into an empty program selects it', async ({
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(screen('empty-program', 'en', 'light'))
   await expect(lines(page)).toHaveCount(0)
-  await insertAt(page, palette(page, 'Wczytaj do'), 0)
-  await expect(verbs(page)).toHaveText(['Wczytaj do'])
+  await insertAt(page, palette(page, 'Read into'), 0)
+  await expect(verbs(page)).toHaveText(['Read into'])
   await expect(selected(page, 0)).toBeFocused()
 })
 

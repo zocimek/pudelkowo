@@ -3,18 +3,9 @@ import type { Snapshot } from '../../src/components/product/step'
 import type { Locale } from '../../src/locales'
 import { labText } from './copy'
 
-export const operations = {
-  read: 'Wczytaj do',
-  set: 'Ustaw',
-  add: 'Zwiększ',
-  subtract: 'Zmniejsz',
-  print: 'Wypisz pudełko',
-  text: 'Wypisz napis',
-  newline: 'Przejdź do nowej linii',
-  jump: 'Skocz do',
-  condition: 'Jeżeli',
-} as const
-export type Op = keyof typeof operations
+import { assemblyCopy, type Op } from '../../src/locales/assembly'
+
+export type { Op } from '../../src/locales/assembly'
 export type Row = {
   id: string
   op: Op
@@ -118,51 +109,55 @@ export function initialRows(preset: Preset): Row[] {
     }
   return rows
 }
-export function destination(value: string, rows: Row[]) {
-  const line = rows.findIndex((r) => r.id === value)
-  return value === 'end'
-    ? 'końca'
-    : line === -1
-      ? '[' + labText.pl.missing + ']'
-      : String(line + 1)
+export function destination(value: string, rows: Row[], locale: Locale) {
+  const copy = assemblyCopy[locale]
+  if (value === 'end') return copy.end
+  const index = rows.findIndex((r) => r.id === value)
+  if (index === -1) return '[' + copy.missing + ']'
+  return locale === 'en' ? copy.line + ' ' + (index + 1) : String(index + 1)
 }
-export function sentence(row: Row, rows: Row[]) {
-  const op = operations[row.op]
+
+export function sentence(row: Row, rows: Row[], locale: Locale) {
+  const copy = assemblyCopy[locale]
+  const op = copy.operations[row.op]
   switch (row.op) {
     case 'read':
     case 'print':
-      return op + ' ' + row.box
+      return [op, row.box].join(' ')
     case 'add':
     case 'subtract':
-      return op + ' ' + row.box + ' o ' + row.source.value
     case 'set':
-      return op + ' ' + row.box + ' na ' + row.source.value
+      return [
+        op,
+        row.box,
+        row.op === 'set' ? copy.to : copy.by,
+        row.source.value,
+      ].join(' ')
     case 'text':
       return op + ' ' + JSON.stringify(row.text)
     case 'newline':
       return op
     case 'jump':
-      return op + ' ' + destination(row.yes, rows)
+      return op + ' ' + destination(row.yes, rows, locale)
     case 'condition':
-      return (
-        op +
-        ' ' +
-        row.box +
-        ' ' +
-        row.compare +
-        ' ' +
-        row.source.value +
-        ' skocz do ' +
-        destination(row.yes, rows) +
-        ' inaczej skocz do ' +
-        destination(row.no, rows)
-      )
+      return [
+        op,
+        row.box,
+        row.compare,
+        row.source.value,
+        copy.thenJump,
+        destination(row.yes, rows, locale),
+        copy.otherwiseJump,
+        destination(row.no, rows, locale),
+      ].join(' ')
   }
 }
+function validOperand(operand: OperandDraft) {
+  return operand.kind === 'box' || /^-?\d+$/.test(operand.value)
+}
+
 export function operandProblem(operand: OperandDraft, locale: Locale) {
-  return operand.kind === 'number' && !/^-?\d+$/.test(operand.value)
-    ? labText[locale].fix
-    : ''
+  return validOperand(operand) ? '' : labText[locale].fix
 }
 export function rowProblem(r: Row, rows: Row[], locale: Locale) {
   if (['add', 'subtract', 'set', 'condition'].includes(r.op)) {
@@ -178,15 +173,44 @@ export function rowProblem(r: Row, rows: Row[], locale: Locale) {
     return labText[locale].fixTarget
   return ''
 }
+// A recording depends only on active operands and resolved branch positions.
+// Recreating a row ID or changing the display language preserves the recording.
+const recordedFields = {
+  read: ['box'],
+  set: ['box', 'source'],
+  add: ['box', 'source'],
+  subtract: ['box', 'source'],
+  print: ['box'],
+  text: ['text'],
+  newline: [],
+  jump: ['yes'],
+  condition: ['box', 'compare', 'source', 'yes', 'no'],
+} as const satisfies Record<Op, readonly (keyof Row)[]>
+
 export function matches(rows: Row[], preset: Preset) {
   const example = initialRows(preset)
   return (
-    example.length === rows.length &&
-    example.every(
-      (item, i) =>
-        !rowProblem(rows[i]!, rows, 'pl') &&
-        sentence(item, example) === sentence(rows[i]!, rows),
-    )
+    rows.length === example.length &&
+    example.every((expected, index) => {
+      const actual = rows[index]!
+      if (expected.op !== actual.op) return false
+      return recordedFields[expected.op].every((field) => {
+        if (field === 'source')
+          return (
+            validOperand(actual.source) &&
+            actual.source.kind === expected.source.kind &&
+            actual.source.value === expected.source.value
+          )
+        if (field === 'yes' || field === 'no') {
+          if (expected[field] === 'end') return actual[field] === 'end'
+          return (
+            rows.findIndex((r) => r.id === actual[field]) ===
+            example.findIndex((r) => r.id === expected[field])
+          )
+        }
+        return actual[field] === expected[field]
+      })
+    })
   )
 }
 const capture = (

@@ -193,7 +193,7 @@ export function Laboratory({
   const snapshot = trace?.[step] ?? zero
   const previous = step > 0 ? trace?.[step - 1] : undefined
   const executed = previous?.next
-  const names = rows.map((r) => sentence(r, rows))
+  const names = rows.map((r) => sentence(r, rows, locale))
   const effect =
     previous && executed && names[executed - 1]
       ? formatStep(
@@ -566,7 +566,7 @@ export function Laboratory({
                     <small>
                       {t.executed} · {t.line} {executed}
                     </small>
-                    <h3 lang="pl">{names[executed! - 1]}</h3>
+                    <h3 lang={locale}>{names[executed! - 1]}</h3>
                     <strong>
                       {effect.effects.map((message, i) => (
                         <Fragment key={message}>
@@ -576,7 +576,7 @@ export function Laboratory({
                           message.endsWith(nextName) ? (
                             <>
                               {message.slice(0, -nextName.length)}
-                              <span lang="pl">{nextName}</span>
+                              <span lang={locale}>{nextName}</span>
                             </>
                           ) : (
                             message
@@ -597,7 +597,7 @@ export function Laboratory({
                   ) : nextName ? (
                     <>
                       {t.line} {snapshot.next} ·{' '}
-                      <span lang="pl">{nextName}</span>
+                      <span lang={locale}>{nextName}</span>
                     </>
                   ) : (
                     t.empty
@@ -717,7 +717,7 @@ export function Laboratory({
                     executed={executed === i + 1}
                     next={snapshot.next === i + 1}
                   >
-                    <span lang="pl">{name}</span>
+                    <span lang={locale}>{name}</span>
                   </InstructionRow>
                 ))}
               </ol>

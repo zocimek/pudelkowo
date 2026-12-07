@@ -53,10 +53,10 @@ for (const locale of ['pl', 'en'])
           const summary = page.getByRole('status', {
             name: pl ? 'Wynik kroku' : 'Step result',
           })
-          await expect(summary).toContainText('Wczytaj do')
+          await expect(summary).toContainText(pl ? 'Wczytaj do' : 'Read into')
           await expect(summary).toContainText('A 0 → 3')
           await expect(summary).toContainText(
-            pl ? 'Następna · Linia 2 · Zwiększ' : 'Next · Line 2 · Zwiększ',
+            pl ? 'Następna · Linia 2 · Zwiększ' : 'Next · Line 2 · Increase',
           )
           const rect = await summary.boundingBox()
           expect(rect!.y).toBeGreaterThanOrEqual(0)
@@ -85,7 +85,7 @@ for (const locale of ['pl', 'en'])
                 width === 320 ? (pl ? 'Nawigacja' : 'Navigation') : 'EN',
                 pl ? 'Krok' : 'Step',
                 pl ? 'Dane początkowe' : 'Starting input',
-                'Wczytaj do',
+                pl ? 'Wczytaj do' : 'Read into',
               ],
               rect,
             }),

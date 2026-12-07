@@ -9,7 +9,6 @@ export default meta
 export const Question: StoryObj<typeof meta> = {
   render: (_, context) => (
     <LearningExample
-      key={context.globals.locale}
       language={context.globals.locale === 'pl' ? 'pl' : 'en'}
       scenario={false}
       failed={false}
@@ -23,7 +22,6 @@ export const Question: StoryObj<typeof meta> = {
 export const Scenario: StoryObj<typeof meta> = {
   render: (_, context) => (
     <LearningExample
-      key={context.globals.locale}
       language={context.globals.locale === 'pl' ? 'pl' : 'en'}
       scenario
       failed={false}
@@ -45,7 +43,6 @@ export const Scenario: StoryObj<typeof meta> = {
 export const Retry: StoryObj<typeof meta> = {
   render: (_, context) => (
     <LearningExample
-      key={context.globals.locale}
       language={context.globals.locale === 'pl' ? 'pl' : 'en'}
       scenario
       failed

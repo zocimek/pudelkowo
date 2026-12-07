@@ -115,7 +115,11 @@ export const RepairWalkthrough: Story = {
     )
     if (paletteToggle?.getClientRects().length)
       await userEvent.click(paletteToggle)
-    await userEvent.click(canvas.getByRole('button', { name: 'Zwiększ' }))
+    await userEvent.click(
+      canvas.getByRole('button', {
+        name: ctx.globals.locale === 'pl' ? 'Zwiększ' : 'Increase',
+      }),
+    )
     const appended = canvas.getByRole('button', {
       name: t.line + ' 05',
     })

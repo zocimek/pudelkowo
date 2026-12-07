@@ -19,13 +19,13 @@ test('keyboard users can reach and select an offscreen operation on a short phon
     await viewport.evaluate((el) => el.scrollHeight > el.clientHeight),
   ).toBe(true)
   await page.keyboard.press('End')
-  const last = list.getByRole('option', { name: 'Jeżeli' })
+  const last = list.getByRole('option', { name: 'If' })
   await expect(last).toBeFocused()
   await expect(last).toBeInViewport({ ratio: 1 })
   expect(await viewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
   await page.keyboard.press('Enter')
   await expect(list).toHaveCount(0)
-  await expect(trigger).toHaveText('Jeżeli')
+  await expect(trigger).toHaveText('If')
   await expect(trigger).toBeFocused()
 })
 

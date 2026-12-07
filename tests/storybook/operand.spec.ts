@@ -31,7 +31,9 @@ for (const [locale, theme] of [
         .getByRole('button', { name: pl ? 'Krok' : 'Step', exact: true })
         .click()
       const effect = page.locator('[data-step-effect]')
-      await expect(effect.getByRole('heading')).toContainText('Wczytaj do')
+      await expect(effect.getByRole('heading')).toContainText(
+        pl ? 'Wczytaj do' : 'Read into',
+      )
       const observed = await effect.innerText()
       const tabs = page.getByRole('tab')
       await tabs.nth(0).click()

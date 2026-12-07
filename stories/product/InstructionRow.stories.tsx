@@ -7,10 +7,11 @@ import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
 import { designCopy } from '../../src/locales/design'
 import { fn } from 'storybook/test'
+import { row, sentence } from '../laboratory/fixtures'
 import { RowFields } from '../fixtures/lab'
 const argTypes = {
   line: { control: 'number' },
-  locale: { control: 'select', options: ['pl', 'en'] },
+  locale: { control: false },
   executed: { control: 'boolean' },
   next: { control: 'boolean' },
   children: { control: 'text' },
@@ -37,34 +38,37 @@ const meta = {
     children: '',
     onRemove: fn(),
   },
-  render: (args: InstructionRowProps) =>
-    !args.onRemove ? (
+  render: (args: InstructionRowProps, { globals }) => {
+    const locale = globals.locale === 'pl' ? 'pl' : 'en'
+    const selfJump = { ...row('jump', 'loop'), yes: 'loop' }
+    return !args.onRemove ? (
       <ol>
         <InstructionRow
           line={args.line}
-          locale={args.locale}
+          locale={locale}
           executed={args.executed}
           next={args.next}
         >
-          {args.children}
+          {args.children || sentence(selfJump, [selfJump], locale)}
         </InstructionRow>
       </ol>
     ) : (
       <div data-assembly-editor="">
-        <p>{designCopy[args.locale].synthetic}</p>
+        <p>{designCopy[locale].synthetic}</p>
         <InstructionRow
           line={args.line}
-          locale={args.locale}
+          locale={locale}
           executed={args.executed}
           next={args.next}
           onRemove={args.onRemove}
         >
           {args.children || (
-            <RowFields locale={args.locale} initial="Jeżeli" line={args.line} />
+            <RowFields locale={locale} initial="condition" line={args.line} />
           )}
         </InstructionRow>
       </div>
-    ),
+    )
+  },
 } satisfies Meta<typeof InstructionRow>
 export default meta
 export const Playground: StoryObj<typeof meta> = {
@@ -92,7 +96,6 @@ export const SelfLoop: StoryObj<typeof meta> = {
   args: {
     executed: true,
     next: true,
-    children: 'Skocz do 1',
     onRemove: undefined,
   },
   parameters: { checkpoints: inventory['product-instructionrow--self-loop'] },

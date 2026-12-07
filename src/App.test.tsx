@@ -51,6 +51,14 @@ it('renders the learner home inside a single public main landmark', () => {
   )
   expect(screen.queryByRole('link', { name: 'Akademia' })).toBeNull()
   expect(screen.getByText('Zwiększ A o 1').getAttribute('lang')).toBe('pl')
+  fireEvent.click(screen.getByRole('button', { name: 'Wykonaj krok' }))
+  fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+  expect(screen.getByText('Increase A by 1').getAttribute('lang')).toBe('en')
+  expect(screen.getByText('A = 3')).toBeDefined()
+  expect(screen.getByRole('button', { name: 'Start again' })).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'PL' }))
+  expect(screen.getByText('Zwiększ A o 1').getAttribute('lang')).toBe('pl')
+  expect(screen.getByText('A = 3')).toBeDefined()
 })
 
 it('saves an explicit theme or explains its session-only fallback independently of the language', () => {

@@ -1,4 +1,5 @@
 import { GripVertical, Plus, type LucideIcon } from 'lucide-react'
+import type { Locale } from '../../locales'
 import { useDraggable } from '@dnd-kit/react'
 
 export type InstructionChoice<T extends string> = {
@@ -29,7 +30,7 @@ function PaletteAction<T extends string>({
       onClick={() => onAdd(value)}
     >
       <Icon aria-hidden="true" />
-      <span lang="pl">{label}</span>
+      <span>{label}</span>
       <span data-palette-grip="" aria-hidden="true">
         <Plus />
         <GripVertical />
@@ -38,19 +39,21 @@ function PaletteAction<T extends string>({
   )
 }
 export function InstructionPalette<T extends string>({
+  locale,
   title,
   groups,
   onAdd,
 }: {
+  locale: Locale
   title: string
   groups: readonly { label: string; choices: readonly InstructionChoice<T>[] }[]
   onAdd: (value: T) => void
 }) {
   return (
-    <aside data-instruction-palette="">
+    <aside lang={locale} data-instruction-palette="">
       <h2>{title}</h2>
       {groups.map(({ label, choices }) => (
-        <div key={label} data-palette-group="">
+        <div key={choices[0]?.value ?? label} data-palette-group="">
           <h3>{label}</h3>
           {choices.map((choice) => (
             <PaletteAction key={choice.value} choice={choice} onAdd={onAdd} />

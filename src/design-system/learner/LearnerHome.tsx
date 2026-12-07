@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BookOpen, LibraryBig } from 'lucide-react'
 import { catalogs, type Locale } from '../../locales'
+import { assemblyCopy } from '../../locales/assembly'
 import { learnerCopy } from '../../locales/learner'
 import { Button } from '../../components/base/Button'
 import { learnerRoutes, type LearnerLinks } from './navigation'
@@ -18,6 +19,7 @@ export function LearnerHome({
   links?: LearnerLinks
 }) {
   const t = learnerCopy[locale]
+  const instruction = assemblyCopy[locale]
   const href = { ...learnerRoutes, ...links }
   const [stepped, setStepped] = useState(false)
   return (
@@ -42,7 +44,9 @@ export function LearnerHome({
         <section data-learner-hero="">
           <div>
             <h2>
-              <code lang="pl">Zwiększ A o 1</code>
+              <code lang={locale}>
+                {instruction.operations.add} A {instruction.by} 1
+              </code>
             </h2>
             <p>{t.welcomeText}</p>
             <div data-learner-actions="">

@@ -49,6 +49,7 @@ export function OperandField({
         </span>
       )}
       <Select
+        lang={locale}
         density="compact"
         hideLabel
         label={sourceLabel}

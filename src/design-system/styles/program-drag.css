@@ -35,13 +35,25 @@
 [data-drop-slot] {
   display: flex;
   align-items: center;
-  min-height: var(--layout-lab-region);
+  justify-content: center;
+  gap: var(--layout-inline);
+  padding-block: var(--layout-lab-section);
   padding-inline: var(--inset-control);
   border: var(--control-border-width) dashed var(--action-primary);
   border-radius: var(--shape-control);
   background: var(--surface-selected);
   color: var(--action-primary);
-  font: var(--type-meta);
+  font: var(--type-interface);
+}
+[data-drop-slot] svg {
+  width: var(--icon-control-size);
+  height: var(--icon-control-size);
+  stroke-width: var(--icon-control-stroke);
+}
+@media (pointer: fine) and (not (any-pointer: coarse)) {
+  [data-drop-slot] {
+    padding-block: var(--layout-lab-region);
+  }
 }
 [data-program-empty] {
   padding: var(--inset-panel);

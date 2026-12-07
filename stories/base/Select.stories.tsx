@@ -4,7 +4,7 @@ import { Select, type SelectProps } from '../../src/components/base/Select'
 import { designCopy } from '../../src/locales/design'
 import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
-import { operations } from '../laboratory/fixtures'
+import { assemblyCopy, type Op } from '../../src/locales/assembly'
 import {
   ControlAnatomy as ControlsExample,
   SelectExample,
@@ -32,7 +32,7 @@ const meta = {
     label: 'Instruction',
     value: 'increment',
     options: [
-      { label: 'Zwiększ', value: 'increment' },
+      { label: assemblyCopy.en.operations.add, value: 'increment' },
       { label: designCopy.en.longOption, value: 'read' },
     ],
     onChange: fn(),
@@ -44,15 +44,24 @@ const meta = {
       <div>
         <p>{copy.synthetic}</p>
         <SelectExample
-          key={JSON.stringify([args.value, locale])}
+          key={args.value}
           args={{
             ...args,
             label: args.label === 'Instruction' ? copy.instruction : args.label,
-            options: args.options.map((option) =>
-              option.label === designCopy.en.longOption
-                ? { ...option, label: copy.longOption }
-                : option,
-            ),
+            lang: locale,
+            options: args.options.map((option) => {
+              if (option.label === designCopy.en.longOption)
+                return { ...option, label: copy.longOption, lang: locale }
+              const op =
+                option.value === 'increment' ? 'add' : (option.value as Op)
+              return option.label === assemblyCopy.en.operations[op]
+                ? {
+                    ...option,
+                    label: assemblyCopy[locale].operations[op],
+                    lang: locale,
+                  }
+                : option
+            }),
           }}
         />
       </div>
@@ -88,9 +97,9 @@ export const LongOption: StoryObj<typeof meta> = {
     value: 'read',
     options: [
       { value: 'read', label: designCopy.en.longOption },
-      ...Object.entries(operations)
+      ...Object.entries(assemblyCopy.en.operations)
         .filter(([id]) => id !== 'read')
-        .map(([value, label]) => ({ value, label, lang: 'pl' as const })),
+        .map(([value, label]) => ({ value, label })),
     ],
   },
   parameters: { checkpoints: inventory['base-select--long-option'] },

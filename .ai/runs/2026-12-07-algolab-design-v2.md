@@ -102,7 +102,7 @@ Opus’s first incremental review prompted explicit handling of releases without
 
 ### Phase 7: Size the insertion marker and present Assembly in the interface language
 
-- [ ] 7.1 Review the revised Assembly presentation contract.
+- [x] 7.1 Review the revised Assembly presentation contract.
 - [ ] 7.2 Verify the temporary row-sized insertion marker and PL/EN instructions throughout the learner journey. Publish browser evidence and independent signoff on the reviewed head.
 
 **Owner correction, 7 December.** Polish retains official InstaLogik naming. English presents complete English instructions and parameters while execution, draft identity, jump references, literal data and interchange remain locale independent. The baseline English Build reproduced the Polish opcode labels. The original slot measured 24 px, including idle space. Submit the revised Assembly requirement to independent specification review before implementing the localization change.
@@ -110,3 +110,5 @@ Opus’s first incremental review prompted explicit handling of releases without
 **Specification review, 7 December.** Opus requested explicit B02/P2 amendments, a reference for learners reading Polish source material and testable English examples. The revised contract and guide address the findings. The [owner decision](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7495283915) and the [spec review record](../specs/briefs/2026-12-07-assembly-laboratory-review.md) identify the change. Submit both amended specification blobs for signoff.
 
 **Contract clarification, 7 December.** The Storybook specification passed. For the Assembly re-review, distinguish contributor glossary examples from learner-facing features, name the affected existing consumers and clarify the existing symbolic Next destination. Switching languages preserves in-flight work and its committed observation.
+
+**Assembly and insertion verification, 7 December.** Both specification blobs passed independent Opus review. The localized editor, drag preview and execution share opcode identifiers across languages. Switching from either Storybook’s toolbar or the learner header preserves the edited draft and replay. The browser measured an active slot of 74 px beside a 78 px desktop row and 58 px beside a 58 px touch row in both locales and themes. No slot occupied space before or after release. Final source-review and CI receipts are tracked on [PR #55](https://github.com/zocimek/pudelkowo/pull/55).

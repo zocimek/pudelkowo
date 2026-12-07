@@ -9,6 +9,7 @@ import {
   MoveUpRight,
   Plus,
 } from 'lucide-react'
+import { assemblyCopy } from '../../src/locales/assembly'
 import { labCopy } from '../../src/locales/lab'
 import type { Locale } from '../../src/locales'
 import { letters } from '../../src/components/product/step'
@@ -20,55 +21,52 @@ import {
 import { labText } from '../laboratory/copy'
 import {
   destination,
-  operations,
   rowProblem,
   type Op,
   type Row,
 } from '../laboratory/fixtures'
 
-const choices: InstructionChoice<Op>[] = [
+const recipes: Omit<InstructionChoice<Op>, 'label'>[] = [
   {
     value: 'read',
-    label: operations.read,
     family: 'input',
     icon: ArrowDownToLine,
   },
   {
     value: 'print',
-    label: operations.print,
     family: 'output',
     icon: ArrowUpFromLine,
   },
   {
     value: 'text',
-    label: operations.text,
     family: 'output',
     icon: MessageSquare,
   },
   {
     value: 'newline',
-    label: operations.newline,
     family: 'output',
     icon: CornerDownLeft,
   },
-  { value: 'set', label: operations.set, family: 'arithmetic', icon: Equal },
-  { value: 'add', label: operations.add, family: 'arithmetic', icon: Plus },
+  { value: 'set', family: 'arithmetic', icon: Equal },
+  { value: 'add', family: 'arithmetic', icon: Plus },
   {
     value: 'subtract',
-    label: operations.subtract,
     family: 'arithmetic',
     icon: Minus,
   },
-  { value: 'jump', label: operations.jump, family: 'flow', icon: MoveUpRight },
+  { value: 'jump', family: 'flow', icon: MoveUpRight },
   {
     value: 'condition',
-    label: operations.condition,
     family: 'flow',
     icon: GitBranch,
   },
 ]
 export function operationGroups(locale: Locale) {
   const t = labText[locale]
+  const choices = recipes.map((recipe) => ({
+    ...recipe,
+    label: assemblyCopy[locale].operations[recipe.value],
+  }))
   return [
     {
       label: t.data,
@@ -100,6 +98,7 @@ export function EditableInstruction({
   onEdit: (patch: Partial<Row>) => void
 }) {
   const t = labText[locale]
+  const copy = assemblyCopy[locale]
   const line = t.line + ' ' + String(index + 1).padStart(2, '0')
   const label = (field: string) => field + ' · ' + line
   const issue = rowProblem(r, rows, locale)
@@ -108,12 +107,14 @@ export function EditableInstruction({
     return {
       label: label(key === 'no' ? t.no : r.op === 'jump' ? t.target : t.yes),
       options: [
-        ...(missing ? [{ value: r[key], label: t.missing, lang: locale }] : []),
+        ...(missing
+          ? [{ value: r[key], label: copy.missing, lang: locale }]
+          : []),
         ...rows.map((item) => ({
           value: item.id,
-          label: destination(item.id, rows),
+          label: destination(item.id, rows, locale),
         })),
-        { value: 'end', label: destination('end', rows), lang: 'pl' as const },
+        { value: 'end', label: destination('end', rows, locale), lang: locale },
       ],
       value: r[key],
       invalid: missing,
@@ -125,10 +126,10 @@ export function EditableInstruction({
   let text: InstructionFieldsProps['text']
   if (['add', 'subtract', 'set', 'condition'].includes(r.op)) {
     operand = {
-      locale,
       sourceLabel: label(labCopy[locale].source),
       numberLabel: label(t.source),
-      prefix: r.op === 'set' ? 'na' : r.op === 'condition' ? undefined : 'o',
+      prefix:
+        r.op === 'set' ? copy.to : r.op === 'condition' ? undefined : copy.by,
       value: r.source,
       invalid: issue === t.fix,
       describedBy: issue === t.fix ? problemId : undefined,
@@ -145,14 +146,13 @@ export function EditableInstruction({
   if (r.op === 'jump') jumps = [{ target: target('yes') }]
   if (r.op === 'condition')
     jumps = [
-      { prefix: 'skocz do', target: target('yes') },
-      { prefix: 'inaczej skocz do', target: target('no') },
+      { prefix: copy.thenJump, target: target('yes') },
+      { prefix: copy.otherwiseJump, target: target('no') },
     ]
-  const options = (values: readonly string[]) =>
-    values.map((value) => ({ value, label: value }))
   return (
     <InstructionFields
-      family={choices.find((choice) => choice.value === r.op)!.family}
+      locale={locale}
+      family={recipes.find((choice) => choice.value === r.op)!.family}
       instruction={{
         label: label(t.code),
         value: r.op,
@@ -160,7 +160,7 @@ export function EditableInstruction({
           group.choices.map(({ value, label }) => ({
             value,
             label,
-            lang: 'pl' as const,
+            lang: locale,
             group: group.label,
           })),
         ),
@@ -171,7 +171,12 @@ export function EditableInstruction({
           ? {
               label: label(t.box),
               value: r.box,
-              options: options(letters),
+              options: letters.map((value) => ({
+                value,
+                label: t.box + ' ' + value,
+                displayLabel: value,
+                searchText: value,
+              })),
               onChange: (box) => onEdit({ box }),
             }
           : undefined
@@ -181,7 +186,14 @@ export function EditableInstruction({
           ? {
               label: label(t.compare),
               value: r.compare,
-              options: options(['=', '≠', '<', '>', '≤', '≥']),
+              options: Object.entries(copy.comparisons).map(
+                ([value, label]) => ({
+                  value,
+                  label,
+                  displayLabel: value,
+                  searchText: value,
+                }),
+              ),
               onChange: (compare) => onEdit({ compare }),
             }
           : undefined

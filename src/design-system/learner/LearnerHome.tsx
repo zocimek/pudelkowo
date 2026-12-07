@@ -10,11 +10,13 @@ import { TrayFigure } from './TrayFigure'
 export function LearnerHome({
   locale,
   returning = false,
+  activity,
   links,
   publicNavigation = false,
 }: {
   locale: Locale
   returning?: boolean
+  activity?: { title: string; href: string }
   publicNavigation?: boolean
   links?: LearnerLinks
 }) {
@@ -32,9 +34,9 @@ export function LearnerHome({
         <section data-learner-hero="" data-resume="">
           <div>
             <p data-meta="">{t.recent}</p>
-            <h2>{t.trays}</h2>
-            <p>{t.trayIntro}</p>
-            <a data-link-action="primary" href={href.lab}>
+            <h2>{activity?.title ?? t.trays}</h2>
+            {!activity && <p>{t.trayIntro}</p>}
+            <a data-link-action="primary" href={activity?.href ?? href.lab}>
               {t.resume}
             </a>
           </div>

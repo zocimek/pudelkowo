@@ -46,6 +46,8 @@ export function DraftStatus({
   )
 }
 type ResultsProps = {
+  provenance?: string
+  summary?: string
   locale: Locale
   cases: Case[] | null
   stale: boolean
@@ -56,6 +58,8 @@ type ResultsProps = {
   onRestore: () => void
 }
 export function Results({
+  provenance,
+  summary,
   locale,
   cases,
   stale,
@@ -75,10 +79,10 @@ export function Results({
   return (
     <section data-labor-anatomy="results">
       <h2 data-view-heading="" tabIndex={-1}>
-        {t.summary}
+        {summary ?? t.summary}
       </h2>
       <p>
-        {t.local} · {t.provenance}
+        {t.local} · {provenance ?? t.provenance}
       </p>
       {stale && (
         <p key={locale} role="status" data-caution="">

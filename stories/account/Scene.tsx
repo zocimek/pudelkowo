@@ -25,26 +25,45 @@ export function Scene({
   note: string
   children: ReactNode
 }) {
+  return (
+    <AccountPanel
+      viewKey={title}
+      heading={accountCopy[locale][title]}
+      note={note}
+    >
+      {children}
+      {notice !== undefined && (
+        <div key={locale} role="status" className={notice ? '' : 'sr-only'}>
+          {notice && <p key={notice}>{accountCopy[locale][notice]}</p>}
+        </div>
+      )}
+    </AccountPanel>
+  )
+}
+export function AccountPanel({
+  heading: title,
+  viewKey,
+  note,
+  children,
+}: {
+  viewKey?: string
+  heading: string
+  note: string
+  children: ReactNode
+}) {
   const heading = useRef<HTMLHeadingElement>(null)
-  const previous = useRef(title)
+  const previous = useRef(viewKey)
   useEffect(() => {
-    if (previous.current !== title) heading.current?.focus()
-    previous.current = title
-  }, [title])
+    if (previous.current !== viewKey) heading.current?.focus()
+    previous.current = viewKey
+  }, [viewKey])
   return (
     <section data-account-scene="">
       <h1 tabIndex={-1} ref={heading}>
-        {accountCopy[locale][title]}
+        {title}
       </h1>
       <p data-fixture-note="">{note}</p>
-      <div data-account-panel="">
-        {children}
-        {notice !== undefined && (
-          <div key={locale} role="status" className={notice ? '' : 'sr-only'}>
-            {notice && <p key={notice}>{accountCopy[locale][notice]}</p>}
-          </div>
-        )}
-      </div>
+      <div data-account-panel="">{children}</div>
     </section>
   )
 }

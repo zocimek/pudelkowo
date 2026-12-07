@@ -89,3 +89,8 @@ The accepted screen map and Laboratory contract govern the live migration. Next,
 
 Compared D04/D08/D09, the account and Laboratory contracts and the accepted catalog. The new target has 20 views, 92 scoped states and 14 walks. Separate recovery, verification, return to management, scratch work and the Academy path from existing stable material links.
 Next: connect the guest repair walk to actual execution, then exercise the remaining learning and fictional account transitions.
+
+### 2026-12-07 · Reuse the accepted catalog compositions
+
+Separated the Laboratory workspace, catalog list and account panel from their demonstration data. The shared home accepts the current learner activity. Preserved the original catalog presets and restored contrast in the archived direction stories.
+The guest repair walk passed at 320 and 1440 pixels using the extracted workspace. Next: publish the live routes and verify the full catalog, including language-switch focus.

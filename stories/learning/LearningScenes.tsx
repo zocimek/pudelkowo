@@ -1,19 +1,12 @@
+import { LibraryCatalog } from './LibraryCatalog'
 import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  BookOpen,
-  Layers3,
-  Lightbulb,
-} from 'lucide-react'
+import { ArrowLeft, Lightbulb } from 'lucide-react'
 import {
   Learning,
   NumericAnswerForm,
 } from '../../src/components/patterns/Learning'
 import { Button } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
-import { Select } from '../../src/components/base/Select'
-import { TextField } from '../../src/components/base/TextField'
 import { LearnerHome } from '../../src/design-system/learner/LearnerHome'
 import { TrayFigure } from '../../src/design-system/learner/TrayFigure'
 import type { Locale } from '../../src/locales'
@@ -187,73 +180,24 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
 }
 function Library({ locale, href }: Context) {
   const t = learningCopy[locale]
-  const [query, setQuery] = useState('')
-  const [kind, setKind] = useState('all')
-  const rows = (
-    [
-      {
-        name: t.inverse,
-        detail: t.exerciseText,
-        kind: 'single',
-        view: 'exercise',
-      },
-      {
-        name: t.setup,
-        detail: t.membersText,
-        kind: 'scenario',
-        view: 'scenario',
-      },
-    ] as const
-  ).filter(
-    (row) =>
-      (kind === 'all' || kind === row.kind) &&
-      row.name
-        .toLocaleLowerCase(locale)
-        .includes(query.trim().toLocaleLowerCase(locale)),
-  )
   return (
-    <div data-learning-scene="">
-      <header>
-        <h1>{t.sectionLibrary}</h1>
-        <p>{t.browse}</p>
-      </header>
-      <section data-learning-panel="" data-library="">
-        <div data-library-filters="">
-          <TextField label={t.find} value={query} onChange={setQuery} />
-          <Select
-            label={t.filter}
-            value={kind}
-            onChange={setKind}
-            options={(['all', 'single', 'scenario'] as const).map((value) => ({
-              value,
-              label: t[value],
-            }))}
-          />
-        </div>
-        <ul data-learning-list="">
-          {rows.map((row) => (
-            <li key={row.view}>
-              <a data-library-material="" href={href(link(row.view))}>
-                <span data-material-icon="">
-                  {row.kind === 'single' ? (
-                    <BookOpen aria-hidden="true" />
-                  ) : (
-                    <Layers3 aria-hidden="true" />
-                  )}
-                </span>
-                <span>
-                  <small>{t[row.kind]}</small>
-                  <strong>{row.name}</strong>
-                </span>
-                <ArrowUpRight aria-hidden="true" />
-              </a>
-              <p>{row.detail}</p>
-            </li>
-          ))}
-        </ul>
-        {rows.length === 0 && <p role="status">{t.none}</p>}
-      </section>
-    </div>
+    <LibraryCatalog
+      locale={locale}
+      entries={[
+        {
+          name: t.inverse,
+          detail: t.exerciseText,
+          kind: 'single',
+          href: href(link('exercise')),
+        },
+        {
+          name: t.setup,
+          detail: t.membersText,
+          kind: 'scenario',
+          href: href(link('scenario')),
+        },
+      ]}
+    />
   )
 }
 function useScreenHeading(step: string | number | null) {

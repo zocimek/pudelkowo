@@ -36,7 +36,7 @@
   gap: 1rem;
   align-content: start;
 }
-:root[data-theme='dark'] .dd[data-direction='table'] {
+:root[data-shell-theme='dark'] .dd[data-direction='table'] {
   --dd-canvas: #0d1424;
   --dd-surface: #172138;
   --dd-ink: #e9eef8;

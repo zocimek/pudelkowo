@@ -165,3 +165,22 @@ it('offers only legacy destinations on the public shell and closes navigation on
   expect(nav.getAttribute('aria-expanded')).toBe('false')
   expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
 })
+
+it('resumes the named session activity at its own material link', () => {
+  render(
+    <LearnerHome
+      locale="pl"
+      returning
+      activity={{
+        title: 'Kod kłódki',
+        href: '?material=exercise/demo-lock#s03',
+      }}
+    />,
+  )
+  expect(screen.getByRole('heading', { name: 'Kod kłódki' })).toBeTruthy()
+  expect(
+    screen
+      .getByRole('link', { name: 'Kontynuuj zadanie' })
+      .getAttribute('href'),
+  ).toBe('?material=exercise/demo-lock#s03')
+})

@@ -509,3 +509,8 @@ input.dd-field {
   color: var(--dd-error);
   font-weight: 700;
 }
+
+/* These specimens draw their own box around the value and change label. */
+.dd [data-box-face] { display: contents; }
+.dd [data-box-face] svg { display: none; }
+.dd [data-box] strong, .dd [data-box] dd span { color: inherit; background: transparent; }

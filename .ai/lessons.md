@@ -11,3 +11,5 @@ When a spec review needs distinct model identities, check the current turn metad
 When the catalog introduces a theme before the production shell migrates, test the built shell under both OS preferences. Scan rendered text and controls for contrast; a correct body color alone can hide unreadable content on legacy surfaces.
 
 When adding a styling channel such as an SVG icon, seed a literal through its props and a DOM write, then test the guard at its normal entry point. For scaled SVGs verify the stroke on the drawn geometry. Exercise the baseline on the second feature-branch push with a matching added row to expose an incorrect previous-tip comparison.
+
+When a content spec precedes its first public release, trace the populated browser acceptance build and the empty production build separately. Assign cross-release checks to the story that first consumes historical revisions.

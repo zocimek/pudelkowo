@@ -49,7 +49,7 @@ flowchart LR
 
 Validate each candidate in isolation. Reject an unknown schema, kind or strategy, a missing required field, duplicate ID or membership, a reserved legacy slug, an invalid bound, an incomplete advertised locale, an orphan scenario-only activity or a reference with the wrong kind, ID or revision. Report the record, field or reference, and reason. Authors retain the ID when correcting content, increment its revision and update affected references. #28 owns continuity for saved attempts. The catalog import in #30/#46 owns cross-release identity checks, publication history and rollback under the foundations contract. #44 needs no publication ledger.
 
-Before #44, obtain independently reviewed activity and scenario examples. For each question, a reviewer records the independently solved response for its ID and revision, checks standalone context where applicable, and records plausible alternative answers considered. Validate the reference response and any example for the same inputs against the key. For #22 an inverse question must have a unique solution in its stated domain; a generalization may ask for the result on a fresh, specified input. Multiple equivalent spellings in numeric mode represent one value. Open explanations, multiple correct answers and illustrated materials remain later product scope. This increment accepts text-only materials and rejects illustration fields.
+Before #44, obtain independently reviewed activity and scenario examples. For each question, a reviewer records the independently solved response for its ID and revision, checks standalone context where applicable, and records plausible alternative answers considered. Validate the reference response and any example for the same inputs against the key. For #22 an inverse question must have a unique solution in its stated domain; a generalization may ask for the result on a fresh, specified input. Multiple equivalent spellings in numeric mode represent one value. Illustrations and questions asking learners to explain a relationship are deferred within the brief’s Now scope. The [#22/#41 backlog note](backlog.md#educational-core) tracks them. Activities accepting multiple correct answers require a later grading decision. This increment accepts text-only materials and rejects illustration fields.
 
 ### Browser acceptance and distribution
 
@@ -67,7 +67,7 @@ Use a labeled native single-line text field for numeric or single-line exact key
 | Strategy | Decision and feedback |
 | --- | --- |
 | Both | Empty input prompts for an answer. Preserve the editable response, announce one result and allow retry. Editing clears the previous result. |
-| Numeric | Trim outer ASCII spaces. All spaces count as empty. Require optional ASCII plus/minus and decimal digits 0–9 in both key and response. Compare integer values without floating-point rounding. Zero and negative zero agree. For expected 7, ` +007 ` succeeds and `8` receives value guidance. For `1 000` explain how to remove the grouping space, for `7,0` request whole-number notation, and for `−7` identify the ASCII minus to type. Decimals, exponents and expressions receive format feedback. Never evaluate expressions. |
+| Numeric | Trim outer ASCII spaces. All spaces count as empty. Require optional ASCII plus/minus and decimal digits 0–9 in both key and response. Compare integer values without floating-point rounding. Zero and negative zero agree. For expected 7, ` +007 ` succeeds and `8` receives value guidance. For `1 000` explain how to remove the grouping space (test ASCII space, U+00A0 and U+202F), for `7,0` request whole-number notation, and for `−7` identify the ASCII minus to type. Decimals, exponents and expressions receive format feedback. Never evaluate expressions. |
 | Exact | Compare the raw control value character for character, including case, whitespace and Unicode sequence. Never normalize the submission. Literal whitespace can be correct. Two unequal integer values receive value guidance. Equal integer values with different spelling receive format guidance. For other mismatches identify the first difference; make spaces, line endings and end of input visible. |
 
 Report the first differing position as a 1-based line and column, counting Unicode code points and advancing the line after LF. Explain invisible differences in learner language. For expected `ą` (U+0105) and submitted `a` plus combining ogonek (U+0061 U+0328), mark line 1, column 1, explain that the pasted letter uses two characters and suggest retyping it. Diagnostic character names or Unicode codes can distinguish identical-looking glyphs. The verdict always uses the original strings.
@@ -76,7 +76,7 @@ Exact checking can assess an authored literal representation or known output. Ex
 
 ## 📝 UI/UX and compatibility
 
-Use the Learning pattern, one prominent question, labeled native controls, keyboard-operable context disclosures, visible focus, and feedback linked to the field and announced once. On navigation move focus to the destination heading. Opening and closing context preserves the response and returns focus to the disclosure. Use the typed PL/EN UI catalogs for instructions, outcomes, recovery links and empty states. Resolve a missing English body as a complete Polish block with `lang="pl"`; keep English controls, the localized title and an explicit content-language label in both the listing and the activity. Apply the same language marking to scenario context and authored correction guidance inside localized feedback. Render authored strings as text nodes. Separate prose paragraphs at blank lines, retain explicit line breaks, and label example data separately using the data typography and preserved whitespace required by B06. [Design decisions B01/B04–B07 and P1](../design/references.md) · [Protected surfaces](../../BACKWARD_COMPATIBILITY.md)
+Use the Learning pattern, one prominent question, labeled native controls, keyboard-operable context disclosures, visible focus, and feedback linked to the field and announced once. On navigation move focus to the destination heading. Opening and closing context preserves the response and returns focus to the disclosure. Use the typed PL/EN UI catalogs for instructions, outcomes, recovery links and empty states. Resolve a missing English body as a complete Polish block with `lang="pl"`; keep English controls, the localized title and an explicit content-language label in both the listing and the activity. Apply the same language marking to scenario context and authored correction guidance inside localized feedback. Render authored strings as text nodes. Separate prose paragraphs at blank lines and retain authored spacing and line breaks in prompts, including literal output. The scenario’s optional worked example carries labeled example data. Use B06 data typography and preserve significant whitespace wherever program or output data is presented. [Design decisions B01/B04–B07 and P1](../design/references.md) · [Protected surfaces](../../BACKWARD_COMPATIBILITY.md)
 
 | Hash under the deployment subpath | Behavior |
 | --- | --- |
@@ -100,9 +100,9 @@ The build SHALL validate the selected collection and its pinned references befor
 - WHEN a fixture duplicates an ID, omits its strategy, references an absent ID or revision, or disagrees with the independent answer
 - THEN validation identifies the offending material and reason, exits unsuccessfully and prevents bundling that candidate.
 
-##### Scenario: Original reviewed material
+##### Scenario: Independently reviewed material
 
-- WHEN a release contains a self-contained question and a scenario with valid pinned activities, including one reused standalone item
+- WHEN the selected collection (test fixtures or cleared originals) contains a self-contained question and a scenario with valid pinned activities, including one reused standalone item
 - THEN validation accepts the release and the two entry paths resolve one activity record.
 
 #### ADDED Requirement: Check and correct a direct attempt (#21)
@@ -111,7 +111,7 @@ The app SHALL let a guest answer a directly linked question locally and recover 
 
 ##### Scenario: Signed answer and retry
 
-- WHEN a clean browser opens an original direct link and submits blank input, an expression, an incorrect integer and finally the independently expected integer
+- WHEN a clean browser directly opens a newly authored Polish question from the selected inventory and submits blank input, an expression, an incorrect integer and finally the independently expected integer
 - THEN it shows entry, format, value and success feedback respectively and retains the editable question throughout.
 
 ##### Scenario: Exact answer

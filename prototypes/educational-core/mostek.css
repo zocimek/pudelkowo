@@ -1,0 +1,26 @@
+:root {
+  --accent-indigo: var(--action-primary);
+  --accent-indigo-foreground: var(--text-on-action);
+  --foreground: var(--text-primary);
+  --muted-foreground: var(--text-secondary);
+  --background: var(--surface-canvas);
+  --card: var(--surface-panel);
+  --muted: var(--surface-canvas);
+  --border: var(--border-control);
+  --input: var(--border-control);
+  --font-geist-sans: var(--family-sans);
+  --radius-sm: var(--shape-control);
+  --radius-md: var(--shape-control);
+  --radius-lg: var(--shape-group);
+  --shadow-sm: var(--depth-surface);
+  --shadow-xs: var(--depth-surface);
+  --shadow-xl: var(--depth-surface);
+  --status-success-icon: var(--feedback-success);
+  --status-warning-bg: var(--surface-panel);
+  --status-warning-text: var(--text-primary);
+  --status-warning-icon: var(--feedback-warning);
+  --status-warning-border: var(--feedback-warning);
+  --z-index-dropdown: 2;
+  --z-index-toast: 4;
+  --z-index-top: 6;
+}

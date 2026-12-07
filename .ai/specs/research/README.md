@@ -16,6 +16,8 @@ Use this index to find the original evidence before discussing scope with the pr
 
 ## Accepted decisions
 
+- **Independent learning.** [D08](decisions/D08-independent-learning-and-feature-sequence.md) records the working product name, primary-school collection, optional family access, credential choice and order of the next two specifications.
+
 - **Runtime experiment.** The owner selected the edition, fixtures, hardware and performance budgets for issue 6. [D07](decisions/D07-runtime-experiment-reference.md)
 
 - **Build and learn in parallel.** The owner approved the [current Now and Later scope](../product-brief.md#scope), including basic practice contests in Now and a creator in Later. [D02](decisions/D02-build-and-validate.md) supersedes the earlier observation-first decision. The feature proposals below preserve the earlier design history.

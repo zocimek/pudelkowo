@@ -29,9 +29,9 @@ const pl = {
   readOnce: 'Wczytaj liczbę z jednej tacy.',
   countAll: 'Dolicz tę samą liczbę żetonów za każdą z trzech tac.',
   printTotal: 'Wypisz wyłącznie końcową sumę.',
-  table: 'Zbieranie żetonów, gdy na każdej tacy są 4 żetony',
-  trays: 'Opróżnione tace',
-  total: 'Zebrane żetony',
+  table: 'Zebrane żetony po każdej tacy (po 4 na tacę)',
+  trays: 'Tace',
+  total: 'Żetony',
 }
 const content: Record<Locale, typeof pl> = {
   pl,
@@ -47,9 +47,9 @@ const content: Record<Locale, typeof pl> = {
     readOnce: 'Read the number on one tray.',
     countAll: 'Add that many counters for each of the three trays.',
     printTotal: 'Print only the final total.',
-    table: 'Collecting counters when each tray holds 4',
-    trays: 'Trays emptied',
-    total: 'Counters collected',
+    table: 'Counters collected after each tray (4 per tray)',
+    trays: 'Trays',
+    total: 'Total',
   },
 }
 

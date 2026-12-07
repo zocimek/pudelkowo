@@ -17,3 +17,5 @@ When an external keyboard test drives a Storybook disclosure, start from a stati
 For a domain-specific story, compare the rendered final effect with a hand-derived trace for that instruction. When a keyboard action removes its own control, verify the next active element after React commits both the removal and its recovery.
 
 When a content spec precedes its first public release, trace the populated browser acceptance build and the empty production build separately. Assign cross-release checks to the story that first consumes historical revisions.
+
+For a learning prototype, check an authored change through the actual editor in addition to preset playback. For a prediction task, verify that the displayed objects change before the question appears and that the prompt has one visible instance. Record owner feedback separately from learner observations.

@@ -4,8 +4,8 @@ export const pl = {
   recover: 'Wybierz inne zadanie',
   scenario: 'Jedna historia, kilka pytań',
   task: 'Zadanie',
-  trays: 'Tacki z liczmanami',
-  total: 'Ile liczmanów?',
+  trays: 'Tacki z pionkami',
+  total: 'Ile pionków?',
   inverse: 'Ile tacek?',
   lock: 'Kod kłódki',
   select: 'Wybierz pytanie',
@@ -18,10 +18,10 @@ export const pl = {
   absent: 'Materiał jest niedostępny',
   missing: 'Możesz wybrać inne ćwiczenie w bibliotece.',
   emptyLibrary: 'Biblioteka jest teraz pusta.',
-  setting: 'Układasz liczmany na tackach. Na każdej mieszczą się trzy.',
+  setting: 'Układasz pionki na tackach. Na każdej mieszczą się trzy.',
   rule: 'Wypełnij każdą tackę do końca.',
-  exampleData: '2 tacki × 3 liczmany = 6 liczmanów',
-  totalPrompt: 'Masz cztery pełne tacki. Ile jest na nich liczmanów?',
+  exampleData: '2 tacki × 3 pionki = 6 pionków',
+  totalPrompt: 'Masz cztery pełne tacki. Ile jest na nich pionków?',
   lockPrompt:
     'Kod ma trzy cyfry. Pierwsze dwie to zera, a ostatnia jest o jeden mniejsza od ośmiu. Wpisz cały kod.',
   blank: 'Wpisz odpowiedź i sprawdź ją.',
@@ -31,7 +31,7 @@ export const pl = {
   minus: 'Użyj znaku minus z klawiatury (-).',
   width: 'Kod ma trzy cyfry. Zachowaj zera na początku.',
   wrong: 'Spróbuj jeszcze raz.',
-  totalHint: 'Dodaj po trzy liczmany za każdą tackę.',
+  totalHint: 'Dodaj po trzy pionki za każdą tackę.',
   lockHint: 'Od ośmiu odejmij jeden i sprawdź ostatnią cyfrę.',
   long: 'Odpowiedź może mieć do 256 znaków.',
   difference: 'Sprawdź znak na pozycji',
@@ -45,7 +45,7 @@ export const en: typeof pl = {
   scenario: 'One story, several questions',
   task: 'Exercise',
   trays: 'Counting trays',
-  total: 'How many counters?',
+  total: 'How many pieces?',
   inverse: 'How many trays?',
   lock: 'The lock code',
   select: 'Choose a question',
@@ -58,10 +58,10 @@ export const en: typeof pl = {
   absent: 'Material unavailable',
   missing: 'You can choose another exercise in the library.',
   emptyLibrary: 'The library is empty right now.',
-  setting: 'You are filling trays with counters. Each tray holds three.',
+  setting: 'You are filling trays with pieces. Each tray holds three.',
   rule: 'Fill each tray completely.',
-  exampleData: '2 trays × 3 counters = 6 counters',
-  totalPrompt: 'You have four full trays. How many counters are on them?',
+  exampleData: '2 trays × 3 pieces = 6 pieces',
+  totalPrompt: 'You have four full trays. How many pieces are on them?',
   lockPrompt:
     'The code has three digits. The first two are zeros. The last digit is one less than eight. Enter the whole code.',
   blank: 'Enter an answer, then check it.',
@@ -71,7 +71,7 @@ export const en: typeof pl = {
   minus: 'Use the minus on your keyboard (-).',
   width: 'The code has three digits. Keep the leading zeros.',
   wrong: 'Try again.',
-  totalHint: 'Add three counters for each tray.',
+  totalHint: 'Add three pieces for each tray.',
   lockHint: 'Subtract one from eight and check the last digit.',
   long: 'Your answer can have up to 256 characters.',
   difference: 'Check the character at position',
@@ -79,6 +79,6 @@ export const en: typeof pl = {
   end: 'end of answer',
 }
 export const inversePrompt =
-  'Na każdej pełnej tacce są trzy liczmany. Ile pełnych tacek potrzeba na dokładnie 21 liczmanów?'
+  'Na każdej pełnej tacce są trzy pionki. Ile pełnych tacek potrzeba na dokładnie 21 pionków?'
 export const inverseHint =
-  'Policz po trzy liczmany na każdą tackę, aż dojdziesz do 21.'
+  'Policz po trzy pionki na każdą tackę, aż dojdziesz do 21.'

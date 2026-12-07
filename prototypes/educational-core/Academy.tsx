@@ -18,6 +18,7 @@ export function Academy({
 }) {
   const t = copy(locale),
     [stage, setStage] = useState(0),
+    [movedAgain, setMovedAgain] = useState(false),
     [hints, setHints] = useState(0),
     [value, setValue] = useState(''),
     [result, setResult] = useState<boolean | null>(null)
@@ -27,31 +28,45 @@ export function Academy({
     setValue('')
     record(false)
   }
+  const rounds = stage === 3 ? 3 : movedAgain ? 2 : stage === 0 ? 0 : 1
   return (
     <>
       <Learning
-        question={stage === 0 ? t('academy') : t('lesson')}
+        question={t('lesson')}
         context={
-          <p>
-            {stage === 0
-              ? t('lesson')
-              : stage === 1
-                ? t('predict')
-                : stage === 2
-                  ? t('gap')
-                  : t('done')}
-          </p>
+          <div className="collect-board">
+            <div className="piece-trays">
+              {[1, 2, 3, 4].map((tray) => (
+                <div
+                  key={tray}
+                  className="piece-tray"
+                  aria-label={t('tray') + ' ' + tray}
+                >
+                  <small>
+                    {t('tray')} {tray}
+                  </small>
+                  <span>{'● '.repeat(3 - rounds)}</span>
+                </div>
+              ))}
+            </div>
+            <div className="piece-box" aria-live="polite">
+              <strong>
+                {t('boxB')} · {4 * rounds}
+              </strong>
+              <span>{'● '.repeat(4 * rounds)}</span>
+            </div>
+          </div>
         }
         attempt={
           stage === 0 ? (
-            <Button label={t('begin')} onClick={next} />
+            <Button label={t('collect')} onClick={next} />
           ) : stage === 3 ? (
             <Button label={t('program')} onClick={() => go(paths.memberLab)} />
           ) : (
             <>
               {stage === 1 ? (
                 <TextField
-                  label={t('predict')}
+                  label={t(movedAgain ? 'countNow' : 'predict')}
                   value={value}
                   onChange={(v) => {
                     setValue(v)
@@ -78,8 +93,13 @@ export function Academy({
                 </label>
               )}
               <Button
-                label={(locale === 'pl' ? pl : en).check}
+                label={
+                  stage === 1 && !movedAgain
+                    ? t('collectAgain')
+                    : (locale === 'pl' ? pl : en).check
+                }
                 onClick={() => {
+                  if (stage === 1) setMovedAgain(true)
                   const correct =
                     value === (stage === 1 ? '8' : 'Zwiększ B o A')
                   setResult(correct)

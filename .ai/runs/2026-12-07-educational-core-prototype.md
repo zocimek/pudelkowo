@@ -47,3 +47,8 @@ Next: repeat the browser and repository gates on the published revision and hand
 Independent guide review identified unreachable clock readings, lost practice resume, damaged-record recovery and missing revision evidence. Corrected the fixtures and learner labels, then exercised retry, reopening Circle, active practice return, expiry at 1/2 and manual finish at 2/2.
 Verified the 15/68/9 inventory, document links and fixture arithmetic. Root check, production build, 12 E2E and 94 Storybook cases passed. The full-journey browser matrix passed at 320/768/1440 in PL/EN and both themes, including enlarged editor layouts.
 Next: publish exact-head technical evidence in PR #52, then review the full UX and conduct the approved native gray panel before family observation.
+
+## 2026-12-07 · Owner review of 8ddc3b7
+The owner revised prototype D3/D4. Home now demonstrates A=2→3, EX05 moves pieces before prediction, and a shared editable program drives Step, Run and Check in three layouts. Remapped jump targets preserve destination identity.
+Independent documentation review identified safe-integer cancellation, lesson reset and final collection discrepancies. Fixed all three. Verified 66 unit cases with full simulation coverage, mobile editing and relocation in Chromium, project checks, 12 E2E and 94 Storybook cases.
+Next: publish exact-head mobile evidence and pause for the owner's working-prototype review before synthetic or family sessions.

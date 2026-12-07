@@ -28,8 +28,10 @@ try {
   await verifyId('s06')
   await expect(screen.locator('h1')).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(screen.getByText('Zacznij zabawę z tackami')).toBeFocused()
+  await expect(screen.getByText('Wykonaj krok')).toBeFocused()
   await page.keyboard.press('Enter')
+  await expect(screen.locator('[data-box=A] strong')).toHaveText('3')
+  await link('Zacznij zabawę z tackami')
   await verifyId('s02')
   for (const [lang, prompt, hint] of [
     [
@@ -64,6 +66,7 @@ try {
     await toolbar.getByLabel('Editor layout').selectOption(layout)
     await button('Sprawdź program')
     await expect(screen.getByText(/Do poprawy/)).toHaveCount(2)
+    await button('Linia ' + (i + 1))
     await button('Wstaw po linii ' + (i + 1))
     await button('Sprawdź program')
     for (const [input, output] of [
@@ -93,18 +96,12 @@ try {
       'aria-current',
       'step',
     )
-    await expect(screen.locator('fieldset')).toHaveCount(5)
+    await expect(screen.locator('[data-line]')).toHaveCount(5)
     await button('Uruchom')
     await expect(screen.locator('pre[data-output]')).toHaveText('12')
   }
   await toolbar.getByLabel('Editor layout').selectOption('sentence')
-  await screen.getByLabel('Źródło 2', { exact: true }).selectOption('C')
-  await expect(screen.getByText(/Tego programu jeszcze/)).toBeVisible()
-  await button('Od początku')
-  await expect(screen.locator('fieldset')).toHaveCount(4)
-  await expect(
-    screen.getByRole('button', { name: 'Krok', exact: true }),
-  ).toBeEnabled()
+  await preset('F1')
   for (let remaining = 4; remaining > 0; remaining--) {
     const remove = screen.getByRole('button', {
       name: 'Usuń linię 1',
@@ -112,7 +109,7 @@ try {
     })
     await remove.focus()
     await page.keyboard.press('Enter')
-    await expect(screen.locator('fieldset')).toHaveCount(remaining - 1)
+    await expect(screen.locator('[data-line]')).toHaveCount(remaining - 1)
   }
   await expect(
     screen.getByRole('button', { name: 'Dodaj instrukcję', exact: true }),
@@ -121,7 +118,7 @@ try {
     screen.getByRole('button', { name: 'Krok', exact: true }),
   ).toBeDisabled()
   await button('Od początku')
-  await expect(screen.locator('fieldset')).toHaveCount(4)
+  await expect(screen.locator('[data-line]')).toHaveCount(4)
   for (const [card, out] of [
     ['F3', '0'],
     ['F4', '12'],
@@ -135,14 +132,16 @@ try {
   await preset('F5')
   await button('Krok')
   await button('Krok')
-  await expect(screen.getByText(/nieistniejącą linię 7/)).toBeVisible()
+  await expect(screen.getByRole('status')).toBeVisible()
   await preset('F6')
   await button('Krok')
   await button('Uruchom')
   await button('Stop')
   await expect(screen.getByText(/Zatrzymano\. Możesz/)).toBeVisible()
   await button('Uruchom')
-  await expect(screen.getByText(/Trzy skoki/)).toBeVisible()
+  await expect(
+    screen.getByRole('status').filter({ hasText: 'Zatrzymano powtarzające' }),
+  ).toBeVisible()
   await preset('P06 · Preparing')
   await button('Spróbuj ponownie')
   await preset('P06 · Unavailable')
@@ -155,11 +154,11 @@ try {
   await screen.getByText('Jeżeli', { exact: true }).click()
   await expect(screen.getByText(/Gdy A = 0/)).toBeVisible()
   await link('Wróć')
-  await expect(screen.locator('fieldset')).toHaveCount(5)
+  await expect(screen.locator('[data-line]')).toHaveCount(5)
   await preset('P08 · Lesson')
-  await button('Zacznij')
+  await button('Weź po jednym z każdej tacki')
   await screen.getByRole('textbox').fill('7')
-  await button('Sprawdź')
+  await button('Wykonaj drugi ruch i sprawdź')
   await expect(screen.getByText('Do poprawy', { exact: true })).toBeVisible()
   await button('Podpowiedź')
   await button('Podpowiedź')
@@ -168,10 +167,11 @@ try {
   await button('Dalej')
   await screen.getByRole('combobox').selectOption('Zwiększ B o A')
   await button('Sprawdź')
+  await expect(screen.locator('.piece-box')).toContainText('B · 12')
   await button('Program do liczenia')
   await link('Moje zadania')
   await expect(
-    screen.getByRole('link', { name: /Jak policzyć warstwy.*Gotowe/ }),
+    screen.getByRole('link', { name: /Pionki z czterech tacek.*Gotowe/ }),
   ).toBeVisible()
   await link('Początek')
   await link('Trening na czas')
@@ -180,7 +180,7 @@ try {
     await screen.getByRole('textbox').fill(raw)
     await button('Zapisz odpowiedź')
   }
-  await link('Ile liczmanów?')
+  await link('Ile pionków?')
   const tick = () =>
     toolbar.getByRole('button', { name: 'Advance 5 seconds' }).click()
   await tick()
@@ -212,7 +212,7 @@ try {
   await screen.getByRole('link', { name: /Wróć do zadania/ }).click()
   await verifyId('s14')
   await expect(screen.getByText(/55/)).toBeVisible()
-  await link('Ile liczmanów?')
+  await link('Ile pionków?')
   await submit('12')
   await link('Trening na czas')
   await link('Kod kłódki')
@@ -237,7 +237,7 @@ try {
   await verifyId('s11')
   await button('Koło')
   await link('Przenieś wybrane zadania')
-  await screen.getByRole('checkbox', { name: 'Ile liczmanów?' }).check()
+  await screen.getByRole('checkbox', { name: 'Ile pionków?' }).check()
   await screen.getByRole('checkbox', { name: 'Program do liczenia' }).check()
   await button('Przenieś wybrane zadania')
   await expect(screen.getByText(/Część prac/)).toBeVisible()
@@ -249,7 +249,7 @@ try {
   await button('Wybierz zapis programu')
   await button('Tablet · trzy dodawania')
   await button('Otwórz')
-  await expect(screen.locator('fieldset')).toHaveCount(5)
+  await expect(screen.locator('[data-line]')).toHaveCount(5)
   await preset('P10 · Save failed')
   await button('Spróbuj zapisać ponownie')
   await link('Kto się uczy?')

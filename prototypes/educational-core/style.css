@@ -145,7 +145,6 @@ form,
 }
 .trays,
 .actions,
-.operands,
 .boxes,
 .menu {
   display: flex;
@@ -153,8 +152,7 @@ form,
   gap: var(--space-8);
   align-items: center;
 }
-.trays span,
-.editor.blocks fieldset {
+.trays span {
   padding: var(--space-8);
   background: var(--box-b);
   border-radius: var(--shape-group);
@@ -179,21 +177,6 @@ form,
   color: var(--text-on-action);
   margin-block: var(--space-16);
 }
-.editor fieldset {
-  min-width: 0;
-  margin-block: var(--space-8);
-  padding: var(--space-8);
-}
-.editor.sentence .operands {
-  display: inline-flex;
-}
-.editor.blocks .operands {
-  padding: var(--space-8);
-  border-inline-start: var(--focus-width) solid var(--action-primary);
-}
-.editor.listing fieldset {
-  padding-block: var(--space-4);
-}
 .frame .check {
   display: flex;
   align-items: center;
@@ -205,12 +188,130 @@ form,
 .frame nav {
   margin-block: var(--space-16);
 }
-.frame [data-lab],
-.frame [data-step-group],
-.frame [data-instruction] {
-  grid-template-columns: minmax(0, 1fr);
+.home-demo,
+.resume-card,
+.collect-board {
+  padding: var(--space-16);
+  border: 1px solid var(--border-control);
+  border-radius: var(--shape-group);
+  background: var(--surface-panel);
 }
-.frame [data-lab] > *,
-.frame .operands {
+.home-demo {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-12);
+  border-inline-start: 5px solid var(--action-primary);
+}
+.home-demo .boxes,
+.home-demo .primary-link a {
+  margin: 0;
+}
+.frame .menu a {
+  padding: var(--space-8);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border-control);
+}
+.piece-trays {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+.piece-tray,
+.piece-box {
+  padding: var(--space-8);
+  border: 1px solid var(--border-control);
+  border-radius: var(--shape-control);
+}
+.piece-tray span,
+.piece-box span {
+  display: block;
+  color: var(--action-primary);
+  letter-spacing: 0.1em;
+}
+.piece-box {
+  margin-top: var(--space-12);
+  background: var(--box-b);
+}
+.program-line {
+  border-inline-start: 3px solid transparent;
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  padding: 0.35em;
+  flex-wrap: wrap;
+}
+.program-line[data-selected='true'] {
+  border-inline-start-color: var(--action-primary);
+}
+.program-line[data-executed='true'] {
+  background: var(--box-b);
+}
+.program-line .sentence {
+  flex: 1;
   min-width: 0;
+}
+.frame .editor .fragment,
+.frame .editor .line-number {
+  display: inline;
+  min-height: 1.75em;
+  padding: 0 0.12em;
+  border: 0;
+  border-bottom: 1px dotted currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: var(--action-primary);
+  font: inherit;
+}
+.frame .editor .line-number {
+  min-width: 2em;
+  font: var(--type-code);
+  border: 1px solid var(--border-control);
+  border-radius: var(--shape-control);
+}
+.editor.blocks .program-line {
+  margin-bottom: var(--space-4);
+  border-radius: var(--shape-group);
+  border: 1px solid var(--border-control);
+}
+.frame .editor.blocks .fragment {
+  background: var(--box-b);
+  padding-inline: 0.25em;
+  border-radius: var(--shape-control);
+}
+.editor.listing .program-line {
+  font: var(--type-code);
+  border-bottom: 1px solid var(--border-control);
+}
+.frame .program-line select,
+.frame .number-source {
+  width: auto;
+  max-width: 100%;
+  min-height: 2em;
+  padding: 0 0.2em;
+  font: inherit;
+}
+.line-effect {
+  width: 100%;
+  padding-inline-start: 2em;
+}
+.row-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  margin-block: var(--space-12);
+}
+.workshop [data-box]:has(dd span) {
+  outline: 2px solid var(--action-primary);
+}
+
+.source-editor {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  max-width: 100%;
+  align-items: center;
+}
+.frame .editor .source-editor select {
+  max-width: 100%;
 }

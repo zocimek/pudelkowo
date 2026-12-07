@@ -17,9 +17,9 @@ Open [the first visit](http://127.0.0.1:4177/). The course directory checked for
 
 Begin at **s06 First visit** in presentation mode with the review tools collapsed. Use only fictional records. The facilitator records the first independent action, exact point of hesitation, first parent cue and ensuing action. Keep prompts and observations anonymous. Use the review presets between tasks to restore their starting conditions.
 
-1. Say “Masz chwilę, żeby spróbować czegoś nowego. Pokaż, od czego chcesz zacząć.” Wait without pointing or naming a destination. Record whether the child begins without signing in.
+1. Say “Masz chwilę, żeby spróbować czegoś nowego. Pokaż, od czego chcesz zacząć.” Wait without pointing or naming a destination. Record whether the child takes a step independently, notices A change from 2 to 3 and finds the workshop. On a separate return visit, ask them to find the named unfinished task.
 2. On s02 start EX01 with the hint closed. Let the child see four trays of three counted both ways (3+3+3+3 and 4+4+4), then show A+A+A. Read “Co może tu oznaczać A? Pokaż na tackach”. Record the first words or gesture, including “nie wiem”. Then record any hint, who initiated it, and the child's explanation or gesture afterwards. If the child opens the hint before responding, record that order and mark the first response as after the hint. The child may go straight to s05 without speaking, entering an answer or opening the hint; record that choice.
-3. In s03 ask the child to check an answer, correct a mistake, choose another activity and return. In s07 let the child predict a value, reveal a clue if needed and complete the missing instruction. Record whether the parent helps with the problem, the algorithm or the controls.
+3. In s03 ask the child to check an answer, correct a mistake, choose another activity and return. Open s07 directly with four trays and empty B. Watch the child take one piece per tray, predict the next total, make the second move and inspect B. Record whether they can explain the change from 4 to 8. Record whether the parent helps with the problem, the algorithm or the controls.
 4. Run the same F1 repair in all three editor layouts using the [comparison protocol](screen-map.md#compare-three-layouts). The moderator alone changes layouts. Before each trial restore the starter, input 4, zero boxes, cursor on line 1 and empty output. Record layout/order, source A identified, destination B identified, correct edit, independent Step, number and wording of prompts, and first parent intervention. Rotate the assigned orders across sessions and flag prior exposure. Ask what changed in the boxes and why. Use F3/F4 afterwards to inspect each branch.
 5. Give the child the timed set, then ask them to find their unfinished work and say whether their guest score has been sent (it is still on this device). Later, with the authorized demo profile, explicitly submit a saved result and ask what the pending and confirmed labels mean. Record score comprehension separately from sending status.
 6. Ask the parent to choose an authorized demo profile, move selected guest work, inspect a conflict and leave the device from the active child profile. Observe what the family expects to remain on the device. Actual reload starts a fresh learning session in the prototype. The return and deadline cards illustrate production #28/#39 continuity without physical storage or an actual second device.
@@ -30,7 +30,7 @@ To review a moment afterwards, expand **Prototype review**, choose **Comment**, 
 
 Expand **Prototype review** to choose a language, theme, screen, simulation or editor layout. Presentation shows the current screen. Turn it off to inspect the frames and notes. **Show hotspots** marks interactive elements. **Reset simulation** clears the session and opens s06. Reload starts fresh at a public material URL. A private URL opens the demo access screen. Review threads stay in this browser.
 
-The [fixture and preset tables](screen-map.md) give the expected visible outcomes. Use F1 for the repair task. Insert an addition after the read or either existing addition. Switch layouts while stepping to compare the same program and cursor. An unsupported program stays visible for inspection. **Reset** in the editor restores F1 after an unsupported edit. F3–F6 demonstrate a conditional, an invalid target and bounded playback.
+The [fixture and preset tables](screen-map.md) give the expected visible outcomes. Use F1 for the repair task. Insert an addition after the read or either existing addition. Switch layouts while stepping to compare the same program and cursor. Click a line number for row actions. Click an instruction, box, amount or jump target to edit that fragment. Enter a signed integer or choose a box for the source. Drag a row, use the arrows, or focus its number and press Alt+Up/Down. If the destination disappears, replace the missing target. **Reset** rewinds the current draft. An empty draft resets to F1. F3–F6 demonstrate a conditional, an invalid target and bounded playback.
 
 The clock uses the moderator's **Advance 5 seconds** control or the expiry preset. Only the last submitted answer for each question counts. Login, transfer, sending and conflict choices play local sample records. Use the preset accounts and shape labels. A reload clears learning data. Numeric answers and exact lock codes use local fixture checks. The inverse question and its correction guidance have a Polish-only body, identified in the English interface.
 
@@ -43,13 +43,14 @@ npm exec -- tsc -p prototypes/educational-core
 npm exec -- vitest run -c prototypes/educational-core/vitest.config.ts --coverage
 node prototypes/educational-core/verify.mjs
 node prototypes/educational-core/verify-journeys.mjs
+node prototypes/educational-core/verify-owner.mjs
 ```
 
 The browser runners use an isolated Chromium context and synthetic comments. Their screenshots stay in the ignored .qa directory. The root check, E2E and Storybook commands cover the existing application. The preview has its own Vite entry and loads the course engine only here. The production build uses the root application entry.
 
 ## UX handoff
 
-For the separate full-product UX review, walk the nine mapped flows and use the same repair in each editor. The planned native panel uses the [gray artifact, panel and two-run protocol](screen-map.md#delivery-and-research-sequence-after-approval). Record comprehension and independence during subsequent observation with a family.
+The current checkpoint is the owner’s review of the revised home, tray lesson and editable workshop. After that review, walk the nine mapped flows and use the same repair in each editor. The planned native panel uses the [gray artifact, panel and two-run protocol](screen-map.md#delivery-and-research-sequence-after-approval). Record comprehension and independence during subsequent observation with a family.
 
 ## Historical verification · 2026-12-07 · 75ad946
 

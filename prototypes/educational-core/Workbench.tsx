@@ -1,10 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Locale } from '../../src/locales'
-import { Lab } from '../../src/components/patterns/Lab'
 import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
-import { InstructionRow } from '../../src/components/product/InstructionRow'
-import { StepSummary } from '../../src/components/product/StepSummary'
 import { letters } from '../../src/components/product/step'
 import { Button } from '../../src/components/base/Button'
 import { copy } from './journey-copy'
@@ -12,26 +9,32 @@ import {
   programs,
   addition,
   operations,
+  comparisons,
+  arrange,
+  simulate,
   recognize,
-  trace,
   caseResults,
   type Row,
+  type Box,
 } from './program'
 
 export type Layout = 'sentence' | 'blocks' | 'listing'
 export type Draft = { rows: readonly Row[]; input: string }
 const samples: Record<Row[0], Row> = {
   'Wczytaj do': ['Wczytaj do', 'A'],
+  Ustaw: ['Ustaw', 'B', '2'],
   Zwiększ: addition,
+  Zmniejsz: ['Zmniejsz', 'B', '1'],
   'Wypisz pudełko': ['Wypisz pudełko', 'B'],
   Jeżeli: programs.F3[1]!,
-  'Skocz do': ['Skocz do', '2'],
+  'Skocz do': ['Skocz do', 'end'],
 }
 export function Workbench({
   locale,
   layout,
   draft,
   onDraft,
+  onStart,
   onCheck,
   active,
   availability,
@@ -40,6 +43,7 @@ export function Workbench({
   locale: Locale
   layout: Layout
   draft: Draft
+  onStart: () => void
   onDraft: (d: Draft) => void
   onCheck: (passing: number, total: number) => void
   active: boolean
@@ -51,169 +55,416 @@ export function Workbench({
   const [index, setIndex] = useState(0),
     [running, setRunning] = useState(false),
     [paused, setPaused] = useState(false),
-    [checked, setChecked] = useState(false),
-    [selected, setSelected] = useState(0)
+    [checked, setChecked] = useState(false)
+  const [selected, select] = useState(0),
+    [editing, edit] = useState<number | null>(null)
   const root = useRef<HTMLDivElement>(null),
-    focusAfter = useRef<number | null>(null)
-  const card = recognize(rows, input),
-    frames = trace(card ?? 'F1', Number(input))
-  const cursor = Math.min(index, frames.length - 1),
-    frame = frames[cursor]!,
-    prior = frames[cursor - 1],
-    end = cursor === frames.length - 1
-  const busy = availability === 'preparing' || availability === 'unavailable'
-  const enabled = !!card && !busy && !end
+    focusLine = useRef(false),
+    drag = useRef<number | null>(null)
+  const { frames, fault } = useMemo(
+      () => simulate(rows, Number(input)),
+      [rows, input],
+    ),
+    cursor = Math.min(index, frames.length - 1)
+  const frame = frames[cursor]!,
+    previous = frames[cursor - 1],
+    executed = previous?.next
+  const end = frame.next === null,
+    busy = availability !== 'ready'
   function rewind() {
     setIndex(0)
     setRunning(false)
     setPaused(false)
     setChecked(false)
   }
-  function change(d: Draft) {
+  function change(next: readonly Row[]) {
     rewind()
-    onDraft(d)
+    onDraft({ rows: next, input })
   }
+  function restructure(order: number[], next: number) {
+    select(next)
+    edit(null)
+    focusLine.current = true
+    change(arrange(rows, order))
+  }
+  const indices = rows.map((_, i) => i)
+  function move(from: number, to: number) {
+    if (to < 0 || to >= rows.length || from === to) return
+    const order = [...indices]
+    order.splice(from, 1)
+    order.splice(to, 0, from)
+    restructure(order, to)
+  }
+  function insert(at: number) {
+    const order = [...indices]
+    order.splice(at, 0, -1)
+    restructure(order, at)
+  }
+  useLayoutEffect(() => {
+    if (!focusLine.current) return
+    focusLine.current = false
+    const button = root.current?.querySelector<HTMLElement>(
+      '[data-line="' + selected + '"] .line-number, [data-empty-add]',
+    )
+    button?.focus()
+  }, [rows, selected])
   useEffect(() => {
     if (!running) return
     if (!active || end) {
       setRunning(false)
       return
     }
-    const timer = window.setTimeout(() => setIndex((i) => i + 1), 650)
+    const timer = setTimeout(() => setIndex((i) => i + 1), 310)
     return () => clearTimeout(timer)
-  }, [running, cursor, end, active])
-  useLayoutEffect(() => {
-    if (focusAfter.current === null) return
-    const i = focusAfter.current
-    focusAfter.current = null
-    const row = root.current?.querySelectorAll('fieldset')[i]
-    const next =
-      row?.querySelector<HTMLElement>('select,button') ??
-      root.current?.querySelector<HTMLElement>('[data-add]')
-    next?.focus()
-  }, [rows])
-  function insert(at: number) {
-    const result = [...rows]
-    result.splice(at, 0, addition)
-    setSelected(at)
-    focusAfter.current = at
-    change({ ...draft, rows: result })
-  }
-  function replace(i: number, row: Row) {
-    change({ ...draft, rows: rows.map((r, j) => (i === j ? row : r)) })
-  }
-  function control(
-    i: number,
-    j: number,
-    label: string,
-    values: readonly string[],
-  ) {
-    const row = rows[i]!
+  }, [running, cursor, active, end])
+  function describe() {
+    if (!previous || !executed) return ''
+    const [op, key, source] = rows[executed - 1]!,
+      box = key as Box
+    const dest =
+      frame.next === null ? t('finished') : t('line') + ' ' + frame.next
+    if (end && fault) return t(fault)
+    if (op === 'Jeżeli')
+      return t(frame.branch ? 'conditionTrue' : 'conditionFalse') + ' ' + dest
+    if (op === 'Skocz do') return dest
+    if (op === 'Wypisz pudełko')
+      return t('printed') + ' ' + frame.boxes[box] + '.'
+    const amount = previous.boxes[source as Box] ?? source
+    const first =
+      op === 'Zwiększ'
+        ? t('added').replace('{n}', String(amount))
+        : op === 'Zmniejsz'
+          ? t('subtracted').replace('{n}', String(amount))
+          : t(op === 'Ustaw' ? 'assigned' : 'readBox')
     return (
-      <select
-        aria-label={label + ' ' + (i + 1)}
-        value={row[j]}
-        onChange={(e) => {
-          if (j === 0) replace(i, samples[e.target.value as Row[0]])
-          else {
-            const [op, ...args] = row
-            args[j - 1] = e.target.value
-            replace(i, [op, ...args])
-          }
-        }}
-      >
-        {values.map((v) => (
-          <option key={v}>{v}</option>
-        ))}
-      </select>
+      first.replace('{b}', box) +
+      '. ' +
+      t('changeValue')
+        .replace('{old}', String(previous.boxes[box]))
+        .replace('{new}', String(frame.boxes[box]))
     )
   }
-  const status = busy
-    ? availability === 'preparing'
-      ? 'preparing'
-      : 'unavailable'
-    : !rows.length
-      ? 'empty'
-      : !card
-        ? 'outside'
-        : end
-          ? card === 'F5'
-            ? 'invalid'
-            : card === 'F6'
-              ? 'limit'
-              : 'finished'
-          : paused
-            ? 'stopped'
-            : 'ready'
-  return (
-    <div ref={root}>
-      <Lab
-        prompt={t('program')}
-        action={
-          <>
-            <small>{t('sim')}</small>
-            <p>{t('programTask')}</p>
-            <div className="actions">
-              <Button
-                label={t('step')}
-                disabled={!enabled || running}
-                onClick={() => {
-                  setPaused(false)
-                  setIndex(cursor + 1)
-                }}
-              />
-              <Button
-                label={t('run')}
-                disabled={!enabled || running}
-                onClick={() => {
-                  setPaused(false)
-                  setRunning(true)
-                }}
-              />
-              <Button
-                label={t('stop')}
-                disabled={!running}
-                onClick={() => {
-                  setRunning(false)
-                  setPaused(true)
-                }}
-              />
-              <Button
-                label={t('reset')}
-                onClick={() => {
-                  if (!card) change({ rows: programs.F1, input: '4' })
-                  else rewind()
-                }}
-              />
-            </div>
-            <p>{running ? t('run') : t(status)}</p>
-            {busy && <Button label={t('retry')} onClick={retry} />}
-          </>
-        }
-        summary={
-          <StepSummary
-            locale={locale}
-            observation={
-              card && prior && prior.next
-                ? {
-                    previous: prior,
-                    current: frame,
-                    executed: {
-                      line: prior.next,
-                      name: rows[prior.next - 1]![0],
-                    },
-                    program: rows.map((r) => r.join(' ')),
-                  }
-                : null
+  const effect = describe()
+  function sentence(row: Row, i: number) {
+    const [op] = row
+    function fragment(
+      j: number,
+      label: string,
+      choices?: readonly string[],
+      display = (value: string) => value,
+    ) {
+      const value = row[j]!
+      const name = label + ' ' + (i + 1)
+      function update(v: string) {
+        const updated = [...row] as [Row[0], ...string[]]
+        updated[j] = v
+        change(
+          rows.map((r, n) =>
+            n === i ? (j === 0 ? samples[v as Row[0]] : updated) : r,
+          ),
+        )
+      }
+      if (i === selected && editing === j) {
+        const common = {
+          autoFocus: true,
+          'aria-label': name,
+          onBlur: () => edit(null),
+          onKeyDown: (e: React.KeyboardEvent) => {
+            if (e.key === 'Escape' || e.key === 'Enter') {
+              edit(null)
+              root.current
+                ?.querySelector<HTMLElement>(
+                  '[data-line="' + i + '"] .line-number',
+                )
+                ?.focus()
             }
-          />
+          },
         }
-        input={
+        if (choices)
+          return (
+            <select
+              {...common}
+              value={value}
+              onChange={(e) => {
+                update(e.target.value)
+                edit(null)
+                focusLine.current = true
+              }}
+            >
+              {!choices.includes(value) && (
+                <option value={value}>{t('missingTarget')}</option>
+              )}
+              {choices.map((v) => (
+                <option key={v} value={v}>
+                  {v === 'end' ? t('endOption') : display(v)}
+                </option>
+              ))}
+            </select>
+          )
+        return (
+          <span
+            className="source-editor"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) edit(null)
+            }}
+          >
+            <input
+              {...common}
+              onBlur={undefined}
+              className="number-source"
+
+              size={5}
+              value={value}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => update(e.target.value)}
+            />
+            <select
+              aria-label={t('sourceBox') + ' ' + (i + 1)}
+              value={letters.includes(value as Box) ? value : ''}
+              onChange={(e) => {
+                update(e.target.value)
+                edit(null)
+                focusLine.current = true
+              }}
+            >
+              <option value="" disabled>
+                {t('sourceBox')}
+              </option>
+              {letters.map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </select>
+          </span>
+        )
+      }
+      return (
+        <button
+          className="fragment"
+          aria-label={name + ' · ' + display(value)}
+          onClick={() => {
+            select(i)
+            edit(j)
+          }}
+        >
+          {display(value) || '…'}
+        </button>
+      )
+    }
+    const targets = [...indices.map((n) => String(n + 1)), 'end']
+    const target = (j: number) =>
+      fragment(
+        j,
+        t(j === 1 ? 'target' : j === 4 ? 'yes' : 'no'),
+        targets,
+        (v) =>
+          v === 'end'
+            ? t('programEnd')
+            : targets.includes(v)
+              ? t('toLine') + ' ' + v
+              : t('missingTarget'),
+      )
+    const cmp = (v: string) =>
+      t(
+        (
+          [
+            'less',
+            'atMost',
+            'equal',
+            'different',
+            'greater',
+            'atLeast',
+          ] as const
+        )[comparisons.indexOf(v as (typeof comparisons)[number])]!,
+      )
+    return (
+      <>
+        {fragment(0, t('instruction'), operations)}{' '}
+        {op === 'Skocz do' ? (
+          target(1)
+        ) : (
+          <>
+            {fragment(1, t('target'), letters)}{' '}
+            {op === 'Jeżeli' ? (
+              <>
+                {fragment(2, t('compare'), comparisons, cmp)}{' '}
+                {fragment(3, t('source'))}, {t('goTo')} {target(4)}.{' '}
+                {t('otherwise')} {target(5)}.
+              </>
+            ) : ['Ustaw', 'Zwiększ', 'Zmniejsz'].includes(op) ? (
+              <>
+                {t(op === 'Ustaw' ? 'toValue' : 'byValue')}{' '}
+                {fragment(2, t('source'))}
+              </>
+            ) : null}
+          </>
+        )}
+      </>
+    )
+  }
+  return (
+    <div ref={root} className="workshop" data-example={recognize(rows, input)}>
+      <h1>{t('program')}</h1>
+      <p>{t('programTask')}</p>
+      <small>{t('sim')}</small>
+      {busy ? (
+        <>
+          <p>{t(availability === 'preparing' ? 'preparing' : 'unavailable')}</p>
+          <Button label={t('retry')} onClick={retry} />
+        </>
+      ) : (
+        <>
+          <section className={'editor ' + layout}>
+            <h2>{t('rows')}</h2>
+            {rows.map((row, i) => (
+              <div
+                className="program-line"
+                data-line={i}
+                key={i}
+                data-selected={i === selected}
+                data-executed={executed === i + 1}
+                aria-current={frame.next === i + 1 ? 'step' : undefined}
+                draggable
+                onDragStart={(e) => {
+                  drag.current = i
+                  e.dataTransfer.setData('text/plain', String(i))
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  if (drag.current !== null) move(drag.current, i)
+                  drag.current = null
+                }}
+                onKeyDown={(e) => {
+                  if (e.altKey && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
+                    e.preventDefault()
+                    move(i, i + (e.key === 'ArrowDown' ? 1 : -1))
+                  }
+                }}
+              >
+                <button
+                  className="line-number"
+                  aria-label={t('line') + ' ' + (i + 1)}
+                  aria-pressed={i === selected}
+                  onClick={() => {
+                    select(i)
+                    edit(null)
+                  }}
+                >
+                  {i + 1}
+                </button>
+                <span className="sentence">{sentence(row, i)}</span>
+                {executed === i + 1 && (
+                  <small className="line-effect">{effect}</small>
+                )}
+                {frame.next === i + 1 && (
+                  <small className="next-line">{t('nextLine')}</small>
+                )}
+              </div>
+            ))}
+            <div className="row-tools">
+              {rows.length > 0 ? (
+                <>
+                  <small>
+                    {t('line')} {selected + 1}
+                  </small>
+                  <button onClick={() => insert(selected + 1)}>
+                    {t('after')} {selected + 1}
+                  </button>
+                  <button
+                    aria-label={t('up')}
+                    disabled={selected === 0}
+                    onClick={() => move(selected, selected - 1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    aria-label={t('down')}
+                    disabled={selected === rows.length - 1}
+                    onClick={() => move(selected, selected + 1)}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    onClick={() =>
+                      restructure(
+                        indices.filter((i) => i !== selected),
+                        Math.max(0, Math.min(selected, rows.length - 2)),
+                      )
+                    }
+                  >
+                    {t('remove')} {selected + 1}
+                  </button>
+                </>
+              ) : (
+                <button data-empty-add="" onClick={() => insert(0)}>
+                  {t('add')}
+                </button>
+              )}
+            </div>
+          </section>
+          <div className="actions">
+            {(['step', 'run', 'stop', 'reset'] as const).map((action) => (
+              <Button
+                key={action}
+                label={t(action)}
+                disabled={
+                  action === 'stop'
+                    ? !running
+                    : action === 'reset'
+                      ? false
+                      : end || running
+                }
+                onClick={() => {
+                  if (action === 'step' || action === 'run') onStart()
+                  if (action === 'step') {
+                    setPaused(false)
+                    setIndex(cursor + 1)
+                  }
+                  if (action === 'run') {
+                    setPaused(false)
+                    setRunning(true)
+                  }
+                  if (action === 'stop') {
+                    setRunning(false)
+                    setPaused(true)
+                  }
+                  if (action === 'reset') {
+                    rewind()
+                    if (!rows.length) {
+                      onDraft({ rows: programs.F1, input: '4' })
+                      select(0)
+                    }
+                  }
+                }}
+              />
+            ))}
+          </div>
+          <dl className="boxes">
+            {letters.map((b) => (
+              <MemoryBox
+                key={b}
+                letter={b}
+                value={frame.boxes[b]}
+                previous={previous?.boxes[b]}
+                locale={locale}
+              />
+            ))}
+          </dl>
+          <p role="status">
+            {paused
+              ? t('stopped')
+              : end
+                ? t(rows.length ? (fault ?? 'finished') : 'empty')
+                : effect || t('ready')}
+          </p>
           <label>
             {t('input')}{' '}
             <select
               value={input}
-              onChange={(e) => change({ ...draft, input: e.target.value })}
+              onChange={(e) => {
+                rewind()
+                onDraft({ rows, input: e.target.value })
+              }}
             >
               {['0', '2', '4'].map((v) => (
                 <option key={v}>{v}</option>
@@ -221,131 +472,29 @@ export function Workbench({
             </select>{' '}
             · {t('consumed')}: {frame.consumed}/1
           </label>
-        }
-        memory={
-          <section>
-            <h2>{t('memory')}</h2>
-            <dl className="boxes">
-              {letters.map((letter) => (
-                <MemoryBox
-                  key={letter}
-                  locale={locale}
-                  letter={letter}
-                  value={frame.boxes[letter]}
-                  previous={prior?.boxes[letter]}
-                />
+          <ProgramOutput locale={locale} value={frame.output} />
+          <Button
+            label={t('test')}
+            disabled={!rows.length || running}
+            onClick={() => {
+              setChecked(true)
+              const cases = caseResults(rows)
+              onCheck(cases.filter((r) => r.passed).length, cases.length)
+            }}
+          />
+          {checked && (
+            <ul>
+              {caseResults(rows).map((r) => (
+                <li key={r.input}>
+                  {t('input')}: {r.input} · {t('expected')}: {r.expected} ·{' '}
+                  {t('actual')}: {r.output || '∅'} ·{' '}
+                  {t(r.passed ? 'good' : 'bad')}
+                </li>
               ))}
-            </dl>
-          </section>
-        }
-        editor={
-          <section className={'editor ' + layout}>
-            <h2>{t('rows')}</h2>
-            {rows.map((row, i) => {
-              const op = row[0]
-              return (
-                <InstructionRow
-                  key={i}
-                  locale={locale}
-                  line={i + 1}
-                  executed={prior?.next === i + 1}
-                  next={!!card && frame.next === i + 1}
-                  onRemove={() => {
-                    const adjacent = Math.max(0, Math.min(i, rows.length - 2))
-                    setSelected(adjacent)
-                    focusAfter.current = adjacent
-                    change({ ...draft, rows: rows.filter((_, j) => i !== j) })
-                  }}
-                >
-                  {layout === 'listing' && (
-                    <button
-                      aria-expanded={selected === i}
-                      onClick={() => setSelected(i)}
-                    >
-                      {row.join(' ')} · {t('edit')}
-                    </button>
-                  )}
-                  {(layout !== 'listing' || selected === i) && (
-                    <div className="operands">
-                      {control(i, 0, t('instruction'), operations)}
-                      {control(
-                        i,
-                        1,
-                        op === 'Wypisz pudełko' || op === 'Jeżeli'
-                          ? t('source')
-                          : t('target'),
-                        op === 'Skocz do'
-                          ? ['1', '2', '3', '4', '5', '6', '7']
-                          : letters,
-                      )}
-                      {op === 'Zwiększ' && (
-                        <> o {control(i, 2, t('source'), letters)}</>
-                      )}
-                      {op === 'Jeżeli' && (
-                        <>
-                          {' '}
-                          = {control(i, 2, t('compare'), ['0', '2', '4'])}{' '}
-                          {t('yes')}{' '}
-                          {control(i, 3, t('yes'), [
-                            '1',
-                            '2',
-                            '3',
-                            '4',
-                            '5',
-                            '6',
-                            '7',
-                          ])}{' '}
-                          {t('no')}{' '}
-                          {control(i, 4, t('no'), [
-                            '1',
-                            '2',
-                            '3',
-                            '4',
-                            '5',
-                            '6',
-                            '7',
-                          ])}
-                        </>
-                      )}
-                    </div>
-                  )}
-                  <button onClick={() => insert(i + 1)}>
-                    {t('after')} {i + 1}
-                  </button>
-                </InstructionRow>
-              )
-            })}
-            <button data-add="" onClick={() => insert(rows.length)}>
-              {t('add')}
-            </button>
-          </section>
-        }
-        output={<ProgramOutput locale={locale} value={frame.output} />}
-        trace={
-          <>
-            <Button
-              label={t('test')}
-              disabled={!card || busy || running}
-              onClick={() => {
-                setChecked(true)
-                const cases = caseResults(rows)
-                onCheck(cases.filter((r) => r.passed).length, cases.length)
-              }}
-            />
-            {checked && (
-              <ul>
-                {caseResults(rows).map((r) => (
-                  <li key={r.input}>
-                    {t('input')}: {r.input} · {t('expected')}: {r.expected} ·{' '}
-                    {t('actual')}: {r.output || '∅'} ·{' '}
-                    {t(r.passed ? 'good' : 'bad')}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        }
-      />
+            </ul>
+          )}
+        </>
+      )}
     </div>
   )
 }

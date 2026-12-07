@@ -25,7 +25,7 @@ it('uses operands and input and rejects unknown programs', () => {
   rows[2] = ['Zwiększ', 'B', 'C']
   expect(recognize(rows, '4')).toBeUndefined()
   expect(recognize(programs.F1, '5')).toBeUndefined()
-  expect(caseResults(rows).map((c) => c.passed)).toEqual([false, false, false])
+  expect(caseResults(rows).map((c) => c.passed)).toEqual([true, false, false])
 })
 it('shows only the first starter case passing', () =>
   expect(caseResults(programs.F1).map((c) => [c.output, c.passed])).toEqual([
@@ -55,7 +55,129 @@ it('walks both branches, invalid target and bounded loop', () => {
   for (const card of ['F5', 'F6'] as const) {
     expect(recognize(programs[card], card === 'F5' ? '0' : '4')).toBe(card)
     expect(recognize(programs[card], '2')).toBeUndefined()
-    expect(caseResults(programs[card]).every((c) => !c.passed)).toBe(true)
+    expect(caseResults(programs[card]).map((c) => c.passed)).toEqual(
+      card === 'F5' ? [false, true, true] : [false, false, false],
+    )
   }
   expect(trace('F6', 4).map((f) => f.next)).toEqual([1, 2, 2, 2, null])
+})
+
+import { arrange, simulate } from './program'
+it('evaluates literals, boxes, signed values and fresh outputs', () => {
+  const rows: Row[] = [
+    ['Ustaw', 'B', '2'],
+    ['Zwiększ', 'B', '7'],
+    ['Zmniejsz', 'B', '3'],
+    ['Ustaw', 'C', 'B'],
+    ['Zwiększ', 'C', '-11'],
+    ['Zmniejsz', 'D', 'C'],
+    ['Wypisz pudełko', 'C'],
+    ['Wypisz pudełko', 'D'],
+  ]
+  const { frames, fault } = simulate(rows, 0)
+  expect(fault).toBeNull()
+  expect(frames.slice(1, 4).map((f) => f.boxes.B)).toEqual([2, 9, 6])
+  expect(frames.at(-1)).toMatchObject({
+    boxes: { A: 0, B: 6, C: -5, D: 5 },
+    output: '-55',
+    next: null,
+  })
+})
+it.each([
+  ['<', false],
+  ['≤', true],
+  ['=', true],
+  ['≠', false],
+  ['>', false],
+  ['≥', true],
+] as const)('compares with %s and executes either end target', (op, yes) => {
+  const rows: Row[] = [
+    ['Ustaw', 'A', '2'],
+    ['Wypisz pudełko', 'A'],
+    ['Jeżeli', 'A', op, 'A', yes ? 'end' : '4', yes ? '4' : 'end'],
+    ['Zwiększ', 'A', '7'],
+  ]
+  expect(simulate(rows, 0).frames.at(-1)).toMatchObject({
+    boxes: { A: 2 },
+    output: '2',
+    next: null,
+    branch: yes,
+  })
+})
+it('keeps target identity through moves, insertion, deletion and recovery', () => {
+  const moved = arrange(programs.F3, [0, 1, 2, 5, 3, 4])
+  expect(moved[1]).toEqual(['Jeżeli', 'A', '=', '0', '4', '3'])
+  expect(simulate(moved, 0).frames[2]?.next).toBe(4)
+  const gone = arrange(moved, [0, 1, 2, 4, 5])
+  expect(gone[1]?.[4]).toBe('missing')
+  expect(simulate(gone, 0).fault).toBe('invalid')
+  expect(arrange(gone, [0, 1, 2, 3, 4, -1])[1]?.[4]).toBe('missing')
+  gone[1] = ['Jeżeli', 'A', '=', '0', 'end', '3']
+  expect(simulate(gone, 0).fault).toBeNull()
+  const jump: Row[] = [
+    ['Ustaw', 'A', '2'],
+    ['Skocz do', 'end'],
+    ['Zwiększ', 'A', '7'],
+  ]
+  expect(simulate(arrange(jump, [0, 1, 2, -1]), 0).frames.at(-1)?.boxes.A).toBe(
+    2,
+  )
+  expect(arrange([['Skocz do', '2'], addition], [1, 0])[1]).toEqual([
+    'Skocz do',
+    '1',
+  ])
+})
+it('stops at malformed numbers, overflow, exhausted input and bounded loops', () => {
+  expect(simulate([], 0).frames[0]?.next).toBeNull()
+  expect(simulate([['Ustaw', 'B', '-']], 0).fault).toBe('numberError')
+  expect(
+    simulate(
+      [
+        ['Ustaw', 'B', '9007199254740991'],
+        ['Zwiększ', 'B', '1'],
+      ],
+      0,
+    ).fault,
+  ).toBe('numberError')
+  expect(simulate([['Jeżeli', 'A', '>', 'x', 'end', 'end']], 0).fault).toBe(
+    'numberError',
+  )
+  expect(
+    simulate(
+      [
+        ['Wczytaj do', 'A'],
+        ['Wczytaj do', 'B'],
+      ],
+      2,
+    ).fault,
+  ).toBe('readError')
+  expect(simulate(programs.F6, 4).fault).toBe('limit')
+})
+
+it('bounds a multi-line cycle and allows completion on step 1000', () => {
+  expect(
+    simulate(
+      [
+        ['Skocz do', '2'],
+        ['Skocz do', '1'],
+      ],
+      0,
+    ).fault,
+  ).toBe('limit')
+  expect(simulate(Array<Row>(1000).fill(addition), 0).fault).toBeNull()
+})
+
+it.each([
+  ['-1', '9007199254740992'],
+  ['1', '-9007199254740992'],
+])('rejects unsafe sources even when the sum fits', (start, amount) => {
+  expect(
+    simulate(
+      [
+        ['Ustaw', 'B', start],
+        ['Zwiększ', 'B', amount],
+      ],
+      0,
+    ).fault,
+  ).toBe('numberError')
 })

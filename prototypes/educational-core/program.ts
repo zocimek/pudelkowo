@@ -1,8 +1,10 @@
-import type { Snapshot } from '../../src/components/product/step'
+import { letters, type Snapshot } from '../../src/components/product/step'
 
 export const operations = [
   'Wczytaj do',
   'Zwiększ',
+  'Zmniejsz',
+  'Ustaw',
   'Wypisz pudełko',
   'Jeżeli',
   'Skocz do',
@@ -15,7 +17,7 @@ const starter = [read, addition, addition, print]
 const repaired = [read, addition, addition, addition, print]
 const conditional: Row[] = [
   read,
-  ['Jeżeli', 'A', '0', '6', '3'],
+  ['Jeżeli', 'A', '=', '0', '6', '3'],
   addition,
   addition,
   addition,
@@ -28,7 +30,7 @@ export const programs = {
   F4: conditional,
   F5: [
     read,
-    ['Jeżeli', 'A', '0', '7', '3'],
+    ['Jeżeli', 'A', '=', '0', '7', '3'],
     addition,
     addition,
     addition,
@@ -49,46 +51,118 @@ export function recognize(
     return
   return card === 'F3' && input !== '0' ? 'F4' : card
 }
-export function trace(card: Card, input: number): Snapshot[] {
-  const lines: Record<Card, number[]> = {
-    F1: [1, 2, 3, 4],
-    F2: [1, 2, 3, 4, 5],
-    F3: [1, 2, 6],
-    F4: [1, 2, 3, 4, 5, 6],
-    F5: [1, 2],
-    F6: [1, 2, 2, 2],
-  }
-  const order = lines[card]
+export const comparisons = ['<', '≤', '=', '≠', '>', '≥'] as const
+const compare = (left: number, op: string, right: number) =>
+  ({
+    '<': left < right,
+    '≤': left <= right,
+    '=': left === right,
+    '≠': left !== right,
+    '>': left > right,
+    '≥': left >= right,
+  })[op]
+export type Box = (typeof letters)[number]
+export function simulate(rows: readonly Row[], input: number) {
   const frames: Snapshot[] = [
     {
       boxes: { A: 0, B: 0, C: 0, D: 0 },
       consumed: 0,
       output: '',
-      next: 1,
+      next: rows.length ? 1 : null,
       branch: null,
     },
   ]
-  for (const [index, line] of order.entries()) {
-    const prior = frames[index]!
-    const op = programs[card][line - 1]![0]
-    const boxes = { ...prior.boxes }
-    if (op === 'Wczytaj do') boxes.A = input
-    if (op === 'Zwiększ') boxes.B += boxes.A
-    frames.push({
-      boxes,
-      consumed: 1,
-      output: op === 'Wypisz pudełko' ? String(boxes.B) : prior.output,
-      next: order[index + 1] ?? null,
-      branch: op === 'Jeżeli' ? input === 0 : null,
-    })
+  let fault: 'invalid' | 'numberError' | 'readError' | 'limit' | null = null
+  let selfJumps = 0
+  while (frames.at(-1)!.next !== null) {
+    const previous = frames.at(-1)!
+    const line = previous.next!
+    const [op, target, source, rhs, yes, no] = rows[line - 1]!
+    const box = target as Box
+    const frame: Snapshot = {
+      ...previous,
+      boxes: { ...previous.boxes },
+      next: line < rows.length ? line + 1 : null,
+      branch: null,
+    }
+    const operand = (raw: string) =>
+      letters.includes(raw as Box)
+        ? previous.boxes[raw as Box]
+        : /^[+-]?\d+$/.test(raw)
+          ? Number(raw)
+          : NaN
+    let jump: string | undefined
+    if (op === 'Wczytaj do') {
+      if (frame.consumed) fault = 'readError'
+      else {
+        frame.boxes[box] = input
+        frame.consumed++
+      }
+    } else if (op === 'Wypisz pudełko') frame.output += String(frame.boxes[box])
+    else if (op === 'Skocz do') jump = target
+    else if (op === 'Jeżeli') {
+      const right = operand(rhs!)
+      if (!Number.isSafeInteger(right)) fault = 'numberError'
+      else {
+        frame.branch = compare(frame.boxes[box], source!, right)!
+        jump = frame.branch ? yes : no
+      }
+    } else {
+      const amount = operand(source!)
+      const value =
+        op === 'Ustaw'
+          ? amount
+          : previous.boxes[box] + (op === 'Zwiększ' ? amount : -amount)
+      if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(value))
+        fault = 'numberError'
+      else frame.boxes[box] = value
+    }
+    if (jump !== undefined) {
+      if (jump === 'end') frame.next = null
+      else if (rows[Number(jump) - 1]) frame.next = Number(jump)
+      else fault = 'invalid'
+    }
+    selfJumps = frame.next === line ? selfJumps + 1 : 0
+    if (selfJumps >= 3 || (frames.length >= 1000 && frame.next !== null))
+      fault = 'limit'
+    if (fault) frame.next = null
+    frames.push(frame)
   }
-  return frames
+  return { frames, fault }
+}
+
+// Each entry identifies an old row by its index; -1 inserts a fresh addition.
+// Translate jump labels using that identity, including duplicate instruction texts.
+export function arrange(rows: readonly Row[], order: readonly number[]): Row[] {
+  const destination = (raw: string) => {
+    if (raw === 'end' || raw === 'missing') return raw
+    const position = order.indexOf(Number(raw) - 1)
+    return position === -1 ? 'missing' : String(position + 1)
+  }
+  return order.map((i) => {
+    if (i === -1) return addition
+    const row = rows[i]!
+    if (row[0] === 'Skocz do') return [row[0], destination(row[1]!)]
+    if (row[0] === 'Jeżeli')
+      return [
+        row[0],
+        row[1]!,
+        row[2]!,
+        row[3]!,
+        destination(row[4]!),
+        destination(row[5]!),
+      ]
+    return row
+  })
+}
+export function trace(card: Card, input: number) {
+  return simulate(programs[card], input).frames
 }
 export function caseResults(rows: readonly Row[]) {
   return ['0', '2', '4'].map((input, index) => {
-    const card = recognize(rows, input)
-    const output = card ? trace(card, Number(input)).at(-1)!.output : ''
+    const { frames, fault } = simulate(rows, Number(input))
+    const output = frames.at(-1)!.output
     const expected = ['0', '6', '12'][index]!
-    return { input, expected, output, passed: output === expected }
+    return { input, expected, output, passed: !fault && output === expected }
   })
 }

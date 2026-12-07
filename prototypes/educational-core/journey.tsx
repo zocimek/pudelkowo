@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import type { Locale } from '../../src/locales'
 import { Button } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
+import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { Academy } from './Academy'
 import { Workbench, type Layout, type Draft } from './Workbench'
 import { copy } from './journey-copy'
@@ -75,6 +76,8 @@ export function useJourney(
   }
   const [savedTrace, setSavedTrace] = useState(false)
   const receipt = receipts[owner] ?? 'local'
+  const [homeStepped, setHomeStepped] = useState(false)
+  const [lessonVersion, setLessonVersion] = useState(0)
   const ownerWork = works[owner]
   const resumable = ownerWork.find((work) => !work.done)
   function guard(next: string) {
@@ -170,6 +173,7 @@ export function useJourney(
     show(paths.home, 'full')
   }
   function reset() {
+    setHomeStepped(false)
     auth.current = false
     setOwner('guest')
     setSavedTrace(false)
@@ -228,6 +232,7 @@ export function useJourney(
   }
   function preset(mode: string) {
     if (mode === 'firstVisit') reset()
+    if (mode === 'lesson') setLessonVersion((n) => n + 1)
     if (mode === 'return') {
       auth.current = false
       setOwner('guest')
@@ -323,6 +328,9 @@ export function useJourney(
         layout={layout}
         draft={drafts[owner] ?? seedDraft}
         onDraft={changeDraft}
+        onStart={() => {
+          if (!ownerWork.some((w) => w.path === paths.lab)) record(paths.lab)
+        }}
         onCheck={(passing, total) => {
           record(paths.lab, passing === total)
           recordScore(passing + '/' + total)
@@ -338,7 +346,7 @@ export function useJourney(
       </nav>
     </>,
     page(
-      t('welcome'),
+      resumable ? t('resume') : t('homeTitle'),
       <>
         {signedOut && <p>{t('signedOut')}</p>}
         {owner !== 'guest' && (
@@ -346,10 +354,35 @@ export function useJourney(
             {t('active')}: {t(owner)}
           </small>
         )}
-        <div className="primary-link">{link(paths.scenario, t('start'))}</div>
-        {resumable &&
-          link(resumable.path, t('resume') + ' · ' + title(resumable.path))}
+        {resumable ? (
+          <div className="resume-card primary-link">
+            {link(resumable.path, t('resume') + ' · ' + title(resumable.path))}
+          </div>
+        ) : (
+          <section className="home-demo">
+            <dl className="boxes">
+              <MemoryBox
+                letter="A"
+                locale={locale}
+                value={homeStepped ? 3 : 2}
+                previous={homeStepped ? 2 : undefined}
+              />
+            </dl>
+            <strong>{t('homeInstruction')}</strong>
+            {homeStepped ? (
+              <div className="primary-link">
+                {link(paths.lab, t('workshop'))}
+              </div>
+            ) : (
+              <Button
+                label={t('homeStep')}
+                onClick={() => setHomeStepped(true)}
+              />
+            )}
+          </section>
+        )}
         <nav className="menu">
+          {link(paths.scenario, t('start'))}
           {link(paths.library, q.library)}
           {link(paths.academy, t('academy'))}
           {link(paths.practice, t('practice'))}
@@ -362,7 +395,7 @@ export function useJourney(
       </>,
     ),
     <Academy
-      key={owner + '-' + epoch}
+      key={owner + '-' + epoch + '-' + lessonVersion}
       locale={locale}
       go={show}
       record={(done) => record(paths.academy, done)}

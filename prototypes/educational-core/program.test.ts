@@ -181,3 +181,49 @@ it.each([
     ).fault,
   ).toBe('numberError')
 })
+
+import { replaceOperation, samples } from './program'
+it('preserves compatible instruction fields and outgoing destinations', () => {
+  const arithmetic: Row = ['Zwiększ', 'C', '7']
+  expect(replaceOperation(arithmetic, 'Zwiększ')).toBe(arithmetic)
+  expect(replaceOperation(arithmetic, 'Zmniejsz')).toEqual([
+    'Zmniejsz',
+    'C',
+    '7',
+  ])
+  expect(replaceOperation(arithmetic, 'Jeżeli')).toEqual([
+    'Jeżeli',
+    'C',
+    '=',
+    '7',
+    'end',
+    'end',
+  ])
+  const conditional: Row = ['Jeżeli', 'B', '>', 'D', '3', 'end']
+  expect(replaceOperation(conditional, 'Ustaw')).toEqual(['Ustaw', 'B', 'D'])
+  expect(replaceOperation(conditional, 'Skocz do')).toEqual(['Skocz do', '3'])
+  expect(replaceOperation(['Skocz do', '2'], 'Jeżeli')).toEqual([
+    'Jeżeli',
+    'A',
+    '=',
+    '0',
+    '2',
+    'end',
+  ])
+  expect(replaceOperation(['Wczytaj do', 'A'], 'Wypisz pudełko')).toEqual([
+    'Wypisz pudełko',
+    'A',
+  ])
+  expect(replaceOperation(arithmetic, 'Wczytaj do')).toEqual([
+    'Wczytaj do',
+    'C',
+  ])
+  expect(replaceOperation(['Wypisz pudełko', 'D'], 'Zmniejsz')).toEqual([
+    'Zmniejsz',
+    'D',
+    '1',
+  ])
+  expect(
+    arrange([['Skocz do', '2'], arithmetic], [-1, 0, 1], samples.Ustaw),
+  ).toEqual([samples.Ustaw, ['Skocz do', '3'], arithmetic])
+})

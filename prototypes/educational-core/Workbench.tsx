@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { Locale } from '../../src/locales'
 import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
@@ -7,6 +14,8 @@ import { Button } from '../../src/components/base/Button'
 import { copy } from './journey-copy'
 import {
   programs,
+  samples,
+  replaceOperation,
   addition,
   operations,
   comparisons,
@@ -20,15 +29,6 @@ import {
 
 export type Layout = 'sentence' | 'blocks' | 'listing'
 export type Draft = { rows: readonly Row[]; input: string }
-const samples: Record<Row[0], Row> = {
-  'Wczytaj do': ['Wczytaj do', 'A'],
-  Ustaw: ['Ustaw', 'B', '2'],
-  Zwiększ: addition,
-  Zmniejsz: ['Zmniejsz', 'B', '1'],
-  'Wypisz pudełko': ['Wypisz pudełko', 'B'],
-  Jeżeli: programs.F3[1]!,
-  'Skocz do': ['Skocz do', 'end'],
-}
 export function Workbench({
   locale,
   layout,
@@ -56,11 +56,18 @@ export function Workbench({
     [running, setRunning] = useState(false),
     [paused, setPaused] = useState(false),
     [checked, setChecked] = useState(false)
-  const [selected, select] = useState(0),
+  const blocks = layout === 'blocks'
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [dropAt, setDropAt] = useState<number | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [lineKeys, setLineKeys] = useState(() => rows.map((_, i) => i))
+  const nextKey = useRef(rows.length)
+  const [selection, select] = useState(blocks ? -1 : 0),
     [editing, edit] = useState<number | null>(null)
+  const selected = blocks ? selection : Math.max(0, selection)
   const root = useRef<HTMLDivElement>(null),
     focusLine = useRef(false),
-    drag = useRef<number | null>(null)
+    drag = useRef<{ from: number } | { op: Row[0] } | null>(null)
   const { frames, fault } = useMemo(
       () => simulate(rows, Number(input)),
       [rows, input],
@@ -81,11 +88,16 @@ export function Workbench({
     rewind()
     onDraft({ rows: next, input })
   }
-  function restructure(order: number[], next: number) {
+  function restructure(
+    order: number[],
+    next: number,
+    inserted: Row = addition,
+  ) {
+    setLineKeys(order.map((i) => (i === -1 ? nextKey.current++ : lineKeys[i]!)))
     select(next)
     edit(null)
     focusLine.current = true
-    change(arrange(rows, order))
+    change(arrange(rows, order, inserted))
   }
   const indices = rows.map((_, i) => i)
   function move(from: number, to: number) {
@@ -95,10 +107,58 @@ export function Workbench({
     order.splice(to, 0, from)
     restructure(order, to)
   }
-  function insert(at: number) {
+  function insert(at: number, row: Row = addition) {
+    setPaletteOpen(false)
     const order = [...indices]
     order.splice(at, 0, -1)
-    restructure(order, at)
+    restructure(order, at, row)
+  }
+  function beginDrag(
+    e: React.DragEvent,
+    payload: NonNullable<typeof drag.current>,
+  ) {
+    drag.current = payload
+    setDragging(true)
+    e.dataTransfer.effectAllowed = 'op' in payload ? 'copy' : 'move'
+    e.dataTransfer.setData(
+      'text/plain',
+      'op' in payload ? payload.op : String(payload.from + 1),
+    )
+  }
+  function finishDrag() {
+    drag.current = null
+    setDropAt(null)
+    setDragging(false)
+  }
+  function drop(e: React.DragEvent, at: number) {
+    const payload = drag.current
+    if (!payload) return
+    e.preventDefault()
+    if ('op' in payload) insert(at, samples[payload.op])
+    else move(payload.from, at - (payload.from < at ? 1 : 0))
+    finishDrag()
+  }
+  function gap(at: number) {
+    return (
+      <div
+        className="drop-gap"
+        data-gap={at}
+        data-over={dropAt === at}
+        onDragOver={(e) => {
+          if (drag.current) {
+            e.preventDefault()
+            setDropAt(at)
+          }
+        }}
+        onDrop={(e) => drop(e, at)}
+      >
+        <span>{t('insertHere')}</span>
+      </div>
+    )
+  }
+  function blockPosition(e: React.DragEvent, i: number) {
+    const bounds = e.currentTarget.getBoundingClientRect()
+    return e.clientY < bounds.top + bounds.height / 2 ? i : i + 1
   }
   useLayoutEffect(() => {
     if (!focusLine.current) return
@@ -106,7 +166,16 @@ export function Workbench({
     const button = root.current?.querySelector<HTMLElement>(
       '[data-line="' + selected + '"] .line-number, [data-empty-add]',
     )
-    button?.focus()
+    if (button) button.focus()
+    else if (blocks) {
+      const palette =
+        root.current?.querySelector<HTMLButtonElement>('.palette-toggle')
+      if (palette?.offsetWidth) palette.focus()
+      else
+        root.current
+          ?.querySelector<HTMLButtonElement>('.palette-options button')
+          ?.focus()
+    }
   }, [rows, selected])
   useEffect(() => {
     if (!running) return
@@ -158,11 +227,28 @@ export function Workbench({
       function update(v: string) {
         const updated = [...row] as [Row[0], ...string[]]
         updated[j] = v
-        change(
-          rows.map((r, n) =>
-            n === i ? (j === 0 ? samples[v as Row[0]] : updated) : r,
-          ),
-        )
+        let replacement: Row = updated
+        if (j === 0) {
+          const op = v as Row[0]
+          replacement = blocks
+            ? replaceOperation(row, op)
+            : op === 'Jeżeli'
+              ? programs.F3[1]!
+              : samples[op]
+        }
+        const next = rows.map((r, n) => (n === i ? replacement : r))
+        // The executed prefix is identical when this row has never run.
+        if (
+          blocks &&
+          j === 0 &&
+          cursor > 0 &&
+          !end &&
+          !frames.slice(0, cursor).some((snapshot) => snapshot.next === i + 1)
+        ) {
+          setRunning(false)
+          setChecked(false)
+          onDraft({ rows: next, input })
+        } else change(next)
       }
       if (i === selected && editing === j) {
         const common = {
@@ -170,7 +256,7 @@ export function Workbench({
           'aria-label': name,
           onBlur: () => edit(null),
           onKeyDown: (e: React.KeyboardEvent) => {
-            if (e.key === 'Escape' || e.key === 'Enter') {
+            if (e.key === 'Escape' || (e.key === 'Enter' && !choices)) {
               edit(null)
               root.current
                 ?.querySelector<HTMLElement>(
@@ -247,6 +333,11 @@ export function Workbench({
           }}
         >
           {display(value) || '…'}
+          {blocks && (
+            <span className="fragment-mark" aria-hidden="true">
+              {choices ? '▾' : '✎'}
+            </span>
+          )}
         </button>
       )
     }
@@ -301,6 +392,52 @@ export function Workbench({
       </>
     )
   }
+  const rowTools = (
+    <div className="row-tools">
+      {rows.length > 0 ? (
+        <>
+          {!blocks && (
+            <small>
+              {t('line')} {selected + 1}
+            </small>
+          )}
+          {!blocks && (
+            <button onClick={() => insert(selected + 1)}>
+              {t('after')} {selected + 1}
+            </button>
+          )}
+          <button
+            aria-label={t('up')}
+            disabled={selected === 0}
+            onClick={() => move(selected, selected - 1)}
+          >
+            ↑
+          </button>
+          <button
+            aria-label={t('down')}
+            disabled={selected === rows.length - 1}
+            onClick={() => move(selected, selected + 1)}
+          >
+            ↓
+          </button>
+          <button
+            onClick={() =>
+              restructure(
+                indices.filter((i) => i !== selected),
+                Math.max(0, Math.min(selected, rows.length - 2)),
+              )
+            }
+          >
+            {t('remove')} {selected + 1}
+          </button>
+        </>
+      ) : (
+        <button data-empty-add="" onClick={() => insert(0)}>
+          {t('add')}
+        </button>
+      )}
+    </div>
+  )
   return (
     <div ref={root} className="workshop" data-example={recognize(rows, input)}>
       <h1>{t('program')}</h1>
@@ -315,91 +452,139 @@ export function Workbench({
         <>
           <section className={'editor ' + layout}>
             <h2>{t('rows')}</h2>
-            {rows.map((row, i) => (
-              <div
-                className="program-line"
-                data-line={i}
-                key={i}
-                data-selected={i === selected}
-                data-executed={executed === i + 1}
-                aria-current={frame.next === i + 1 ? 'step' : undefined}
-                draggable
-                onDragStart={(e) => {
-                  drag.current = i
-                  e.dataTransfer.setData('text/plain', String(i))
-                }}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  if (drag.current !== null) move(drag.current, i)
-                  drag.current = null
-                }}
-                onKeyDown={(e) => {
-                  if (e.altKey && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
-                    e.preventDefault()
-                    move(i, i + (e.key === 'ArrowDown' ? 1 : -1))
-                  }
-                }}
-              >
-                <button
-                  className="line-number"
-                  aria-label={t('line') + ' ' + (i + 1)}
-                  aria-pressed={i === selected}
-                  onClick={() => {
-                    select(i)
-                    edit(null)
-                  }}
-                >
-                  {i + 1}
-                </button>
-                <span className="sentence">{sentence(row, i)}</span>
-                {executed === i + 1 && (
-                  <small className="line-effect">{effect}</small>
-                )}
-                {frame.next === i + 1 && (
-                  <small className="next-line">{t('nextLine')}</small>
-                )}
-              </div>
-            ))}
-            <div className="row-tools">
-              {rows.length > 0 ? (
-                <>
-                  <small>
-                    {t('line')} {selected + 1}
-                  </small>
-                  <button onClick={() => insert(selected + 1)}>
-                    {t('after')} {selected + 1}
-                  </button>
+            <div className="program-workspace">
+              {blocks && (
+                <aside className="block-palette">
                   <button
-                    aria-label={t('up')}
-                    disabled={selected === 0}
-                    onClick={() => move(selected, selected - 1)}
+                    className="palette-toggle"
+                    aria-expanded={paletteOpen}
+                    aria-controls="assembly-palette"
+                    onClick={() => setPaletteOpen(!paletteOpen)}
                   >
-                    ↑
+                    ＋ {t('add')}
                   </button>
-                  <button
-                    aria-label={t('down')}
-                    disabled={selected === rows.length - 1}
-                    onClick={() => move(selected, selected + 1)}
+                  <div
+                    id="assembly-palette"
+                    className="palette-options"
+                    data-open={paletteOpen}
                   >
-                    ↓
-                  </button>
-                  <button
-                    onClick={() =>
-                      restructure(
-                        indices.filter((i) => i !== selected),
-                        Math.max(0, Math.min(selected, rows.length - 2)),
-                      )
-                    }
-                  >
-                    {t('remove')} {selected + 1}
-                  </button>
-                </>
-              ) : (
-                <button data-empty-add="" onClick={() => insert(0)}>
-                  {t('add')}
-                </button>
+                    <h3>{t('palette')}</h3>
+                    {operations.map((op) => (
+                      <button
+                        key={op}
+                        draggable
+                        onDragStart={(e) => beginDrag(e, { op })}
+                        onDragEnd={finishDrag}
+                        onClick={() =>
+                          insert(
+                            selected < 0 ? rows.length : selected + 1,
+                            samples[op],
+                          )
+                        }
+                      >
+                        <span aria-hidden="true">＋</span> {op}
+                      </button>
+                    ))}
+                  </div>
+                </aside>
               )}
+              <div className="program-stack" data-dragging={dragging}>
+                {rows.map((row, i) => (
+                  <Fragment key={lineKeys[i]}>
+                    {blocks && gap(i)}
+                    <div
+                      className="program-line"
+                      data-line={i}
+                      data-selected={i === selected}
+                      data-executed={executed === i + 1}
+                      aria-current={frame.next === i + 1 ? 'step' : undefined}
+                      onClick={(e) => {
+                        if (
+                          blocks &&
+                          e.target instanceof Element &&
+                          !e.target.closest('button,input,select')
+                        ) {
+                          select(i)
+                          edit(null)
+                        }
+                      }}
+                      draggable={!blocks}
+                      onDragStart={
+                        blocks ? undefined : (e) => beginDrag(e, { from: i })
+                      }
+                      onDragEnd={finishDrag}
+                      onDragOver={(e) => {
+                        if (drag.current) {
+                          e.preventDefault()
+                          if (blocks) setDropAt(blockPosition(e, i))
+                        }
+                      }}
+                      onDrop={(e) => {
+                        if (blocks) drop(e, blockPosition(e, i))
+                        else if (drag.current && 'from' in drag.current) {
+                          e.preventDefault()
+                          move(drag.current.from, i)
+                          finishDrag()
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (
+                          e.altKey &&
+                          (!blocks ||
+                            (e.target instanceof Element &&
+                              e.target.closest('.line-number'))) &&
+                          ['ArrowDown', 'ArrowUp'].includes(e.key)
+                        ) {
+                          e.preventDefault()
+                          move(i, i + (e.key === 'ArrowDown' ? 1 : -1))
+                        }
+                      }}
+                    >
+                      {blocks && (
+                        <span
+                          className="block-handle"
+                          draggable
+                          onDragStart={(e) => beginDrag(e, { from: i })}
+                          onDragEnd={finishDrag}
+                          title={t('moveBlock')}
+                          aria-hidden="true"
+                        >
+                          ⠿
+                        </span>
+                      )}
+                      <button
+                        className="line-number"
+                        aria-label={t('line') + ' ' + (i + 1)}
+                        aria-pressed={i === selected}
+                        onClick={() => {
+                          select(blocks && selected === i ? -1 : i)
+                          edit(null)
+                        }}
+                      >
+                        {i + 1}
+                      </button>
+                      {blocks && frame.next === i + 1 && (
+                        <small className="block-next">▶ {t('nextLine')}</small>
+                      )}
+                      {blocks && i === selected && (
+                        <small className="block-selection">
+                          ✓ {t('selectedBlock')}
+                        </small>
+                      )}
+                      <span className="sentence">{sentence(row, i)}</span>
+                      {executed === i + 1 && (
+                        <small className="line-effect">{effect}</small>
+                      )}
+                      {!blocks && frame.next === i + 1 && (
+                        <small className="next-line">{t('nextLine')}</small>
+                      )}
+                      {blocks && i === selected && rowTools}
+                    </div>
+                  </Fragment>
+                ))}
+                {blocks && gap(rows.length)}
+                {!blocks && rowTools}
+              </div>
             </div>
           </section>
           <div className="actions">
@@ -431,6 +616,7 @@ export function Workbench({
                   if (action === 'reset') {
                     rewind()
                     if (!rows.length) {
+                      setLineKeys(programs.F1.map(() => nextKey.current++))
                       onDraft({ rows: programs.F1, input: '4' })
                       select(0)
                     }
@@ -439,6 +625,11 @@ export function Workbench({
               />
             ))}
           </div>
+          {blocks && executed && (
+            <small className="box-step">
+              {t('executedBlock')} {executed} · {rows[executed - 1]![0]}
+            </small>
+          )}
           <dl className="boxes">
             {letters.map((b) => (
               <MemoryBox

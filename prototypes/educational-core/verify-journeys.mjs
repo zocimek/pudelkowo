@@ -67,7 +67,12 @@ try {
     await button('Sprawdź program')
     await expect(screen.getByText(/Do poprawy/)).toHaveCount(2)
     await button('Linia ' + (i + 1))
-    await button('Wstaw po linii ' + (i + 1))
+    if (layout === 'blocks')
+      await screen
+        .locator('.palette-options')
+        .getByRole('button', { name: 'Zwiększ', exact: true })
+        .click()
+    else await button('Wstaw po linii ' + (i + 1))
     await button('Sprawdź program')
     for (const [input, output] of [
       [0, 0],

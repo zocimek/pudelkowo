@@ -48,7 +48,11 @@ export function useJourney(
     [owner, setOwner] = useState<Owner>('guest')
   const [works, setWorks] = useState(initialWork),
     [drafts, setDrafts] = useState<Partial<Record<Owner, Draft>>>({})
-  const [layout, setLayout] = useState<Layout>('sentence'),
+  const [layout, setLayout] = useState<Layout>(() =>
+      new URLSearchParams(location.search).get('layout') === 'blocks'
+        ? 'blocks'
+        : 'sentence',
+    ),
     [labVersion, setLabVersion] = useState(0),
     [availability, setAvailability] = useState('ready')
   const [access, setAccess] = useState('choice'),

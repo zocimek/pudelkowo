@@ -74,6 +74,11 @@ function readPath() {
 function href(path: string, variant: string) {
   const query = new URLSearchParams({ material: path })
   if (variant !== 'full') query.set('variant', variant)
+  if (
+    destination(path) === 's05' &&
+    new URLSearchParams(location.search).get('layout') === 'blocks'
+  )
+    query.set('layout', 'blocks')
   return '?' + query.toString() + '#' + destination(path)
 }
 type Attempt = { raw: string; result?: ReturnType<typeof check> }
@@ -568,7 +573,17 @@ function App() {
             <select
               aria-label="Editor layout"
               value={j.layout}
-              onChange={(e) => j.setLayout(e.target.value as Layout)}
+              onChange={(e) => {
+                const layout = e.target.value as Layout
+                j.setLayout(layout)
+                if (destination(path) === 's05') {
+                  const url = new URL(location.href)
+                  if (layout === 'blocks')
+                    url.searchParams.set('layout', 'blocks')
+                  else url.searchParams.delete('layout')
+                  history.replaceState(null, '', url)
+                }
+              }}
             >
               {['sentence', 'blocks', 'listing'].map((v) => (
                 <option key={v}>{v}</option>

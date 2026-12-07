@@ -82,6 +82,7 @@ try {
     await preset('F1')
     await bar.getByLabel('Editor layout').selectOption(layout)
     await choose(1, 'Instrukcja', 'Ustaw')
+    if (layout === 'blocks') await choose(1, 'Cel', 'B')
     await choose(2, 'Instrukcja', 'Zwiększ')
     await amount(2, '7')
     await choose(3, 'Instrukcja', 'Zmniejsz')

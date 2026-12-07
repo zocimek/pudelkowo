@@ -38,6 +38,28 @@ export const programs = {
   ],
   F6: [read, ['Skocz do', '2']],
 } satisfies Record<string, Row[]>
+export const samples: Record<Row[0], Row> = {
+  'Wczytaj do': ['Wczytaj do', 'A'],
+  Ustaw: ['Ustaw', 'B', '2'],
+  Zwiększ: addition,
+  Zmniejsz: ['Zmniejsz', 'B', '1'],
+  'Wypisz pudełko': ['Wypisz pudełko', 'B'],
+  Jeżeli: ['Jeżeli', 'A', '=', '0', 'end', 'end'],
+  'Skocz do': ['Skocz do', 'end'],
+}
+
+export function replaceOperation(row: Row, op: Row[0]): Row {
+  const prior = row[0]
+  if (prior === op) return row
+  const destination =
+    prior === 'Jeżeli' ? row[4]! : prior === 'Skocz do' ? row[1]! : 'end'
+  if (op === 'Skocz do') return [op, destination]
+  const box = prior === 'Skocz do' ? samples[op][1]! : row[1]!
+  if (op === 'Wczytaj do' || op === 'Wypisz pudełko') return [op, box]
+  const source = prior === 'Jeżeli' ? row[3] : row[2]
+  if (op === 'Jeżeli') return [op, box, '=', source ?? '0', destination, 'end']
+  return [op, box, source ?? samples[op][2]!]
+}
 export type Card = keyof typeof programs
 const cards: Card[] = ['F1', 'F2', 'F3', 'F5', 'F6']
 export function recognize(
@@ -133,14 +155,18 @@ export function simulate(rows: readonly Row[], input: number) {
 
 // Each entry identifies an old row by its index; -1 inserts a fresh addition.
 // Translate jump labels using that identity, including duplicate instruction texts.
-export function arrange(rows: readonly Row[], order: readonly number[]): Row[] {
+export function arrange(
+  rows: readonly Row[],
+  order: readonly number[],
+  inserted: Row = addition,
+): Row[] {
   const destination = (raw: string) => {
     if (raw === 'end' || raw === 'missing') return raw
     const position = order.indexOf(Number(raw) - 1)
     return position === -1 ? 'missing' : String(position + 1)
   }
   return order.map((i) => {
-    if (i === -1) return addition
+    if (i === -1) return inserted
     const row = rows[i]!
     if (row[0] === 'Skocz do') return [row[0], destination(row[1]!)]
     if (row[0] === 'Jeżeli')

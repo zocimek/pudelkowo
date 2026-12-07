@@ -118,6 +118,11 @@ const labels = {
   lesson: ['Pionki z czterech tacek', 'Pieces from four trays'],
   collect: ['Weź po jednym z każdej tacki', 'Take one from each tray'],
   countNow: ['Twoja odpowiedź', 'Your answer'],
+  palette: ['Instrukcje', 'Instructions'],
+  executedBlock: ['Wykonana linia', 'Executed line'],
+  selectedBlock: ['Zaznaczony', 'Selected'],
+  moveBlock: ['Przesuń blok', 'Move block'],
+  insertHere: ['Wstaw tutaj', 'Insert here'],
   sourceBox: ['Wybierz pudełko', 'Choose a box'],
   collectAgain: [
     'Wykonaj drugi ruch i sprawdź',

@@ -13,7 +13,7 @@ Last filed: 2026-12-07 (prior issue bodies). Pending tracker synchronization aft
 | Order | Existing stories and scope | Delivery consequence |
 | --- | --- | --- |
 | 1. [Accounts, Profiles & Application Shell](2026-12-07-accounts-profiles-application-shell.md) | #31 guest and individual access, #32 authorized family profiles, the preference portion of #33, and session exit from #36. Reuse E07-S01 navigation. | Guest navigation can ship with the existing shell. Authenticated work retains #2–#4. Profile preferences and revocation can be exercised before the catalog or learning-record storage. #33 retains #30 for material-linked records. #36 retains #33 for pending learning writes. Family-specific cases depend on #32. |
-| 2. Assembly Laboratory | #24 and #45 for interpreter, editor and debugger, #26 for checking. | Writing this spec follows accounts. Guest execution has no login dependency. #5, reviewed semantics and independent traces still gate implementation. |
+| 2. [Assembly Laboratory](2026-12-07-assembly-laboratory.md) | #24 and #45 for interpreter, editor and debugger, #26 for checking. | Writing this spec follows accounts. Guest execution has no login dependency. #5, reviewed semantics and independent traces still gate implementation. |
 
 After both specifications, revisit the design system using the three owner-provided references. Academy, achievement, synchronization and practice stories stay in their existing epics. Q05/Q06 apply to affected account operations. These priorities change neither the tracker IDs nor the release order of independent guest stories.
 

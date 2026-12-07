@@ -29,20 +29,11 @@ D08 records the owner's credential, trusted-device and family handoff decisions.
 
 Use an immutable internal account ID, one password credential and a narrow server-side session check. A full identity provider offers federation and policy composition, useful when more than one organization supplies identities. The same-origin app currently needs neither a provider deployment nor a generic role editor. Future credentials can attach to the same account ID. A client-only family picker cannot protect a sibling's private requests. [authentik](https://github.com/goauthentik/authentik) · [OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 
-### Untrusted device: reload and browser restore
+### Session duration and shared-device return
 
-**Recommendation for #31.** Retain the live-page proof for untrusted devices while D08 requires a reopened browser to start without private access. A full reload destroys the document holding that proof. Asking for a password again is a cost of this choice, not a general requirement of secure cookie authentication. A family learner without the manager's password could need help to re-enter private learning after a reload; guest learning stays available. A new tab has the same limitation. Ordinary in-app hash navigation retains the document.
+For default untrusted access use one same-origin, host-only session cookie (Secure, HttpOnly, SameSite=Lax, Path=/, no Domain, Max-Age or Expires). Learner requests need only a valid session and the active authorized context, with CSRF protection on mutations. A cookie may survive browser session restore. Explain at login that on shared devices the learner should log out before handoff. Closing a tab or browser does not revoke a server session. Dropping the cookie prevents its use by that browser. A restored document never gets manager authority from the cookie. [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265#section-4.1.2.2) · [MDN Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie) · [OWASP session expiration](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-expiration)
 
-| Event | Nonpersistent session cookie plus live-page proof (proposed) | Nonpersistent session cookie alone (alternative) |
-| --- | --- | --- |
-| Reload or open a fresh tab | The server requires the proof for private learner requests. A new document cannot recover it from the cookie. | The browser can present the same cookie. The server can resume the active learner while the session is valid. |
-| Close one tab on a shared computer | Destroying that document removes its proof. A different live, authorized tab can still expose work. | Other tabs in the same browser profile can use the cookie. Closing one tab gives no handoff guarantee. |
-| Quit and restore tabs, or recover from a crash | A freshly reconstructed document lacks the proof even if the cookie returns. | Browsers may restore session cookies. The next person may see the previous learner's work until the server expires or revokes the session. |
-| Hand over an unlocked, live page | Both designs can expose the current learner until logout or expiry. | Same exposure. Fresh manager proof is still required for siblings or account security. |
-
-For both variants use a session cookie without Max-Age or Expires on untrusted devices. Its lifetime follows the browser's definition of a session. The service cannot reliably observe browser shutdown or distinguish reload from session restore by inspecting that cookie. A live or suspended document that retains its memory is distinct from a new document. Losing a proof prevents authenticated use from the new document but does not revoke the server session. Secure, HttpOnly and SameSite protect other boundaries. Explicit server revocation, idle and absolute expiry, scope checks and revalidation on return protect both designs. [RFC 6265 §4.1.2.2](https://www.rfc-editor.org/rfc/rfc6265#section-4.1.2.2) · [MDN Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#expiresdate) · [OWASP session expiration and browser close](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#limits-of-logout-on-browser-close)
-
-Cookie-only would remove a learner proof and avoid interrupting study on refresh. Adopting it would require an explicit owner decision to permit a restored browser to reopen the active learner while the session is valid, plus wording at login advising users of shared devices to log out before handoff. Keep the manager proof in either design. Test the chosen contract with a valid unexpired cookie after a full reload, a new tab and a reconstructed browser context; assert that the fresh document renders guest/sign-in and its cookie-only private API requests are denied, including disclosure of profile alias or other identifying context through session discovery. As a positive control, an original still-live authorized tab with its own proof succeeds before revocation. Repeat after server revocation and expiry; both documents then lack private access. Exercise ordinary hash navigation and the distinct trusted-device case. Browser QA should record restore settings; a clean cookie jar alone does not test restoration.
+Use the service clock. From successful authentication allow 30 minutes idle (room for reasoning through one task) and eight hours absolute (a ceiling for one school or work day). Before serving a private request reject when now reaches either deadline. Only successful interactive operations, such as selecting a profile or explicitly saving a preference, advance last activity. Passive reads, session discovery, automatic refresh, polling, keepalives and denied requests do not. Rotation and context switches never move the absolute deadline. An idle learner working entirely locally can keep using public learning and authenticate again for private operations.
 
 ## Data Model
 
@@ -57,7 +48,7 @@ flowchart LR
 
 All entities are proposed. Account has a stable ID, account kind, unique normalized login address and verification state. Profile belongs to exactly one account. Individual activation creates exactly one profile atomically. A family starts at a private picker with an empty state and can create aliases without email. Constrain active profile and session to the same account. Enforce alias length and valid visible text at entry. Return existing outcome on a retried profile creation with the same account-scoped request key and payload. A differing payload for the same key returns a conflict.
 
-Session stores only a digest of a random bearer value, account, family management or selected profile context, context version, last use, idle and absolute expiry and revocation. A bounded trusted-device lifetime is explicit opt-in, off by default. Before opt-in, explain that another user of this device may see the last active learner’s private work. With a valid trusted session restore only that learner’s rights. Explicit successful logout, expiry and revocation prevent restoration. For untrusted access require a transient proof alongside the session cookie, kept only in live app memory. A cold browser start, including restored tabs/cookies, returns to guest or sign-in. A full reload that loses the proof also requires sign-in. Public learning remains available. Manager authority expires on inactivity and never persists across browser restart via a remembered credential alone. Password confirmation authorizes a bounded management interaction, consumed on profile selection. Sensitive changes require fresh password confirmation bound to the operation. For individual accounts enforce the same sensitive-action check without a manager picker. Use a maintained password-hashing library with a salted adaptive digest. Store expiring verification/reset token digests with purpose, account and consumed state. Redact secrets and addresses from request logs. Set and test finite timeouts and rate limits before deployment.
+Session stores a digest of its random cookie value, immutable issuance time, trust choice, account, active profile if selected, context version, last qualifying activity, expiry and revocation. Trusted-device persistence is off by default. Offer it to the credential holder at password login only after a same-origin durable-storage write/read/remove probe using the pending-logout storage mechanism. If unavailable, proceed untrusted. Explain exposure of the last learner before opt-in. Use bounded Max-Age and server limits for trusted sessions; publish and test their finite values before enabling trust. A locked learner cannot upgrade an existing session. From account security, a freshly password-confirmed account holder can revoke all other sessions, including trusted ones, retaining the current session. No device inventory is required. Individual accounts use fresh authorization for sensitive actions without entering a family picker. Use a maintained password-hashing library with a salted adaptive digest. Store expiring verification/reset token digests with purpose, account and consumed state. Redact secrets and addresses from request logs. Set and test finite timeouts and rate limits before deployment.
 
 ## API and UI/UX
 
@@ -79,11 +70,19 @@ Serialize private mutations against change of session context: check expected co
 
 ### Restart and offline boundaries
 
-Issue a short-lived, session- and version-bound management proof only after password confirmation (including initial password login). Keep it in memory in the requesting tab and require it server-side to list or create profiles, select one or open account security settings. A reloaded or restored tab must present the password again. On pagehide discard it, including before back/forward caching. The service rejects an obsolete proof after a context transition, expiry, logout or reset. A trusted cookie alone can resume only a previously selected learner. If no profile was selected it can show the manager confirmation prompt. Verify by calling management operations after restarting a trusted browser with restored tabs.
+After successful password login or password confirmation issue one opaque random management proof in the no-store response body to the requesting tab when management is requested. Keep it only in that document's memory. Send it over TLS in a dedicated management header, never in URLs, cookies, browser storage, logs or tab broadcasts. Store its digest on the session with current context version, allowed management scope and a five-minute, non-sliding service deadline. New issuance replaces any previous proof for that session. Issuance rechecks the expected context version and active session. Management handlers require matching live session cookie, proof, digest, scope and version before authorizing the account's own resources. Require CSRF checks on changes. Ordinary learner operations ignore this proof.
+
+Picker scope permits listing, creation and selection of owned profiles; account-security scope permits opening security settings. For a sensitive mutation such as revoking other sessions, require current password with that specific request and authorize the actor and operation at execution. Do not retain a reusable sensitive-action grant. Selection and every context transition atomically bump the version and clear elevation, including for other tabs. Expiry, logout and password reset invalidate outstanding authority. A reload or reopened document has no proof. A session-wide elevated_until alone would grant a restored browser or sibling tab access during the window. A tab-local bearer limits normal browser propagation; it does not authenticate a physical tab or defend against compromised script. If no profile is selected, cookie-only discovery can show a confirmation prompt without aliases.
+
+On pagehide synchronously conceal private DOM and clear the management proof before a document can enter BFCache. On pageshow with persisted=true keep that DOM concealed, check pending logout then revalidate session and context version with the service before rendering authorized data. On denial, failure or a pending exit, keep private data hidden and provide guest navigation. Clear stale state on change and restore only the newly authorized context. Do not wait for a network round trip to conceal the old screen.
 
 Offline logout distinguishes hiding data on this device from revoking a session on the service. When persistent browser storage works, record a local **pending logout** against the public, unique session instance ID before clearing the private UI. This ID grants no access. All tabs check this marker before fetching or rendering private state, on startup and on resume. Notify live tabs immediately. On reconnect, send idempotent revocation with that expected ID. The service only revokes the matching cookie session and sends no cookie update on match, mismatch, retry or failure. Deliver a delayed successful logout response for session A after a new login issued B and verify B remains usable. Retain the marker through lost acknowledgements. Require successful revocation or confirmed session expiry before a new sign-in on the same device. Do not clear the guest locale or work.
 
-If the browser cannot durably record logout intent, offer immediate guest use in the current tab and display **device logout incomplete**. Immediately clear private in-memory data, keep the private UI closed there and notify live tabs. Keep the warning visible during guest learning until revocation is confirmed. While the app remains open, automatically retry on reconnect and never auto-restore private data in that tab. Closed or suspended tabs may miss a notification. Explain that reopening the browser may restore the session until it expires or the device reconnects and logout succeeds. Do not show a successful device handoff in this state. On a shared device the learner can complete sign-out online without manager confirmation. Server revocation and cleanup on online logout must also work with browser storage denied. Verify offline reload with persisted intent, offline storage failure and retry after a newer account signs in.
+If the browser cannot durably record logout intent, offer immediate guest use in the current tab and display **device logout incomplete**. Immediately clear private in-memory data, keep the private UI closed there and notify live tabs. Keep the warning visible during guest learning until revocation is confirmed. While the app remains open, automatically retry on reconnect and never auto-restore private data in that tab. Closed or suspended tabs may miss a notification. For untrusted access explain that browser restoration can expose the learner within the remaining idle/absolute window. For trusted access explain that a remembered device may reopen the learner for its longer configured lifetime. Storage can be denied, evicted or full even after trust was established. Never advertise successful handoff on the strength of the login-time probe. Do not show a successful device handoff in this state. On a shared device the learner can complete sign-out online without manager confirmation. Server revocation and cleanup on online logout must also work with browser storage denied. Verify offline reload with persisted intent, offline storage failure and retry after a newer account signs in.
+
+### Abuse limits
+
+Before sending registration or resend mail, enforce both normalized-address and client limits across both operations; return the same generic acknowledgement for unknown, existing or throttled addresses. For password login use bounded account and client/anonymous-attempt-session backoff; for manager confirmation use account and authenticated session backoff. Limit high-volume clients independently of submitted identity. Cap delays, do not extend them on already throttled requests, and preserve a legitimate credential holder's retry/recovery path. Never indefinitely disable the account on the basis of failed attempts. Failed confirmation or throttling leaves the active learner and their work available. Use bounded, deployment-configured thresholds with test fixtures at their limits.
 
 ## 📝 Delta
 
@@ -119,7 +118,7 @@ The service and shell SHALL apply each preference only to the authorized active 
 
 ##### Scenario: Two tabs and a delayed preference update
 - WHEN the manager selects profile B while A's preference save is in flight
-- THEN B keeps its own language, an already committed save belongs to A, and a stale save cannot commit or reappear in B's UI.
+- THEN B keeps its own language, an already committed save belongs to A, and a stale save cannot commit or reappear in B's UI. Both tabs use the same cookie and obtain B's authorized context on revalidation. Neither retains a usable management proof after selection.
 
 #### ADDED Requirement: End private device access
 The shell SHALL preserve guest work while removing private access on logout.
@@ -129,6 +128,45 @@ The shell SHALL preserve guest work while removing private access on logout.
 - THEN their session, selection and pending change remain available.
 - WHEN they confirm and revocation succeeds
 - THEN old private links require authentication, old replies cannot restore the private view and the guest language and local work are available.
+
+#### ADDED Requirement: Bound session and management authority
+The service and shell SHALL enforce the following session lifecycle, abuse and restoration boundaries.
+
+##### Scenario: Resume only learning rights
+- WHEN an untrusted learner refreshes, opens a new tab or restores a browser that retained the cookie, with no pending logout
+- THEN a valid session restores the active learner without a password. Without the cookie, after revocation or without a valid session, discovery exposes no profile metadata and public learning remains open.
+
+##### Scenario: Bound idle and absolute lifetime
+- WHEN independent untrusted-session fixtures have only passive polls and reach 29:59 and 30:00 since the last qualifying action
+- THEN the first can read and the second is expired. A successful interactive save before idle expiry starts a fresh idle interval. With qualifying activity throughout, access at 7:59:59 from issue succeeds and at 8:00:00 fails.
+
+##### Scenario: Trusted choice and remote exit
+- WHEN storage probing succeeds and a credential holder opts in at login, then reopens with a valid persistent cookie
+- THEN only the selected learner resumes. With denied storage the option is unavailable and login remains untrusted. A locked learner cannot enable trust. Fresh password confirmation in account security can revoke every other session; other cookies become unusable and the current session remains valid.
+
+##### Scenario: Management is confined to the confirming document
+- WHEN tab A confirms the password while tab B shares its cookie, or A reloads or restarts within five minutes
+- THEN only the original document carrying the current scoped proof can manage. Cookie-only requests from B and reconstructed A are denied. A replacement proof invalidates the first, selection invalidates it immediately, and a proof at age five minutes is rejected. Sensitive actions still verify their own password confirmation.
+
+##### Scenario: Preserve learner work during throttling
+- WHEN registration and resend cross the configured address limit across clients or client limit across addresses, or login/manager confirmation repeatedly fails
+- THEN mail count stops at each limit with indistinguishable acknowledgements. Password attempts receive bounded backoff, further throttled calls do not extend the wait, a correct password works after cooldown and failure leaves the learner context, draft and logout accessible.
+
+##### Scenario: Offline exit with durable intent
+- WHEN the learner confirms logout without connectivity and durable marker storage succeeds
+- THEN guest learning opens immediately; reload and notified tabs suppress private data, show incomplete logout, retry on reconnect and clear intent only after acknowledgement or confirmed expiry.
+
+##### Scenario: Offline exit when storage fails
+- WHEN an untrusted browser denies the marker write, or a previously trusted browser loses write access before offline exit
+- THEN clear live private state, notify live tabs, offer guest learning immediately and keep the mode-specific incomplete warning. Retry while the app runs. No durable handoff is promised on restart.
+
+##### Scenario: Late logout acknowledgement
+- WHEN revocation for session A commits but its response is delivered after another login establishes B
+- THEN the response sets no cookie, B remains usable and A stays revoked. A retry carrying B and expected ID A cannot revoke B or replace its UI.
+
+##### Scenario: Return through BFCache
+- WHEN a private page is cached, then another tab switches profile, logs out, or records pending logout before Back
+- THEN pagehide has already concealed the private DOM. On persisted pageshow no private content appears before marker and live context checks. A changed context can render only newly authorized data. Pending exit, unavailable service or expired session still permit public learning.
 
 ## Phasing and Implementation Plan
 

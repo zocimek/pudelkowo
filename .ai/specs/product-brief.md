@@ -22,7 +22,7 @@ Learners can continue locally as guests or choose a private learning profile to 
 
 ## Target group and stakeholders
 
-- Initial collection: Polish-speaking primary-school learners studying mathematics, logic, algorithms and programming independently. A parent can help at the learner’s request. Older learners can work independently and use their own account when eligible. Preserve room for secondary-school material in future collections. The Product Owner chose this audience and decides scope. [DOCUMENT] [D02](research/decisions/D02-build-and-validate.md)
+- Initial collection: Polish-speaking primary-school learners studying mathematics, logic, algorithms and programming independently. A parent can help at the learner’s request. Older learners can work independently and use their own account when eligible. Preserve room for secondary-school material in future collections. The Product Owner chose this audience and decides scope. [DOCUMENT] [D02](research/decisions/D02-build-and-validate.md) · [D08](research/decisions/D08-independent-learning-and-feature-sequence.md)
 - Observed setting: one parent helping their daughter with existing InstaLogik exercises. [INTERVIEW] [Parent account](research/interviews/family-contest-practice.md)
 - Access is free under R01. Teachers are potential stakeholders for later authoring research (A04).
 

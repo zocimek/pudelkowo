@@ -3,7 +3,10 @@
 ## .ai/specs/product-brief.md
 
 Backlog source: .ai/specs/product-brief.md
-Last filed: 2026-12-07
+Last filed: 2026-12-07 (prior issue bodies). Pending tracker synchronization after final owner approval of this contract:
+
+- Add D08 to decisions in play in #31, #32, #33 and #36. In #32 use “authorized account manager” for the actor. Q05 still governs actual authority.
+- In #33 keep #31 for preferences, add #30 for material-linked records and #32 for family contexts. In #36 keep #31 for session exit, add #33 for pending learning writes and #32 for family switching.
 
 ### Next feature specifications under D08
 

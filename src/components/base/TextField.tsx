@@ -5,6 +5,7 @@ export type TextFieldProps = {
   value: string
   density?: 'standard' | 'compact'
   sizing?: 'standard' | 'content'
+  hint?: string
   error?: string
   type?: 'text' | 'email' | 'password'
   inputMode?: InputHTMLAttributes<HTMLInputElement>['inputMode']
@@ -18,6 +19,7 @@ export function TextField({
   value,
   density,
   sizing,
+  hint,
   error,
   type,
   required,
@@ -26,7 +28,11 @@ export function TextField({
   onChange,
 }: TextFieldProps) {
   const id = useId()
+  const hintId = id + '-hint'
   const errorId = id + '-error'
+  const description = [hint && hintId, error && errorId]
+    .filter(Boolean)
+    .join(' ')
   const field = (
     <input
       data-control-input=""
@@ -39,7 +45,7 @@ export function TextField({
       value={value}
       onChange={(event) => onChange(event.currentTarget.value)}
       aria-invalid={Boolean(error)}
-      aria-describedby={error ? errorId : undefined}
+      aria-describedby={description || undefined}
     />
   )
   return (
@@ -52,6 +58,7 @@ export function TextField({
       ) : (
         field
       )}
+      {hint && <small id={hintId}>{hint}</small>}
       {error && (
         <p id={errorId} role="alert">
           {error}

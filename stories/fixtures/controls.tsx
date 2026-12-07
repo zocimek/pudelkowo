@@ -31,6 +31,7 @@ export function FieldExample({
       autoComplete={args.autoComplete}
       label={args.label}
       value={value}
+      hint={args.hint}
       error={
         edited && (!args.type || args.type === 'text')
           ? /^-?\d+$/.test(value)

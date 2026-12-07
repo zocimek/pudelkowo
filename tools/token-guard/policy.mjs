@@ -83,6 +83,27 @@ export const exceptions = [
     'Only pointer-highlighted list options remove the browser default outline. Keyboard highlighting retains the three-pixel focus ring.',
     '[data-select-content][data-pointer-highlight] [data-select-item][data-highlighted]',
   ],
+  [
+    'src/design-system/styles/program-drag.css',
+    'touch-action: none',
+    'Reserve a finger gesture on the two grips for placement. Keep page scrolling available on instructions and their fields.',
+    '[data-row-grip], [data-palette-grip]',
+  ],
+  [
+    'src/design-system/styles/program-drag.css',
+    'pointer-events: none',
+    'Let the pointer reach the program through the visual preview.',
+    '[data-program-drag-preview]',
+  ],
+  ...scoped(
+    'src/design-system/styles/program-drag.css',
+    'Reserve room for the insertion marker and the palette grip hit area.',
+    [
+      'padding-block: 0',
+      'padding-inline-end: 0',
+      'min-height: var(--layout-lab-region)',
+    ],
+  ),
   ...scoped(
     'src/design-system/styles/controls.css',
     'Measure the actual input glyphs using the same font and whitespace. The editable input occupies the measured area in each browser.',
@@ -247,6 +268,12 @@ export const exceptions = [
       'grid-template-columns: minmax(0, 1fr)',
     ],
   ),
+  [
+    'stories/laboratory/laboratory.css',
+    'min-width: min(100%, 12ch)',
+    'Provide room to enter more than one integer while allowing the field to shrink on a narrow phone.',
+    '[data-labor-input] [data-input-measure]',
+  ],
   ...scoped(
     'stories/laboratory/laboratory.css',
     'Keep execution controls, effect, memory, exact I/O and line trace in named responsive regions.',
@@ -281,12 +308,11 @@ export const exceptions = [
   ...[
     'max-height: 9rem',
     'width: 7ch',
-    'grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.65fr) minmax(0, 0.64fr)',
-    'grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.64fr)',
-    'grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.4fr)',
+    'container: laboratory / inline-size',
+    'grid-template-columns: clamp(16rem, 24%, 20rem) minmax(0, 1fr) 19rem',
+    'grid-template-columns: minmax(0, 1fr) 19rem',
     'grid-template-columns: minmax(0, 1fr)',
     'grid-column: auto',
-    'grid-column: 2',
     'grid-column: 1/-1',
   ].map((value) => [
     'stories/laboratory/laboratory.css',

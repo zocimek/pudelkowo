@@ -4,6 +4,7 @@
 @import './design-system/styles/controls.css';
 @import './design-system/styles/memory.css';
 @import './design-system/styles/lab.css';
+@import './design-system/styles/program-drag.css';
 @import './design-system/styles/learner.css';
 @source "./";
 

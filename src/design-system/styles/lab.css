@@ -13,7 +13,7 @@ fieldset[data-instruction] {
   border: var(--control-border-width) solid var(--border-divider);
   border-radius: var(--shape-control);
 }
-[data-selected='true'] > fieldset[data-instruction] {
+[data-selected='true'] fieldset[data-instruction] {
   background: var(--surface-selected);
   border-color: var(--action-primary);
 }

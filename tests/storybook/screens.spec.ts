@@ -183,3 +183,45 @@ test('the sign-in waiting state keeps guest access available', async ({
   await page.getByRole('link', { name: 'Learn as a guest' }).click()
   await expect(page).toHaveURL(/screens-learning--home/)
 })
+
+test('the task gives its desktop column back to the editor and the phone palette opens on demand', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1152, height: 850 })
+  await page.goto(story('screens-laboratory--build'))
+  const task = page.locator('[data-labor-anatomy=task]')
+  const editor = page.locator('[data-labor-anatomy=editor]')
+  const choice = page
+    .locator('[data-instruction-palette]')
+    .getByRole('button', { name: 'Przejdź do nowej linii' })
+  await expect(choice).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const width = () => editor.evaluate((el) => el.getBoundingClientRect().width)
+  const before = await width()
+  const lineCount = () =>
+    choice.locator('[lang=pl]').evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return range.getClientRects().length
+    })
+  expect(await lineCount()).toBe(1)
+  await task.locator('summary').click()
+  expect(await width()).toBeGreaterThan(before)
+  expect(await lineCount()).toBe(1)
+  await page.setViewportSize({ width: 320, height: 568 })
+  const toggle = page.locator('[data-labor-palette] summary')
+  await expect(toggle).toBeVisible()
+  await expect(choice).toBeHidden()
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(choice).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Line 03', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320)
+})

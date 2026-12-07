@@ -1,14 +1,18 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { catalog } from './deployment'
 
-function build(args: string, locale: 'pl' | 'en' = 'en') {
+function build(
+  args: string,
+  locale: 'pl' | 'en' = 'en',
+  theme: 'light' | 'dark' = 'light',
+) {
   return (
     catalog +
     'iframe.html?' +
     new URLSearchParams({
       id: 'screens-laboratory--build',
       viewMode: 'story',
-      globals: 'locale:' + locale + ';theme:light',
+      globals: 'locale:' + locale + ';theme:' + theme,
       args,
     })
   )
@@ -65,6 +69,10 @@ async function checkControls(page: Page, minimum: number) {
       '[data-row-tools] svg, fieldset > button[data-icon-only] svg',
     ),
   ).toHaveCount(4)
+  const paletteToggle = page.locator(
+    '[data-labor-palette]:not([open]) > summary',
+  )
+  if (await paletteToggle.isVisible()) await paletteToggle.click()
   const ordinary = page.locator(
     '[data-labor-actions] button, [data-instruction-palette] button, [data-labor-input] input, [data-labor-modes] button',
   )
@@ -252,3 +260,167 @@ for (const locale of ['pl', 'en'] as const) {
     },
   )
 }
+
+test.describe('dragging with touch', () => {
+  test.use({ hasTouch: true })
+  for (const [width, height] of [
+    [320, 568],
+    [768, 1024],
+  ] as const) {
+    test(
+      'drag from palette and row grips, tap an operand and move with an arrow at ' +
+        width,
+      async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await page.goto(
+          build('preset:empty', 'pl', width === 320 ? 'dark' : 'light'),
+        )
+        await page.locator('[data-labor-palette] summary').tap()
+        const choose = (name: string) =>
+          page
+            .locator('[data-instruction-palette]')
+            .getByRole('button', { name, exact: true })
+        const list = page.locator('[data-labor-program]')
+        const rows = list.locator(':scope > li[data-selected]')
+        const touch = await page.context().newCDPSession(page)
+
+        async function moveTouch(
+          start: { x: number; y: number },
+          end: { x: number; y: number },
+        ) {
+          await touch.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [start],
+          })
+          for (let i = 1; i <= 12; i++) {
+            await touch.send('Input.dispatchTouchEvent', {
+              type: 'touchMove',
+              touchPoints: [
+                {
+                  x: start.x + ((end.x - start.x) * i) / 12,
+                  y: start.y + ((end.y - start.y) * i) / 12,
+                },
+              ],
+            })
+          }
+        }
+
+        async function dragToFirstGap(handle: Locator, target: Locator) {
+          const source = await handle.boundingBox()
+          const destination = await target.boundingBox()
+          if (!source || !destination)
+            throw new Error('Both touch targets must be rendered')
+          const start = {
+            x: source.x + source.width / 2,
+            y: source.y + source.height / 2,
+          }
+          const end = {
+            x: destination.x + destination.width / 2,
+            y: destination.y + destination.height * 0.35,
+          }
+          expect(
+            await handle.evaluate(
+              (el, point) =>
+                el.contains(document.elementFromPoint(point.x, point.y)),
+              start,
+            ),
+          ).toBe(true)
+          expect(end.y).toBeLessThan(height)
+          await moveTouch(start, end)
+          const gap = page.locator('[data-drop-index="0"]')
+          let contact = end
+          await expect
+            .poll(async () => {
+              const row = await target.boundingBox()
+              if (!row) return false
+              contact = {
+                x: row.x + row.width / 2,
+                y: row.y + row.height * 0.35,
+              }
+              await touch.send('Input.dispatchTouchEvent', {
+                type: 'touchMove',
+                touchPoints: [contact],
+              })
+              return gap.isVisible()
+            })
+            .toBe(true)
+          const preview = page.locator('[data-program-drag-preview]')
+          await expect(preview).toBeInViewport()
+          const shape = await preview.boundingBox()
+          if (!shape)
+            throw new Error('The active instruction preview must be visible')
+          const distanceToPreview = Math.hypot(
+            Math.max(shape.x - contact.x, contact.x - shape.x - shape.width, 0),
+            Math.max(
+              shape.y - contact.y,
+              contact.y - shape.y - shape.height,
+              0,
+            ),
+          )
+          expect(distanceToPreview).toBeLessThan(64)
+          await touch.send('Input.dispatchTouchEvent', {
+            type: 'touchEnd',
+            touchPoints: [],
+          })
+        }
+
+        const choice = choose('Jeżeli')
+        await choice.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+        await dragToFirstGap(choice.locator('[data-palette-grip]'), list)
+        await expect(rows).toHaveCount(1)
+        await expect(rows.first().locator('[data-row-selector]')).toBeFocused()
+        const operation = rows
+          .first()
+          .getByRole('combobox', { name: 'Instrukcja · Linia 01' })
+        await expect(operation).toHaveText('Jeżeli')
+        const operand = rows
+          .first()
+          .getByRole('combobox', { name: /Źródło argumentu/ })
+        await operand.tap()
+        await page.getByRole('option', { name: 'Pudełko C', exact: true }).tap()
+        await expect(operand).toHaveText('C')
+        await choose('Skocz do').getByText('Skocz do').tap()
+        await expect(rows).toHaveCount(2)
+        await rows
+          .first()
+          .evaluate((el) => el.scrollIntoView({ block: 'start' }))
+        await dragToFirstGap(
+          rows.last().locator('[data-row-grip]'),
+          rows.first(),
+        )
+        await expect(operation).toHaveText('Skocz do')
+        await expect(rows.first().locator('[data-row-selector]')).toBeFocused()
+        await rows
+          .first()
+          .getByRole('button', { name: 'Przenieś niżej · Linia 01' })
+          .tap()
+        await expect(operation).toHaveText('Jeżeli')
+        await expect(operand).toHaveText('C')
+        await expect(rows.last().locator('[data-row-selector]')).toBeFocused()
+
+        // Swiping a palette label scrolls the page without picking up its instruction.
+        const firstChoice = choose('Wczytaj do').getByText('Wczytaj do')
+        await firstChoice.evaluate((el) =>
+          el.scrollIntoView({ block: 'center' }),
+        )
+        const startY = await page.evaluate(() => window.scrollY)
+        const label = await firstChoice.boundingBox()
+        if (!label) throw new Error('The palette label must be visible')
+        const start = {
+          x: label.x + label.width / 2,
+          y: label.y + label.height / 2,
+        }
+        await moveTouch(start, { x: start.x, y: start.y - 100 })
+        await expect(page.locator('[data-program-drag-preview]')).toHaveCount(0)
+        await touch.send('Input.dispatchTouchEvent', {
+          type: 'touchEnd',
+          touchPoints: [],
+        })
+        await expect
+          .poll(() => page.evaluate(() => window.scrollY))
+          .toBeGreaterThan(startY)
+        await expect(rows).toHaveCount(2)
+      },
+    )
+  }
+})

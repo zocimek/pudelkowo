@@ -40,6 +40,7 @@
   gap: var(--layout-lab-group);
 }
 [data-labor-tabs] {
+  container: laboratory / inline-size;
   display: grid;
   min-width: 0;
   gap: var(--layout-lab-section);
@@ -82,11 +83,10 @@
   gap: var(--layout-lab-section);
 }
 [data-labor-grid='build'] {
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.65fr) minmax(0, 0.64fr);
+  grid-template-columns: clamp(16rem, 24%, 20rem) minmax(0, 1fr) 19rem;
 }
-[data-labor-grid='build']:has([data-labor-anatomy='task']:not([open])),
-[data-labor-grid='build']:not(:has([data-labor-anatomy='task'])) {
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.64fr);
+[data-labor-grid='build']:where(:not(:has([data-labor-anatomy='task'][open]))) {
+  grid-template-columns: minmax(0, 1fr) 19rem;
 }
 [data-labor-grid='build'] [data-labor-anatomy='task']:not([open]) {
   grid-column: 1/-1;
@@ -111,6 +111,7 @@
   grid-area: io;
 }
 [data-labor-anatomy],
+[data-labor-palette],
 [data-labor-grid] > [data-instruction-palette] {
   min-width: 0;
   background: var(--surface-panel);
@@ -119,6 +120,16 @@
   padding: var(--inset-panel);
   display: grid;
   gap: var(--layout-lab-subgroup);
+}
+[data-labor-palette] {
+  display: block;
+}
+[data-labor-palette] summary {
+  align-content: center;
+  font: var(--type-subheading);
+}
+[data-labor-palette] [data-instruction-palette] > h2 {
+  display: none;
 }
 details[data-labor-anatomy='task'] {
   display: block;
@@ -168,8 +179,30 @@ details[data-labor-anatomy='task'] {
   color: var(--feedback-error);
 }
 [data-labor-input] {
+  display: grid;
+  min-width: 0;
+  gap: var(--layout-lab-subgroup);
   border-block-start: var(--control-border-width) solid var(--border-divider);
   padding-block-start: var(--layout-lab-subgroup);
+}
+[data-labor-input] [data-input-measure] {
+  min-width: min(100%, 12ch);
+}
+[data-input-examples] {
+  min-width: 0;
+}
+[data-input-examples] legend {
+  color: var(--text-secondary);
+  font: var(--type-meta);
+  margin-block-end: var(--layout-inline);
+}
+[data-input-examples] > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--layout-inline);
+}
+[data-input-examples] button {
+  font: var(--type-code);
 }
 [data-step-effect] {
   background: var(--surface-selected);
@@ -226,13 +259,43 @@ details[data-labor-anatomy='task'] {
   border-block-start: var(--control-border-width) solid var(--border-divider);
   padding-block: var(--layout-lab-subgroup);
 }
-@media (max-width: 70rem) {
+@container laboratory (max-width: 64em) {
   [data-labor-grid='build'] {
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.4fr);
+    grid-template-columns: minmax(0, 1fr) 19rem;
   }
-  [data-labor-grid] > [data-instruction-palette] {
-    grid-column: 2;
+  [data-labor-anatomy='task'] {
+    grid-column: 1/-1;
   }
+}
+@container laboratory (max-width: 49em) {
+  [data-labor-grid='build'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The narrow palette precedes the editor in both reading and keyboard order. */
+[data-labor-grid='build']:has([data-labor-palette]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* When both disclosures fit on one line, keep the first instruction in view. */
+@container laboratory (min-width: 17em) {
+  [data-labor-grid='build']:has([data-labor-palette]:not([open])):has(
+      [data-labor-anatomy='task']:not([open])
+    ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-labor-grid='build']:has([data-labor-palette]:not([open]))
+    [data-labor-anatomy='task']:not([open]) {
+    grid-column: auto;
+  }
+  [data-labor-grid='build']:has([data-labor-palette])
+    [data-labor-anatomy='editor'] {
+    grid-column: 1/-1;
+  }
+}
+[data-labor-grid='build']:has([data-labor-palette]) > details:not([open]) {
+  padding: var(--layout-inline) var(--inset-control);
+}
+@media (max-width: 70rem) {
   [data-labor-grid='execution'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: 'controls controls' 'observation memory' 'trace io';
@@ -245,13 +308,9 @@ details[data-labor-anatomy='task'] {
   [data-labor-io] {
     grid-template-columns: minmax(0, 1fr);
   }
-  [data-labor-grid='execution'],
-  [data-labor-grid='build'],
-  [data-labor-grid='build']:has([data-labor-anatomy='task']:not([open])),
-  [data-labor-grid='build']:not(:has([data-labor-anatomy='task'])) {
+  [data-labor-grid='execution'] {
     grid-template-columns: minmax(0, 1fr);
   }
-  [data-labor-grid] > [data-instruction-palette],
   [data-labor-anatomy='trace'] {
     grid-column: auto;
   }

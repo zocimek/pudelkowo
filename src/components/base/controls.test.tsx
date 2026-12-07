@@ -106,6 +106,30 @@ it('links the correction until the caller supplies the recovered value', () => {
   expect(input.hasAttribute('aria-describedby')).toBe(false)
   expect(screen.queryByRole('alert')).toBeNull()
 })
+it('keeps format guidance associated while adding and clearing a correction', () => {
+  const hint = 'Separate the numbers with spaces.'
+  const error = 'Enter a whole number.'
+  const view = render(
+    <TextField
+      label="Input"
+      value="x"
+      hint={hint}
+      error={error}
+      onChange={vi.fn()}
+    />,
+  )
+  const field = screen.getByRole('textbox', {
+    name: 'Input',
+    description: hint + ' ' + error,
+  })
+  view.rerender(
+    <TextField label="Input" value="2 4" hint={hint} onChange={vi.fn()} />,
+  )
+  expect(
+    screen.getByRole('textbox', { name: 'Input', description: hint }),
+  ).toBe(field)
+  expect(field.getAttribute('aria-invalid')).toBe('false')
+})
 it('keeps a named icon action independent from its decorative glyph', () => {
   render(<Button label="Move up" icon={<svg />} iconOnly variant="ghost" />)
   const button = screen.getByRole('button', { name: 'Move up' })

@@ -30,6 +30,7 @@ export const presets = [
   'beforeRepair',
   'scratch',
   'empty',
+  'longProgram',
   'incomplete',
   'invalid',
   'branchTrue',
@@ -77,6 +78,11 @@ export function row(op: Op, id: string): Row {
 export function initialRows(preset: Preset): Row[] {
   const make = (ops: Op[]) => ops.map((op, i) => row(op, 'r' + (i + 1)))
   if (preset === 'empty') return []
+  if (preset === 'longProgram') {
+    // Print the first eight multiples of the input, one per line.
+    const multiple: Op[] = ['add', 'print', 'newline']
+    return make(['read', ...Array.from({ length: 8 }, () => multiple).flat()])
+  }
   if (preset === 'branchTrue' || preset === 'branchFalse') {
     const rows = make(['read', 'condition', 'print', 'print'])
     Object.assign(rows[1]!, {
@@ -261,6 +267,14 @@ export function recordedTrace(rows: Row[], input: string) {
     ]
   return null
 }
+export function recordedInputExamples(rows: Row[]) {
+  if (!rows.some((item) => item.op === 'read')) return []
+  const candidates = matches(rows, 'error') ? ['4', '4 2'] : Object.keys(trays)
+  return candidates.filter(
+    (candidate) => recordedTrace(rows, candidate) !== null,
+  )
+}
+
 // Expected strings come from the task. Outcomes are independently prepared
 // examples of a future checker and have no relationship to a worker/backend.
 export function recordedCases(rows: Row[], interrupted = false): Case[] | null {

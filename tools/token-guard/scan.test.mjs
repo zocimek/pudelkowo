@@ -41,6 +41,26 @@ test('only an individual pointer-highlighted option may suppress its native outl
   }
 })
 
+test('drag handles leave touch scrolling and pointer editing available on the program', () => {
+  const file = 'src/design-system/styles/program-drag.css'
+  assert.deepEqual(
+    scan(
+      file,
+      '[data-row-grip], [data-palette-grip]{touch-action:none}',
+      policy,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    scan(file, '[data-labor-program]{touch-action:none}', policy),
+    ['touch-action: none'],
+  )
+  assert.deepEqual(
+    scan(file, '[data-operand-field]{pointer-events:none}', policy),
+    ['pointer-events: none'],
+  )
+})
+
 test('overlay and editor geometry stays scoped to its consumer', () => {
   const values = [
     'position: fixed',

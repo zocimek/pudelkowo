@@ -83,3 +83,13 @@ The 272-case Chromium matrix passed. At 320 px a long literal initially made the
 Firefox on macOS and Linux crashed during the catalog accessibility scan with duplicate naming references on Select triggers and options. A visible label now names its trigger through HTML, and each option uses its visible text. The 38 Linux Firefox catalog checks and a native macOS replay of the failed theme selection passed with the original accessibility rules. The isolated negative probe still rejected a literal color and the unnamed Lab button in both themes. All 74 unit tests and 81 guard tests passed. Exact-head independent signoff, CI and the published visual evidence are recorded on PR #55.
 
 **Select documentation signoff, 7 December.** Opus approved the implementation at 23a5dcb. Its remaining wording note was confirmed against the pinned Radix click handler. The catalog now describes the visible label’s naming and focus behavior. Runtime and learner stories match the published comparison images. The final review and CI receipts are linked on PR #55.
+
+### Phase 6: Place instructions and experiment with input
+
+- [x] 6.1 Revise the task, palette and program layout. Append on activation, preview an exact insertion boundary during a drag, and preserve the observed revision on cancellation and no-op moves. Separate editable input from its samples.
+- [ ] 6.2 Exercise the real mouse, keyboard and touch paths. Compare the reviewed baseline, publish a drag recording and obtain incremental review and current-head CI.
+
+**Baseline, 7 December.** At 1440 px with the task open the palette was 247 px wide. The longest opcode wrapped; at 1152 px two opcodes wrapped. With row 2 selected a palette click inserted row 3 in a six-row program. The existing grip supported only row-to-row native drops and displayed no insertion preview. The accepted OperandField remains part of the integration journey.
+
+**Placement and input implementation, 7 December.** Build uses a 19rem palette and a flexible editor. Below the three-column reading width the prompt moves above the workspace. On a small phone both closed disclosures share a line so the learner can see the first instruction. A palette click appends; a drag shows a localized insertion gap before committing. The current dnd-kit pointer sensor preserves immediate independent clicks and the row receives focus after React commits.
+The browser demonstrated the actual insert and free-form input. All 78 unit tests, 82 guard tests and the per-file coverage gate passed. The focused Linux suite exposed a release-coordinate discrepancy after a long scroll in Firefox. Complete the cross-engine placement gate and independent signoff on the PR before owner acceptance.

@@ -1,0 +1,63 @@
+[data-row-grip],
+[data-palette-grip] {
+  touch-action: none;
+  cursor: grab;
+}
+[data-palette-grip] {
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--control-target-min);
+  min-width: var(--control-target-min);
+  color: var(--text-secondary);
+}
+[data-palette-grip] svg:last-child,
+[data-palette-group] button:hover [data-palette-grip] svg:first-child {
+  display: none;
+}
+[data-palette-group] button:hover [data-palette-grip] svg:last-child {
+  display: block;
+}
+@media (any-pointer: coarse) {
+  [data-palette-grip] svg:first-child {
+    display: none;
+  }
+  [data-palette-grip] svg:last-child {
+    display: block;
+  }
+}
+[data-palette-group] button:has([data-palette-grip]) {
+  padding-block: 0;
+  padding-inline-end: 0;
+}
+[data-drop-index] {
+  display: flex;
+  align-items: center;
+  min-height: var(--layout-lab-region);
+  padding-inline: var(--inset-control);
+  border: var(--control-border-width) dashed var(--action-primary);
+  border-radius: var(--shape-control);
+  background: var(--surface-selected);
+  color: var(--action-primary);
+  font: var(--type-meta);
+}
+[data-program-empty] {
+  padding: var(--inset-panel);
+  min-height: var(--control-target-min);
+  border: var(--control-border-width) dashed var(--border-control);
+  border-radius: var(--shape-control);
+  color: var(--text-secondary);
+}
+[data-program-drag-preview] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--layout-inline);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: var(--inset-control);
+  border: var(--control-border-width) solid var(--action-primary);
+  border-radius: var(--shape-control);
+  background: var(--surface-selected);
+  color: var(--text-primary);
+  font: var(--type-label);
+  pointer-events: none;
+}

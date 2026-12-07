@@ -9,6 +9,8 @@ import {
 import { labCopy } from '../../src/locales/lab'
 import type { Locale } from '../../src/locales'
 import { scan } from '../fixtures/checkpoint'
+import { ProgramDrag } from '../../src/components/product/ProgramDrag'
+import { reorderAtGap } from '../../src/components/product/programOrder'
 import { Editor } from '../laboratory/Editor'
 import {
   initialRows,
@@ -62,16 +64,27 @@ function SampleProgram({
   const [rows, setRows] = useState(initial)
   const [selected, setSelected] = useState<string | undefined>(initial[0]?.id)
   return (
-    <Editor
-      rows={rows}
+    <ProgramDrag
       locale={locale}
-      selected={selected}
-      onSelect={setSelected}
-      onChange={(updated, id) => {
-        setRows(updated)
-        setSelected(id)
+      onMove={(id, gap) => {
+        const next = reorderAtGap(rows, id, gap)
+        if (next !== rows) {
+          setRows(next)
+          setSelected(id)
+        }
       }}
-    />
+    >
+      <Editor
+        rows={rows}
+        locale={locale}
+        selected={selected}
+        onSelect={setSelected}
+        onChange={(updated, id) => {
+          setRows(updated)
+          setSelected(id)
+        }}
+      />
+    </ProgramDrag>
   )
 }
 

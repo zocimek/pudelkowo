@@ -13,6 +13,7 @@ const argTypes = {
   density: { control: 'select', options: ['standard', 'compact'] },
   label: { control: 'text' },
   value: { control: 'text' },
+  hint: { control: 'text' },
   error: { control: 'text' },
   type: { control: 'select', options: ['text', 'email', 'password'] },
   inputMode: { control: 'select', options: ['text', 'numeric', 'decimal'] },

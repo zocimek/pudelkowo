@@ -11,6 +11,7 @@ export default defineConfig({
       testMatch: [
         '**/app-contrast.spec.ts',
         '**/appearance.spec.ts',
+        '**/drag.spec.ts',
         '**/foundations.spec.ts',
         '**/overlays.spec.ts',
         '**/operand.spec.ts',

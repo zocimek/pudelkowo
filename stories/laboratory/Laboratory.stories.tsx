@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
 import { StoryShell } from '../learning/StoryShell'
@@ -59,6 +59,20 @@ export const Build: Story = {
     await scan(ctx, 'initial')
   },
 }
+export const EmptyProgram: Story = {
+  args: { preset: 'empty' },
+  parameters: { checkpoints: inventory['screens-laboratory--empty-program'] },
+  play: async (ctx) => {
+    await scan(ctx, 'initial')
+  },
+}
+export const LongProgram: Story = {
+  args: { preset: 'longProgram' },
+  parameters: { checkpoints: inventory['screens-laboratory--long-program'] },
+  play: async (ctx) => {
+    await scan(ctx, 'initial')
+  },
+}
 export const Execution: Story = {
   args: { initialView: 'execution' },
   parameters: { checkpoints: inventory['screens-laboratory--execution'] },
@@ -96,7 +110,21 @@ export const RepairWalkthrough: Story = {
     await expect(canvas.getByText('A 0 → 2', { exact: false })).toBeVisible()
     await scan(ctx, 'stepped')
     await userEvent.click(canvas.getByRole('button', { name: t.edit }))
+    const paletteToggle = ctx.canvasElement.querySelector<HTMLElement>(
+      '[data-labor-palette]:not([open]) > summary',
+    )
+    if (paletteToggle?.getClientRects().length)
+      await userEvent.click(paletteToggle)
     await userEvent.click(canvas.getByRole('button', { name: 'Zwiększ' }))
+    const appended = canvas.getByRole('button', {
+      name: t.line + ' 05',
+    })
+    await waitFor(() => expect(appended).toHaveFocus())
+    await userEvent.click(
+      canvas.getByRole('button', {
+        name: t.up + ' · ' + t.line + ' 05',
+      }),
+    )
     await userEvent.click(
       within(canvas.getByRole('tablist', { name: t.lab })).getByRole('tab', {
         name: t.results,

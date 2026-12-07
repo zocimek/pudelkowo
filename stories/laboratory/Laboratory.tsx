@@ -1,4 +1,12 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import * as Tabs from '@radix-ui/react-tabs'
 import {
   ArrowLeft,
@@ -16,6 +24,8 @@ import { TextField } from '../../src/components/base/TextField'
 import { Select } from '../../src/components/base/Select'
 import { ExecutionControls } from '../../src/components/product/ExecutionControls'
 import { Confirmation } from '../../src/components/base/Confirmation'
+import { ProgramDrag } from '../../src/components/product/ProgramDrag'
+import { reorderAtGap } from '../../src/components/product/programOrder'
 import { InstructionRow } from '../../src/components/product/InstructionRow'
 import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
@@ -27,6 +37,7 @@ import {
   initialRows,
   matches,
   recordedCases,
+  recordedInputExamples,
   recordedTrace,
   row,
   rowProblem,
@@ -41,6 +52,13 @@ import {
 } from './fixtures'
 import './laboratory.css'
 
+const paletteBreakpoint = '(max-width: 54rem)'
+function subscribeToWidth(notify: () => void) {
+  const narrowWorkspace = window.matchMedia(paletteBreakpoint)
+  narrowWorkspace.addEventListener('change', notify)
+  return () => narrowWorkspace.removeEventListener('change', notify)
+}
+
 export type LaboratoryProps = {
   locale: Locale
   initialView: View
@@ -54,6 +72,10 @@ export function Laboratory({
   saveState,
 }: LaboratoryProps) {
   const t = labText[locale]
+  const compactPalette = useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(paletteBreakpoint).matches,
+  )
   const [rows, setRows] = useState(() => initialRows(preset))
   const playground = [
     'scratch',
@@ -61,6 +83,7 @@ export function Laboratory({
     'error',
     'limit',
     'longValue',
+    'longProgram',
   ].includes(preset)
   const [view, setView] = useState(
     initialView === 'check' && playground ? 'build' : initialView,
@@ -73,7 +96,9 @@ export function Laboratory({
       ? '9'
       : preset === 'branchTrue'
         ? '2'
-        : '4',
+        : rows.some((item) => item.op === 'read')
+          ? '4'
+          : '',
   )
   const [testInput, setTestInput] = useState<string | null>(
     preset === 'historical' ? '2' : null,
@@ -121,6 +146,7 @@ export function Laboratory({
   )
   const host = useRef<HTMLDivElement>(null)
   const nextId = useRef(0)
+  const focusAfterBuildChange = useRef(false)
   const input = testInput ?? manual
   const trace = recordedTrace(rows, input)
   const snapshot = trace?.[step] ?? zero
@@ -156,10 +182,12 @@ export function Laboratory({
   const valid =
     rows.length > 0 && rows.every((r) => !rowProblem(r, rows, locale))
   const checkable = !scratch && recordedCases(rows) !== null
+  const readsInput = rows.some((item) => item.op === 'read')
   const validInput =
-    isText || manual.trim() === '' || /^-?\d+(?:\s+-?\d+)*$/.test(manual.trim())
-  const sampleInputs =
-    preset === 'error' ? t.twoInputs : isBranch ? t.branchInputs : t.sampleInput
+    !readsInput ||
+    manual.trim() === '' ||
+    /^-?\d+(?:\s+-?\d+)*$/.test(manual.trim())
+  const inputExamples = useMemo(() => recordedInputExamples(rows), [rows])
   const canStep = !!trace && valid && step < last && signal === 'ready'
   // Each tick displays one hand-authored committed snapshot. No worker starts.
   useEffect(() => {
@@ -188,17 +216,31 @@ export function Laboratory({
       host.current?.querySelector<HTMLElement>(selector)?.focus(),
     )
   }
-  function focusRow(id: string | undefined) {
-    focus(
-      id
-        ? '[data-row-selector="' + id + '"]'
-        : '[data-instruction-palette] button',
+  useLayoutEffect(() => {
+    if (view !== 'build' || !focusAfterBuildChange.current) return
+    focusAfterBuildChange.current = false
+    const target = selected
+      ? host.current?.querySelector<HTMLButtonElement>(
+          '[data-row-selector="' + selected + '"]',
+        )
+      : firstPaletteChoice()
+    target?.focus()
+  }, [rows, selected, view])
+  function firstPaletteChoice() {
+    const disclosure = host.current?.querySelector<HTMLDetailsElement>(
+      '[data-labor-palette]',
+    )
+    if (disclosure) disclosure.open = true
+    return (
+      host.current?.querySelector<HTMLButtonElement>(
+        '[data-palette-group] button',
+      ) ?? null
     )
   }
   function go(dest: View) {
     setPlayback('paused')
     setView(dest)
-    if (dest === 'build') focusRow(selected)
+    if (dest === 'build') focusAfterBuildChange.current = true
     else focus('[data-view-heading]')
   }
   function rewind() {
@@ -207,17 +249,17 @@ export function Laboratory({
     setSignal('ready')
   }
   function change(next: Row[], id: string | undefined, restoreFocus = false) {
+    focusAfterBuildChange.current = restoreFocus
     setRows(next)
     setEdited(true)
     setSelected(id)
     rewind()
     setSave('memory')
     if (cases) setStale(true)
-    if (restoreFocus) focusRow(id)
   }
   function restore() {
     const next = initialRows(
-      preset === 'empty'
+      preset === 'empty' || preset === 'longProgram'
         ? 'scratch'
         : preset === 'incomplete' || preset === 'invalid'
           ? 'repaired'
@@ -225,10 +267,7 @@ export function Laboratory({
     )
     change(next, next[0]?.id, view === 'build')
   }
-  function add(op: Op) {
-    const index = selected
-      ? rows.findIndex((r) => r.id === selected) + 1
-      : rows.length
+  function add(op: Op, index = rows.length) {
     const newRow = row(op, 'new' + ++nextId.current)
     change(
       [...rows.slice(0, index), newRow, ...rows.slice(index)],
@@ -276,46 +315,67 @@ export function Laboratory({
       />
     )
   }
+  function changeManual(value: string) {
+    if (value === manual) return
+    setManual(value)
+    rewind()
+  }
   function inputControls() {
     return (
       <div data-labor-input="">
-        {testInput !== null ? (
+        {testInput === null ? (
+          <>
+            <TextField
+              label={t.manual}
+              hint={readsInput ? t.inputFormat : t.noReads}
+              sizing="content"
+              value={manual}
+              error={validInput ? undefined : t.invalidInput}
+              onChange={changeManual}
+            />
+            {inputExamples.length > 0 && (
+              <fieldset data-input-examples="">
+                <legend>{t.sampleInput}</legend>
+                <div>
+                  {inputExamples.map((value) => (
+                    <Button
+                      key={value}
+                      label={value}
+                      variant="secondary"
+                      onClick={() => changeManual(value)}
+                    />
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </>
+        ) : (
           <>
             <p>
-              {t.caseInput} · <code>{JSON.stringify(testInput)}</code>
+              {t.caseInput} ·{' '}
+              <code>
+                {testInput === '' ? t.emptyInput : JSON.stringify(testInput)}
+              </code>
             </p>
             <Button
               variant="outline"
-              label={t.backInput + ' (' + manual + ')'}
+              label={t.backInput}
               onClick={() => {
                 setTestInput(null)
                 rewind()
+                focus('[data-labor-input] input')
               }}
             />
           </>
-        ) : (
-          <TextField
-            label={t.manual}
-            sizing="content"
-            value={manual}
-            error={validInput ? undefined : t.invalidInput}
-            onChange={(value) => {
-              setManual(value)
-              rewind()
-            }}
-          />
-        )}
-        {!isText && !loop && preset !== 'longValue' && (
-          <small>{sampleInputs}</small>
         )}
       </div>
     )
   }
   function recovery() {
-    return !trace && valid ? (
+    return !trace && valid && (testInput !== null || validInput) ? (
       <div>
-        <p>{/^(1|2|4|9)$/.test(input) ? t.noTrace : t.inputUnavailable}</p>
-        {!recordedTrace(rows, '4') && (
+        <p>{inputExamples.length ? t.inputUnavailable : t.noTrace}</p>
+        {!inputExamples.length && (
           <Button variant="outline" onClick={restore} label={t.restore} />
         )}
       </div>
@@ -353,78 +413,87 @@ export function Laboratory({
               </Tabs.Trigger>
             ))}
           </Tabs.List>
-          <Tabs.Content value="build" data-labor-grid="build">
-            {!scratch && (
-              <details
-                data-labor-anatomy="task"
-                open={taskOpen}
-                onToggle={(e) => setTaskOpen(e.currentTarget.open)}
-              >
-                <summary>{t.task}</summary>
-                {!isBranch && !isText && <TrayFigure locale={locale} />}
-                <p>
-                  {isText
-                    ? t.spacePrompt
-                    : isBranch
-                      ? t.branchPrompt
-                      : t.prompt}
-                </p>
-                <div data-labor-example="">
-                  <strong>{t.example}</strong>
-                  <dl>
-                    <div>
-                      <dt>{t.input}</dt>
-                      <dd>{isText ? '[]' : isBranch ? '2' : '4'}</dd>
-                    </div>
-                    <div>
-                      <dt>{t.output}</dt>
-                      <dd>
-                        <pre data-output="">
-                          {isText ? 'A  B\n' : isBranch ? '0' : '12'}
-                        </pre>
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              </details>
-            )}
-            <section data-labor-anatomy="editor">
-              <header>
-                <h2>{t.program}</h2>
-                {draftStatus()}
-              </header>
-              <div data-labor-actions="">
-                <Button
-                  label={t.step}
-                  icon={<StepForward />}
-                  disabled={!canStep}
-                  onClick={advance}
-                />
-                {!scratch && (
+          <ProgramDrag
+            locale={locale}
+            onInsert={(op, gap) => add(op as Op, gap)}
+            onMove={(id, gap) => {
+              const next = reorderAtGap(rows, id, gap)
+              if (next !== rows) change(next, id, true)
+            }}
+          >
+            <Tabs.Content value="build" data-labor-grid="build">
+              {!scratch && (
+                <details
+                  data-labor-anatomy="task"
+                  open={taskOpen}
+                  onToggle={(e) => setTaskOpen(e.currentTarget.open)}
+                >
+                  <summary>{t.task}</summary>
+                  {!isBranch && !isText && <TrayFigure locale={locale} />}
+                  <p>
+                    {isText
+                      ? t.spacePrompt
+                      : isBranch
+                        ? t.branchPrompt
+                        : t.prompt}
+                  </p>
+                  <div data-labor-example="">
+                    <strong>{t.example}</strong>
+                    <dl>
+                      <div>
+                        <dt>{t.input}</dt>
+                        <dd>{isText ? t.emptyInput : isBranch ? '2' : '4'}</dd>
+                      </div>
+                      <div>
+                        <dt>{t.output}</dt>
+                        <dd>
+                          <pre data-output="">
+                            {isText ? 'A  B\n' : isBranch ? '0' : '12'}
+                          </pre>
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                </details>
+              )}
+              {compactPalette && (
+                <details data-labor-palette="">
+                  <summary>{t.add}</summary>
+                  <Palette locale={locale} onAdd={add} />
+                </details>
+              )}
+              <section data-labor-anatomy="editor">
+                <header>
+                  <h2>{t.program}</h2>
+                  {draftStatus()}
+                </header>
+                <div data-labor-actions="">
                   <Button
-                    label={t.check}
-                    variant="outline"
-                    disabled={!checkable}
-                    onClick={check}
+                    label={t.step}
+                    icon={<StepForward />}
+                    disabled={!canStep}
+                    onClick={advance}
                   />
-                )}
-                {scratch && (
-                  <Confirmation
-                    destructive
-                    title={t.confirm}
-                    description={t.clearDescription}
-                    action={t.clear}
-                    cancel={t.cancel}
-                    onConfirm={() => change([], undefined)}
-                    focusAfterConfirm={() =>
-                      host.current?.querySelector<HTMLButtonElement>(
-                        '[data-instruction-palette] button',
-                      ) ?? null
-                    }
-                  />
-                )}
-              </div>
-              {rows.length ? (
+                  {!scratch && (
+                    <Button
+                      label={t.check}
+                      variant="outline"
+                      disabled={!checkable}
+                      onClick={check}
+                    />
+                  )}
+                  {scratch && (
+                    <Confirmation
+                      destructive
+                      title={t.confirm}
+                      description={t.clearDescription}
+                      action={t.clear}
+                      cancel={t.cancel}
+                      onConfirm={() => change([], undefined)}
+                      focusAfterConfirm={firstPaletteChoice}
+                    />
+                  )}
+                </div>
                 <Editor
                   rows={rows}
                   locale={locale}
@@ -432,15 +501,14 @@ export function Laboratory({
                   onSelect={setSelected}
                   onChange={change}
                 />
-              ) : (
-                <p>{t.empty}</p>
-              )}
-              <div role="status">{edited ? t.edited : ''}</div>
-              {recovery()}
-              {inputControls()}
-            </section>
-            <Palette locale={locale} onAdd={add} />
-          </Tabs.Content>
+
+                <div role="status">{edited ? t.edited : ''}</div>
+                {recovery()}
+                {inputControls()}
+              </section>
+              {!compactPalette && <Palette locale={locale} onAdd={add} />}
+            </Tabs.Content>
+          </ProgramDrag>
           <Tabs.Content value="execution" data-labor-grid="execution">
             <section data-labor-anatomy="observation">
               <h2 data-view-heading="" tabIndex={-1}>
@@ -590,9 +658,6 @@ export function Laboratory({
             <section data-labor-anatomy="io" data-labor-io="">
               <div>
                 <h2>{t.input}</h2>
-                <p>
-                  <code>{JSON.stringify(input)}</code>
-                </p>
                 <p>
                   {t.consumedCount}: <code>{snapshot.consumed}</code>
                 </p>

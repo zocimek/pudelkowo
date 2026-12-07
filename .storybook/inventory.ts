@@ -3,6 +3,8 @@ export const inventory = {
   ...learningInventory,
   'base-confirmation--finish': ['initial', 'opened', 'reclosed'],
   'screens-laboratory--build': ['initial'],
+  'screens-laboratory--empty-program': ['initial'],
+  'screens-laboratory--long-program': ['initial'],
   'screens-laboratory--execution': ['initial'],
   'screens-laboratory--check': ['initial'],
   'screens-laboratory--draft-status': ['initial'],

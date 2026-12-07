@@ -1,0 +1,22 @@
+import { Meta, Canvas, Controls, ArgTypes } from '@storybook/addon-docs/blocks'
+import * as Examples from './StepSummary.stories'
+
+<Meta of={Examples} />
+
+# StepSummary
+
+Explain a completed instruction from two observations. Use ProgramOutput for accumulated text.
+
+## Anatomy, states and accessibility
+
+The persistent atomic status region contains executed line, effects and next line or completion. It introduces no Tab stop and its paragraphs wrap. Place it directly after Step. Read the official instruction name in either language. The appended fragment is quoted, with escapes for tabs and newlines. Use ProgramOutput to inspect repeated spaces.
+
+## API and example
+
+Import `StepSummary` from `src/components/product/StepSummary`. Required locale accepts pl or en. observation accepts null before the first step, otherwise previous/current snapshots, executed line and name, and a zero-based array of names in program order. A snapshot carries A–D values, consumed count, output, next line or null and per-step branch or null. No callbacks or internal execution.
+
+<Canvas of={Examples.Playground} />
+<Controls of={Examples.Playground} />
+<ArgTypes of={Examples} />
+
+Show the actual jump target even when no box changes. Inferring the destination from the previous row can misreport a loop. See [InstructionRow](?path=/docs/product-instructionrow--docs) for the corresponding current step. [B02–B07 and P1–P2](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)

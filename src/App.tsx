@@ -24,7 +24,7 @@ export default function App() {
     setSessionOnly(!saveLocale(next))
   }
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-8">
+    <div data-shell="" className="mx-auto">
       <Header page={page} locale={locale} onLanguageChange={changeLanguage} />
       {sessionOnly && <p role="status">{catalogs[locale].sessionLanguage}</p>}
       <SectionScreen page={page} locale={locale} />

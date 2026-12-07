@@ -1,0 +1,26 @@
+import { Meta, Canvas, Controls, ArgTypes } from '@storybook/addon-docs/blocks'
+import * as Examples from './Header.stories'
+
+<Meta of={Examples} />
+
+# Header
+
+Navigate between sections and select the interface language. Keep task actions in the activity region.
+
+## Anatomy and states
+
+The brand link precedes section links and the PL/EN button group. Current page and current exercise location use aria-current and underlining. The chosen language uses aria-pressed. The header uses space.8 block padding and the Lab group gap between controls.
+
+## Keyboard, content and reflow
+
+Read and Tab in DOM order through wrapping links and language buttons. Enter follows a hash link. Space or Enter changes language. The locale catalog supplies navigation and group names. The target has a 48 px minimum in both dimensions. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
+
+## API and example
+
+Import `Header` from `src/components/Header`. page accepts playground, exercises, exercise, progress or missing. locale accepts pl or en. Both are required. onLanguageChange receives the chosen locale. The parent updates the active language.
+
+<Canvas of={Examples.Playground} />
+<Controls of={Examples.Playground} />
+<ArgTypes of={Examples} />
+
+Link the exercise detail to its parent using current location. Calling the parent the current page gives a misleading location. Keep a real exercises anchor. Choose [Button](?path=/docs/base-button--docs) for implementing an action in place.

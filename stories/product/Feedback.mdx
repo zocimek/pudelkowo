@@ -1,0 +1,24 @@
+import { Meta, Canvas, Controls, ArgTypes } from '@storybook/addon-docs/blocks'
+import * as Examples from './Feedback.stories'
+
+<Meta of={Examples} />
+
+# Feedback
+
+Present the result of an attempt and offer a next action. Use TextField for input-specific corrections.
+
+## Anatomy, states and accessibility
+
+The component paints the message on the panel surface specified for feedback colors. It can sit directly in a Learning region without an additional padded container.
+
+A persistent status paragraph exposes the supplied message and signals updates to assistive technology. Empty, success and error states use localized text. Recovery follows the result in reading and keyboard order. A retry Button follows the status in the Tab sequence and supports Enter and Space. The message wraps and the optional retry control uses the standard target.
+
+## API and example
+
+Import `Feedback` from `src/components/product/Feedback`. Required state accepts empty, success or error. Required message supplies the full localized explanation. Optional recovery accepts a React node, usually a Button. It introduces no extra wrapper action.
+
+<Canvas of={Examples.Playground} />
+<Controls of={Examples.Playground} />
+<ArgTypes of={Examples} />
+
+Explain the result and give a retry action. A green or red surface alone cannot explain the next step. See [Learning](?path=/story/patterns-learning--retry) for a failed attempt and retry. [B02–B07 and P1–P2](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)

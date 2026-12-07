@@ -14,7 +14,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
       [app, locale === 'pl' ? 'Pracownia' : 'Playground'],
       [exercise, locale === 'pl' ? 'Zadanie' : 'Exercise'],
     ] as const) {
-      test(`${heading} keeps readable light surfaces with a ${colorScheme} system preference`, async ({
+      test(`${heading} uses readable surfaces with a ${colorScheme} system preference`, async ({
         page,
       }) => {
         await page.emulateMedia({ colorScheme })
@@ -45,9 +45,12 @@ for (const colorScheme of ['dark', 'light'] as const) {
         expect(findings).toEqual([])
         await expect(page.locator('body')).toHaveCSS(
           'background-color',
-          'rgb(250, 247, 239)',
+          colorScheme === 'dark' ? 'rgb(20, 27, 42)' : 'rgb(250, 247, 239)',
         )
-        await expect(page.locator('body')).toHaveCSS('color', 'rgb(35, 55, 80)')
+        await expect(page.locator('body')).toHaveCSS(
+          'color',
+          colorScheme === 'dark' ? 'rgb(243, 242, 235)' : 'rgb(35, 55, 80)',
+        )
         expect(failures).toEqual([])
       })
     }

@@ -6,11 +6,14 @@ Status: in-progress
 
 Compare the existing application, catalog and PR #52 to the three supplied studies in a browser. Use matched scenes and hand-derived data. The owner chooses the palette, typography, direction and target-size changes at Gate A. Existing decisions remain authoritative pending that choice. Private data policy and disputed interpreter semantics retain their existing owners.
 
+Gate A handoff: [comparison and owner decisions](../design/v2/README.md). Local evidence includes 144 baseline observations, 192 proposal layout checks, 12 interactive journeys and eight matched screenshot boards. Continue at 1.2 after the owner responds.
+
 ## Progress
+PR: #55
 
 ### Phase 1: Compare and choose
 
-- [ ] 1.1 Audit the three surfaces, inspect the course and visual references, and verify three rendered alternatives
+- [x] 1.1 Audit the three surfaces, inspect the course and visual references, and verify three rendered alternatives — 48fe5c5
 - [ ] 1.2 Record the owner's Gate A decision
 
 ### Phase 2: Migrate and document

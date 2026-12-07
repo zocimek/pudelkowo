@@ -88,6 +88,22 @@ async function learnerJourney(design, width, locale) {
       else await locator.press('Enter')
     }
     await page.goto(preview(design, 'build', 'light', locale))
+    await activate(page.locator('.modes a[data-go="execution"]'))
+    assert.deepEqual(await page.locator('.boxes strong').allTextContents(), [
+      '0',
+      '0',
+      '0',
+      '0',
+    ])
+    assert.match(
+      await page.locator('.effect').innerText(),
+      /pudełku jest 0|box contains 0/,
+    )
+    assert.equal(
+      await page.locator('.io dd').last().innerText(),
+      locale === 'pl' ? 'Puste' : 'Empty',
+    )
+    await activate(page.locator('.actions a[data-go="build"]'))
     const statement = page.locator('details.task')
     assert.equal(await statement.evaluate((node) => node.open), width !== 320)
     await activate(statement.locator('summary'))

@@ -1,0 +1,475 @@
+/* A geometry studio. Indigo marks the action, while the grid stays on the
+   work surface. Controls and explanations sit on quiet solid backgrounds. */
+body[data-design='studio'] {
+  --bg: #edf2eb;
+  --paper: #fcfffa;
+  --ink: #14302b;
+  --muted: #435f55;
+  --rule: #bfcec0;
+  --accent: #273fb7;
+  --tint: #e5e9ff;
+  --on-accent: #fff;
+  --soft: #dae9d9;
+  --green: #245c42;
+  --amber: #83501d;
+  --radius: 9px;
+  --display: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --art-floor: #ceebba;
+  --art-side: #528e64;
+  --art-top: #eaf3c7;
+  --art-piece: #3e61d0;
+  --art-edge: #1d4739;
+  --art-grid: #9dc79e;
+  --rail: #15382e;
+  --rail-ink: #f1f8eb;
+  --rail-muted: #bdd9c5;
+  --rail-control: #244b3e;
+
+  &[data-theme='dark'] {
+    --bg: #121f1c;
+    --paper: #192b25;
+    --ink: #edf7e9;
+    --muted: #b6ccbd;
+    --rule: #425f50;
+    --accent: #b1baff;
+    --tint: #293448;
+    --on-accent: #132044;
+    --soft: #263d31;
+    --green: #a4ddb3;
+    --amber: #ffd18f;
+    --art-floor: #244131;
+    --art-side: #527d53;
+    --art-top: #365b3c;
+    --art-piece: #a2adff;
+    --art-edge: #c1e3be;
+    --art-grid: #395a44;
+    --rail: #142a21;
+  }
+
+  .mast {
+    padding: 0.7rem 1rem;
+    color: var(--rail-ink);
+    background-color: var(--rail);
+    border: 0;
+  }
+  .mast .brand {
+    color: var(--rail-ink);
+    font-weight: 850;
+    letter-spacing: -0.06em;
+  }
+  .brand-mark {
+    color: var(--rail);
+    background-color: #bceba9;
+    border-radius: 50%;
+  }
+  .mast .site-nav a {
+    color: var(--rail-muted);
+  }
+  .mast .site-nav a:is([aria-current='page'], [aria-current='true'], .active) {
+    background: var(--rail-ink);
+    color: var(--rail);
+    border-radius: 0.45rem;
+  }
+  .mast .prefs :is(button, select, a, summary) {
+    color: var(--rail-ink);
+    background-color: var(--rail-control);
+    border-color: var(--rail-muted);
+  }
+  .guest p {
+    color: var(--ink);
+  }
+  .mast :focus-visible {
+    outline: 3px solid #f6d582;
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display);
+  }
+  .feature-copy .primary {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  h1,
+  .feature h2,
+  .question h2 {
+    font-weight: 850;
+    line-height: 1.03;
+    letter-spacing: -0.055em;
+  }
+  h1 {
+    font-size: clamp(2.2rem, 3.65vw, 3.8rem);
+  }
+  .kicker {
+    color: var(--green);
+    font-weight: 750;
+  }
+  .crumb {
+    color: var(--muted);
+  }
+  .primary {
+    border-radius: 0.55rem;
+  }
+  .home-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+  .feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0;
+    align-items: stretch;
+    background: var(--paper);
+    border: 0;
+    border-radius: 0.85rem;
+    overflow: hidden;
+  }
+  .feature-copy {
+    min-width: 0;
+    padding: clamp(1.2rem, 3vw, 2.5rem);
+    align-self: center;
+  }
+  .feature h2,
+  .question h2 {
+    font-size: clamp(1.9rem, 3vw, 3.1rem);
+  }
+  .art {
+    background-color: var(--art-floor);
+    background-image:
+      linear-gradient(to right, var(--art-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--art-grid) 1px, transparent 1px);
+    background-size: 1.5rem 1.5rem;
+    border-radius: 0.7rem;
+  }
+  .feature .art {
+    max-width: none;
+    align-self: stretch;
+    height: auto;
+    border-radius: 0;
+  }
+
+  .activity-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: stretch;
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  .activity-list h2 {
+    grid-column: 1 / -1;
+  }
+  .activity-row {
+    height: 100%;
+    padding: 0.8rem;
+    background: var(--paper);
+    border: 0;
+    border-block-start: 3px solid var(--green);
+    border-radius: 0 0 0.45rem 0.45rem;
+  }
+  .activity-row > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .activity-row .symbol {
+    color: var(--green);
+    background: transparent;
+  }
+  .activity-row .arrow {
+    color: var(--accent);
+  }
+
+  .work-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(12rem, 0.78fr);
+    align-items: start;
+    gap: 1rem;
+  }
+  .library {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    border-block-start: 1px solid var(--rule);
+    border-radius: 0;
+    padding-inline: 0;
+  }
+  .task {
+    grid-column: 1 / -1;
+    border: 0;
+    border-radius: 0.7rem;
+    background-color: var(--soft);
+    box-shadow: none;
+  }
+  .task summary {
+    color: var(--ink);
+  }
+  .task-body {
+    display: grid;
+    grid-template-columns: minmax(9rem, 0.85fr) minmax(0, 1.3fr) minmax(
+        8rem,
+        0.8fr
+      );
+    gap: 1rem;
+    align-items: center;
+  }
+  .task-body .art {
+    max-height: 9rem;
+  }
+  .task-body .example {
+    background-color: var(--paper);
+  }
+  .editor,
+  .observation,
+  .memory,
+  .listing,
+  .question {
+    padding: clamp(0.85rem, 1.7vw, 1.35rem);
+    border: 0;
+    border-radius: 0.7rem;
+    box-shadow: none;
+    background-color: var(--paper);
+  }
+  .panel-head {
+    background-color: transparent;
+  }
+  .program {
+    display: grid;
+    gap: 0.3rem;
+  }
+  .line {
+    margin: 0;
+    border: 0;
+    border-radius: 0 0.35rem 0.35rem 0;
+    border-inline-start: 0.25rem solid var(--green);
+    background-color: var(--soft);
+  }
+  .line[data-selected='true'],
+  .line:focus-within {
+    border-inline-start-color: var(--accent);
+    background-color: var(--tint);
+  }
+  .line-no {
+    align-self: center;
+    font-weight: 700;
+  }
+  .operation {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  .operation :is(select, input) {
+    color: var(--ink);
+    border: 1px solid var(--muted);
+    border-radius: 0.3rem;
+    background-color: var(--paper);
+  }
+  .palette {
+    background: transparent;
+  }
+
+  .exec-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  .memory {
+    background: var(--soft);
+  }
+  .listing {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .memory {
+    grid-column: 1;
+  }
+  .io {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+    gap: 0.6rem;
+    overflow-wrap: anywhere;
+  }
+  .boxes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(5rem, 100%), 1fr));
+    gap: 0.4rem;
+  }
+  .box {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-block-end: 3px solid var(--green);
+    border-radius: 0.45rem;
+    box-shadow: none;
+  }
+  .box[data-changed='true'] {
+    background: var(--tint);
+    border-color: var(--accent);
+  }
+  .box small {
+    color: var(--green);
+  }
+  .box strong {
+    font-family: var(--display);
+    font-variant-numeric: tabular-nums;
+  }
+  .effect {
+    padding: 0.7rem;
+    background-color: var(--tint);
+    color: var(--ink);
+    border-radius: 0.5rem;
+  }
+
+  .lesson-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    background-color: var(--paper);
+    gap: 0;
+    align-items: stretch;
+    border-radius: 0.85rem;
+    overflow: hidden;
+  }
+  .lesson-figure {
+    align-self: stretch;
+    border: 0;
+    border-radius: 0;
+    background: var(--art-floor);
+    padding: 0;
+  }
+  .lesson-figure .art {
+    border-radius: 0;
+  }
+  .lesson-figure > p {
+    padding: 0.55rem 1rem;
+    margin: 0;
+    background-color: var(--soft);
+  }
+  .question {
+    align-self: center;
+    padding: clamp(1rem, 3vw, 2rem);
+  }
+  .choices {
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 62rem) {
+    &:has(> .mast):has(> .page),
+    :has(> .mast):has(> .page) {
+      display: grid;
+      grid-template-columns: 12rem minmax(0, 1fr);
+      align-items: start;
+    }
+    &:has(> .mast) > :not(.mast, .page),
+    :has(> .mast):has(> .page) > :not(.mast, .page) {
+      grid-column: 1 / -1;
+    }
+    .mast {
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2rem;
+      min-height: calc(100dvh - 3rem);
+      padding: 1.5rem 0.85rem;
+    }
+    .mast .brand {
+      align-self: flex-start;
+      margin-inline: 0.5rem;
+    }
+    .site-nav {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.35rem;
+      width: 100%;
+    }
+    .site-nav a {
+      padding: 0.65rem 0.75rem;
+    }
+    .mast .prefs {
+      margin-block-start: auto;
+      margin-inline: 0;
+      flex-wrap: wrap;
+    }
+    .page {
+      width: 100%;
+      max-width: 76rem;
+      margin: 0 auto;
+      padding-inline: clamp(1.5rem, 3vw, 3rem);
+    }
+  }
+  @media (max-width: 48rem) {
+    .task-body {
+      grid-template-columns: minmax(6rem, 0.6fr) minmax(0, 1fr);
+    }
+    .task-body .example {
+      grid-column: 1/-1;
+    }
+    .work-grid,
+    .exec-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .library,
+    .listing {
+      grid-column: auto;
+      grid-row: auto;
+    }
+    .mast .site-nav {
+      flex-wrap: wrap;
+    }
+  }
+  @media (max-width: 38rem) {
+    .mast {
+      padding: 0.45rem 0.75rem;
+    }
+    h1 {
+      font-size: 2rem;
+    }
+    .screen-title p {
+      margin-block: 0.25rem;
+    }
+    .home-grid {
+      gap: 1.1rem;
+    }
+    .feature,
+    .lesson-grid,
+    .task-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .task-body {
+      gap: 0.5rem;
+    }
+    .feature-copy,
+    .question {
+      padding: 0.9rem;
+    }
+    .activity-list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .activity-row {
+      gap: 0.5rem;
+      padding: 0.55rem 0.7rem;
+    }
+    .activity-row .arrow {
+      display: none;
+    }
+    .program {
+      padding-inline: 0;
+    }
+    .line {
+      flex-wrap: wrap;
+    }
+    .operation {
+      overflow-wrap: anywhere;
+    }
+    .observation .panel-head {
+      padding-block: 0.3rem;
+    }
+    .observation .effect,
+    .observation .next {
+      margin-block: 0.4rem;
+    }
+  }
+}

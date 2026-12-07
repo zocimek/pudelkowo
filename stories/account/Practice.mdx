@@ -1,0 +1,13 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks'
+import * as Examples from './Practice.stories'
+
+<Meta of={Examples} />
+
+# Timed practice and history
+
+Present the rules, time limit and activities before starting. The learner can switch tasks, enter an answer and confirm an early finish. The visible example time is fixed. The final screen identifies the local result and set revision. Use the History controls for empty history, pending independent validation or a validation error. Retry returns to pending. A private result has its own context and source. [Timed practice](https://github.com/zocimek/pudelkowo/issues/39) · [Practice history](https://github.com/zocimek/pudelkowo/issues/40)
+
+Use this pattern for an explicitly timed set. An ordinary Academy activity remains open for retry without a timer or score. Tab to Check or submit the answer with Enter. Cancel and Escape dismiss the confirmation; confirming moves focus to the result heading. Use the toolbar to compare languages and themes.
+
+<Canvas of={Examples.TimedSet} />
+<Controls of={Examples.TimedSet} />

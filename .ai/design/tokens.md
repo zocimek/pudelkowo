@@ -1,94 +1,77 @@
-# Pudełkowo design tokens
+# AlgoLab design tokens
 
-**Approved by the Product Owner, 5 December 2026.** Direction C, Cream and Sea Teal, uses cream surfaces, navy text and a sea-teal primary action in light mode, with corresponding dark-mode roles. Atkinson Hyperlegible Next and Mono serve both Learning and Lab. The tables are a design contract for future implementation. The component foundation and educational decisions live in [the reference contract](references.md).
+Orbita uses local Atkinson type, neutral learning and working surfaces, and indigo for an action or a named state. Use the same roles for both languages. These are product decisions. Classroom evidence and the questions for future pupil observation are recorded separately. [Gate A](v2/README.md#approved-at-gate-a) · [Research and B01–B08/P1–P3](references.md)
 
-## Evidence and scope
+## Raw palette and scales
 
-The app already named its four box fills, focus color and 44 px touch minimum. Its light canvas, ink and focus values survive the comparison. The prototype demonstrates labeled memory boxes and distinct instruction states. Its 1.97:1 empty-input boundary, decorative shadows and extensive spacing inventory did not justify adoption as defaults. The audit counted 9 fixed app spacings and 19 prototype spacings, including 1 and 10 off-grid values respectively. Source references below use the approved B/P decisions and F audit finding numbers. [Audit](audit.md) · [Authored values](evidence/authored.json) · [App styles](../../src/styles.css) · [Prototype styles](../../prototypes/style.css)
+Use the raw layer inside the token sheet. Component styles consume a role. The inventory includes 24 UI colors and two pigments for the counted pieces in the educational illustration. Its light and dark surfaces share a few pigments by design. [Declarations](../../src/design-system/styles/tokens.css) · [Exact inventory and scoped overrides](../../tools/token-guard/contract.json)
 
-The [visual comparison](evidence/visual-comparison.pdf) shows the same Learning and Lab examples in all three directions. Pages 5–6 show C in both themes, page 7 shows glyph and whitespace specimens, and pages 12–13 show C's palette and contrast pairs. The sample exercise and program illustrate screen behavior.
+`frost` #f4f6fb, `navy` #171b28, `white` #ffffff, `slate` #212738, `charcoal` #282e40, `periwinkle` #eceaff, `plum` #35314e, `ink` #1d233a, `chalk` #eff2fc, `graphite` #525d73, `mist` #b3bdd3, `indigo` #5144b9, `lilac` #b8adff, `deep-indigo` #221b48, `pewter` #cbd1df, `gunmetal` #485267, `steel` #617084, `silver` #a8b5c7, `green` #22674d, `mint` #96dbb4, `bronze` #87570a, `honey` #f7ce8c, `brick` #982f38, `rose` #ffa1a6, `gold` #ffd074, `ochre` #785000
 
-## Layer 1 · Raw palette and scales
+| Raw scale | Values at a 16 px root |
+| --- | --- |
+| Space | 0, 4, 8, 12, 16, 24, 32, 48 px |
+| Radius and stroke | Radii 0, 8, 12 px. Strokes 1, 2, 3 px |
+| Type | Sizes 14, 16, 18, 24, 32, 48 px and leading 20, 24, 28, 32, 40, 52 px in rem. Weights 400, 650, 700. Display tracking −0.025em |
+| Motion and icon | Durations 0, 120 ms. Ordinary icon size 20 px, stroke 2 px |
 
-Names in grouped rows map to values in the same order. Palette entries use the prefix `palette.`. Distances are CSS px at a 16 px root. Implement type sizes and line heights in relative units to preserve resizing.
+## Semantic and component roles
 
-| Token | Layer | Value | Origin | Use for | Avoid for |
-| --- | --- | --- | --- | --- | --- |
-| cream, navy, paper, slate | Raw | #FAF7EF, #141B2A, #FFFEFA, #202A3A | C, existing light surfaces | Canvas and panel aliases | Direct component styling |
-| ink, chalk, graphite, mist | Raw | #233750, #F3F2EB, #47576B, #C2CBD8 | C, B04/B06 | Text and executed-state aliases | Success or error |
-| teal, seafoam, white, deepTeal | Raw | #005E66, #83DCE1, #FFFFFF, #102C30 | C, owner | Action, action label and next instruction | Default panel fills |
-| steel, silver, umber, apricot | Raw | #617084, #A8B5C7, #964509, #FFC17D | C, F10, existing light focus | Control boundary and focus aliases | Feedback or box identity |
-| green, mint, ochre, gold, brick, rose | Raw | #176044, #88DCAA, #785000, #FFD074, #982F38, #FFA1A6 | B04/B07 | Success, warning and error aliases | Memory box identity |
-| periwinkle, denim, ice, fjord, lilac, plum, pearl, stone | Raw | #E1E8FA, #303F61, #D7E9F4, #294352, #E8E0F3, #413854, #E2E5EB, #384150 | C, B02/B04 | Box fill aliases A–D | Correctness or severity |
-| space | Raw | 0, 4, 8, 12, 16, 24, 32, 48 px | P1, F12 | Layout and touch roles | Shrinking action targets |
-| radius, stroke | Raw | Radii 0, 8, 12 px; strokes 1, 3 px | P1, F10/F12 | Shape, focus and control roles | Distinguishing correctness |
-| font.sans, font.mono | Raw | Atkinson Hyperlegible Next, Atkinson Hyperlegible Mono; local variable WOFF2 Latin and Latin Extended | T1, B02/B06, F11 | Named text roles with local system fallback | Runtime CDN dependency |
-| type.size, type.leading, type.weight | Raw | Sizes 16, 18, 24, 32 px; line heights 24, 28, 32, 40 px; weights 400, 650, 700 | Owner-approved hierarchy, T1 specimens | Assembling named type roles | Separate type systems for Learning and Lab |
-| duration, icon.size, icon.stroke | Raw | Durations 0, 120 ms; icon 20 px, stroke 2 px | B03/B05–B07 | Control feedback and Lucide icons | Interpreter timing or target size |
+The names below correspond to CSS properties with a leading `--`. Choose the role for its meaning even when two roles resolve to the same pigment.
 
-## Layer 2 · Semantic roles
+| Paint roles | Light / dark raw | Use |
+| --- | --- | --- |
+| `surface-canvas`, `surface-panel`, `surface-subtle`, `surface-selected` | frost/navy, white/slate, frost/charcoal, periwinkle/plum | Page, primary content, inset example or disabled field, and a named selection or change respectively |
+| `text-primary`, `text-secondary` | ink/chalk, graphite/mist | Main text, values and exact I/O. Use secondary for supporting content and routine save labels |
+| `surface-scrim` | 80% canvas mixed with transparency | Backdrop behind a modal confirmation. The dialog keeps its own opaque panel, text and focus surfaces. |
+| `action-primary`, `text-on-action`, `focus-ring` | indigo/lilac, white/deep-indigo, indigo/lilac | Primary fill and outer perimeter use the same pigment. Use a distinct selected surface and the appropriate programmatic state. Keep focus outside a neutral gap |
+| `border-control`, `border-divider` | steel/silver, pewter/gunmetal | Use control ink for fields, required boundaries, tray contours and box relief. Use a divider for decorative grouping |
+| `feedback-success`, `feedback-warning`, `feedback-error` | green/mint, bronze/honey, brick/rose | Attach a named outcome, recoverable warning, or location and correction. Preserve the verdict's source |
+| `execution-executed`, `execution-next` | graphite/mist, indigo/lilac | Last executed instruction and next destination. The component roles `instruction-row-executed-marker` and `instruction-row-next-marker` draw a double 3 px start rule and a solid 3 px end rule. One row can carry both |
+| `box-a` through `box-d` | all frost/charcoal | Neutral box fill. Existing Tailwind `bg-memory-a` through `bg-memory-d` continue to paint the background |
+| `memory-box-mark-a/b/c/d` | green/mint, indigo/lilac, bronze/honey, graphite/mist | Color the corresponding letter. Keep numeric values primary. Pair a changed fill with an accent edge, previous/current values and explanatory text |
+| `instruction-row-input/arithmetic/output` | green/mint, indigo/lilac, bronze/honey | Short instruction families with localized labels (B02). Use primary ink and the explicit destination for jumps/conditions |
+| `counting-tray-piece` | gold/ochre | Local counted geometry only. Contours use control ink. The three tray planes use panel, subtle and selected. Decorative grid lines use divider ink |
 
-Color pairs give the light alias first and the dark alias second. Typography triples give size / line height / weight. Use the role that conveys the meaning even when another role currently resolves to the same value.
+| Type role | Size / leading / weight | Placement |
+| --- | --- | --- |
+| `type-title` | 32/40/700, 48/52/700 above 47rem | Main learning question or page title. Pair with `type-title-tracking` |
+| `type-section`, `type-subheading` | 24/32/700, 18/24/700 | Content section, then local panel or group |
+| `type-body`, `type-interface`, `type-label`, `type-meta` | 18/28/400, 16/24/400, 16/24/650, 14/20/400 | Reading, brief UI copy, action label, secondary metadata. Use `type-emphasis-weight` for emphasis within the same recipe |
+| `type-code`, `type-box-value` | Mono 16/24/400, 24/32/650 | Assembly/data/exact output and full box values |
 
-| Token | Layer | Value | Origin | Use for | Avoid for |
-| --- | --- | --- | --- | --- | --- |
-| surface.canvas | Semantic | cream / navy | C, B01 | Page surround | Selection |
-| surface.panel | Semantic | paper / slate | C, P1 | Exercise, editor, field, feedback surface | Error emphasis |
-| text.primary | Semantic | ink / chalk | B02/B06 | Prompts, labels, output and box values | Primary action label |
-| text.secondary | Semantic | graphite / mist | B01/B06 | Supporting context on canvas or panel | De-emphasizing an important error |
-| action.primary | Semantic | teal / seafoam | C, B01/B05 | Main action fill, e.g. Step or Check | Signaling a correct answer |
-| text.onAction | Semantic | white / deepTeal | B04 | Text and icon on action.primary | Body text on panels |
-| border.control | Semantic | steel / silver | B04, F10 | Field, control and box boundaries | Sole focus cue |
-| focus.ring | Semantic | umber / apricot | B05, F1/F5 | Keyboard focus separated from the control by a canvas or panel gap | Selection, error or program counter |
-| feedback.success | Semantic | green / mint | B07/B08 | Named or symbol-labeled confirmation on a panel | Box identity or streak rewards |
-| feedback.warning | Semantic | ochre / gold | B04/B07 | Caution with an explanation on a panel | Routine hints |
-| feedback.error | Semantic | brick / rose | B07 | Error with location and recovery on a panel | Penalizing retries |
-| box.A, box.B, box.C, box.D | Semantic | A periwinkle / denim; B ice / fjord; C lilac / plum; D pearl / stone | B02/B04 | Corresponding box surface with its visible letter and number | Feedback, execution order |
-| execution.executed | Semantic | graphite / mist | B03/P2 | Last executed instruction label and marker on a panel | Next instruction |
-| execution.next | Semantic | teal / seafoam | B03/P2 | Next instruction label and marker on a panel | Attributing the previous step's effect |
-| type.title, type.section | Semantic | Next 32/40/700; Next 24/32/700 | B01/B06 | Main question or screen title; section heading | Input and output data |
-| type.body, type.label | Semantic | Next 18/28/400; Next 16/24/650 | B06/B07 | Prompt and explanation; control or action label | Space-aligned numeric columns |
-| type.code, type.boxValue | Semantic | Mono 16/24/400; Mono 24/32/650 | B02/B03/B06 | Instructions and output; the value inside a box | Long exercise prose |
-| layout.learning | Semantic | 24 px | B01/P1 | Gap between related parts of one activity, such as a prompt and its answer area | Boundary between independent learning activities |
-| layout.learningSection | Semantic | 32 px | B01/P1 | Separation between distinct learning sections or activities | Prompt-to-answer gap within one activity |
-| layout.labGroup | Semantic | 8 px | B05/P1 | Gap between sibling controls or boxes in the same group | Separation between subgroups |
-| layout.labSubgroup | Semantic | 12 px | B05/P1 | Gap between related subgroups within one region, such as the box group and its step summary | Gap between sibling controls |
-| layout.labSection | Semantic | 16 px | B05/P1 | Gap between sections of one workspace region, such as input and output in the monitor | Boundary between editor and monitor |
-| layout.labRegion | Semantic | 24 px | B05/P1 | Gap between distinct Lab regions, such as editor and monitor | Interior control spacing |
-| shape.row, shape.control, shape.group | Semantic | 0, 8, 12 px respectively | P1, F12 | Instruction row, control, group | Success or error cues |
-| control.targetMin, control.borderWidth | Semantic | 48 × 48 CSS px minimum; 1 px | B04/B05 | Interactive hit area; control boundary | Sizing the icon glyph |
-| focus.width, focus.offset | Semantic | 3 px, 3 px | B05 | Visible separated keyboard outline | Decorative panel borders |
-| depth.surface | Semantic | Flat, no shadow | B01, owner | Ordinary reading and working surfaces | Conveying execution state |
-| icon.control | Semantic | Lucide, local 20 px icon with 2 px stroke | B05–B07 | Reinforcing named actions, including Step, Stop and Reset | Replacing their visible action labels |
-| motion.feedback, motion.reduced | Semantic | 120 ms; 0 ms under prefers-reduced-motion | B03/B07/P2 | Optional control-state transition | Delaying state, output or error feedback |
+| Layout, shape or motion | Contract |
+| --- | --- |
+| `layout-learning`, `layout-learning-section` | 24 px within one learning activity, 32 px between activities |
+| `layout-lab-group/subgroup/section/region` | 8 px between sibling controls, 12 between subgroups, 16 between sections inside a workspace region, 24 between regions |
+| `layout-inline`, `inset-control`, `inset-panel` | 4 px between an operand and verb or an icon and label, 8 px control padding, 16 px ordinary panel inset |
+| `shape-row/control/group`, `depth-surface` | Use the flat role for plain lists, the 8 px control radius for editable instruction rows and the 12 px group radius for panels. Ordinary surfaces cast no shadow. A MemoryBox has three projected faces with 1 px outlines. A changed value has a 3 px front contour through `memory-box-relief-width` and visible previous-value text |
+| `control-target-min`, `control-border-width`, `focus-width`, `focus-offset` | Ordinary controls minimum 48 × 48 px, boundary 1 px, separate keyboard outline 3 px with a 3 px offset |
+| `control-editor-target-min`, `icon-editor` | Only inline operands and individually named row actions inside `[data-assembly-editor]` may use 24 × 24 px when the primary pointer is fine and no coarse pointer is available. Touch, hybrids and unknown capabilities keep 48 × 48. Glyph 16 px. Give each control its own actual hit area and reflow at enlarged text |
+| `icon-control-size`, `icon-control-stroke` | Ordinary icons 20 px with a 2 px stroke. Give icon-only buttons a localized name. Keep the existing local icon notices |
+| `motion-feedback`, `motion-reduced` | Optional feedback 120 ms, reduced to 0 ms under prefers-reduced-motion. Execution pace is an independent learner choice |
 
-Lucide assets can be shipped locally with their applicable notices. The icon size is independent of the touch target. [Lucide license and Feather attribution](https://lucide.dev/license)
+## Contrast and state
 
-## Layer 3 · Component tokens
+The browser contract compares actual foregrounds, outlines and adjacent fills with the approved hex values in each theme. Minimum 4.5:1 for normal text and 3:1 for required graphical cues. Ratios below are rounded after comparison. Include explicit labels, shapes, edge placement, keyboard focus and semantic state in the consuming control. Add a measurement when a component introduces a new adjacent color. [Browser test](../../tests/storybook/foundations.spec.ts) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
-The instruction row has two competing meanings that need distinct markers at the same location. Other elements in the samples can consume the semantic roles directly.
-
-| Token | Layer | Value | Origin | Use for | Avoid for |
-| --- | --- | --- | --- | --- | --- |
-| instructionRow.executedMarker | Component | 3 px double inline-start rule in execution.executed | B03/P2, F7 | Executed row with its visible executed label | Editor selection |
-| instructionRow.nextMarker | Component | 3 px solid inline-start rule in execution.next | B03/P2, F7 | Next row with visible next label and programmatic current-step indication | Keyboard focus |
-
-## Contrast contract
-
-Ratios use WCAG relative luminance in sRGB for opaque colors, rounded here to two decimals after comparison. Entries inside a cell follow the listed background order. The thresholds are 4.5:1 for normal text and 3:1 for large text and required non-text cues. All planned text pairs meet the normal-text threshold. Focus borders the gap on canvas or panel. New pairings need their own measurement. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
-
-| Role on background | Light ratio | Dark ratio | Minimum |
+| Consumer groups (same swatch, preserve separate meanings) | Foreground role | Background order | Light / dark, by background |
 | --- | --- | --- | --- |
-| Primary text on canvas / panel | 11.31 / 12.00 | 15.34 / 12.87 | 4.5 |
-| Primary text on A / B / C / D | 9.88 / 9.72 / 9.45 / 9.60 | 9.31 / 9.27 / 9.75 / 9.17 | 4.5 |
-| Secondary text on canvas / panel | 6.90 / 7.32 | 10.52 / 8.82 | 4.5 |
-| Action fill on canvas / panel | 7.02 / 7.45 | 10.89 / 9.14 | 3 |
-| Action label on action fill | 7.52 | 9.33 | 4.5 |
-| Boundary on canvas / panel | 4.72 / 5.00 | 8.28 / 6.95 | 3 |
-| Boundary on A / B / C / D | 4.12 / 4.05 / 3.94 / 4.00 | 5.03 / 5.00 / 5.26 / 4.95 | 3 |
-| Focus on canvas / panel | 6.22 / 6.60 | 10.80 / 9.06 | 3 |
-| Success / warning / error on panel | 7.45 / 7.06 / 7.44 | 8.85 / 9.99 / 7.50 | 4.5 |
-| Executed / next label on panel | 7.32 / 7.45 | 8.82 / 9.14 | 4.5 |
+| Body, prose, exact I/O, box value, errors’ explanatory text | text.primary | canvas, panel, subtle, selected | 14.35 / 15.34 · 15.51 / 13.30 · 14.35 / 12.07 · 13.13 / 11.04 |
+| Supporting, saving, saved locally, syncing, unexecuted, disabled | text.secondary | canvas, panel, subtle, selected | 6.12 / 9.10 · 6.62 / 7.89 · 6.12 / 7.16 · 5.61 / 6.55 |
+| Active link, selected or changed boundary, Step foreground off primary, focus with separate gap | action.primary | canvas, panel, subtle, selected | 6.75 / 8.55 · 7.30 / 7.41 · 6.75 / 6.73 · 6.18 / 6.15 |
+| Step, Run, Check, Retry main-button text/icon | text.onAction | action.primary | 7.30 / 7.93 |
+| Control edge, field, box outline and relief | border.control | canvas, panel, subtle, selected | 4.67 / 8.25 · 5.05 / 7.15 · 4.67 / 6.49 · 4.27 / 5.94 |
+| Local pass, server acknowledgement, correct prediction, read label and A letter | feedback.success | panel, subtle, selected | 6.74 / 9.27 · 6.23 / 8.42 · 5.71 / 7.70 |
+| Offline, memory-only, reauthenticate, conflict, stale, interrupted, limit, output label and C letter | feedback.warning | panel, subtle, selected | 6.18 / 10.03 · 5.72 / 9.11 · 5.23 / 8.33 |
+| Save failure, access denied, invalid operand, wrong check, runtime failure | feedback.error | panel, subtle, selected | 7.50 / 7.72 · 6.94 / 7.01 · 6.35 / 6.41 |
+| Last executed label and D letter | execution.executed | panel, subtle, selected | 6.62 / 7.89 · 6.12 / 7.16 · 5.61 / 6.55 |
+| Next instruction, arithmetic label and B letter | execution.next | panel, subtle, selected | 7.30 / 7.41 · 6.75 / 6.73 · 6.18 / 6.15 |
+| Tray outline/counter rim | art.edge | top, side, floor, piece | 5.05 / 7.15 · 4.67 / 6.49 · 4.27 / 5.94 · 3.49 / 3.43 |
+
+Disabled controls use readable secondary text on a quiet surface and expose their disabled state. Explain an unavailable action when its cause is unclear. Use an opaque tint for current navigation and tabs, a check mark for the selected option, and an independent focus ring. Reserve underlining for links embedded in prose. Exact whitespace, case outcome and the last actual effect stay visible independently of color.
+
+For D09, use secondary ink and distinct text for saving, saved locally and syncing. Reserve success for a genuine server acknowledgement. Offline, memory-only work, expired authentication and conflicts use warning. A save error or access denial uses error and offers a relevant recovery action. Identify any fixture representing server state. [D09](../specs/research/decisions/D09-local-first-autosave.md)
 
 ## Font delivery and rendering checks
 
@@ -98,17 +81,3 @@ Use local variable upright WOFF2 files with local system sans, monospace and mat
 - The two subsets omit ≤, ≥, ≠, √ and →. In the mathematical specimen Chrome used the local .SF NS fallback for those five glyphs. Verify fallback and line wrapping on the other supported platforms.
 - At a 320 CSS px sample width the two-column memory layout allowed 125 px for a number. The seven-character value `-999999` occupied 106.19 px on one line. Preserve the ASCII sign in program output and the mathematical minus in authored expressions.
 - The preformatted output specimen retained leading, repeated and trailing spaces, a blank line and its final newline. The probe checked the exact string and the rendered whitespace mode. These are specimen checks; component keyboard, touch and assistive-technology journeys still require testing at implementation.
-
-## Decisions expressed through behavior
-
-| Source | Component or product contract |
-| --- | --- |
-| B01, P1 | One dominant learning problem, optional hints and free choice of exercise. Learning and Lab are task-specific layouts of one design system with no mode switch. |
-| B02 | Preserve official Polish instruction names, distinct program/input/output roles, visible box letters and complete numeric values. Reflow boxes before a seven-character value would clip. |
-| B03, P2 | Show the last executed instruction, its actual effect and the next instruction in the default view. Derive the localized explanation deterministically from the execution state. A jump can change the next line without changing a box. A full trace may be available on demand. |
-| B04, B05 | Keep focus visible and follow the task in DOM and Tab order. A border or underline can reinforce hover or press. Use labels and a non-color cue for selected, executed, next and error states. |
-| B06 | Support PL/EN text, fallback fonts and long labels. Preserve significant whitespace in program output. |
-| B07, B08 | Locate errors and offer correction and retry. Keep personal progress and achievements private and subordinate to feedback. |
-| P3 | Paper-based reasoning remains a research candidate. Observe how families represent steps, calculations and changes before translating the practice into a UI. |
-
-**MemoryBox appearance.** The owner selected the subtly raised option on 2026-12-06. Use the existing 3 px stroke and control boundary on its lower and trailing edges. Keep A–D and their complete values visible. At 320 × 568 prefer two columns at the normal box-value size and allow a single column as text grows. [Matched comparison](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7454011058)

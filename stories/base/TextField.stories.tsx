@@ -9,9 +9,16 @@ import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
 import { FieldExample } from '../fixtures/controls'
 const argTypes = {
+  sizing: { control: 'select', options: ['standard', 'content'] },
+  density: { control: 'select', options: ['standard', 'compact'] },
   label: { control: 'text' },
   value: { control: 'text' },
+  hint: { control: 'text' },
   error: { control: 'text' },
+  type: { control: 'select', options: ['text', 'email', 'password'] },
+  inputMode: { control: 'select', options: ['text', 'numeric', 'decimal'] },
+  required: { control: 'boolean' },
+  autoComplete: { control: 'text' },
   onChange: { control: false },
 } as const satisfies Required<
   Pick<NonNullable<Meta<TextFieldProps>['argTypes']>, keyof TextFieldProps>

@@ -10,11 +10,25 @@ it.each([
   ['#/exercise/bad/path', 'missing'],
 ])('resolves %s to %s', (hash, page) => expect(pageFromHash(hash)).toBe(page))
 
-it.each(['#', '#/', '#/playground'])('opens the playground at %s', (hash) => {
+it.each(['#', '#/'])('opens the legacy playground at %s', (hash) => {
   expect(pageFromHash(hash)).toBe('playground')
 })
 
-it.each(['#/exercise/-id', '#/exercise/id-', '#/exercise/a--b', '#/unknown'])(
-  'rejects malformed or unknown route %s',
-  (hash) => expect(pageFromHash(hash)).toBe('missing'),
+it.each([
+  '#/exercise/-id',
+  '#/exercise/id-',
+  '#/exercise/a--b',
+  '#/unknown',
+  '#/academy',
+  '#/training',
+  '#/account',
+])('rejects malformed or unknown route %s', (hash) =>
+  expect(pageFromHash(hash)).toBe('missing'),
+)
+
+it.each(['playground', 'exercises', 'progress', 'home'] as const)(
+  'opens the named public section %s',
+  (section) => {
+    expect(pageFromHash('#/' + section)).toBe(section)
+  },
 )

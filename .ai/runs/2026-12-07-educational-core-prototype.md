@@ -71,3 +71,16 @@ Next: publish the checked revision and screenshot sequence for owner review befo
 Replaced the separate block action bar with ↑/↓ beside the grip and × on the right of the selected block. Every block reserves these columns and selection uses a ring and bar, so the number and sentence never move; the ✓ Selected label is gone. The narrow block screen bleeds the frame to the edge so Wypisz pudełko B fits one row at 320 px.
 verify-blocks now asserts one row with disjoint ≥24 px targets, unchanged offsets on selection, a wrapping Jeżeli, a one-position move keeping arrow focus, a grip drag, removal of the right block and EN names. Type checking, full simulation coverage, all five browser runners, root check and build passed.
 Next: owner review of the row, then stage 1 visual directions A/B in Storybook.
+
+## Progress
+
+- [x] 1.1 Integrate the accepted Orbita main revision and preserve revision-001.
+- [ ] 2.1 Connect the public shell and assigned and standalone labs to the live prototype.
+- [ ] 3.1 Migrate the remaining learning, progress and family compositions.
+- [ ] 4.1 Verify the nine walks, matched visual evidence and anonymous feedback export.
+- [ ] 5.1 Publish the verified revision and owner handoff on PR #52.
+
+### 2026-12-07 · Orbita adoption
+
+Merged main at 21a4982. Preserved the lessons from both branches and the historical research prototype.
+The accepted screen map and Laboratory contract govern the live migration. Next, connect s06 and s05.

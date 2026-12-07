@@ -11,9 +11,40 @@ npm run storybook
 
 Open [Focus and motion](http://localhost:6006/?path=/docs/foundations-focus-and-motion--docs). Change the input label or disabled state in Controls, then reset it. Open the Playground, select a language and theme, and clear the input to see the correction. Enter a whole number to recover. The [design index](../.ai/design/README.md) links the approved roles and interaction rules.
 
+## Screen map
+
+Use the locale and theme toolbars alongside Controls. The Theme toolbar and the learner header edit one preview preference. System follows changes to the operating system while the story is open. Navigating to another full-screen example carries the preference in its URL. Each screen shares the product header and Orbita controls. Use the [component foundation decision](../.ai/design/references.md#component-foundation) when choosing between HTML and a Radix interaction. Story navigation stays within the catalog. Only the public shell and its available guest interactions ship in the app. A recorded trace, send-mail response, verdict, clock, account grant or sync acknowledgement is a presentation fixture.
+
+| Screen | Story | Relevant states and learner actions | Existing requirement |
+| --- | --- | --- | --- |
+| Public home / unavailable | [Home](http://localhost:6006/?path=/story/screens-learning--home), [Returning](http://localhost:6006/?path=/story/screens-learning--returning), [Unavailable](http://localhost:6006/?path=/story/screens-learning--unavailable) | First prediction and step, resume an activity, language, appearance, guest navigation and recovery | #31, D08, B01/B05 |
+| Academy | [Path](http://localhost:6006/?path=/story/screens-learning--academy), [Lesson](http://localhost:6006/?path=/story/screens-learning--lesson) | Representation, prediction, hints, retry, effect and continuation | [Educational Core](../.ai/specs/2026-12-07-educational-core-materials-and-library.md), P1/P2 |
+| Library | [Catalog](http://localhost:6006/?path=/story/screens-learning--library), [Exercise](http://localhost:6006/?path=/story/screens-learning--exercise), [Scenario](http://localhost:6006/?path=/story/screens-learning--scenario), [Member](http://localhost:6006/?path=/story/screens-learning--scenario-member), [Revision](http://localhost:6006/?path=/story/screens-learning--revision) | Search, no matches, independent task, shared context, free order, unavailable content, revision choice | Educational Core, B01/B08 |
+| Build | [Build](http://localhost:6006/?path=/story/screens-laboratory--build) | Shared task disclosure across Build, Execution and Results; rich or short material, inline operands, empty/invalid row, reorder or remove with focus recovery, scratch versus assigned task | [Assembly Laboratory](../.ai/specs/2026-12-07-assembly-laboratory.md), B02/B05 |
+| Execution | [Execution](http://localhost:6006/?path=/story/screens-laboratory--execution) | Step, Play/Pause, speed, Run, Stop, Reset, return to edit, branch/limit/error, historical step, exact output and memory | #54, B02/B03, P2 |
+| Check and save | [Check](http://localhost:6006/?path=/story/screens-laboratory--check), [Repair walkthrough](http://localhost:6006/?path=/story/screens-laboratory--repair-walkthrough), [Draft status](http://localhost:6006/?path=/story/screens-laboratory--draft-status) | Compare exact output, replay, repair, stale result, recheck, restore input. Select a D09 state to inspect the actual storage boundary | #54, D09, B07/B08 |
+| Accounts and family | [Access](http://localhost:6006/?path=/story/screens-account--access), [Profiles](http://localhost:6006/?path=/story/screens-account--profiles), [Session](http://localhost:6006/?path=/story/screens-account--session) | Registration, explicit verification, recovery, sign-in, individual/family, profile selection/creation, password confirmation, trust, refusal/expiry, online and incomplete offline exit | [Accounts and profiles](../.ai/specs/2026-12-07-accounts-profiles-application-shell.md), Q05/Q06 |
+| Work continuity | [Drafts](http://localhost:6006/?path=/story/screens-continuity--drafts), [Conflict](http://localhost:6006/?path=/story/screens-continuity--version-conflict) | Transfer selected guest work, inspect and choose revisions, restore work, sync acknowledgement, wrong-profile return | D04/D09, #53 |
+| Timed practice / progress | [Set](http://localhost:6006/?path=/story/screens-practice--timed-set), [History](http://localhost:6006/?path=/story/screens-practice--history) | Rules, attempt, manual/expired finish, frozen local result, private history, pending or failed independent validation | E10-S01/S02, #39/#40 |
+
+For a new screen, identify the learner's immediate action, the source of each status and the return destination. Start with LearnerShell and compose a single main landmark, visible heading, related controls and local feedback. The shell owns the main landmark. Catalog screens use the shared [StoryShell](../stories/learning/StoryShell.tsx) to connect those controls to preview preferences and destinations. The camera-ready activity diagram shows the same count in the drawing and its accessible description. A decorative picture does not need counting-tray tokens. [Orbita decision](../.ai/design/v2/README.md#approved-at-gate-a) · [Component roles and contrast](../.ai/design/tokens.md)
+
+## Shared interaction foundation
+
+| Learner intent | Shared presentation | Interaction contract |
+| --- | --- | --- |
+| Choose a box, instruction, appearance or account type | Select, using the shadcn/ui Select composition and Radix Select | The trigger opens a listbox. The check marks the chosen value. Arrow keys move the highlight, Enter commits and Escape returns focus. Use compact density only in the editor. |
+| Navigate to another section | Header links and the shadcn/ui Dropdown Menu composition | More opens a menu of destinations. The current location is exposed programmatically. Escape closes one level and restores its trigger. Underlines identify links embedded in prose. |
+| Switch between editing, observing and results | Radix Tabs in the Laboratory | Tabs select a panel. Step and Check are actions inside their context. Preserve the documented focus destination for a transition started by one of these actions. |
+| Confirm a consequential action | Confirmation, using the shadcn/ui Alert Dialog composition | The dialog has a title and description. Cancel receives initial focus. Dismissal restores focus, and completing a transition takes the learner to the resulting state. |
+
+The root package pins the scoped Radix Select, Dropdown Menu and Alert Dialog primitives as runtime dependencies. The Tabs dependency serves the catalog’s Lab composition. The Build example uses the dnd-kit React pointer sensor, overlay and auto-scroll to share one insertion gesture between the palette and the program. The ordered gaps also accept a new instruction when the program is empty. Move the catalog dependencies to runtime dependencies when their respective consumers enter the application. The Vite and Tailwind configuration and local Atkinson fonts supply the application’s existing styling. Button, icon-only Button, labeled Input, native checks and disclosures use HTML semantics. The input, trigger and visible item are separate elements with their own keyboard contracts. [Component foundation decision](../.ai/design/references.md#component-foundation) · [shadcn/ui license](../public/licenses/shadcn-ui.txt)
+
+The [Laboratory workspace contract](../.ai/design/references.md#laboratory-workspace) governs task placement. Try the [extended task](http://localhost:6006/?path=/story/screens-laboratory--extended-task) for reading layout and the [conditional program](http://localhost:6006/?path=/story/screens-laboratory--conditional-program) for long instructions.
+
 ## Components
 
-- [Button](http://localhost:6006/?path=/docs/base-button--docs)
+- [Button](http://localhost:6006/?path=/docs/base-button--docs) and [Confirmation](http://localhost:6006/?path=/docs/base-confirmation--docs)
 - [TextField](http://localhost:6006/?path=/docs/base-textfield--docs)
 - [Select](http://localhost:6006/?path=/docs/base-select--docs)
 - [Disclosure](http://localhost:6006/?path=/docs/base-disclosure--docs)
@@ -21,6 +52,7 @@ Open [Focus and motion](http://localhost:6006/?path=/docs/foundations-focus-and-
 
 - [MemoryBox](http://localhost:6006/?path=/docs/product-memorybox--docs)
 - [InstructionRow](http://localhost:6006/?path=/docs/product-instructionrow--docs)
+- [OperandField](http://localhost:6006/?path=/docs/product-operandfield--docs)
 - [StepSummary](http://localhost:6006/?path=/docs/product-stepsummary--docs)
 - [ProgramOutput](http://localhost:6006/?path=/docs/product-programoutput--docs)
 
@@ -35,6 +67,7 @@ Open [Focus and motion](http://localhost:6006/?path=/docs/foundations-focus-and-
 | Answer one question, inspect evidence, then retry | [Learning](http://localhost:6006/?path=/docs/patterns-learning--docs) with a labeled field or select, Check and Feedback. Optional help follows the result. |
 | Inspect a single step and its destination | [Lab](http://localhost:6006/?path=/docs/patterns-lab--docs) with StepSummary before the editor. |
 | Choose among named options or enter a free answer | Select for a finite set and TextField for editable text. Keep the parent in control of the value. |
+| Choose what an arithmetic or conditional instruction reads | [OperandField](http://localhost:6006/?path=/docs/product-operandfield--docs) offers A–D and a directly editable integer. Keep the written draft through errors and preserve the observed step when the option list is dismissed. Use a text field for `Wypisz napis`. [Compare control anatomy](http://localhost:6006/?path=/story/base-select--control-anatomy) |
 | Read exact output or compare memory | ProgramOutput for accumulated text, MemoryBox for a box letter and its full signed value. |
 
 ## Usage and accessibility
@@ -48,7 +81,7 @@ npm run test:storybook
 
 The terminal lists each story's declared checkpoints, including the focus specimen's invalid and recovered states. A missing scan, axe violation or incomplete finding fails the gate. The nested deployment check exercises attached MDX, Controls, reset and the ArgTypes table. The [implementation plan](../.ai/runs/2026-12-05-storybook-tooling.md) records dependency selection and negative probes.
 
-The production shell follows the system color scheme. The deployment check scans its text contrast in Chromium, Firefox and WebKit under light and dark system preferences. Both Storybook theme passes verify the rendered canvas at every checkpoint with the opposite system preference.
+The production shell follows the system color scheme until the learner selects a theme. The explicit selection applies to the document and browser chrome and persists when local preference storage is available. The deployment check scans its text contrast in Chromium, Firefox and WebKit under light and dark system preferences. Both Storybook theme passes verify the rendered canvas at every checkpoint with the opposite system preference.
 
 ## Inspect foundations
 
@@ -62,7 +95,7 @@ The [Learning composition reference](http://localhost:6006/?path=/docs/patterns-
 
 Identify every synthetic specimen visibly in its current language. Use the existing synthetic label from the [design catalog](../src/locales/design.ts), as the shipped examples do.
 
-Write learner-facing PL and EN strings in the [typed catalogs](../src/locales/). Both locales retain official Polish instruction names. Label input, program and output separately, explain what changed and give a specific retry action. Preserve output bytes, including spaces and final newlines. See [B02, B03, B06 and B07](../.ai/design/references.md#screen-decisions) and the [reference traces](../.ai/specs/research/2026-12-05-assembly-runtime-reference.md).
+Write shipped PL/EN strings in the [typed catalogs](../src/locales/). Catalog-only examples can own a typed PL/EN fixture beside their stories, as in [Learning](../stories/learning/copy.ts). Render the complete Assembly sentence from the stable opcode, operands and selected locale. Use the [Assembly Laboratory language contract](../.ai/specs/2026-12-07-assembly-laboratory.md#decisions-in-play) for palette, editor, trace and accessible names. Keep display strings out of program identity and saved data. Write each task body using the instruction vocabulary for its declared language. The Storybook Laboratory glossary is a contributor reference. English learners may encounter an authored Polish-only body with its language label. The product accepts that reading gap for this release. Label input, program and output separately, explain what changed and give a specific retry action. Preserve output bytes, including spaces and final newlines. See [B02, B03, B06 and B07](../.ai/design/references.md#screen-decisions) and the [reference traces](../.ai/specs/research/2026-12-05-assembly-runtime-reference.md).
 
 ## What to avoid
 
@@ -77,6 +110,10 @@ Use a semantic CSS role or its Tailwind alias from the [shared stylesheet](../sr
 Locally the check compares with the merge base of HEAD and the fetched `origin/main`. Fetch main before validating a branch. Pull requests compare with the event's base SHA. Each feature-branch push compares with the merge base with the default branch. A push to the default branch compares with its previous tip. The command prints the selected SHA and fails when the revision is unavailable. Before a comparison revision contains the first baseline, the ceiling comes from the merged Stage 1a source tree.
 
 ## What is missing
+
+The independent attempt-history exercise found two decisions without a product contract. A per-case Check result does not define the aggregate status of a whole attempt with mixed, interrupted or unrun cases. Keep fixture outcomes explicit until a history consumer defines its taxonomy. The Library has a zero-match message; a live announcement of every positive filter count needs assistive-technology evidence before adoption. For private work, verify a return link reaches the intended task **and learner context**, retaining locale and appearance. [Assembly contract](../.ai/specs/2026-12-07-assembly-laboratory.md) · [Account scope](../.ai/specs/2026-12-07-accounts-profiles-application-shell.md)
+
+The history, account and Lab screens show example records. A future real consumer must supply the actual owner, save boundary, material revision and local or independent result from its service. Public enrollment and durable private autosave remain subject to Q05/Q06. Physical touch comfort and independent understanding of the diagrams need learner observation. [Accounts](../.ai/specs/2026-12-07-accounts-profiles-application-shell.md) · [Lab](../.ai/specs/2026-12-07-assembly-laboratory.md)
 
 The owner’s question about perceiving repeated spaces, blank lines and a final newline remains open. The manual VoiceOver/Safari and NVDA/Firefox sessions have not been performed. The owner accepted Stage 4 and deferred both observations for later completion. Follow the [manual test sequence](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7454345782) on the revision under test before proposing a presentation aid. Record speech and visual observations separately.
 

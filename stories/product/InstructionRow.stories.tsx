@@ -7,14 +7,19 @@ import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
 import { designCopy } from '../../src/locales/design'
 import { fn } from 'storybook/test'
+import { row, sentence } from '../laboratory/fixtures'
 import { RowFields } from '../fixtures/lab'
 const argTypes = {
   line: { control: 'number' },
-  locale: { control: 'select', options: ['pl', 'en'] },
+  locale: { control: false },
   executed: { control: 'boolean' },
   next: { control: 'boolean' },
   children: { control: 'text' },
   onRemove: { control: false },
+  removeLabel: { control: 'text' },
+  lineControl: { control: false },
+  moveControls: { control: false },
+  notice: { control: false },
 } as const satisfies Required<
   Pick<
     NonNullable<Meta<InstructionRowProps>['argTypes']>,
@@ -33,20 +38,37 @@ const meta = {
     children: '',
     onRemove: fn(),
   },
-  render: (args: InstructionRowProps) => (
-    <div>
-      <p>{designCopy[args.locale].synthetic}</p>
-      <InstructionRow
-        line={args.line}
-        locale={args.locale}
-        executed={args.executed}
-        next={args.next}
-        onRemove={args.onRemove}
-      >
-        {args.children || <RowFields locale={args.locale} initial="Jeżeli" />}
-      </InstructionRow>
-    </div>
-  ),
+  render: (args: InstructionRowProps, { globals }) => {
+    const locale = globals.locale === 'pl' ? 'pl' : 'en'
+    const selfJump = { ...row('jump', 'loop'), yes: 'loop' }
+    return !args.onRemove ? (
+      <ol>
+        <InstructionRow
+          line={args.line}
+          locale={locale}
+          executed={args.executed}
+          next={args.next}
+        >
+          {args.children || sentence(selfJump, [selfJump], locale)}
+        </InstructionRow>
+      </ol>
+    ) : (
+      <div data-assembly-editor="">
+        <p>{designCopy[locale].synthetic}</p>
+        <InstructionRow
+          line={args.line}
+          locale={locale}
+          executed={args.executed}
+          next={args.next}
+          onRemove={args.onRemove}
+        >
+          {args.children || (
+            <RowFields locale={locale} initial="condition" line={args.line} />
+          )}
+        </InstructionRow>
+      </div>
+    )
+  },
 } satisfies Meta<typeof InstructionRow>
 export default meta
 export const Playground: StoryObj<typeof meta> = {
@@ -71,7 +93,11 @@ export const Next: StoryObj<typeof meta> = {
   },
 }
 export const SelfLoop: StoryObj<typeof meta> = {
-  args: { executed: true, next: true },
+  args: {
+    executed: true,
+    next: true,
+    onRemove: undefined,
+  },
   parameters: { checkpoints: inventory['product-instructionrow--self-loop'] },
   play: async (context) => {
     await scan(context, 'initial')

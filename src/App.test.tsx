@@ -13,8 +13,10 @@ it('labels the current section and its exercise detail for assistive technology'
   expect(link.getAttribute('aria-current')).toBe('page')
   window.history.replaceState(null, '', '#/exercise/boxes')
   fireEvent(window, new Event('hashchange'))
-  expect(link.getAttribute('aria-current')).toBe('location')
-  expect(document.title).toBe('Zadanie · Pudełkowo')
+  expect(
+    screen.getByRole('link', { name: 'Zadania' }).getAttribute('aria-current'),
+  ).toBe('location')
+  expect(document.title).toBe('Zadanie · AlgoLab')
 })
 
 it('offers a route back from an unknown page', () => {
@@ -38,4 +40,49 @@ it('explains a failed save and clears the notice after a successful retry', () =
   fireEvent.click(screen.getByRole('button', { name: 'PL' }))
   expect(screen.queryByRole('status')).toBeNull()
   expect(document.documentElement.lang).toBe('pl')
+})
+
+it('renders the learner home inside a single public main landmark', () => {
+  window.history.replaceState(null, '', '#/home')
+  render(<App />)
+  expect(screen.getAllByRole('main')).toHaveLength(1)
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+    'Co zrobi ta instrukcja?',
+  )
+  expect(screen.queryByRole('link', { name: 'Akademia' })).toBeNull()
+  expect(screen.getByText('Zwiększ A o 1').getAttribute('lang')).toBe('pl')
+  fireEvent.click(screen.getByRole('button', { name: 'Wykonaj krok' }))
+  fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+  expect(screen.getByText('Increase A by 1').getAttribute('lang')).toBe('en')
+  expect(screen.getByText('A = 3')).toBeDefined()
+  expect(screen.getByRole('button', { name: 'Start again' })).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'PL' }))
+  expect(screen.getByText('Zwiększ A o 1').getAttribute('lang')).toBe('pl')
+  expect(screen.getByText('A = 3')).toBeDefined()
+})
+
+it('saves an explicit theme or explains its session-only fallback independently of the language', () => {
+  vi.spyOn(preference, 'saveAppearance')
+    .mockReturnValueOnce(false)
+    .mockReturnValue(true)
+  vi.spyOn(preference, 'saveLocale').mockReturnValue(false)
+  render(<App />)
+  const theme = screen.getByRole('combobox', { name: 'Motyw' })
+  fireEvent.keyDown(theme, { key: 'ArrowDown' })
+  fireEvent.keyDown(screen.getByRole('option', { name: 'Ciemny' }), {
+    key: 'Enter',
+  })
+  expect(document.documentElement.dataset.shellTheme).toBe('dark')
+  expect(screen.getByRole('status').textContent).toContain('Wybrany motyw')
+  fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+  expect(screen.getByRole('status').textContent).toContain('Your theme choice')
+  expect(screen.getByRole('status').textContent).toContain(
+    'Your language choice',
+  )
+  fireEvent.keyDown(theme, { key: 'ArrowDown' })
+  fireEvent.keyDown(screen.getByRole('option', { name: 'System' }), {
+    key: 'Enter',
+  })
+  expect(screen.getByRole('status').textContent).not.toContain('theme')
+  expect(screen.getByRole('status').textContent).toContain('language')
 })

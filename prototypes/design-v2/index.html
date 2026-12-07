@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AlgoLab · Porównanie kierunków</title>
+    <style>
+      @import url('../../src/design-system/styles/fonts.css');
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #212737;
+        background: #f4f5f8;
+        font:
+          1rem/1.5 'Atkinson Hyperlegible Next',
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 76rem;
+        padding: clamp(1rem, 5vw, 4rem);
+        margin: auto;
+      }
+      header {
+        margin-bottom: 2rem;
+      }
+      h1 {
+        font-size: clamp(2rem, 4vw, 3.8rem);
+        letter-spacing: -0.06em;
+        line-height: 1.04;
+        margin: 0.7rem 0;
+      }
+      header p {
+        max-width: 62ch;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+        gap: 1.15rem;
+      }
+      article {
+        padding: 1.3rem;
+        background: white;
+        border-radius: 0.7rem;
+        border: 1px solid #d5d9e3;
+        display: flex;
+        flex-direction: column;
+      }
+      h2 {
+        font-size: 2.7rem;
+        margin: 1.2rem 0 0;
+        letter-spacing: -0.03em;
+      }
+      small {
+        display: block;
+        color: #546172;
+        font: 600 0.85rem system-ui;
+        letter-spacing: 0;
+      }
+      article p {
+        margin: 0.5rem 0 1.4rem;
+      }
+      nav {
+        margin-top: auto;
+      }
+      a {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.65rem 0;
+        border-top: 1px solid #d5d9e3;
+        color: inherit;
+        text-decoration: none;
+      }
+      a:hover {
+        color: #5144b9;
+        text-decoration: underline;
+      }
+      a:focus-visible {
+        outline: 3px solid #5144b9;
+      }
+      .ribbon {
+        height: 0.65rem;
+        border-radius: 0.2rem;
+        background: linear-gradient(
+          to right,
+          #5144b9 40%,
+          #c9c6ef 40% 75%,
+          #f6bf66 75%
+        );
+      }
+      .atlas .ribbon {
+        background: linear-gradient(
+          to right,
+          #893b26 40%,
+          #d1b89a 40% 75%,
+          #45392b 75%
+        );
+      }
+      .studio .ribbon {
+        background: linear-gradient(
+          to right,
+          #125346 40%,
+          #b5e3d3 40% 75%,
+          #435ede 75%
+        );
+      }
+      .atlas h2 {
+        font-family: Georgia, serif;
+      }
+      fieldset {
+        display: flex;
+        gap: 0.45rem 1rem;
+        flex-wrap: wrap;
+        border: 0;
+        padding: 0;
+        margin: 1.4rem 0;
+      }
+      legend {
+        font-weight: bold;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        min-height: 2.5rem;
+      }
+      select {
+        font: inherit;
+        padding: 0.25rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>AlgoLab · Faza A</small>
+        <h1>Trzy kierunki projektu</h1>
+        <p>
+          Porównaj tę samą misję na czterech ekranach. Widok wykonania otwiera
+          się tuż po dodaniu drugiej grupy. Zarys pochodzi z zadania „Trzy tace”
+          w specyfikacji Laboratorium.
+        </p>
+      </header>
+      <fieldset>
+        <legend>Ustawienia podglądu</legend>
+        <label
+          >Język
+          <select id="lang">
+            <option value="pl">Polski</option>
+            <option value="en">English</option>
+          </select></label
+        ><label
+          >Motyw
+          <select id="theme">
+            <option value="light">Jasny</option>
+            <option value="dark">Ciemny</option>
+          </select></label
+        >
+      </fieldset>
+      <div class="grid">
+        <article class="workbench">
+          <div class="ribbon"></div>
+          <h2><small>A / Pracownia Assembly</small>Orbita</h2>
+          <p>
+            Najwięcej miejsca na program. Zadanie i paleta są pod ręką, a
+            pojedynczy krok ma własny widok.
+          </p>
+          <nav aria-label="Orbita">
+            <a href="preview.html?design=workbench&amp;screen=home"
+              >Start ucznia <span>↗</span></a
+            ><a href="preview.html?design=workbench&amp;screen=build"
+              >Budowanie programu <span>↗</span></a
+            ><a href="preview.html?design=workbench&amp;screen=execution"
+              >Wykonanie · B = 8 <span>↗</span></a
+            ><a href="preview.html?design=workbench&amp;screen=academy"
+              >Misja Akademii <span>↗</span></a
+            >
+          </nav>
+        </article>
+        <article class="atlas">
+          <div class="ribbon"></div>
+          <h2><small>B / Matematyczny atlas</small>Atlas</h2>
+          <p>
+            Treść zadania na marginesie, obliczenia w wierszach. Zależności
+            można czytać jak rozwiązaną stronę podręcznika.
+          </p>
+          <nav aria-label="Atlas">
+            <a href="preview.html?design=atlas&amp;screen=home"
+              >Start ucznia <span>↗</span></a
+            ><a href="preview.html?design=atlas&amp;screen=build"
+              >Budowanie programu <span>↗</span></a
+            ><a href="preview.html?design=atlas&amp;screen=execution"
+              >Wykonanie · B = 8 <span>↗</span></a
+            ><a href="preview.html?design=atlas&amp;screen=academy"
+              >Misja Akademii <span>↗</span></a
+            >
+          </nav>
+        </article>
+        <article class="studio">
+          <div class="ribbon"></div>
+          <h2><small>C / Pracownia wizualna</small>Studio</h2>
+          <p>
+            Najpierw zobacz grupy żetonów, potem powiąż ruch z instrukcją i
+            stanem pudełka.
+          </p>
+          <nav aria-label="Studio">
+            <a href="preview.html?design=studio&amp;screen=home"
+              >Start ucznia <span>↗</span></a
+            ><a href="preview.html?design=studio&amp;screen=build"
+              >Budowanie programu <span>↗</span></a
+            ><a href="preview.html?design=studio&amp;screen=execution"
+              >Wykonanie · B = 8 <span>↗</span></a
+            ><a href="preview.html?design=studio&amp;screen=academy"
+              >Misja Akademii <span>↗</span></a
+            >
+          </nav>
+        </article>
+      </div>
+    </main>
+    <script>
+      function updateLinks() {
+        for (const link of document.querySelectorAll('nav a')) {
+          const url = new URL(link.href)
+          url.searchParams.set('lang', document.getElementById('lang').value)
+          url.searchParams.set('theme', document.getElementById('theme').value)
+          link.href = url.href
+        }
+      }
+      document.querySelector('fieldset').addEventListener('change', updateLinks)
+      updateLinks()
+    </script>
+  </body>
+</html>

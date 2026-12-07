@@ -1,0 +1,284 @@
+[data-laboratory] {
+  display: grid;
+  gap: var(--layout-lab-section);
+  min-width: 0;
+  color: var(--text-primary);
+  font: var(--type-interface);
+  overflow-wrap: anywhere;
+}
+[data-laboratory] h1 {
+  font: var(--type-title);
+  letter-spacing: var(--type-title-tracking);
+}
+[data-laboratory] h2,
+[data-laboratory] h3 {
+  font: var(--type-subheading);
+}
+[data-labor-crumb],
+[data-laboratory] small,
+[data-laboratory] footer,
+[data-laboratory] dt,
+[data-labor-save] {
+  color: var(--text-secondary);
+  font: var(--type-meta);
+}
+[data-laboratory] summary {
+  min-height: var(--control-target-min);
+  max-width: 100%;
+}
+[data-laboratory] :is(button:enabled, summary) {
+  cursor: pointer;
+}
+[data-labor-actions],
+[data-labor-anatomy='editor'] header,
+[data-labor-example] dl,
+[data-labor-cases] dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--layout-lab-group);
+}
+[data-labor-tabs] {
+  display: grid;
+  min-width: 0;
+  gap: var(--layout-lab-section);
+}
+[data-labor-workspace] {
+  min-width: 0;
+}
+[data-labor-workspace] > [data-task-instructions] {
+  margin-block-end: var(--layout-lab-section);
+}
+[data-labor-tabs] [role='tabpanel'][hidden] {
+  display: none;
+}
+[data-labor-modes] {
+  display: flex;
+  justify-self: start;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  background: var(--surface-subtle);
+  border-radius: var(--shape-control);
+  padding: var(--layout-inline);
+}
+[data-labor-modes] button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-target-min);
+  min-width: var(--control-target-min);
+  padding-inline: var(--inset-control);
+  font: var(--type-interface);
+  color: var(--text-secondary);
+  border-radius: var(--shape-control);
+}
+[data-labor-modes] button:hover {
+  color: var(--text-primary);
+}
+[data-labor-modes] button[data-state='active'] {
+  background: var(--surface-selected);
+  color: var(--action-primary);
+  font-weight: var(--type-emphasis-weight);
+}
+[data-labor-grid] {
+  display: grid;
+  align-items: start;
+  gap: var(--layout-lab-section);
+}
+[data-labor-grid='build'] {
+  grid-template-columns: minmax(0, 1fr) 19rem;
+}
+[data-labor-grid='execution'] {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-areas: 'controls controls controls' 'observation memory trace' 'io io trace';
+}
+[data-labor-anatomy='observation'] {
+  grid-area: observation;
+}
+[data-execution-controls] {
+  grid-area: controls;
+}
+[data-labor-anatomy='memory'] {
+  grid-area: memory;
+}
+[data-labor-anatomy='trace'] {
+  grid-area: trace;
+}
+[data-labor-anatomy='io'] {
+  grid-area: io;
+}
+[data-labor-anatomy]:not([data-task-instructions]),
+[data-labor-palette],
+[data-labor-grid] > [data-instruction-palette] {
+  min-width: 0;
+  background: var(--surface-panel);
+  border: var(--control-border-width) solid var(--border-divider);
+  border-radius: var(--shape-group);
+  padding: var(--inset-panel);
+  display: grid;
+  gap: var(--layout-lab-subgroup);
+}
+[data-labor-palette] {
+  display: block;
+}
+[data-labor-palette] summary {
+  align-content: center;
+  font: var(--type-subheading);
+}
+[data-labor-palette] [data-instruction-palette] > h2 {
+  display: none;
+}
+[data-labor-example],
+[data-step-effect],
+[data-caution] {
+  border-radius: var(--shape-control);
+  padding: var(--inset-panel);
+  background: var(--surface-subtle);
+}
+[data-labor-example] dl,
+[data-labor-cases] dl {
+  gap: var(--layout-lab-region);
+}
+[data-labor-anatomy='editor'] header {
+  justify-content: space-between;
+}
+[data-labor-anatomy='editor'] header,
+[data-labor-anatomy] > h2,
+[data-instruction-palette] > h2 {
+  border-block-end: var(--control-border-width) solid var(--border-divider);
+  padding-block-end: var(--layout-lab-subgroup);
+}
+[data-laboratory] code,
+[data-labor-example] dd,
+[data-labor-anatomy] pre {
+  font: var(--type-code);
+}
+[data-labor-anatomy='trace'] ol {
+  list-style: none;
+  padding: 0;
+}
+[data-field-error] {
+  color: var(--feedback-error);
+}
+[data-labor-input] {
+  display: grid;
+  min-width: 0;
+  gap: var(--layout-lab-subgroup);
+  border-block-start: var(--control-border-width) solid var(--border-divider);
+  padding-block-start: var(--layout-lab-subgroup);
+}
+[data-labor-input] [data-input-measure] {
+  min-width: min(100%, 12ch);
+}
+[data-input-examples] {
+  min-width: 0;
+}
+[data-input-examples] legend {
+  color: var(--text-secondary);
+  font: var(--type-meta);
+  margin-block-end: var(--layout-inline);
+}
+[data-input-examples] > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--layout-inline);
+}
+[data-input-examples] button {
+  font: var(--type-code);
+}
+[data-step-effect] {
+  background: var(--surface-selected);
+}
+[data-step-effect] strong {
+  display: block;
+  font: var(--type-box-value);
+}
+[data-labor-next] p {
+  font: var(--type-label);
+}
+[data-labor-io] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+[data-labor-io] > div {
+  min-width: 0;
+}
+[data-labor-io] [data-labor-input] {
+  margin-block-start: var(--layout-lab-group);
+}
+[data-labor-io] pre {
+  padding: var(--inset-control);
+  background: var(--surface-subtle);
+  border-radius: var(--shape-control);
+}
+
+[data-labor-io] h2 {
+  font: var(--type-meta);
+}
+[data-labor-cases] {
+  list-style: none;
+  padding: 0;
+}
+[data-labor-cases] li {
+  padding-block: var(--layout-lab-section);
+  border-block-start: var(--control-border-width) solid var(--border-divider);
+}
+[data-case-state='passed'] h3 {
+  color: var(--feedback-success);
+}
+[data-case-state='failed'] h3 {
+  color: var(--feedback-error);
+}
+[data-case-state='interrupted'] h3 {
+  color: var(--feedback-warning);
+}
+[data-space-toggle] {
+  display: flex;
+  align-items: center;
+  gap: var(--layout-lab-group);
+}
+[data-laboratory] footer {
+  border-block-start: var(--control-border-width) solid var(--border-divider);
+  padding-block: var(--layout-lab-subgroup);
+}
+/* The narrow palette precedes the editor in both reading and keyboard order. */
+[data-labor-grid='build']:has([data-labor-palette]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-labor-grid='build']:has([data-labor-palette]) > details:not([open]) {
+  padding: var(--layout-inline) var(--inset-control);
+}
+@media (max-width: 70rem) {
+  [data-labor-grid='execution'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'controls controls' 'observation memory' 'trace io';
+  }
+}
+@media (max-width: 47rem) {
+  [data-labor-grid='execution'] {
+    grid-template-areas: 'observation' 'controls' 'memory' 'io' 'trace';
+  }
+  [data-labor-io] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-labor-grid='execution'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-labor-crumb] {
+    display: none;
+  }
+}
+
+[data-labor-anatomy='editor'] [role='status']:empty {
+  display: none;
+}
+[data-space-toggle] {
+  min-height: var(--control-target-min);
+}
+[data-labor-anatomy='editor'] header {
+  align-items: baseline;
+}
+[data-labor-anatomy] > [data-control='button'] {
+  justify-self: start;
+}

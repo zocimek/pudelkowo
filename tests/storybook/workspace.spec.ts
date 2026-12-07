@@ -1,0 +1,182 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { catalog } from './deployment'
+
+function story(id: string, locale = 'en', theme = 'dark') {
+  return (
+    catalog +
+    'iframe.html?' +
+    new URLSearchParams({
+      id: 'screens-laboratory--' + id,
+      viewMode: 'story',
+      globals: 'locale:' + locale + ';theme:' + theme,
+    })
+  )
+}
+
+async function rect(locator: Locator) {
+  return locator.evaluate((node) => {
+    const { x, top, bottom, width } = node.getBoundingClientRect()
+    return { x, top, bottom, width }
+  })
+}
+
+async function expectWorkspaceOrder(page: Page) {
+  const title = await rect(page.getByRole('heading', { level: 1 }))
+  const modes = await rect(page.getByRole('tablist'))
+  const task = await rect(page.locator('[data-labor-anatomy=task]'))
+  const workspace = await rect(
+    page.locator(
+      '[data-labor-grid]:visible, [data-labor-anatomy=results]:visible',
+    ),
+  )
+  expect(title.bottom).toBeLessThanOrEqual(modes.top + 1)
+  expect(modes.bottom).toBeLessThanOrEqual(task.top + 1)
+  expect(task.bottom).toBeLessThanOrEqual(workspace.top + 1)
+  expect(task.x).toBeCloseTo(workspace.x, 0)
+  expect(task.width).toBeCloseTo(workspace.width, 0)
+}
+
+for (const setup of [
+  { width: 1440, height: 900, locale: 'en', theme: 'dark', enlarged: false },
+  { width: 320, height: 568, locale: 'pl', theme: 'light', enlarged: true },
+]) {
+  test(
+    'the full-width task preserves the workspace at ' + setup.width,
+    async ({ page }) => {
+      await page.setViewportSize({ width: setup.width, height: setup.height })
+      await page.goto(story('build', setup.locale, setup.theme))
+      const panel = page.locator('[data-labor-anatomy=task] > details')
+      await expect(panel).toHaveJSProperty('open', true)
+      if (setup.enlarged)
+        await page.addStyleTag({
+          content: 'html { font-size: 200% !important }',
+        })
+      await page.evaluate(() => document.fonts.ready)
+      const editor = page.locator('[data-labor-anatomy=editor]')
+      const palette = page.locator(
+        '[data-labor-grid=build] > [data-instruction-palette], [data-labor-palette]',
+      )
+      const editorBefore = await rect(editor)
+      const paletteBefore = await rect(palette)
+      await expectWorkspaceOrder(page)
+      const trigger = panel.locator('summary')
+      const label =
+        setup.locale === 'pl' ? 'Treść zadania' : 'Task instructions'
+      await expect(trigger).toHaveAccessibleName(label)
+      const selectedTab = page.getByRole('tab', { selected: true })
+      await selectedTab.press('Tab')
+      await expect(page.getByRole('tabpanel')).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(trigger).toBeFocused()
+      await trigger.press('Space')
+      await expect(trigger).toBeFocused()
+      await expect(panel).toHaveJSProperty('open', false)
+      const brief =
+        setup.locale === 'pl'
+          ? 'Oblicz łączną liczbę żetonów.'
+          : 'Find the total number of counters.'
+      await expect(trigger).toHaveAccessibleName(label + ' ' + brief)
+      await expect(panel.locator('[data-task-body]')).toBeHidden()
+      expect((await rect(editor)).width).toBeCloseTo(editorBefore.width, 1)
+      expect((await rect(palette)).width).toBeCloseTo(paletteBefore.width, 1)
+      expect((await rect(editor)).top).toBeLessThan(editorBefore.top)
+      for (const tab of await page.getByRole('tab').all()) {
+        await tab.click()
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
+        await expect(panel).toHaveJSProperty('open', false)
+        await expectWorkspaceOrder(page)
+      }
+      await trigger.press('Enter')
+      await expect(panel).toHaveJSProperty('open', true)
+      await expect(trigger).toBeFocused()
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(setup.width)
+    },
+  )
+}
+
+test('replaying a failed case keeps the chosen task disclosure, execution and verdict', async ({
+  page,
+}) => {
+  await page.goto(story('check'))
+  const panel = page.locator('[data-labor-anatomy=task] > details')
+  const trigger = panel.locator('summary')
+  const cases = page.locator('[data-labor-cases] li')
+  await expect(cases.first()).toBeVisible()
+  const verdict = await cases.allTextContents()
+  const originalPanel = await panel.elementHandle()
+  await expect(panel).toHaveJSProperty('open', true)
+  await trigger.press('Space')
+  await page.getByRole('button', { name: 'Replay this case · 2' }).click()
+  await expect(panel).toHaveJSProperty('open', false)
+  const step = page.getByRole('button', { name: 'Step', exact: true })
+  await step.click()
+  await step.click()
+  const effect = page.locator('[data-step-effect]')
+  await expect(effect).toContainText('B 0 → 2')
+  const next = await page.locator('[data-labor-next]').innerText()
+  await trigger.press('Enter')
+  await expect(trigger).toBeFocused()
+  await expect(panel).toHaveJSProperty('open', true)
+  await expect(effect).toContainText('B 0 → 2')
+  await expect(page.locator('[data-labor-next]')).toHaveText(next, {
+    useInnerText: true,
+  })
+  await expect(page.locator('[data-labor-input]')).toContainText(
+    'Active test input · "2"',
+  )
+  const execution = page.getByRole('tab', { name: 'Execution' })
+  await execution.press('ArrowRight')
+  const results = page.getByRole('tab', { name: 'Results' })
+  await expect(results).toBeFocused()
+  await expect(results).toHaveAttribute('aria-selected', 'true')
+  await expect(panel).toHaveJSProperty('open', true)
+  expect(await cases.allTextContents()).toEqual(verdict)
+  expect(await originalPanel?.evaluate((node) => node.isConnected)).toBe(true)
+})
+
+test('the material controls what learners can read and independent programs omit the task', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(story('extended-task'))
+  const task = page.locator('[data-labor-anatomy=task]')
+  await expect(
+    task.getByRole('heading', { name: 'How does the total change?' }),
+  ).toBeVisible()
+  await expect(
+    task.getByRole('table', {
+      name: 'Counters collected after each tray (4 per tray)',
+    }),
+  ).toBeVisible()
+  await expect(task.getByRole('cell')).toHaveText(['4', '8', '12'])
+  await expect(task.locator('pre[data-output]')).toHaveText(['12', '27'])
+  await expect(task.getByText('Example 2', { exact: true })).toBeVisible()
+  await expect(task.locator('[data-task-illustration]')).toBeVisible()
+  await page.goto(story('conditional-program'))
+  await expect(task.locator('[data-task-body]')).toBeVisible()
+  await expect(task.locator('[data-task-illustration]')).toHaveCount(0)
+  const operand = page.getByRole('textbox', { name: 'Operand · Line 02' })
+  await operand.fill('-007')
+  await task.locator('summary').press('Enter')
+  await page.getByRole('tab', { name: 'Execution' }).click()
+  await page.getByRole('tab', { name: 'Build' }).click()
+  await expect(operand).toHaveValue('-007')
+  await expect(task.locator('details')).toHaveJSProperty('open', false)
+  await page.goto(story('collapsed-task'))
+  await expect(task.locator('details')).toHaveJSProperty('open', false)
+  await task.locator('summary').press('Enter')
+  await expect(task.locator('[data-task-body]')).toBeVisible()
+  for (const id of ['empty-program', 'long-program']) {
+    await page.goto(story(id))
+    await expect(page.getByRole('tab', { name: 'Build' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(task).toHaveCount(0)
+    await page.getByRole('tab', { name: 'Execution' }).click()
+    await expect(page.locator('[data-labor-anatomy=observation]')).toBeVisible()
+    await expect(task).toHaveCount(0)
+  }
+})

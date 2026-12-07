@@ -8,7 +8,12 @@ export type StepSummaryProps = {
 export function StepSummary({ observation, locale }: StepSummaryProps) {
   const result = observation && formatStep(observation, locale)
   return (
-    <div role="status" aria-label={labCopy[locale].summary} aria-atomic="true">
+    <div
+      key={locale}
+      role="status"
+      aria-label={labCopy[locale].summary}
+      aria-atomic="true"
+    >
       {result ? (
         <>
           <p>{result.instruction}</p>

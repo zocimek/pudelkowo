@@ -3,8 +3,38 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#faf7ef" />
-    <title>Pudełkowo</title>
+    <meta
+      name="theme-color"
+      data-theme="light"
+      media="(prefers-color-scheme: light)"
+      content="#f4f6fb"
+    />
+    <meta
+      name="theme-color"
+      data-theme="dark"
+      media="(prefers-color-scheme: dark)"
+      content="#171b28"
+    />
+    <script>
+      // The bundled app may still be downloading when the browser paints the canvas.
+      // Keep the storage key in sync with localePreference.ts.
+      ;(() => {
+        let theme
+        try {
+          theme = localStorage.getItem('pudelkowo-theme')
+        } catch {
+          return
+        }
+        if (theme !== 'light' && theme !== 'dark') return
+        document.documentElement.dataset.shellTheme = theme
+        for (const meta of document.querySelectorAll(
+          'meta[name="theme-color"][data-theme]',
+        )) {
+          meta.media = meta.dataset.theme === theme ? 'all' : 'not all'
+        }
+      })()
+    </script>
+    <title>AlgoLab</title>
   </head>
   <body>
     <div id="root"></div>

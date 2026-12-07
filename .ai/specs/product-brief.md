@@ -1,14 +1,16 @@
-# AssemblyLearning — product brief
+# AlgoLab — product brief
 
 - Date: 2026-12-04
 - Mode: own · Owner: Product Owner · Full refresh with independent skeptical review
 - Evidence basis: one parent's retrospective account of practice with their daughter. The concept draws on the same family. Mockups demonstrate interactions. Public benchmarks document alternatives. Independent learner demand and educational effects remain unmeasured.
-- Coverage: 32 claims — 26 sourced (interview 3, data 0, document 21, product 1, benchmark 1), 0 synthetic, 6 assumed; 5 entries on the collection plan
+- Baseline discovery coverage (2026-12-04): 32 claims — 26 sourced (interview 3, data 0, document 21, product 1, benchmark 1), 0 synthetic, 6 assumed; 5 entries on the collection plan
 - Synthetic hypotheses outside Coverage: 0
 - Definition of Ready: Product Owner approved the direction, scope and preparation of a bounded core backlog. Engineering Foundations is the first planning batch under D06. Each story and public release has a separate readiness decision.
 - Sources: [Interview](research/interviews/family-contest-practice.md), [owner decision](research/decisions/D02-build-and-validate.md), [research index](research/README.md).
 
 ## Decision summary
+
+[D08](research/decisions/D08-independent-learning-and-feature-sequence.md) sets the working name, independent learner audience and order of the next feature specifications.
 
 Build a public learning platform covering mathematical understanding, algorithmic thinking and educational Assembly. D02 supersedes D01. D03 clarifies how learners can approach the same subject through a standalone exercise or a shared problem scenario. Develop the core and observe learning in parallel. The parent account grounds an initial learner problem. D04 adds optional accounts and cross-device continuity. D05 establishes the backend foundation. Cross-device demand is the owner's hypothesis; the parent interview describes learning with existing tasks.
 
@@ -20,7 +22,7 @@ Learners can continue locally as guests or choose a private learning profile to 
 
 ## Target group and stakeholders
 
-- Initial audience: Polish-speaking learners, including children practicing independently or with an adult. The Product Owner chose this audience and decides scope. [DOCUMENT] [D02](research/decisions/D02-build-and-validate.md)
+- Initial collection: Polish-speaking primary-school learners studying mathematics, logic, algorithms and programming independently. A parent can help at the learner’s request. Older learners can work independently and use their own account when eligible. Preserve room for secondary-school material in future collections. The Product Owner chose this audience and decides scope. [DOCUMENT] [D02](research/decisions/D02-build-and-validate.md) · [D08](research/decisions/D08-independent-learning-and-feature-sequence.md)
 - Observed setting: one parent helping their daughter with existing InstaLogik exercises. [INTERVIEW] [Parent account](research/interviews/family-contest-practice.md)
 - Access is free under R01. Teachers are potential stakeholders for later authoring research (A04).
 
@@ -55,7 +57,7 @@ Release a functioning platform under the active business rules. A guest can open
 - Interactive academy with lessons, graduated hints and local progress. Initial activities include writing a program, predicting output, filling in instructions, and solving mathematical and algorithmic tasks without programming.
 - Basic individual practice contests built from existing tasks, with a time limit, scoring and a results summary.
 
-- Optional individual accounts (including minors subject to launch gates) and parent accounts managing separate child profiles. Authentication, recovery, preferences, export and account deletion. Persistent profile-owned progress, completed and unfinished exercises, programs, drafts, attempts, solution history and practice contest results. Selective guest transfer and cross-device synchronization.
+- Optional individual accounts (including minors subject to launch gates) and optional family accounts managing separate learning profiles. Authentication, recovery, preferences, export and account deletion. Persistent profile-owned progress, completed and unfinished exercises, programs, drafts, attempts, solution history and practice contest results. Selective guest transfer and cross-device synchronization.
 - A documented API serves educational materials and authorized private data. The web client is its first consumer. Signed-in final submissions can receive independent backend validation.
 
 **Later** — Additional exercise types, advanced optimization challenges, counterexample finding, richer interactive problem visualizations, program sharing, extended learning paths and an exercise creator. A native mobile client is a future option using the documented API. Prioritizing teacher authoring requires separate evidence.
@@ -64,7 +66,7 @@ Release a functioning platform under the active business rules. A guest can open
 
 ### Delivery batches within Now
 
-The order reflects dependencies. An exercise that needs no interpreter can proceed while the runtime PoC is being assessed. Local contest practice can proceed before account synchronization. Open questions retain their status in every batch.
+D08 schedules the account and shell specification first and the Assembly Laboratory specification second. The batch numbers below group delivery responsibilities. Their actual order follows story dependencies. An exercise that needs no interpreter can proceed while the runtime PoC is being assessed. Local contest practice can proceed before account synchronization. Open questions retain their status in every batch.
 
 | Batch | Backlog boundary and intended outcome | Dependencies for implementation and release |
 |---|---|---|
@@ -84,11 +86,13 @@ The order reflects dependencies. An exercise that needs no interpreter can proce
 | Problem family | Related exercises exploring a method at increasing difficulty. A scenario can include such a family. | Content author | Learner |
 | Trace | Sequence of execution states and output | Interpreter | Learner |
 | Practice contest | Individual timed and scored session using existing tasks | Product Owner | Learner |
-| Account | Identity, authentication and permissions. An individual account has its own learning profile; a parent account can manage several. | Account holder | Authorized user |
+| Account | Identity, authentication and permissions. An individual account has its own learning profile; a family account can manage several authorized profiles. | Account holder | Authorized user |
 | Learning profile | Isolated owner of learning records and preferences. A family profile can use an alias without its own email address. | Authorized account | Selected learner and authorized manager |
 | Result status | Local, pending backend validation, backend-confirmed, or validation execution error. An incorrect answer can still have a confirmed score. | Grading component responsible for the status | Learner |
 
 ## Key flows
+
+- **Start independently:** enter a public learning destination without an account. When private access is wanted, an eligible learner signs in to their own profile or an authorized family member selects a profile. Learning together in person requires no family account.
 
 - **Current practice:** read an existing task together → look for a pattern → attempt a program → sometimes explain the algorithm on paper.
 - **Try one exercise:** open a standalone question, prediction or programming task directly, read its own prompt, attempt it and check the answer.
@@ -134,6 +138,8 @@ The order reflects dependencies. An exercise that needs no interpreter can proce
 | D05 | 2026-12-04 | Build a Go, Labstack Echo and PostgreSQL modular monolith; keep the existing frontend | Minimize operational complexity and support independent clients through one API | Product Owner | active | Unset | Owner-approved superseding entry | [DOCUMENT] [Decision record](research/decisions/D05-backend-foundation.md) | Static deployment as the entire system |
 | D06 | 2026-12-04 | Plan the full Now scope in independently assessed batches, starting with Engineering Foundations | A dependency blocks the stories and releases that consume it | Product Owner | active | When a gate or dependency changes | Owner-approved superseding entry | [DOCUMENT] [Decision record](research/decisions/D06-now-delivery-batches.md) | None |
 | D07 | 2026-12-05 | Select edition VII traces, device, browsers and budgets for E06-S04 | Fix the independent reference and pass criteria before measuring | Product Owner | active | When the experimental reference or protocol changes | Owner-approved superseding entry | [DOCUMENT] [Decision record](research/decisions/D07-runtime-experiment-reference.md) | None |
+| D08 | 2026-12-07 | Design AlgoLab for independent learning, with optional family access and light private recognition. Specify accounts and shell first, then Assembly Laboratory. | Give the next two feature teams the shared access and navigation boundary while preserving guest access | Product Owner | active | When audience or sequencing changes | Owner-approved superseding entry | [DOCUMENT] [Owner record](research/decisions/D08-independent-learning-and-feature-sequence.md) | None |
+| D09 | 2026-12-07 | [Local-first autosave](research/decisions/D09-local-first-autosave.md) for editable learning work, progress and preferences, subject to device trust and Q06 | Resume without a manual save, with truthful local and server status | Product Owner | active | When persistence, shared-device protection or Q06 changes | Owner-approved superseding entry | [Owner decision on local-first autosave](https://github.com/zocimek/pudelkowo/pull/53#issuecomment-7481733534) | None |
 
 ## Riskiest assumptions
 

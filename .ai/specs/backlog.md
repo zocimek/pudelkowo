@@ -3,7 +3,16 @@
 ## .ai/specs/product-brief.md
 
 Backlog source: .ai/specs/product-brief.md
-Last filed: 2026-12-07
+Verified after PR #53 merged: #31, #32, #33 and #36 cite D08. Issue #32 names the authorized account manager and retains Q05 for authority. Issue #33 distinguishes preferences (#31), material-linked records (#30) and family contexts (#32). Issue #36 distinguishes session exit (#31), pending writes (#33) and family switching (#32). [Tracker reconciliation](https://github.com/zocimek/pudelkowo/pull/53#issuecomment-7482803961)
+
+### Next feature specifications under D08
+
+| Order | Existing stories and scope | Delivery consequence |
+| --- | --- | --- |
+| 1. [Accounts, Profiles & Application Shell](2026-12-07-accounts-profiles-application-shell.md) | #31 guest and individual access, #32 authorized family profiles, the preference portion of #33, and session exit from #36. Reuse E07-S01 navigation. | Guest navigation can ship with the existing shell. Authenticated work retains #2–#4. Profile preferences and revocation can be exercised before the catalog or learning-record storage. #33 retains #30 for material-linked records. #36 retains #33 for pending learning writes. Family-specific cases depend on #32. |
+| 2. [Assembly Laboratory](2026-12-07-assembly-laboratory.md) | #24 and #45 for interpreter, editor and debugger, #26 for checking. | Writing this spec follows accounts. Guest execution has no login dependency. #5, reviewed semantics and independent traces still gate implementation. |
+
+After both specifications, revisit the design system using the three owner-provided references. Academy, achievement, synchronization and practice stories stay in their existing epics. Q05/Q06 apply to affected account operations. These priorities change neither the tracker IDs nor the release order of independent guest stories.
 
 ### Engineering Foundations
 
@@ -60,10 +69,10 @@ The original E06 batch was filed on 2026-12-04. PRs #7–#10 supplied specificat
 | E09-S01 | [#30](https://github.com/zocimek/pudelkowo/issues/30) | Read versioned educational material through the API | #2, #3, #4, E08-S01-T01 (#44); E09-S01-T01 (#46) for publication evidence |
 | E09-S02 | [#31](https://github.com/zocimek/pudelkowo/issues/31) | Choose guest access or an individual account and recover access | #2, #3, #4; Q05 blocks affected minor registration and recovery |
 | E09-S03 | [#32](https://github.com/zocimek/pudelkowo/issues/32) | Manage and switch between authorized family profiles | E09-S02 (#31); Q05 blocks guardian authority, family access and recovery |
-| E09-S04 | [#33](https://github.com/zocimek/pudelkowo/issues/33) | Save private learning records and preferences | E09-S01 (#30), E09-S02 (#31); enforced profile isolation; E09-S03 (#32) for families |
+| E09-S04 | [#33](https://github.com/zocimek/pudelkowo/issues/33) | Save private learning records and preferences | E09-S02 (#31) and profile isolation for preferences. Add #30 for material-linked records and #32 for family contexts. |
 | E09-S05 | [#34](https://github.com/zocimek/pudelkowo/issues/34) | Transfer selected guest work safely | E08-S08 (#28), E09-S04 (#33) |
 | E09-S06 | [#35](https://github.com/zocimek/pudelkowo/issues/35) | Resume on another device and resolve conflicting drafts | E09-S04 (#33); Q07 gates demand claims only |
-| E09-S07 | [#36](https://github.com/zocimek/pudelkowo/issues/36) | Leave a shared device safely | E09-S02 (#31), E09-S04 (#33); E09-S03 (#32) for family profile switching |
+| E09-S07 | [#36](https://github.com/zocimek/pudelkowo/issues/36) | Leave a shared device safely | E09-S02 (#31) for session exit; #33 additionally for pending record writes; #32 for family switching |
 | E09-S08 | [#37](https://github.com/zocimek/pudelkowo/issues/37) | Submit a final answer for independent confirmation | E09-S01 (#30), E09-S04 (#33), E08-S06 (#26); verified backend execution for programs; Q02 for affected semantics |
 | E09-S09 | [#38](https://github.com/zocimek/pudelkowo/issues/38) | Export or delete authorized profile and account data | E09-S02 (#31) through E09-S04 (#33); Q06 blocks export, deletion, unsent copies and retention; Q05 for guardian authority |
 | E09-S01-T01 | [#46](https://github.com/zocimek/pudelkowo/issues/46) | Rehearse catalog import, revision replay and rollback | #2, #3, #4; E08-S01-T01 (#44); catalog import candidate from parent story |

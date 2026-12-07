@@ -10,6 +10,7 @@ import { scan } from '../fixtures/checkpoint'
 
 const argTypes = {
   label: { control: 'text' },
+  initialOpen: { control: 'boolean' },
   children: { control: 'text' },
 } as const satisfies Required<
   Pick<NonNullable<Meta<DisclosureProps>['argTypes']>, keyof DisclosureProps>
@@ -25,7 +26,10 @@ const meta = {
     return (
       <div>
         <p>{copy.synthetic}</p>
-        <Disclosure label={args.label === 'Show hint' ? copy.hint : args.label}>
+        <Disclosure
+          initialOpen={args.initialOpen}
+          label={args.label === 'Show hint' ? copy.hint : args.label}
+        >
           {args.children === designCopy.en.clue ? copy.clue : args.children}
         </Disclosure>
       </div>

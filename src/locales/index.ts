@@ -1,8 +1,7 @@
 import type { Page } from '../routes'
 
 type Messages = {
-  nav: string
-  language: string
+  sessionTheme: string
   sessionLanguage: string
   back: string
   pages: Record<Page, { title: string; description: string }>
@@ -11,10 +10,10 @@ export type Locale = 'pl' | 'en'
 export const catalogs: Record<Locale, Messages> = {
   pl: {
     sessionLanguage: 'Wybrany język będzie używany tylko w tej karcie.',
-    nav: 'Nawigacja',
-    language: 'Język',
+    sessionTheme: 'Wybrany motyw będzie używany tylko w tej karcie.',
     back: 'Wróć do pracowni',
     pages: {
+      home: { title: 'Start', description: 'Wybierz aktywność.' },
       playground: {
         title: 'Pracownia',
         description:
@@ -40,10 +39,10 @@ export const catalogs: Record<Locale, Messages> = {
   },
   en: {
     sessionLanguage: 'Your language choice will last only in this tab.',
-    nav: 'Navigation',
-    language: 'Language',
+    sessionTheme: 'Your theme choice will last only in this tab.',
     back: 'Back to the playground',
     pages: {
+      home: { title: 'Home', description: 'Choose a learning activity.' },
       playground: {
         title: 'Playground',
         description:

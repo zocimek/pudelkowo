@@ -7,6 +7,7 @@ import { labCopy } from '../../src/locales/lab'
 import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
 const argTypes = {
+  locale: { control: false, description: 'Supplied by the Language toolbar.' },
   state: { control: 'select', options: ['empty', 'success', 'error'] },
   message: { control: 'text' },
   recovery: { control: 'text' },
@@ -19,11 +20,13 @@ const meta = {
   argTypes,
   args: { state: 'empty', message: '' },
   render: (args, { globals }) => {
-    const c = labCopy[globals.locale === 'pl' ? 'pl' : 'en']
+    const locale = globals.locale === 'pl' ? 'pl' : 'en'
+    const c = labCopy[locale]
     return (
       <div>
         <p>{c.runningExample}</p>
         <Feedback
+          locale={locale}
           state={args.state}
           message={
             args.message ||

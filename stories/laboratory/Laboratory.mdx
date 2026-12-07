@@ -1,0 +1,62 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+import * as Stories from './Laboratory.stories'
+import { operationGroups } from '../fixtures/EditableInstruction'
+
+export const namesByOpcode = (locale) =>
+  new Map(
+    operationGroups(locale).flatMap((group) =>
+      group.choices.map((choice) => [choice.value, choice.label]),
+    ),
+  )
+
+export const englishNames = namesByOpcode('en')
+
+<Meta of={Stories} />
+
+# Assembly Laboratory
+
+The task instructions open above the workspace on first entry. Collapse them to a short summary while programming or inspecting a result. The disclosure stays in the same place across Build, Execution and Results. Standalone playgrounds open directly onto the tools.
+
+Open **Build** to edit the program. Click or tap a palette instruction to append it and focus the new line. For precise placement, drag from the palette to a marked gap or drag a line by its grip. Release outside the program or press Escape to cancel. The line number selects it, the arrows move it one position, and the final button removes it. On a narrow screen, expand **Add instruction** above the editor to reach the palette. Move and remove put keyboard focus back on the affected line, or Add when the program becomes empty. Choose a source box or enter a number directly in the row using [OperandField](?path=/docs/product-operandfield--docs). Its selector and numeric field have distinct localized names that include the line. Jump destinations follow row identities across reordering. A removed destination remains visible for repair.
+
+**Execution** opens after the second addition with B at 8. Step from Build advances exactly once. Opening the Execution tab preserves the current observation. Play uses the chosen pace, Pause holds the committed observation, and Stop interrupts active playback. A Reset starts with four zeros and empty output. A lost worker leaves a labeled historical observation and a fresh-start action. Use the independent locale and theme toolbars for each full screen.
+
+Build, Execution and Results are a single Radix tablist. Arrow keys select a view. Tab from the selected tab focuses its panel. Step or Check from Build focuses the resulting observation or result heading. Confirming Start empty places focus on the first instruction in the palette. Opening a group of editor choices uses the shared compact Select; Escape returns to its trigger. The execution toolbar groups playback and pace, uninterrupted run and stop, and return to the editor. The observation and next instruction precede the toolbar on a short phone. A–D use the same perspective MemoryBox as the product example. Exact input and output occupy their own region.
+
+| Story and Controls                                                                                                                | Inspect or try                                                                                                                                                                                                                                                                           | Requirement                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Build · repaired, scratch, empty, incomplete, invalid                                                                             | Collapse/restore the task, select an operand, insert, reorder, correct an invalid field or start empty                                                                                                                                                                                   | #54 editor initialization, stable destinations and diagnostics  |
+| [Extended task](?path=/story/screens-laboratory--extended-task)                                                                   | Read the Three trays explanation with repeated addition, an illustration, a cumulative table and two exact input/output examples. Compare the [same task without the illustration](?path=/story/screens-laboratory--build&args=material:withoutIllustration) using the material control. | #54 task instructions and examples                              |
+| [Conditional program](?path=/story/screens-laboratory--conditional-program)                                                       | Read the text-only task and edit a conditional instruction with both jump targets. The author supplied no summary, so collapsing this task leaves just the disclosure label.                                                                                                             | #54 branch operands and material context                        |
+| [Collapsed task](?path=/story/screens-laboratory--collapsed-task)                                                                 | Return to the full prompt in one action. `initialTaskOpen` previews this state. First entry normally opens the task.                                                                                                                                                                     | #54 task focus and one-action recovery                          |
+| [Empty program](?path=/story/screens-laboratory--empty-program) and [Long program](?path=/story/screens-laboratory--long-program) | Drop the first instruction into an empty list. Drag a grip to the edge of the long list and watch the destination while it scrolls.                                                                                                                                                      | #54 editing, empty drafts and keyboard alternatives             |
+| Execution · repaired, stopped, historical, limit, error, longValue                                                                | Step, Play/Pause, speed, Run, Stop, Reset, input ownership, two-read recovery with `4 2`, a six-digit negative and return to the selected line                                                                                                                                           | #54 isolated observation and recovery, B03/B05/P2               |
+| Execution · branchTrue or branchFalse                                                                                             | Read the condition, outcome, destination and next instruction. For limit, the single jump is both last and next                                                                                                                                                                          | #54 instruction transition and branch outcome                   |
+| Check · beforeRepair                                                                                                              | Replay case 2 with input 2. Step reads 2. In Build append an addition, then move it up before the print instruction. Check all cases again, then switch back to manual input 9                                                                                                           | #54 failed-case repair and edit-version binding                 |
+| Check · whitespace, historical                                                                                                    | Compare the exact strings, show spaces and final newline, inspect interrupted and unrun cases                                                                                                                                                                                            | #54 exact comparison, cancellation and historical-only recovery |
+| Draft Status · saveState                                                                                                          | Inspect the status beside the program. Expand it for recovery. Change Controls to inspect each local, offline, memory, syncing, acknowledged, error, reauthentication or conflict example                                                                                                | D09 and #53 session boundary                                    |
+
+The screen uses prepared program traces and case records. Learner edits are real in-page state. Arbitrary programs have no recording and offer a way back to the supported examples. Switching PL/EN preserves the in-page draft, input, committed step and verdict. The profile control accepts the guest or the example learner Mika. Authenticated-only save examples show Mika in the shell. The same end destination appears as `Skocz do końca` in PL and `Jump to the end` in EN. The palette, dropdowns, drag announcements and execution explanations share the active language. The local verdict describes a demonstration of client-side checking. No independent server validator is connected.
+
+Use program data and exact output in Mono. Keep the executed and next edges on opposite sides, including for a self-jump. Box labels, previous values and localized effects carry meaning alongside color. Keep ordinary actions at their shared target size. Only dense row controls use the editor exception. Memory-only private work can be lost when the page closes. Demo save states convey recovery without establishing a private retention policy.
+
+## Instruction glossary
+
+Contributors can use this table to check display vocabulary against Polish competition materials. The learner’s editor follows the selected interface language. A Polish-only task body retains its language label and original text.
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">InstaLogik (Polish)</th>
+      <th scope="col">English</th>
+    </tr>
+  </thead>
+  <tbody>
+    {Array.from(namesByOpcode('pl'), ([opcode, name]) => (
+      <tr key={opcode}>
+        <td lang="pl">{name}</td>
+        <td lang="en">{englishNames.get(opcode)}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

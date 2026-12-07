@@ -147,7 +147,7 @@ test('the material controls what learners can read and independent programs omit
   ).toBeVisible()
   await expect(
     task.getByRole('table', {
-      name: 'Collecting counters when each tray holds 4',
+      name: 'Counters collected after each tray (4 per tray)',
     }),
   ).toBeVisible()
   await expect(task.getByRole('cell')).toHaveText(['4', '8', '12'])

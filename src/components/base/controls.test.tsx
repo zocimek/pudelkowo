@@ -7,6 +7,26 @@ import { Select } from './Select'
 import { Disclosure } from './Disclosure'
 afterEach(cleanup)
 
+it('describes an unavailable action until its explanation is removed', () => {
+  const view = render(
+    <>
+      <p id="sign-in-wait">Try again later.</p>
+      <Button label="Sign in" disabled aria-describedby="sign-in-wait" />
+    </>,
+  )
+  expect(
+    screen
+      .getByRole('button', { name: 'Sign in', description: 'Try again later.' })
+      .getAttribute('aria-describedby'),
+  ).toBe('sign-in-wait')
+  view.rerender(<Button label="Sign in" />)
+  expect(
+    screen
+      .getByRole('button', { name: 'Sign in', description: '' })
+      .hasAttribute('aria-describedby'),
+  ).toBe(false)
+})
+
 it('dispatches the available action and disables the submit action', () => {
   const act = vi.fn()
   const view = render(<Button label="Step" onClick={act} />)

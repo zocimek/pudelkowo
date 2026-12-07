@@ -1,8 +1,8 @@
 # Educational Core prototype
 
-Goals: Rehearse the full guest, programming, practice and family journeys, run two synthetic panels, and prepare real observation before proposing specification changes.
+Goals: Deliver the Orbita educational prototype for owner acceptance, preserving the gray revision and moderator comparisons for later research.
 Specification: [Educational Core](../specs/2026-12-07-educational-core-materials-and-library.md)
-Status: in-progress
+Status: done
 
 ## 2026-12-07 · Screen map
 Verified merged #49 and current main d8315e4. The owner approved four screens, eleven states and the simulation fixtures.
@@ -77,8 +77,8 @@ Next: owner review of the row, then stage 1 visual directions A/B in Storybook.
 - [x] 1.1 Integrate the accepted Orbita main revision and preserve revision-001.
 - [x] 2.1 Connect the public shell and assigned and standalone labs to the live prototype.
 - [x] 3.1 Migrate the remaining learning, progress and family compositions.
-- [ ] 4.1 Verify the fourteen mapped walks, matched visual evidence and anonymous feedback export.
-- [ ] 5.1 Publish the verified revision and owner handoff on PR #52.
+- [x] 4.1 Verify the fourteen mapped walks, matched visual evidence and anonymous feedback export.
+- [x] 5.1 Publish the verified revision and owner handoff on PR #52.
 
 ### 2026-12-07 · Orbita adoption
 
@@ -99,3 +99,8 @@ The guest repair walk passed at 320 and 1440 pixels using the extracted workspac
 
 Connected the Orbita shell, learning materials, separate scratch draft and assigned workspace to session state. The live simulator preserves jump destinations and grades literal output. Added local verification, recovery, empty-family setup, handoff and confirmed return to management.
 Chromium exercised the mapped walks, participant layouts, feedback export, literal 17, drag insertion and the failed-case repair. Independent documentation review corrected home, layout switching and exit outcome descriptions. Next: repeat validation on the published candidate and attach matching catalog/prototype frames.
+
+### 2026-12-07 · Owner acceptance candidate
+
+All fourteen route walks, the three historical F1 trials, anonymous export, target movement, pointer insertion and computed repair passed. Root checks, production build, prototype typecheck and coverage, 18 app E2E and 253 catalog browser cases passed. Matched frames align the second failed case after focus settles.
+Remaining: none for implementation. The PR receipt identifies the reviewed commit and visual evidence. Owner acceptance precedes research and any separately authorized merge.

@@ -68,10 +68,51 @@ try {
       await scope.getByRole('button', { name: 'Sprawdź', exact: true }).click()
       const item = scope.locator('[data-labor-cases] li').nth(1)
       await expect(item.locator('dd')).toHaveText(['"2"', '6', '4'])
-      const anchor =
-        width === 320 ? item : scope.locator('[data-labor-anatomy=results]')
-      await anchor.evaluate((el) => el.scrollIntoView({ block: 'start' }))
-      await capture(p, p === catalog ? 'catalog' : 'prototype', 'results')
+      await expect(scope.locator('[data-view-heading]')).toBeFocused()
+    }
+    const panels = [
+      { page: catalog, scope: lab, side: 'catalog' },
+      { page: prototype, scope: s, side: 'prototype' },
+    ]
+    if (width === 320) {
+      // Both documents must be able to scroll the failed case to the same viewport row.
+      const limits = await Promise.all(
+        panels.map(({ scope }) =>
+          scope
+            .locator('[data-labor-cases] li')
+            .nth(1)
+            .evaluate((el) => {
+              const root = document.scrollingElement
+              return (
+                el.getBoundingClientRect().top +
+                root.scrollTop -
+                (root.scrollHeight - innerHeight)
+              )
+            }),
+        ),
+      )
+      const offset = Math.ceil(Math.max(32, ...limits))
+      for (const { page, scope, side } of panels) {
+        const failed = scope.locator('[data-labor-cases] li').nth(1)
+        await failed.evaluate((el, y) => {
+          window.scrollBy({
+            top: el.getBoundingClientRect().top - y,
+            behavior: 'instant',
+          })
+        }, offset)
+        await expect(failed).toBeInViewport()
+        await expect
+          .poll(async () => Math.abs((await failed.boundingBox()).y - offset))
+          .toBeLessThan(2)
+        await capture(page, side, 'results')
+      }
+    } else {
+      for (const { page, side } of panels) {
+        await page.evaluate(() =>
+          window.scrollTo({ top: 0, behavior: 'instant' }),
+        )
+        await capture(page, side, 'results')
+      }
     }
     await context.close()
     console.log('Captured home, collapsed editing, failed input 2 at', width)

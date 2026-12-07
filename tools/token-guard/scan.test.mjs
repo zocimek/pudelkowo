@@ -26,6 +26,21 @@ for (const [file, input, expected] of [
     "const m={a:'w-full'}; m.a='bg-red-500'; const p=<p className={m.a}/>",
     ['unresolved class/style input'],
   ],
+  [
+    'editor.css',
+    '[data-assembly-editor] button{min-width:var(--control-editor-target-min);min-height:var(--control-editor-target-min)} [data-assembly-editor] svg{width:var(--icon-editor);height:var(--icon-editor)}',
+    [],
+  ],
+  [
+    'wrong-density.css',
+    'button{min-width:var(--icon-editor);width:var(--control-editor-target-min);gap:var(--control-editor-target-min);min-height:24px}',
+    [
+      'min-width: var(--icon-editor)',
+      'width: var(--control-editor-target-min)',
+      'gap: var(--control-editor-target-min)',
+      'min-height: 24px',
+    ],
+  ],
   ['style.tsx', "const p=<style>{'p{color:red}'}</style>", ['color: red']],
   [
     'space.css',
@@ -194,6 +209,15 @@ for (const [from, to] of [
   [
     '--spacing-learning: var(--layout-learning)',
     '--spacing-learning: var(--layout-lab-group)',
+  ],
+  [
+    '--control-editor-target-min: var(--control-target-min)',
+    '--control-editor-target-min: var(--space-24)',
+  ],
+  [' and (not (any-pointer: coarse))', ''],
+  [
+    '[data-assembly-editor] {\n    --control-editor-target-min',
+    ':root {\n    --control-editor-target-min',
   ],
   ['prefers-reduced-motion: reduce', 'prefers-reduced-motion: no-preference'],
 ])

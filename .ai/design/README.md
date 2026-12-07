@@ -2,7 +2,7 @@
 
 For contributors and agents designing, implementing or reviewing learner-facing UI. Start with the [Product Brief](../specs/product-brief.md) for product scope and protected decisions. Use the following reading order for design work.
 
-The [AlgoLab v2 comparison](v2/README.md) contains the pending Gate A proposals, current browser audit and lesson 6 references.
+The [AlgoLab v2 comparison](v2/README.md) records the owner’s selection of Orbita, the compared proposals, current browser audit and lesson 6 references.
 
 1. [Design references and decisions](references.md) define the owner-approved screen behavior, reference boundaries, component foundation and open research questions. Use the B and P identifiers when explaining a design choice.
 2. [Design tokens](tokens.md) define the approved values, semantic uses and contrast pairs for both themes. They record the selected MemoryBox relief and text reflow.

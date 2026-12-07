@@ -105,7 +105,7 @@ function editorRow(row, index) {
       name,
       `data-index="${index}" aria-label="${t[name]} · ${label}" ${disabled ? 'disabled' : ''}`,
     )
-  return `<li class="line" data-family="${row[0]}" data-index="${index}" data-selected="${index === selected}">${action('select-row', String(index + 1).padStart(2, '0'), 'line-no', `data-index="${index}" aria-label="${label}" aria-pressed="${index === selected}"`)}<span class="row-tools"><span class="grip" draggable="true" title="${t.move}">${icon('grip')}</span><span class="arrows">${tool('up', 'up', index === 0)}${tool('down', 'down', index === program.length - 1)}</span></span><span class="operation"><b>${operations[row[0]]}</b> ${field(index, 1, row[1])} ${row[0] === 'add' ? 'o ' + field(index, 2, row[2]) : ''}</span>${action('remove', icon('cross'), 'delete', `data-index="${index}" aria-label="${t.remove} · ${label}"`)}</li>`
+  return `<li class="line" data-family="${row[0]}" data-index="${index}" data-selected="${index === selected}">${action('select-row', String(index + 1), 'line-no', `data-index="${index}" aria-label="${label}" aria-pressed="${index === selected}"`)}<span class="row-tools"><span class="grip" draggable="true" title="${t.move}">${icon('grip')}</span><span class="arrows">${tool('up', 'up', index === 0)}${tool('down', 'down', index === program.length - 1)}</span></span><span class="operation"><b>${operations[row[0]]}</b> ${field(index, 1, row[1])} ${row[0] === 'add' ? 'o ' + field(index, 2, row[2]) : ''}</span>${action('remove', icon('cross'), 'delete', `data-index="${index}" aria-label="${t.remove} · ${label}"`)}</li>`
 }
 function isExample() {
   return JSON.stringify(program) === JSON.stringify(original)
@@ -116,7 +116,7 @@ function buildScreen() {
   return (
     title(t.lab, t.trays) +
     modes() +
-    `<div class="work-grid"><details class="task" ${expanded ? 'open' : ''}><summary>${t.task}</summary><div class="task-body">${trayDiagram()}<p>${t.prompt}</p><div class="example"><strong>${t.example}</strong><dl><div><dt>${t.input}</dt><dd>4</dd></div><div><dt>${t.output}</dt><dd>12</dd></div></dl><small>${t.explanation}</small></div></div></details><section class="editor">${head(t.program, `<small>${t.draft}</small>`)}<div class="actions build-actions">${action('step', icon('step') + t.step, 'primary', isExample() ? '' : 'disabled')}${isExample() ? '' : action('restore', t.restore)}</div><ol class="program">${program.map(editorRow).join('')}</ol>${program.length ? '' : `<p class="notice">${t.empty}</p>`}${isExample() ? '' : `<p class="notice" role="status">${t.modified}</p>`}</section><aside class="library">${head(t.library)}<div class="palette"><h3>${t.readGroup}</h3>${insert('read')}${insert('print')}<h3>${t.mathGroup}</h3>${insert('add')}</div></aside></div>`
+    `<div class="work-grid"><details class="task" ${expanded ? 'open' : ''}><summary>${t.task}</summary><div class="task-body">${trayDiagram()}<p>${t.prompt}</p><div class="example"><strong>${t.example}</strong><dl><div><dt>${t.input}</dt><dd>4</dd></div><div><dt>${t.output}</dt><dd>12</dd></div></dl><small>${t.explanation}</small></div></div></details><section class="editor">${head(t.program, `<small>${t.draft}</small>`)}<div class="actions build-actions">${action('step', icon('step') + t.step, 'primary', isExample() ? '' : 'disabled')}${isExample() ? '' : action('restore', t.restore)}</div><ol class="program" data-assembly-editor>${program.map(editorRow).join('')}</ol>${program.length ? '' : `<p class="notice">${t.empty}</p>`}${isExample() ? '' : `<p class="notice" role="status">${t.modified}</p>`}</section><aside class="library">${head(t.library)}<div class="palette"><h3>${t.readGroup}</h3>${insert('read')}${insert('print')}<h3>${t.mathGroup}</h3>${insert('add')}</div></aside></div>`
   )
 }
 function executionScreen() {
@@ -140,10 +140,15 @@ function executionScreen() {
       ? t.end
       : t.line + ' ' + (step + 1) + ' · ' + labelOf(original[step])
   const cells = letters
-    .map(
-      (letter, i) =>
-        `<div class="box" data-changed="${(step === 1 && i === 0) || (step > 1 && step < 5 && i === 1)}"><small>${letter}</small><strong>${[a, b, 0, 0][i]}</strong></div>`,
-    )
+    .map((letter, i) => {
+      const changed =
+        (step === 1 && i === 0) || (step > 1 && step < 5 && i === 1)
+      const cue =
+        changed && design === 'workbench'
+          ? `<span class="change-cue">${t.changed}</span>`
+          : ''
+      return `<div class="box" data-box="${letter}" data-changed="${changed}"><small>${letter}</small>${cue}<strong>${[a, b, 0, 0][i]}</strong></div>`
+    })
     .join('')
   return (
     title(t.lab, t.trays) +
@@ -154,7 +159,7 @@ function executionScreen() {
 function academyScreen() {
   return (
     title(t.academy, t.mission) +
-    `<div class="lesson-grid"><section class="lesson-figure">${trayDiagram(answer === 8 ? 2 : 1)}<p>${t.collected} <b>B = ${answer === 8 ? 8 : 4}</b></p></section><section class="question"><p class="kicker">${t.lesson} · ${t.trays}</p><h2>${t.choose}</h2><p>${t.prediction}</p><div class="choices">${[4, 8, 12].map((n) => action('answer', n, '', `data-value="${n}" aria-pressed="${answer === n}"`)).join('')}</div><p role="status" class="answer">${answer === 8 ? t.right : answer ? t.wrong : ''}</p>${answer === 8 ? action('example-step', t.seeProgram + icon('arrow'), 'primary') : ''}<details><summary>${t.hint}</summary><p>${t.hintText}</p></details></section></div>`
+    `<div class="lesson-grid"><section class="lesson-figure">${trayDiagram(answer === 8 ? 2 : 1)}<p>${t.collected} <b>B = ${answer === 8 ? 8 : 4}</b></p></section><section class="question"><p class="kicker">${t.lesson} · ${t.trays}</p><h2>${t.choose}</h2><p>${t.prediction}</p><div class="choices">${[4, 8, 12].map((n) => action('answer', n, '', `data-value="${n}" aria-pressed="${answer === n}"`)).join('')}</div><p role="status" class="answer" data-correct="${answer === 8}">${answer === 8 ? t.right : answer ? t.wrong : ''}</p>${answer === 8 ? action('example-step', t.seeProgram + icon('arrow'), 'primary') : ''}<details><summary>${t.hint}</summary><p>${t.hintText}</p></details></section></div>`
   )
 }
 function render() {
@@ -168,7 +173,7 @@ function render() {
       `<span class="brand-mark">${icon('layers')}</span>AlgoLab`,
       'brand',
     ) +
-    `<nav class="site-nav" aria-label="${t.home}">${link('home', t.home)}${link('academy', t.academy)}${link(screen === 'execution' ? 'execution' : 'build', t.lab)}</nav><div class="prefs">${action('language', locale.toUpperCase(), 'pref', `aria-label="${t.language}"`)}${action('theme', icon(theme === 'light' ? 'moon' : 'sun'), 'pref', `aria-label="${t.theme}"`)}<details class="guest"><summary>${icon('user')}${t.guest}</summary><p>${t.guestInfo}</p></details></div>`
+    `<nav class="site-nav" aria-label="${t.home}">${link('home', t.home)}${link('academy', t.academy)}${link(screen === 'execution' ? 'execution' : 'build', t.lab)}</nav><div class="prefs">${action('language', locale.toUpperCase(), 'pref', `aria-label="${locale.toUpperCase()} · ${t.language}"`)}${action('theme', icon(theme === 'light' ? 'moon' : 'sun'), 'pref', `aria-label="${t.theme}"`)}<details class="guest"><summary>${icon('user')}${t.guest}</summary><p>${t.guestInfo}</p></details></div>`
   page.innerHTML = {
     home: homeScreen,
     build: buildScreen,
@@ -235,6 +240,7 @@ document.addEventListener('click', (event) => {
     step = act === 'example-step' ? 3 : 0
     selected = 2
     if (act === 'example-step') screen = 'execution'
+    else focus = '[data-act="step"]'
   } else if (act === 'answer') {
     answer = Number(el.dataset.value)
     focus = `[data-value="${answer}"]`

@@ -1,6 +1,6 @@
-# Pudełkowo design references and decisions
+# AlgoLab design references and decisions
 
-**Product Owner approved B01–B08 and resolved P1–P3.** This contract guides future screens for learners from early primary school through eighth grade and for parents learning alongside them. Pudełkowo is a working name. Final logo and marketing identity are outside this scope.
+**Product Owner approved B01–B08 and resolved P1–P3.** This contract guides future screens for learners from early primary school through eighth grade and for parents learning alongside them. D08 establishes AlgoLab as the working name. Final logo and marketing identity are outside this scope.
 
 ## Character
 
@@ -8,9 +8,26 @@
 
 **Anti-character:** infantile, loud, corporate, cluttered or pressuring. Avoid decorative competition for attention, unexplained technical shorthand and rewards that interrupt a learner's attempt.
 
+## Why Orbita uses restrained color
+
+The owner selected Orbita’s neutral working surfaces and indigo action accent. The research supports directing attention to a relevant relationship. It leaves the choice of hue, exact palette and light or dark theme to design and accessibility testing. No universal learning palette follows from these studies. [Compared directions](v2/README.md)
+
+| Research finding and limit | Application in AlgoLab |
+| --- | --- |
+| Eight- and nine-year-olds performed worse on cognitive tasks with a red surround than with gray. The experiment tested broad exposure. A small error marker serves a different purpose. [Brooker and Franklin](https://doi.org/10.1111/bjep.12101) | Keep the workspace neutral. Mark an invalid operand locally and give a correction beside it. |
+| During six science lessons in a laboratory classroom, kindergarten children were more distracted and learned less with heavily decorated walls. The setting and age limit transfer to a self-paced editor. [Fisher et al.](https://doi.org/10.1177/0956797614533801) | Apply **coherence**. Keep the diagram that explains the question and remove unrelated rewards or decoration from the work area. |
+| Across 27 multimedia studies, cues linking text and pictures helped learning, particularly with little prior knowledge. The result concerns correspondence cues across media. [Richter et al.](https://doi.org/10.1016/j.edurev.2015.12.003) | Apply **signaling**. Repeat the box letter beside its observed change and label the executed and next lines. |
+| An overview of 29 reviews supports signaling, contiguity, coherence and segmentation. Benefits varied with material complexity and pacing. Self-paced websites differ from paced instruction. [Noetel et al.](https://eric.ed.gov/?id=EJ1338120) | Apply **spatial contiguity** and **segmentation**. Place the actual effect beside the official instruction, reveal one Step at a time and keep the task example one action away. |
+| A reading study with 24 second- and third-graders found age-related physiological differences across backgrounds and overlays. The authors associated two colors with a calmer response in second-graders. These measures leave comprehension and programming outcomes open. [Jakovljević et al.](https://doi.org/10.3390/s21020406) | Offer both themes with equivalent legibility. Choose surface colors by measured contrast and pupil experience. |
+| Children’s target-search performance depended on color difference, search difficulty and the number of items. A target located faster in a search array says little about understanding an algorithm. [Meihan et al.](https://doi.org/10.1002/jsid.70094) | Give the current action a distinct outline or fill and a name. Test whether a learner can locate Step among editing actions and explain the result. |
+
+Cognitive load theory motivates reducing the effort spent matching related information. Preserve official Polish instruction names in PL and EN. Identify boxes A–D by letter and value. Pair every meaningful color with wording, position, shape or another perceptible cue. Check text, control boundaries, focus and state cues on their rendered backgrounds in **both themes** against WCAG 2.2 AA. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+
+**Pupil check, still open.** Give younger and older pupils a fresh input. Ask each to predict B, step once, name the instruction that changed it and point to the next line. Record wrong attributions, scrolling and requests for help. Repeat with an equivalent example in the other theme and vary theme order. If a learner confuses the two lines, revise their labels and proximity before adding color.
+
 ## Reference cards
 
-The cards record the owner's preferences. Public material corroborates selected product features. It supplies no evidence of use by Pudełkowo learners.
+The cards record the owner's preferences. Public material corroborates selected product features. It supplies no evidence of use by AlgoLab learners.
 
 | Card and weight | Adopt and why | Exclude | Evidence inspected |
 | --- | --- | --- | --- |

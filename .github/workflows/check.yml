@@ -27,6 +27,13 @@ jobs:
           path: coverage/
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Check visual previews and editor accessibility
+        run: |
+          python3 -m http.server 4316 --bind 127.0.0.1 > "$RUNNER_TEMP/algolab-preview.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid"' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent --output /dev/null http://127.0.0.1:4316/prototypes/design-v2/
+          node prototypes/design-v2/verify.mjs
       - name: Run E2E against a temporary production preview
         run: npx playwright test
   storybook:

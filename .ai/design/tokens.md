@@ -1,6 +1,6 @@
 # Pudełkowo design tokens
 
-**Approved by the Product Owner, 5 December 2026.** Direction C, Cream and Sea Teal, uses cream surfaces, navy text and a sea-teal primary action in light mode, with corresponding dark-mode roles. Atkinson Hyperlegible Next and Mono serve both Learning and Lab. The tables are a design contract for future implementation. The component foundation and educational decisions live in [the reference contract](references.md).
+**Current direction, approved 7 December 2026.** Orbita uses neutral work surfaces, indigo product accents and local Atkinson Hyperlegible Next and Mono. Its approved compact editor density is recorded below. The color tables and measured contrast pairs describe the shipped Cream and Sea Teal catalog from 5 December. Phase B replaces those values and verifies the new pairs during migration. [Gate A decision](v2/README.md#approved-at-gate-a) · [Educational rationale](references.md#why-orbita-uses-restrained-color)
 
 ## Evidence and scope
 
@@ -56,7 +56,7 @@ Color pairs give the light alias first and the dark alias second. Typography tri
 | layout.labSection | Semantic | 16 px | B05/P1 | Gap between sections of one workspace region, such as input and output in the monitor | Boundary between editor and monitor |
 | layout.labRegion | Semantic | 24 px | B05/P1 | Gap between distinct Lab regions, such as editor and monitor | Interior control spacing |
 | shape.row, shape.control, shape.group | Semantic | 0, 8, 12 px respectively | P1, F12 | Instruction row, control, group | Success or error cues |
-| control.targetMin, control.borderWidth | Semantic | 48 × 48 CSS px minimum; 1 px | B04/B05 | Interactive hit area; control boundary | Sizing the icon glyph |
+| control.targetMin, control.borderWidth | Semantic | 48 × 48 CSS px minimum, 1 px boundary | B04/B05 | Ordinary navigation, form fields, disclosures, Step, Run, Check and other controls outside the compact row actions | Sizing the icon glyph |
 | focus.width, focus.offset | Semantic | 3 px, 3 px | B05 | Visible separated keyboard outline | Decorative panel borders |
 | depth.surface | Semantic | Flat, no shadow | B01, owner | Ordinary reading and working surfaces | Conveying execution state |
 | icon.control | Semantic | Lucide, local 20 px icon with 2 px stroke | B05–B07 | Reinforcing named actions, including Step, Stop and Reset | Replacing their visible action labels |
@@ -66,12 +66,16 @@ Lucide assets can be shipped locally with their applicable notices. The icon siz
 
 ## Layer 3 · Component tokens
 
-The instruction row has two competing meanings that need distinct markers at the same location. Other elements in the samples can consume the semantic roles directly.
+The instruction row distinguishes its last and next instructions and groups compact editing actions within the program.
 
 | Token | Layer | Value | Origin | Use for | Avoid for |
 | --- | --- | --- | --- | --- | --- |
+| control.editorTargetMin | Component | 24 × 24 CSS px minimum on a fine-only pointer, 48 × 48 otherwise | Gate A, 7 December 2026 | Selection, movement, removal and inline operands inside an editable Assembly row | Navigation, account forms and execution actions |
+| icon.editor | Component | 16 px from the existing scale, within the accepted 12–16 px glyph range | Gate A, 7 December 2026 | Row tool glyphs inside their separate target | Sizing the hit area or operand text |
 | instructionRow.executedMarker | Component | 3 px double inline-start rule in execution.executed | B03/P2, F7 | Executed row with its visible executed label | Editor selection |
 | instructionRow.nextMarker | Component | 3 px solid inline-start rule in execution.next | B03/P2, F7 | Next row with visible next label and programmatic current-step indication | Keyboard focus |
+
+Mark the editor region with `data-assembly-editor`. Apply `--control-editor-target-min` to **both** minimum dimensions of each row action and `--icon-editor` to its glyph. The tighter target applies only when the primary pointer is fine and no coarse pointer is available. A touchscreen laptop with a mouse keeps the 48 px target. Keep the whole target clickable, preserve visible focus, and reflow tools before adjacent targets overlap. Provide named move buttons for keyboard and tap input. Verify the actual hit rectangles on each input configuration. [Gate A comparison](v2/README.md)
 
 ## Contrast contract
 

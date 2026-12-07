@@ -295,6 +295,44 @@ test('escape, release outside and dropping a row back in place keep the recorded
   ).toHaveCount(0)
 })
 
+test('a pointer held over the newly expanded part of the last row keeps its insertion slot', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1280 })
+  await page.goto(screen('build', 'en', 'light', 'preset:branchTrue'))
+  const list = program(page)
+  const rows = lines(page)
+  const last = rows.last().locator('[data-drop-before]')
+  await expect(rows).toHaveCount(4)
+  const originalBottom = await list.evaluate(
+    (el) => el.getBoundingClientRect().bottom,
+  )
+
+  await startDrag(page, palette(page, 'Print text'))
+  await moveToGap(page, 3)
+  const insertion = marker(page, 3)
+  const bounds = await last.boundingBox()
+  if (!bounds) throw new Error('The last instruction must be visible')
+  const top = Math.max(bounds.y, originalBottom)
+  const mid = bounds.y + bounds.height / 2
+  expect(top).toBeLessThan(mid)
+  // Hold in the top half of the same row, beyond the list's pre-drag bounds.
+  await page.mouse.move(bounds.x + bounds.width / 2, (top + mid) / 2)
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  )
+  await expect(insertion).toBeVisible()
+  const destination = await point(insertion)
+  await page.mouse.move(destination.x, destination.y)
+  await page.mouse.up()
+  await expect(rows).toHaveCount(5)
+  await expect(verbs(page).nth(3)).toHaveText('Print text')
+  await expect(selected(page, 3)).toBeFocused()
+})
+
 test('releasing over the source palette button cancels and the next click appends exactly once', async ({
   page,
 }) => {

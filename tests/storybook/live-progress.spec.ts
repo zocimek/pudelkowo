@@ -40,6 +40,40 @@ for (const example of [
     after: 'A 3 → 4',
   },
   {
+    story: 'screens-learning--lesson',
+    region: '[data-prediction]',
+    step: '12',
+    localized: 'Na razie zebrano 4 żetony.',
+    next: '8',
+    after: 'Tak! 4 + 4 = 8.',
+  },
+  {
+    story: 'screens-learning--lesson',
+    region: '[data-material-hint] [aria-live]',
+    step: 'Show a hint',
+    localized: 'Zacznij od liczby żetonów na jednej tacy.',
+    next: 'Pokaż podpowiedź',
+    after: 'Dodaj 4 z pierwszej tacy i 4 z drugiej.',
+  },
+  {
+    story: 'screens-practice--timed-set',
+    region: '[data-prediction]',
+    args: 'state:active',
+    answers: ['7', '12'],
+    step: 'Check answer',
+    localized: 'Do poprawy',
+    next: 'Sprawdź odpowiedź',
+    after: 'Ukończone',
+  },
+  {
+    story: 'patterns-learning--question',
+    region: '[data-feedback] [role="status"]',
+    step: 'Check',
+    localized: 'Spróbuj ponownie',
+    next: 'Spróbuj ponownie',
+    after: 'Wpisz odpowiedź i ją sprawdź.',
+  },
+  {
     story: 'screens-learning--home',
     region: '[data-first-step]',
     step: 'Take one step',
@@ -50,14 +84,19 @@ for (const example of [
 ]) {
   test(
     example.story +
+      ' ' +
+      example.step +
       ' translates visible progress silently and announces the next action',
     async ({ page }) => {
       await page.goto(
         catalog +
           'iframe.html?id=' +
           example.story +
-          '&viewMode=story&globals=locale:en;theme:light',
+          '&viewMode=story&globals=locale:en;theme:light' +
+          (example.args ? '&args=' + example.args : ''),
       )
+      if (example.answers)
+        await page.getByRole('textbox').fill(example.answers[0]!)
       await page
         .getByRole('button', { name: example.step, exact: true })
         .click()
@@ -74,6 +113,8 @@ for (const example of [
       ).toEqual([false, 0])
       await previous.evaluate((entry) => entry.close())
       const current = await observe(live)
+      if (example.answers)
+        await page.getByRole('textbox').fill(example.answers[1]!)
       await page
         .getByRole('button', { name: example.next, exact: true })
         .click()

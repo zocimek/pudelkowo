@@ -16,7 +16,13 @@ import {
 import { Modifier, type DragOperation } from '@dnd-kit/abstract'
 import { pointerIntersection } from '@dnd-kit/collision'
 import { GripVertical, Plus } from 'lucide-react'
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from 'react'
 import type { Locale } from '../../locales'
 import { labCopy } from '../../locales/lab'
 import { insertionTarget } from './programOrder'
@@ -205,10 +211,15 @@ export function ProgramList({
   count: number
   empty: string
 }) {
-  const { ref } = useDroppable({
+  const { dragging } = useContext(GapContext)
+  const { ref, droppable } = useDroppable({
     id: 'program',
     collisionDetector: pointerIntersection,
   })
+  useLayoutEffect(() => {
+    // First entry grows the program. Hit-test its new bottom in the same frame.
+    if (dragging) droppable.refreshShape()
+  }, [dragging, droppable])
   if (count === 0)
     return (
       <div ref={ref} data-labor-program="" data-program-empty="">

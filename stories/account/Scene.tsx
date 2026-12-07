@@ -40,11 +40,7 @@ export function Scene({
       <div data-account-panel="">
         {children}
         {notice !== undefined && (
-          <div
-            role="status"
-            aria-relevant="additions"
-            className={notice ? '' : 'sr-only'}
-          >
+          <div key={locale} role="status" className={notice ? '' : 'sr-only'}>
             {notice && <p key={notice}>{accountCopy[locale][notice]}</p>}
           </div>
         )}

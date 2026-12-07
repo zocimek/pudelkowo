@@ -11,7 +11,7 @@ Present the result of an attempt and offer a next action. Use TextField for inpu
 
 The component paints the message on the panel surface specified for feedback colors. It can sit directly in a Learning region without an additional padded container.
 
-A persistent status paragraph exposes the supplied message and signals updates to assistive technology. Empty, success and error states use localized text. Recovery follows the result in reading and keyboard order. A retry Button follows the status in the Tab sequence and supports Enter and Space. The message wraps and the optional retry control uses the standard target.
+The status paragraph exposes the supplied message and signals changes to assistive technology. Supply the active locale when learners can change languages. A language change replaces only the status paragraph, preserving the recovery control and its focus. Empty, success and error states use localized text. Recovery follows the result in reading and keyboard order. A retry Button follows the status in the Tab sequence and supports Enter and Space. The message wraps and the optional retry control uses the standard target.
 
 ## API and example
 

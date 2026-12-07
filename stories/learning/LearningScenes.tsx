@@ -76,7 +76,11 @@ function NumberAttempt({
           })
         }}
       />
-      {attempt.result === 'correct' && <p role="status">{t.correct}</p>}
+      {attempt.result === 'correct' && (
+        <p key={locale} role="status">
+          {t.correct}
+        </p>
+      )}
     </>
   )
 }
@@ -141,6 +145,7 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
           }
           result={
             <p
+              key={locale}
               role="status"
               data-prediction={prediction === 8 ? 'correct' : 'retry'}
             >
@@ -154,7 +159,7 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
           hint={
             <>
               <div data-material-hint="">
-                <div aria-live="polite">
+                <div key={locale} aria-live="polite">
                   {hints > 0 && <p>{t.firstHint}</p>}
                   {hints > 1 && <p>{t.secondHint}</p>}
                 </div>

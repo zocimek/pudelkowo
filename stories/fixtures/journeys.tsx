@@ -76,6 +76,7 @@ export function LearningExample({
         }
         result={
           <Feedback
+            locale={locale}
             state={state}
             message={
               state === 'empty'

@@ -129,7 +129,7 @@ export function PracticeScene({
                 }
                 result={
                   attempt && (
-                    <p role="status" data-prediction={attempt}>
+                    <p key={locale} role="status" data-prediction={attempt}>
                       {attempt === 'correct' ? t.completed : t.unfinished}
                     </p>
                   )
@@ -167,7 +167,9 @@ export function PracticeScene({
       )}
       {state === 'loading' && (
         <>
-          <p role="status">{t.loading}</p>
+          <p key={locale} role="status">
+            {t.loading}
+          </p>
           <Button label={t.showHistory} onClick={() => setState('history')} />
         </>
       )}
@@ -190,9 +192,15 @@ export function PracticeScene({
           <p>
             {t.result} · {outcomes.filter(Boolean).length} / 2
           </p>
-          {state === 'pending' && <p role="status">{t.validation}</p>}
+          {state === 'pending' && (
+            <p key={locale} role="status">
+              {t.validation}
+            </p>
+          )}
           {state === 'confirmed' && (
-            <p role="status">{t.validationConfirmed}</p>
+            <p key={locale} role="status">
+              {t.validationConfirmed}
+            </p>
           )}
           {state === 'error' && (
             <>

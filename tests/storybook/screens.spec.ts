@@ -77,15 +77,11 @@ for (const example of [
         .click()
       const status = page.getByRole('main').getByRole('status')
       await expect(status).toHaveText(example.en)
-      // Only new messages are live additions. A translation edits the existing text node.
-      await expect(status).toHaveAttribute('aria-relevant', 'additions')
-      const originalText = await status.evaluateHandle(
-        (node) => node.firstElementChild!.firstChild,
-      )
       for (const [language, message] of [
         ['PL', example.pl],
         ['EN', example.en],
       ] as const) {
+        const previous = await status.elementHandle()
         const languageControl = page.getByRole('button', {
           name: language,
           exact: true,
@@ -93,21 +89,26 @@ for (const example of [
         await languageControl.click()
         await expect(status).toHaveText(message)
         await expect(languageControl).toBeFocused()
-        expect(
-          await status.evaluate(
-            (node, text) => node.firstElementChild!.firstChild === text,
-            originalText,
-          ),
-        ).toBe(true)
+        expect(await previous.evaluate((node) => node.isConnected)).toBe(false)
       }
-      if (example.state === 'create')
+      const current = await status.elementHandle()
+      if (example.state === 'create') {
         await expect(page.getByLabel('Profile name')).toHaveValue('Mika')
-      else {
+        await page.getByRole('button', { name: 'Cancel' }).click()
+        await expect(status).toBeEmpty()
+        await page.getByRole('button', { name: 'Create a profile' }).click()
+        await page.getByRole('button', { name: 'Create a profile' }).click()
+      } else {
         await page.getByText('Program draft', { exact: true }).click()
         await expect(page.getByRole('main').locator('pre')).toHaveText(
           'Read into A\nIncrease B by A',
         )
+        await page.getByRole('button', { name: 'Recover draft' }).click()
+        await expect(status).toBeEmpty()
+        await page.getByRole('button', { name: 'Recover draft' }).click()
       }
+      await expect(status).toHaveText(example.en)
+      expect(await current.evaluate((node) => node.isConnected)).toBe(true)
     },
   )
 }

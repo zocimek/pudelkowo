@@ -1,0 +1,26 @@
+import { Meta, Canvas, Controls, ArgTypes } from '@storybook/addon-docs/blocks'
+import * as Examples from './TextField.stories'
+
+<Meta of={Examples} />
+
+# TextField
+
+Collect a short editable value such as the next input number. Choose Select for a fixed set of opcodes.
+
+## Anatomy and states
+
+The visible label names the input. Empty and filled values are valid until the caller supplies an error. The linked alert explains how to recover and disappears when corrected. The interactive target uses space.8 internal padding.
+
+## Keyboard, content and reflow
+
+Tab to the input and type with the native editing keys. Keep the localized error precise about the field and the correction. Updating the error preserves the same input and focus. The target has a 48 px minimum in both dimensions. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
+
+## API and example
+
+Import `TextField` from `src/components/base/TextField`. label and value are required strings. onChange receives the complete new string. The parent owns validation and supplies an optional error string.
+
+<Canvas of={Examples.Playground} />
+<Controls of={Examples.Playground} />
+<ArgTypes of={Examples} />
+
+Explain which input needs a number. A red border alone cannot tell a learner how to recover. Supply a localized correction. Choose [Select](?path=/docs/base-select--docs) for choosing from a fixed list.

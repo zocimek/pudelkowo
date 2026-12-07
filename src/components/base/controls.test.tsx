@@ -1,0 +1,65 @@
+// @vitest-environment happy-dom
+import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { Button } from './Button'
+import { TextField } from './TextField'
+import { Select } from './Select'
+import { Disclosure } from './Disclosure'
+afterEach(cleanup)
+
+it('dispatches the available action and disables the submit action', () => {
+  const act = vi.fn()
+  const view = render(<Button label="Step" onClick={act} />)
+  const button = screen.getByRole('button', { name: 'Step' })
+  expect(button.getAttribute('type')).toBe('button')
+  fireEvent.click(button)
+  view.rerender(<Button label="Step" type="submit" disabled onClick={act} />)
+  fireEvent.click(button)
+  expect(act.mock.calls).toEqual([[]])
+  expect(button.getAttribute('type')).toBe('submit')
+})
+it('links the correction until the caller supplies the recovered value', () => {
+  const change = vi.fn()
+  const view = render(
+    <TextField
+      label="Input"
+      value=""
+      error="Enter a number."
+      onChange={change}
+    />,
+  )
+  const input = screen.getByRole('textbox', { name: 'Input' })
+  expect(input.getAttribute('aria-describedby')).toBe(
+    screen.getByRole('alert').id,
+  )
+  fireEvent.change(input, { target: { value: '3' } })
+  expect(change).toHaveBeenCalledWith('3')
+  view.rerender(<TextField label="Input" value="3" onChange={change} />)
+  expect(input.getAttribute('aria-invalid')).toBe('false')
+  expect(input.hasAttribute('aria-describedby')).toBe(false)
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+it('returns the stable option value behind its translated label', () => {
+  const change = vi.fn()
+  render(
+    <Select
+      label="Instruction"
+      value="read"
+      options={[
+        { value: 'read', label: 'Wczytaj do' },
+        { value: 'increment', label: 'Zwiększ' },
+      ]}
+      onChange={change}
+    />,
+  )
+  fireEvent.change(screen.getByRole('combobox', { name: 'Instruction' }), {
+    target: { value: 'increment' },
+  })
+  expect(change).toHaveBeenCalledWith('increment')
+})
+it('places optional content in an initially closed native disclosure', () => {
+  render(<Disclosure label="Hint">Read A.</Disclosure>)
+  const details = screen.getByText('Hint').closest('details')
+  expect(details?.open).toBe(false)
+  expect(details?.textContent).toContain('Read A.')
+})

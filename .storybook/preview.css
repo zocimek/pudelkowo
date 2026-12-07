@@ -202,3 +202,24 @@ body.sb-show-main {
 .lab-action-label svg > * {
   vector-effect: non-scaling-stroke;
 }
+
+[data-memory-comparison],
+[data-appearance],
+[data-appearance] dl {
+  display: grid;
+}
+[data-memory-comparison] {
+  gap: var(--layout-lab-region);
+}
+[data-memory-comparison] h1 {
+  font: var(--type-title);
+}
+[data-appearance] {
+  gap: var(--layout-lab-subgroup);
+}
+[data-appearance] h2 {
+  font: var(--type-section);
+}
+[data-appearance='flat'] [data-box] {
+  border: var(--control-border-width) solid var(--border-control);
+}

@@ -1,0 +1,26 @@
+import { Meta, Canvas, Controls, ArgTypes } from '@storybook/addon-docs/blocks'
+import * as Examples from './Button.stories'
+
+<Meta of={Examples} />
+
+# Button
+
+Run a learner action or select a language. Use an anchor for a destination so the browser retains its link commands.
+
+## Anatomy and states
+
+A native button shows its visible label and an optional pressed state. Selected buttons underline the label. An unavailable action has a dashed boundary and leaves the Tab sequence. The interactive target uses space.8 internal padding.
+
+## Keyboard, content and reflow
+
+Tab to focus, then press Space or Enter. Supply a short localized verb such as Krok or Step. A language choice carries its own lang and pressed state. The target has a 48 px minimum in both dimensions. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
+
+## API and example
+
+Import `Button` from `src/components/base/Button`. label and onClick are required. onClick takes no arguments. type defaults to button and also accepts submit. disabled defaults to false. Omit pressed for a momentary action and lang to inherit the document language.
+
+<Canvas of={Examples.Playground} />
+<Controls of={Examples.Playground} />
+<ArgTypes of={Examples} />
+
+Use the localized Step label. An unnamed icon hides the action from assistive technology. Supply a visible verb. Choose [Disclosure](?path=/docs/base-disclosure--docs) for revealing optional content.

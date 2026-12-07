@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { readFile, readdir } from 'node:fs/promises'
+import { access, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { app, exercise, observeDeployment } from './deployment'
@@ -189,4 +189,31 @@ test('both nested builds ship the font copyright and OFL notices', async ({
   expect(
     await (await request.get(catalog + 'licenses/lucide.txt')).text(),
   ).toContain('Feather')
+})
+
+test('the contributor guide resolves its catalog entries and repository destinations', async () => {
+  const guide = await readFile('docs/design-system.md', 'utf8')
+  for (const name of [
+    'Start here',
+    'Components',
+    'How to choose',
+    'Usage and accessibility',
+    'Content',
+    'What to avoid',
+    'What is missing',
+    'Contributing',
+  ]) {
+    expect(guide.split('\n')).toContain('## ' + name)
+  }
+  const { entries } = JSON.parse(
+    await readFile('storybook-static/index.json', 'utf8'),
+  )
+  for (const [, type, id] of guide.matchAll(
+    /\?path=\/(docs|story)\/([\w-]+)/g,
+  )) {
+    expect(entries[id!]?.type, id).toBe(type)
+  }
+  for (const [, path] of guide.matchAll(/\]\((\.\.\/[^)#]+)(?:#[^)]*)?\)/g)) {
+    await access(join('docs', path!))
+  }
 })

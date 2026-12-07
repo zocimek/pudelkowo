@@ -30,7 +30,7 @@ The names below correspond to CSS properties with a leading `--`. Choose the rol
 | `execution-executed`, `execution-next` | graphite/mist, indigo/lilac | Last executed instruction and next destination. The component roles `instruction-row-executed-marker` and `instruction-row-next-marker` draw a double 3 px start rule and a solid 3 px end rule. One row can carry both |
 | `box-a` through `box-d` | all frost/charcoal | Neutral box fill. Existing Tailwind `bg-memory-a` through `bg-memory-d` continue to paint the background |
 | `memory-box-mark-a/b/c/d` | green/mint, indigo/lilac, bronze/honey, graphite/mist | Color the corresponding letter. Keep numeric values primary. Pair a changed fill with an accent edge, previous/current values and explanatory text |
-| `instruction-row-input/arithmetic/output` | green/mint, indigo/lilac, bronze/honey | Short named instruction families. Preserve official Assembly verbs in PL and EN. Use primary ink and the explicit destination for jumps/conditions |
+| `instruction-row-input/arithmetic/output` | green/mint, indigo/lilac, bronze/honey | Short instruction families with localized labels (B02). Use primary ink and the explicit destination for jumps/conditions |
 | `counting-tray-piece` | gold/ochre | Local counted geometry only. Contours use control ink. The three tray planes use panel, subtle and selected. Decorative grid lines use divider ink |
 
 | Type role | Size / leading / weight | Placement |

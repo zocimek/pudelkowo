@@ -64,3 +64,15 @@ Reviewed blob `6687806a04a396fe3201a62aeeb8d0df4c8fa12f6652437c8ce6fda4dbf1c8c5`
 [Opus approved blob 6687806a](https://github.com/zocimek/pudelkowo/pull/54#pullrequestreview-6222525639). Its remaining nit is addressed in the #24 offline worker-loss scenario. The acceptance check observes the historical label, unknown later progress and unavailable Resume before starting the replacement worker.
 
 Final blob `ec76e472d9856d977bab091a71dc85e7c8a0ed394da3e26d4387a379588de3e1`: **Pass**, gpt-6.2-sol. The reviewer verified the forced-termination acceptance case and its disposition against the preceding Opus review. No material discrepancies.
+
+## PR #55 language amendment · 2026-12-07
+
+GPT-6 (Codex) authored blob `a461eec19a39b9a0fb922c15c0ae97be59157302c88337acd953c7fe41d2df20`. Claude Opus 5.5 reviewed the specification against the PR #54 final blob. Verdict: **Revise**.
+
+| ID | Finding | Disposition for re-review |
+| --- | --- | --- |
+| L1 · major | Name the approved rules affected by the language correction. | The correction cites the [owner decision](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7495283915), B02 and P2. The UX rationale and Storybook design authority use the amended rule. |
+| L2 · minor | An English learner reading Polish-only material needs a vocabulary reference. | The guide provides the bilingual glossary. English editor controls remain English, and authors use the vocabulary of each task body’s locale. |
+| L3 · minor | English sentences and recovery paths were only partly testable. | Nine instruction examples and acceptance cases cover palette, drag, end and missing targets, invalid drafts and exact text. Implementation step 3 links the cases. |
+
+Final independent verdict on this amendment: **pending**.

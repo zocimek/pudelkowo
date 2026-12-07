@@ -1,5 +1,15 @@
 import { Meta } from '@storybook/addon-docs/blocks'
 import * as Stories from './Laboratory.stories'
+import { operationGroups } from '../fixtures/EditableInstruction'
+
+export const namesByOpcode = (locale) =>
+  new Map(
+    operationGroups(locale).flatMap((group) =>
+      group.choices.map((choice) => [choice.value, choice.label]),
+    ),
+  )
+
+export const englishNames = namesByOpcode('en')
 
 <Meta of={Stories} />
 
@@ -21,6 +31,27 @@ Build, Execution and Results are a single Radix tablist. Arrow keys select a vie
 | Check · whitespace, historical                                                                                                    | Compare the exact strings, show spaces and final newline, inspect interrupted and unrun cases                                                                                             | #54 exact comparison, cancellation and historical-only recovery |
 | Draft Status · saveState                                                                                                          | Inspect the status beside the program. Expand it for recovery. Change Controls to inspect each local, offline, memory, syncing, acknowledged, error, reauthentication or conflict example | D09 and #53 session boundary                                    |
 
-The screen uses prepared program traces and case records. Learner edits are real in-page state. Arbitrary programs have no recording and offer a way back to the supported examples. The locale switch preserves the in-page draft. The profile control accepts the guest or the example learner Mika. Authenticated-only save examples show Mika in the shell. Instruction words retain Polish pronunciation in English, including the official end destination `skocz do końca`. The local verdict describes a demonstration of client-side checking. No independent server validator is connected.
+The screen uses prepared program traces and case records. Learner edits are real in-page state. Arbitrary programs have no recording and offer a way back to the supported examples. Switching PL/EN preserves the in-page draft, input, committed step and verdict. The profile control accepts the guest or the example learner Mika. Authenticated-only save examples show Mika in the shell. The same end destination appears as `Skocz do końca` in PL and `Jump to the end` in EN. The palette, dropdowns, drag announcements and execution explanations share the active language. The local verdict describes a demonstration of client-side checking. No independent server validator is connected.
 
 Use program data and exact output in Mono. Keep the executed and next edges on opposite sides, including for a self-jump. Box labels, previous values and localized effects carry meaning alongside color. Keep ordinary actions at their shared target size. Only dense row controls use the editor exception. Memory-only private work can be lost when the page closes. Demo save states convey recovery without establishing a private retention policy.
+
+## Instruction glossary
+
+Use this reference when a task body or the competition materials use the Polish name. The editor follows the selected interface language.
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">InstaLogik (Polish)</th>
+      <th scope="col">English</th>
+    </tr>
+  </thead>
+  <tbody>
+    {Array.from(namesByOpcode('pl'), ([opcode, name]) => (
+      <tr key={opcode}>
+        <td lang="pl">{name}</td>
+        <td lang="en">{englishNames.get(opcode)}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

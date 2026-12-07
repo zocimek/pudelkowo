@@ -18,7 +18,7 @@ The owner accepted the technical direction, directory structure, component inven
 | --- | --- |
 | Give the learner one clear question and action, with optional examples and hints and free choice of activity. | [B01](../design/references.md#screen-decisions) |
 | Use Learning for an attempt and Lab for inspecting a program. Both share components and both themes. The task selects the layout. | [P1](../design/references.md#accepted-resolutions) |
-| Keep official Polish instruction names, visible A–D letters and full values. Label program, input and output in both languages. | [B02](../design/references.md#screen-decisions) |
+| Use official InstaLogik names in PL and natural English instructions in EN. Keep A–D letters and full values visible. Label program, input and output in both languages. | [B02](../design/references.md#screen-decisions), [2026-12-07 Product Owner correction](2026-12-07-assembly-laboratory.md#decisions-in-play) |
 | Show the executed line, its actual effect or jump destination, and the next line by default, even on a short phone. Identify the next step programmatically. Keep detailed trace optional. | [B03 and P2](../design/references.md#accepted-resolutions) |
 | Use Cream and Sea Teal, light and dark semantic roles, flat surfaces and a second perceptible cue wherever color carries state. Reserve the MemoryBox appearance decision for the comparison. | [B04 and token contract](../design/tokens.md) |
 | Follow prompt → action → result in reading and Tab order. Use 48 px targets, separated visible focus, and zero-duration reduced motion. | [B05](../design/references.md#screen-decisions), [semantic roles](../design/tokens.md#layer-2--semantic-roles) |

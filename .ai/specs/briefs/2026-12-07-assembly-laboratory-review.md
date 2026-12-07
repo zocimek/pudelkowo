@@ -40,3 +40,27 @@ The author inspected all three supplied HTML references in local Chromium and re
 | `0c34549e7a594e5c9671dc62d72ed628defdda175919bbf6e844076d03e0d06d` | Pass. Fresh-context reviewer gpt-6.2-sol checked the revision against the previous Opus review, owner confirmation, code and contracts. Verified the source revision choice, unreadable and conflicting drafts, the planned catalog route and restoration of the acknowledged debugger state with its remaining budget. No material findings remained. |
 
 Author and reviewer verified their respective turn metadata. Author checks passed for the two complete repair listings against the six hand-derived strings, relative links and anchors, repository check, app build, 12 app browser checks and 94 catalog browser checks. These checks cover the documents and current application. Runtime feasibility, conformance and production measurements remain with their owning stories.
+
+## Incremental Opus review of 2b1593b
+
+[Claude Opus 5.5 approved the reviewed revision](https://github.com/zocimek/pudelkowo/pull/54#pullrequestreview-6222315915) and verified all seven earlier dispositions. The table records the author’s dispositions. The published owner comment confirms the two task-update choices. The linked author disposition records the subsequent work-session clarification. [Owner confirmation of the two choices](https://github.com/zocimek/pudelkowo/pull/54#issuecomment-7483696296) · [Author’s updated disposition](https://github.com/zocimek/pudelkowo/pull/54#issuecomment-7483921177)
+
+| Finding | Disposition |
+| --- | --- |
+| Minor · Task update choices | Continue and Start fresh are both available. Lesson 6 owns any visual emphasis. Both paths preserve the previous draft and history in the learner’s workspace. |
+| Minor · Watchdog recovery | An ordinary Check pauses a live machine and permits explicit resume. Losing the worker destroys that machine. Keeping the last acknowledged observation as history and restarting at step zero protects the learner’s program and input without introducing machine-state import, checkpoint restoration or automatic replay to the former count. The Delta and #26 plan exercise both paths and distinguish completed, interrupted and unrun cases. |
+| Nit · Program revision | The prepared program uses the persistent edit-version ID. The material revision, worker generation, run/request identity and persistence record revision each retain their existing purpose. |
+
+Independent incremental specification review from `2b1593b`, blob `9c1de46a7da7ea26bb7b01028388ebd44bc236c93abc2adb7a4f868a02ee5618`: **Pass**, gpt-6.2-sol. The reviewer checked the three changed contracts, their Delta scenarios and the #26 test step. No material inconsistencies remained.
+
+[Opus approved blob 9c1de46a](https://github.com/zocimek/pudelkowo/pull/54#pullrequestreview-6222426186) and confirmed all three dispositions. Its incremental comments clarified the effect of worker loss before Pause or Stop is acknowledged: the last received committed observation is historical, and later progress is unknown. The Delta heading now uses the same program edit-version ID as the worker contract. The source attribution above distinguishes the published owner comment from the author’s technical dispositions. Terminating the dedicated worker during Check destroys both machines it hosts.
+
+Reviewed blob `e27798d41a7f20996a94b7d76a36a763ea9a3b7936fc67f68a2ed4607265c164`: **Pass**, gpt-6.2-sol. The reviewer verified the pre-acknowledgement loss case, edit-version heading, source attribution and dedicated-worker lifetime. No material findings in the scoped edits.
+
+[Opus approved blob e27798d4](https://github.com/zocimek/pudelkowo/pull/54#pullrequestreview-6222493806). Its two nits are addressed above and in the Stop row. The author disposition is the source for the work-session clarification. Worker loss makes the last received observation historical even if no Stop or Pause was requested.
+
+Reviewed blob `6687806a04a396fe3201a62aeeb8d0df4c8fa12f6652437c8ce6fda4dbf1c8c5`: **Pass**, gpt-6.2-sol. The reviewer verified both corrections against the prior review and the published author disposition. No remaining findings in scope.
+
+[Opus approved blob 6687806a](https://github.com/zocimek/pudelkowo/pull/54#pullrequestreview-6222525639). Its remaining nit is addressed in the #24 offline worker-loss scenario. The acceptance check observes the historical label, unknown later progress and unavailable Resume before starting the replacement worker.
+
+Final blob `ec76e472d9856d977bab091a71dc85e7c8a0ed394da3e26d4387a379588de3e1`: **Pass**, gpt-6.2-sol. The reviewer verified the forced-termination acceptance case and its disposition against the preceding Opus review. No material discrepancies.

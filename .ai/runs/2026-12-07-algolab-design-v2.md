@@ -4,9 +4,9 @@ Goal: Choose a visual language for independent learning across Academy, Lab and 
 Source doc: [Assembly Laboratory](../specs/2026-12-07-assembly-laboratory.md), [Accounts, Profiles & Application Shell](../specs/2026-12-07-accounts-profiles-application-shell.md), [Educational Core](../specs/2026-12-07-educational-core-materials-and-library.md).
 Status: in-progress
 
-Compare the existing application, catalog and PR #52 to the three supplied studies in a browser. Use matched scenes and hand-derived data. The owner chooses the palette, typography, direction and target-size changes at Gate A. Existing decisions remain authoritative pending that choice. Private data policy and disputed interpreter semantics retain their existing owners.
+Compare the existing application, catalog and PR #52 to the three supplied studies in a browser. Use matched scenes and hand-derived data. The owner selected Orbita, the indigo/neutral direction and 24/48 px compact editor targets at Gate A. Private data policy and disputed interpreter semantics retain their existing owners.
 
-Gate A handoff: [comparison and owner decisions](../design/v2/README.md). Local evidence includes 144 baseline observations, 192 proposal layout checks, 12 interactive journeys and eight matched screenshot boards. Continue at 1.2 after the owner responds.
+Gate A handoff: [comparison and owner decisions](../design/v2/README.md). Local evidence includes 144 baseline observations, 192 proposal layout checks, 12 interactive journeys and eight matched screenshot boards. The accepted editor exception is guarded and exercised with mouse, touch and hybrid input. The final browser run included 32 automated WCAG scans. Next: migrate the existing Storybook and production components in Phase 2.
 
 ## Progress
 PR: #55
@@ -14,7 +14,7 @@ PR: #55
 ### Phase 1: Compare and choose
 
 - [x] 1.1 Audit the three surfaces, inspect the course and visual references, and verify three rendered alternatives — 48fe5c5
-- [ ] 1.2 Record the owner's Gate A decision
+- [x] 1.2 Record the owner's Gate A decision — fd70da9
 
 ### Phase 2: Migrate and document
 

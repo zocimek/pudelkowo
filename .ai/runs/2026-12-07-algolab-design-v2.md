@@ -99,3 +99,10 @@ The browser demonstrated the actual insert and free-form input. All 78 unit test
 Opus’s first incremental review prompted explicit handling of releases without a native event, Polish pronunciation inside the English announcement and feedback when the row stays in place. The cold accessibility run now includes the drag dependencies in its initial bundle. The [PR handoff](https://github.com/zocimek/pudelkowo/pull/55) records the exact-head CI, source review, matched screenshots and drag recording. Owner authorization is required to merge.
 
 **Responsive keyboard focus, 7 December.** Opus approved d5959c6 with a finding on palette focus during text enlargement. Preserve the focused opcode across disclosure and sidebar layouts; return from its summary to the first desktop choice. The regression exercises both directions and keeps focus elsewhere when the learner is editing a line. A second test rejects a provider-driven release when the layout moves the program away from the tracked pointer. The exact-head review and Actions results are tracked in PR #55.
+
+### Phase 7: Size the insertion marker and present Assembly in the interface language
+
+- [ ] 7.1 Review the revised Assembly presentation contract.
+- [ ] 7.2 Verify the temporary row-sized insertion marker and PL/EN instructions throughout the learner journey. Publish browser evidence and independent signoff on the reviewed head.
+
+**Owner correction, 7 December.** Polish retains official InstaLogik naming. English presents complete English instructions and parameters while execution, draft identity, jump references, literal data and interchange remain locale independent. The baseline English Build reproduced the Polish opcode labels. The original slot measured 24 px, including idle space. Submit the revised Assembly requirement to independent specification review before implementing the localization change.

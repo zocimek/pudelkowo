@@ -21,6 +21,8 @@ The owner also approved a choice when a task is updated: continue from the learn
 
 D02/D03 and R01/R05/R06 protect free guest entry, original tasks and free scenario order. R04 and D06/D07 govern language evidence and runtime selection. D04/D05, D08/D09 and R07/R08 govern private ownership, access, save acknowledgements and result provenance. N02–N04 keep creator tools, contest infrastructure and public rankings outside this journey. The Product Owner retains these decisions and their change procedure in the [brief](product-brief.md).
 
+**Product Owner correction, 2026-12-07 (PR #55).** The earlier requirement to show official Polish instruction names in the English interface is superseded. PL uses official InstaLogik names. EN uses natural English instruction names and parameter phrases for the same operations. This is a presentation decision. D07 remains the runtime reference.
+
 ## Evidence and current behavior
 
 The [brief](product-brief.md) records one family's reported difficulty translating a method into Assembly. Independent comprehension of the editor and benefit from playback controls remain unmeasured. The [router](../../src/routes.ts), [section screen](../../src/screens/SectionScreen.tsx) and [step formatter](../../src/components/product/step.ts) provide existing entry and presentation contracts. The production shell has no executable Lab. The [original prototype](../../prototypes/learning.ts) exercises local simulation, a short trace and rewind. Its local storage, instruction limits and language behavior do not establish production guarantees.
@@ -46,7 +48,9 @@ The same worker-owned semantics serve Step, Run and Check offline after loading.
 
 **Observe.** Build gives priority to reading and editing the whole program. Execution gives priority to the controls, the last instruction and its effect, and the next line or end. Opening either view executes zero instructions. Step from Build opens Execution and advances once. Return to Build quiesces active work, keeps the last committed observation available and returns focus to the selected instruction or Add. Switching language, selecting a row, scrolling and opening the prompt do not change the prepared program, snapshot or result. Layout, palette, typography and placement of pace controls belong to lesson 6.
 
-**Read and repair.** Render one compact sentence per instruction, with its official Polish operation name in both locales. Read operands in sentence order. Show only applicable editable fragments, including both conditional destinations. Reuse typed PL/EN catalogs, InstructionRow, MemoryBox, StepSummary, ProgramOutput, Feedback and Disclosure where their contracts fit. Give each control its action, operand role and current line as an accessible name. Use native buttons for the compact up/down actions adjacent to the drag grip and × for removal. Keep targets distinct and keyboard reachable. Text and programmatic state distinguish selection, executed and next, including a self-jump where both markers share one row.
+**Read and repair.** Render one compact sentence per instruction, in the chosen interface language. Read operands in sentence order. Show only applicable editable fragments, including both conditional destinations. Reuse typed PL/EN catalogs, InstructionRow, MemoryBox, StepSummary, ProgramOutput, Feedback and Disclosure where their contracts fit. Give each control its action, operand role and current line as an accessible name. Use native buttons for the compact up/down actions adjacent to the drag grip and × for removal. Keep targets distinct and keyboard reachable. Text and programmatic state distinguish selection, executed and next, including a self-jump where both markers share one row.
+
+**Instruction language.** The English display names are Read into, Set, Increase, Decrease, Print box, Print text, Start a new line, Jump to and If. Localize the complete sentence, including operand connectors, conditions, both branch destinations and the end target. For example, “If A = 2 then jump to line 4 otherwise jump to line 3” and “Jump to the end”. Use the same vocabulary in the palette, inline controls and dropdown options, drag preview and announcements, executed and next lines, trace, effects, errors and accessible names. Keep the letters A–D, comparison symbols, numeric values and exact learner-entered literals and output intact. Both locales resolve from the same internal opcodes and stable row and target IDs. Persisted programs and any future import/export grammar stay independent of these display strings.
 
 **Evidence for lesson 6.** Check prompt → first Step → effect without tabbing through the editor, and failed case → edit → recheck in PL/EN, both themes, keyboard and touch, at 320 × 568, a wider phone and desktop, with enlarged text. Keep long conditions, signed values, output whitespace and focus readable. Use the same task across variants to observe whether a primary-school learner independently explains an instruction, changes a target and identifies what happened after a jump. Record prompts and hesitation separately from technical pass results. Q01/Q04 remain open. [Design decisions B01–B08](../design/references.md)
 
@@ -153,6 +157,12 @@ The editor SHALL support adding, replacing, editing in place, moving and deletin
 #### ADDED Requirement: Bind execution and checking to an immutable program revision (edit-version ID)
 
 The editor SHALL keep the edited program and input and invalidate execution and current check results on every real program change.
+
+##### Scenario: Switch instruction language during a checked run
+
+- GIVEN a checked program with an editable literal, a conditional jump to an existing line and a paused execution with a committed step
+- WHEN the learner switches PL → EN → PL
+- THEN the instruction names and parameter phrases follow the selected locale across Build, Execution and Results, including assistive labels and branch explanations. Preserve the exact draft, program edit-version ID, selected row, input source and value, committed step, next target, box values, exact output and current verdict. The locale switch makes no program edit and starts no execution or check.
 
 ##### Scenario: Edit the next instruction after stepping
 

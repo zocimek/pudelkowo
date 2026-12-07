@@ -131,8 +131,41 @@ test('return from a private draft keeps the sample profile and task', async ({
   await expect(
     page.getByRole('heading', { name: 'Three trays', exact: true }),
   ).toBeVisible()
+  await expect(
+    page.getByText('Saved on this device', { exact: true }),
+  ).toBeVisible()
   await page.getByRole('banner').locator('summary').click()
   await expect(
     page.getByRole('link', { name: 'Mika', exact: true }),
   ).toBeVisible()
+})
+
+test('a learner on a short phone sees the first instruction and can distinguish Check from Results', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const url = new URL(story('screens-laboratory--build'))
+  url.searchParams.set('globals', 'locale:pl;theme:light')
+  await page.goto(url.href)
+  const row = page.locator('[data-labor-program] li').first()
+  await expect(row).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  await expect(row).toBeInViewport({ ratio: 1 })
+  await expect(
+    page.getByRole('button', { name: 'Wyniki', exact: true }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Sprawdź', exact: true }),
+  ).toHaveCount(1)
+})
+
+test('the sign-in waiting state keeps guest access available', async ({
+  page,
+}) => {
+  await page.goto(story('screens-account--access', 'limited'))
+  await expect(
+    page.getByRole('button', { name: 'Sign in', exact: true }),
+  ).toBeDisabled()
+  await page.getByRole('link', { name: 'Learn as a guest' }).click()
+  await expect(page).toHaveURL(/screens-learning--home/)
 })

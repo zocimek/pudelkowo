@@ -71,15 +71,20 @@ export function AccountScene({
   const primary = (label: string, next: AccountState) => (
     <Button label={label} onClick={() => go(next)} />
   )
-  const form = (children: ReactNode, label: string, onSubmit: () => void) => (
+  const form = (
+    children: ReactNode,
+    label: string,
+    onSubmit: () => void,
+    unavailable = false,
+  ) => (
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        onSubmit()
+        if (!unavailable) onSubmit()
       }}
     >
       {children}
-      <Button type="submit" label={label} />
+      <Button type="submit" disabled={unavailable} label={label} />
     </form>
   )
   const mail = (
@@ -141,6 +146,7 @@ export function AccountScene({
               setFromSettings(false)
               go(kind === 'family' ? 'confirm' : 'individual')
             },
+            state === 'limited',
           )}
           <div data-account-actions="">
             {secondary(t.register, 'register')}

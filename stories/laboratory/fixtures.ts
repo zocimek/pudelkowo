@@ -99,15 +99,15 @@ export function initialRows(preset: Preset): Row[] {
     rows[2]!.source = preset === 'incomplete' ? '' : '4x'
   return rows
 }
-export function destination(value: string, rows: Row[], locale: Locale) {
+export function destination(value: string, rows: Row[]) {
   const line = rows.findIndex((r) => r.id === value)
   return value === 'end'
     ? 'końca'
     : line === -1
-      ? labText[locale].missing
+      ? '[' + labText.pl.missing + ']'
       : String(line + 1)
 }
-export function sentence(row: Row, rows: Row[], locale: Locale) {
+export function sentence(row: Row, rows: Row[]) {
   const op = operations[row.op]
   switch (row.op) {
     case 'read':
@@ -123,7 +123,7 @@ export function sentence(row: Row, rows: Row[], locale: Locale) {
     case 'newline':
       return op
     case 'jump':
-      return op + ' ' + destination(row.yes, rows, locale)
+      return op + ' ' + destination(row.yes, rows)
     case 'condition':
       return (
         op +
@@ -134,9 +134,9 @@ export function sentence(row: Row, rows: Row[], locale: Locale) {
         ' ' +
         row.source +
         ' skocz do ' +
-        destination(row.yes, rows, locale) +
+        destination(row.yes, rows) +
         ' inaczej skocz do ' +
-        destination(row.no, rows, locale)
+        destination(row.no, rows)
       )
   }
 }
@@ -160,8 +160,7 @@ export function matches(rows: Row[], preset: Preset) {
   return (
     example.length === rows.length &&
     example.every(
-      (item, i) =>
-        sentence(item, example, 'pl') === sentence(rows[i]!, rows, 'pl'),
+      (item, i) => sentence(item, example) === sentence(rows[i]!, rows),
     )
   )
 }

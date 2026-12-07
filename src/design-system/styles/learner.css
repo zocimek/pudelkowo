@@ -230,6 +230,7 @@
 }
 @media (width <= 47rem) {
   [data-header] {
+    gap: var(--layout-lab-group);
     justify-content: space-between;
     padding: var(--inset-control) var(--inset-panel);
   }

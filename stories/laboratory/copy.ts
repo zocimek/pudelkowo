@@ -7,6 +7,7 @@ const en = {
   build: 'Build',
   execution: 'Execution',
   check: 'Check',
+  results: 'Results',
   task: 'Task instructions',
   prompt:
     'Each of three trays holds the same number of counters. Read the number on one tray and print the total on all three.',
@@ -146,6 +147,7 @@ export const labText: Record<Locale, typeof en> = {
     build: 'Budowanie',
     execution: 'Wykonanie',
     check: 'Sprawdź',
+    results: 'Wyniki',
     task: 'Treść zadania',
     prompt:
       'Na każdej z trzech tac leży tyle samo żetonów. Wczytaj liczbę żetonów na jednej tacy i wypisz łączną liczbę żetonów na wszystkich tacach.',

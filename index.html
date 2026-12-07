@@ -15,6 +15,25 @@
       media="(prefers-color-scheme: dark)"
       content="#171b28"
     />
+    <script>
+      // The bundled app may still be downloading when the browser paints the canvas.
+      // Keep the storage key in sync with localePreference.ts.
+      ;(() => {
+        let theme
+        try {
+          theme = localStorage.getItem('pudelkowo-theme')
+        } catch {
+          return
+        }
+        if (theme !== 'light' && theme !== 'dark') return
+        document.documentElement.dataset.shellTheme = theme
+        for (const meta of document.querySelectorAll(
+          'meta[name="theme-color"][data-theme]',
+        )) {
+          meta.media = meta.dataset.theme === theme ? 'all' : 'not all'
+        }
+      })()
+    </script>
     <title>AlgoLab</title>
   </head>
   <body>

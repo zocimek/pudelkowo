@@ -151,3 +151,25 @@ for (const kind of ['mouse', 'touch', 'hybrid'] as const) {
     },
   )
 }
+
+test('a removed jump destination keeps Polish program text and an English repair message', async ({
+  page,
+}) => {
+  await page.goto(build('preset:branchTrue'))
+  await page.getByRole('button', { name: 'Remove · Line 04' }).click()
+  const target = page.getByRole('combobox', { name: 'If true · Line 02' })
+  const selected = target.locator('option:checked')
+  await expect(selected).toHaveText('Missing line')
+  await expect(selected).toHaveAttribute('lang', 'en')
+  await expect(target).toHaveAccessibleDescription(
+    'Line 02 · Choose an existing line or End.',
+  )
+  await page.getByRole('button', { name: 'Execution', exact: true }).click()
+  const instruction = page
+    .locator('[data-labor-anatomy=trace] li')
+    .nth(1)
+    .locator('[lang=pl]')
+  await expect(instruction).toHaveText(
+    'Jeżeli A = 2 skocz do [Brak linii] inaczej skocz do 3',
+  )
+})

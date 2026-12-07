@@ -92,14 +92,18 @@ export function Editor({
               value={r[key]}
               onChange={(e) => update({ [key]: e.target.value })}
             >
-              {missing && <option value={r[key]}>{t.missing}</option>}
+              {missing && (
+                <option lang={locale} value={r[key]}>
+                  {t.missing}
+                </option>
+              )}
               {rows.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {destination(item.id, rows, locale)}
+                  {destination(item.id, rows)}
                 </option>
               ))}
               <option lang="pl" value="end">
-                {destination('end', rows, locale)}
+                {destination('end', rows)}
               </option>
             </select>
           )
@@ -243,7 +247,7 @@ export function Editor({
               <X aria-hidden="true" />
             </button>
             {issue && (
-              <span id={problemId} data-field-error="">
+              <span id={problemId} lang={locale} data-field-error="">
                 {line} · {issue}
               </span>
             )}

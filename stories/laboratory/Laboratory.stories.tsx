@@ -100,7 +100,7 @@ export const RepairWalkthrough: Story = {
     await userEvent.click(
       within(canvas.getByRole('navigation', { name: t.lab })).getByRole(
         'button',
-        { name: t.check },
+        { name: t.results },
       ),
     )
     await expect(canvas.getByText(t.stale)).toBeVisible()

@@ -360,6 +360,9 @@ details[data-labor-anatomy='task'] {
   [data-labor-anatomy='trace'] {
     grid-column: auto;
   }
+  [data-labor-anatomy='task']:not([open]) {
+    padding-block: var(--layout-inline);
+  }
   [data-labor-crumb] {
     display: none;
   }

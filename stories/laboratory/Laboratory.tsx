@@ -114,7 +114,7 @@ export function Laboratory({
   const snapshot = trace?.[step] ?? zero
   const previous = step > 0 ? trace?.[step - 1] : undefined
   const executed = previous?.next
-  const names = rows.map((r) => sentence(r, rows, locale))
+  const names = rows.map((r) => sentence(r, rows))
   const effect =
     previous && executed && names[executed - 1]
       ? formatStep(
@@ -343,7 +343,7 @@ export function Laboratory({
                 aria-pressed={mode === view}
                 onClick={() => go(mode)}
               >
-                {t[mode]}
+                {mode === 'check' ? t.results : t[mode]}
               </button>
             ))}
           </nav>

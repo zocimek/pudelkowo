@@ -60,7 +60,10 @@ export function ContinuityScene({
               </div>
               <a
                 data-return=""
-                href={href('screens-laboratory--build') + '&args=profile:mika'}
+                href={
+                  href('screens-laboratory--build') +
+                  '&args=profile:mika;saveState:saved'
+                }
               >
                 {t.inspect}
               </a>

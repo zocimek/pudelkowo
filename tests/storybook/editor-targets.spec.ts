@@ -470,3 +470,34 @@ test('the palette moves before the editor when enlarged text consumes its deskto
   await expect(disclosure).toHaveCount(0)
   await expect(lines).toHaveCount(count + 1)
 })
+
+test('palette focus follows the same instruction or disclosure across layout changes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(build('preset:repaired'))
+  const buttons = page.locator('[data-instruction-palette]').getByRole('button')
+  const opcode = page.getByRole('button', { name: 'Jeżeli', exact: true })
+  const disclosure = page.locator('[data-labor-palette]')
+  await opcode.focus()
+  const enlarged = await page.addStyleTag({
+    content: 'html {font-size:200% !important}',
+  })
+  await expect(disclosure.locator('summary')).toBeVisible()
+  await expect(opcode).toBeFocused()
+  await expect(disclosure).toHaveJSProperty('open', true)
+  await enlarged.evaluate((el) => el.parentNode?.removeChild(el))
+  await expect(disclosure).toHaveCount(0)
+  await expect(opcode).toBeFocused()
+
+  const input = page.locator('[data-labor-input] input')
+  await input.focus()
+  await page.setViewportSize({ width: 768, height: 900 })
+  await expect(disclosure.locator('summary')).toBeVisible()
+  await expect(input).toBeFocused()
+  await expect(disclosure).toHaveJSProperty('open', false)
+  await disclosure.locator('summary').focus()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(disclosure).toHaveCount(0)
+  await expect(buttons.first()).toBeFocused()
+})

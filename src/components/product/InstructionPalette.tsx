@@ -25,6 +25,7 @@ function PaletteAction<T extends string>({
       type="button"
       ref={drag.ref}
       data-family={family}
+      data-instruction={value}
       onClick={() => onAdd(value)}
     >
       <Icon aria-hidden="true" />

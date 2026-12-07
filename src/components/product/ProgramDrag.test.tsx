@@ -86,10 +86,11 @@ it('registers live row and palette sources, announces their placement and commit
     configurable: true,
     value: () => [],
   })
+  let listLeft = 100
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: HTMLElement) {
       if (this.hasAttribute('data-labor-program'))
-        return new DOMRect(100, 50, 100, 100)
+        return new DOMRect(listLeft, 50, 100, 100)
       if (
         this.hasAttribute('data-drop-before') ||
         this.hasAttribute('data-selected')
@@ -264,6 +265,19 @@ it('registers live row and palette sources, announces their placement and commit
   await waitFor(() => expect(manager!.dragOperation.status.idle).toBe(true))
   expect(move).toHaveBeenCalledTimes(2)
   expect(screen.getByText('Drag finished.')).toBeDefined()
+  // If a layout change moves the program away before a provider-driven end,
+  // the old displayed gap alone is insufficient to commit the tracked pointer.
+  start(grip, 120, 65)
+  await moveContact(135, 140)
+  await waitFor(() =>
+    expect(document.querySelector('[data-drop-index="1"]')).toBeTruthy(),
+  )
+  listLeft = 200
+  act(() => manager!.actions.stop())
+  await waitFor(() => expect(manager!.dragOperation.status.idle).toBe(true))
+  expect(move).toHaveBeenCalledTimes(2)
+  expect(screen.getByText('Drag cancelled.')).toBeDefined()
+  listLeft = 100
   view.rerender(canvas(0, false))
   expect(screen.getByText('Empty')).toBeDefined()
   expect(slots()).toHaveLength(1)

@@ -64,7 +64,11 @@ export function Laboratory({
   saveState,
 }: LaboratoryProps) {
   const t = labText[locale]
-  const [compactPalette, setCompactPalette] = useState(false)
+  const [paletteLayout, setPaletteLayout] = useState<{
+    compact: boolean
+    focusedInstruction: string | null
+  }>({ compact: false, focusedInstruction: null })
+  const compactPalette = paletteLayout.compact
   const [rows, setRows] = useState(() => initialRows(preset))
   const playground = [
     'scratch',
@@ -139,7 +143,20 @@ export function Laboratory({
     const heading = workspace.querySelector('h1')!
     function measure() {
       const em = parseFloat(getComputedStyle(workspace).fontSize)
-      setCompactPalette(workspace.clientWidth <= 49 * em)
+      const compact = workspace.clientWidth <= 49 * em
+      const active = workspace.ownerDocument.activeElement
+      const choice = active?.matches('[data-labor-palette] > summary')
+        ? active.parentElement?.querySelector('[data-palette-group] button')
+        : active?.closest('[data-palette-group] button')
+      const focusedInstruction =
+        choice && workspace.contains(choice)
+          ? choice.getAttribute('data-instruction')
+          : null
+      setPaletteLayout((previous) =>
+        previous.compact === compact
+          ? previous
+          : { compact, focusedInstruction },
+      )
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -148,6 +165,27 @@ export function Laboratory({
     observer.observe(heading)
     return () => observer.disconnect()
   }, [])
+  useLayoutEffect(() => {
+    const workspace = host.current!
+    if (
+      paletteLayout.focusedInstruction === null ||
+      workspace.ownerDocument.activeElement !== workspace.ownerDocument.body
+    )
+      return
+    const target = Array.from(
+      workspace.querySelectorAll<HTMLButtonElement>(
+        '[data-palette-group] button',
+      ),
+    ).find(
+      (button) =>
+        button.dataset.instruction === paletteLayout.focusedInstruction,
+    )
+    if (target) {
+      const disclosure = target.closest('details')
+      if (disclosure) disclosure.open = true
+      target.focus()
+    }
+  }, [paletteLayout])
   const nextId = useRef(0)
   const focusAfterBuildChange = useRef(false)
   const input = testInput ?? manual

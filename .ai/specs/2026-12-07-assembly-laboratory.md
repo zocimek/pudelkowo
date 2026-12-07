@@ -11,16 +11,11 @@ Extends: .ai/specs/2026-12-07-accounts-profiles-application-shell.md
 
 A primary-school learner should be able to write a program, see what one instruction actually did and repair a failed example independently. The production shell currently opens section placeholders. This proposal brings the standalone and task journeys into one Laboratory with separately deliverable execution, editor and checking requirements under #45, #24 and #26.
 
-## Open Questions
-
-The post-review owner walkthrough has two pending choices. The UI examples below use the proposed answers for review.
-
-1. On first standalone entry, offer a tiny editable example ready to Step (proposed), or open an empty program with the example available on demand? An existing draft always takes precedence.
-2. With manual input 9, replay a failed case using 2 and edit the program. Should the next Step start at line 1 with the displayed case input 2 (proposed), or restore 9 immediately? In either choice the old verdict becomes stale, the source of input stays visible and the stored manual input remains 9.
-
 ## Decisions in play
 
 The Product Owner chose three first-release behaviors in discovery on 2026-12-07. Every actual program edit starts execution over, including a change to an instruction that has yet to run. Play uses manual Step at a selectable pace, with Pause and resume. Step Back awaits learner observation and runtime performance and memory measurements. The learner can inspect the last transition and replay from the beginning with the same input. Editor undo/redo is a separate capability.
+
+In the final walkthrough the Product Owner approved an editable first-visit example that waits for the learner to act. An existing standalone draft takes priority even when empty. The owner also chose to keep the failed case's input active after a program edit so the learner can try the correction immediately. The debugger identifies the active source and offers a one-action return to the saved manual input.
 
 D02/D03 and R01/R05/R06 protect free guest entry, original tasks and free scenario order. R04 and D06/D07 govern language evidence and runtime selection. D04/D05, D08/D09 and R07/R08 govern private ownership, access, save acknowledgements and result provenance. N02–N04 keep creator tools, contest infrastructure and public rankings outside this journey. The Product Owner retains these decisions and their change procedure in the [brief](product-brief.md).
 
@@ -45,7 +40,7 @@ The same worker-owned semantics serve Step, Run and Check offline after loading.
 
 ## UI/UX
 
-**Start and build.** Open Playground as a guest to edit a scratch program and input. Offer a small editable example on first entry and a clear way to start empty. A recovered draft takes precedence, including an intentionally empty program. For a program task show its original prompt, example input and visibly separate example output, plus any authored starter. Offer the task again in one action after collapsing it. Preserve the same draft across direct exercise and scenario entry. In a free playground Run/Step use the learner's input. Check is available when an authored case set is attached, including for a standalone programming exercise.
+**Start and build.** Open Playground as a guest to edit a scratch program and input. On first entry with no scratch draft, show a short, fully editable example at step zero. Its first Step produces a visible effect using documented operations covered by #45. Offer editing, Step, Play, Run and a simple way to start empty immediately. A recovered draft takes precedence, including an intentionally empty program. For a program task show its original prompt, example input and visibly separate example output, plus any authored starter. Offer the task again in one action after collapsing it. Preserve the same draft across direct exercise and scenario entry. In a free playground Run/Step use the learner's input. Check is available when an authored case set is attached, including for a standalone programming exercise.
 
 **Observe.** Build gives priority to reading and editing the whole program. Execution gives priority to the controls, the last instruction and its effect, and the next line or end. Opening either view executes zero instructions. Step from Build opens Execution and advances once. Return to Build quiesces active work, keeps the last committed observation available and returns focus to the selected instruction or Add. Switching language, selecting a row, scrolling and opening the prompt do not change the prepared program, snapshot or result. Layout, palette, typography and placement of pace controls belong to lesson 6.
 
@@ -77,7 +72,7 @@ Distinguish product resource budgets from contest semantics. Start from the [sta
 
 ```mermaid
 flowchart LR
-    entity_1["Program draft"] -->|one to many ordered| entity_2["Editor row"]
+    entity_1["Program draft"] -->|zero to many ordered| entity_2["Editor row"]
     entity_2 -->|optional jump destination| entity_2
     entity_1 -->|optional exact revision| entity_3["Programming activity"]
     entity_3 -->|one to many authored| entity_4["Case"]
@@ -85,13 +80,31 @@ flowchart LR
     entity_5 -->|one outcome per attempted case| entity_4
 ```
 
-The Lab supplies a versioned draft payload to the existing persistence owners. It contains the playground or material ID and revision, ordered rows with stable IDs, operand text including unfinished edits, branch references and configured manual input. Instantiate a starter once. Changing the material revision must not silently overwrite an earlier draft or regrade its results. Preserve historical work for the matching revision and label an unavailable revision. A failed replay overlays a case input in the debugger. Returning to manual execution restores the learner's configured input. Keep execution snapshots, pace ticks, box values and full traces out of save and sync.
+The Lab supplies a versioned draft payload to the existing persistence owners. It contains the playground or material ID and revision, ordered rows with stable IDs, operand text including unfinished edits, branch references and configured manual input. Use absence of a draft in its workspace to distinguish first entry from a saved zero-row draft. Changing the material revision must not silently overwrite an earlier draft or regrade its results. Preserve historical work for the matching revision and label an unavailable revision. Replaying a failed case selects its input for the debugger without overwriting the draft’s manual input. During a repair, retain the selected case input and its source label across the execution reset. Switching back to manual input takes one action and prepares a fresh execution with the saved value. Keep execution snapshots, pace ticks, box values and full traces out of save and sync.
 
 Resolve direct/scenario entries through the educational core’s author-declared standalone flag and exact scenario membership. Reject a scenario-only direct link with the existing unavailable/back path. Keep historical resolution with the catalog owner. If the English body is unavailable, render the complete Polish body with its language label while controls remain in the interface locale. Preserve original example and program data in either language. Each programming activity pins its authored prompt, examples and nonempty bounded case set to a material ID/revision. Each case has a stable identity within that revision, ordered integer input and independently solved expected output. The result binds the tested program revision, material/case-set revision and terminal status to the local attempt. Store only bounded practice records needed by D09. A stale result cannot complete revised work. Schema design for shared records, migrations and transport belongs to #28/#33/#35. Preserve old records on a failed or unsupported read. Exercise the first persisted format against prior-version fixtures on subsequent changes. [Compatibility contract](../../BACKWARD_COMPATIBILITY.md)
 
 ## Delta
 
 ### Capability: assembly-program-editor
+
+#### ADDED Requirement: Initialize the editor from the learner's workspace
+
+The Lab SHALL restore an existing draft first and initialize a new draft for its entry context only when that workspace has no draft.
+
+##### Scenario: First standalone visit and return to an empty draft
+
+- WHEN a learner first opens Playground and the workspace confirms that no scratch draft exists
+- THEN the short example is fully editable at step zero. Opening it executes nothing. The learner can edit immediately, choose Play or Run, or use Step once and see the actual effect of the first conformance-covered instruction.
+- WHEN the learner chooses to start empty or deletes the last instruction
+- THEN the editor stays empty through view changes and Reset. Once saved, that empty draft reopens empty. A saved nonempty draft likewise restores its own rows.
+- WHEN restoration is still pending or a stored draft cannot be read
+- THEN wait for the pending read before initializing a saved draft. On failure allow an in-memory session with a recovery notice. Its example or edits cannot automatically replace the unreadable original.
+
+##### Scenario: Open a programming task
+
+- WHEN a learner opens a programming task with no draft for that activity and revision
+- THEN initialize its editor from the material author's optional starter, or leave it empty if none is supplied. Subsequent visits restore the learner's task draft, including a saved empty one. The standalone example belongs only to Playground.
 
 #### ADDED Requirement: Edit a numbered program without losing jump intent
 
@@ -116,7 +129,7 @@ The editor SHALL keep the edited program and input and invalidate execution and 
 ##### Scenario: Edit the next instruction after stepping
 
 - WHEN B is 10 and the learner replaces the upcoming addition with subtraction
-- THEN stop outstanding work, discard the previous trace, reset to step zero without confirmation, mark earlier checks stale and autosave the edit independently. Announce “Program został zmieniony. Uruchomimy go od początku” or its English equivalent. The next Step or Run begins at line 1. Old replies cannot revive the previous trace or pass.
+- THEN stop outstanding work, discard the previous trace, reset to step zero without confirmation, mark earlier checks stale and autosave the edit independently. Announce “Program został zmieniony. Uruchomimy go od początku” or its English equivalent. The next Step, Play or Run begins at line 1 with the active input. Old replies cannot revive the previous trace or pass.
 - WHEN the learner only opens a fragment, leaves its value unchanged, changes view or locale
 - THEN the program revision, check currency and committed execution state survive. Editing manual input resets the manual run for the new data. An authored check using fixed case inputs remains bound to its unchanged program and case set.
 
@@ -158,7 +171,7 @@ The Lab SHALL run each case sequentially from fresh state, compare complete outp
 ##### Scenario: Check an original task and find a mismatch
 
 - WHEN a learner opens a standalone programming exercise or its scenario entry, collapses its prompt, edits, reopens the examples and selects Check
-- THEN retain the draft and selection. Check freezes that revision, preserves the manual debug observation, and starts each case with zero boxes, unread case input, empty output, fresh PC and per-case count. Compare the exact UTF-8 output without trimming, newline insertion, Unicode normalization or translation. Accept an empty expected string for a program that prints nothing. Validate well-formed Unicode before UTF-8 conversion in drafts and cases, preserving invalid draft text for repair. Compare composed and decomposed strings literally. Locate a mismatch by one-based LF-delimited line and Unicode code-point column, including end of either string. A missing, extra or different character shows the first differing line/position, expected and actual output, input and case status. Make spaces, blank lines, final newline and end of output inspectable without altering the underlying strings.
+- THEN retain the draft and selection. Check freezes that revision, preserves the debugger’s selected input source and last committed observation, and starts each case with zero boxes, unread case input, empty output, fresh PC and per-case count. Compare the exact UTF-8 output without trimming, newline insertion, Unicode normalization or translation. Accept an empty expected string for a program that prints nothing. Validate well-formed Unicode before UTF-8 conversion in drafts and cases, preserving invalid draft text for repair. Compare composed and decomposed strings literally. Locate a mismatch by one-based LF-delimited line and Unicode code-point column, including end of either string. A missing, extra or different character shows the first differing line/position, expected and actual output, input and case status. Make spaces, blank lines, final newline and end of output inspectable without altering the underlying strings.
 - WHEN an earlier case has passed but a subsequent case is wrong, interrupted, exceeds a budget or fails to execute
 - THEN distinguish mismatch, interruption, limit, execution failure and unrun cases. Preserve completed case evidence and report no overall pass. A fresh, complete successful check can pass locally. Saving or syncing this result never changes its validation provenance under R08.
 
@@ -168,10 +181,14 @@ The Lab SHALL open a matching case and program revision in the debugger at step 
 
 ##### Scenario: Trace the tray example
 
-- WHEN the authored cases for inputs 0, 2 and 4 expect `0`, `6` and `12` and the prototype repair fixture's program produces `0`, `4` and `8`, select the second case
+- WHEN the manual input is 9 and the authored cases for inputs 0, 2 and 4 expect `0`, `6` and `12` and the prototype repair fixture's program produces `0`, `4` and `8`, select the second case
 - THEN start with case input 2 unread, no output, four zero boxes and the first instruction next. Opening replay executes nothing. Step reads 2 into A and finishing reproduces `4`. This original teaching fixture requires #45 coverage of the operations and permitted input domain before production use.
-- WHEN the learner returns to Build, inserts the missing addition and reruns Check
-- THEN invalidate old replay actions, retain the task and program, obtain `0`, `6`, `12` from fresh cases and present the new local pass. A task or case revision change likewise prevents replaying the old mismatch against different evidence.
+- WHEN the learner returns to Build and inserts the missing addition
+- THEN reset to step zero, mark the old verdict stale and disable replay from that obsolete result. Keep case 2’s input visibly selected and manual input 9 saved. Starting with Step, Play or Run now reads 2 at line 1 of the edited program. Finishing that run prints `6` and leaves the old check stale.
+- WHEN the learner switches to their own input in one action
+- THEN identify manual input 9 as active and prepare line 1 with 9 unread. The edited program is preserved.
+- WHEN the learner selects Check with either input source active
+- THEN check all required cases afresh with their own inputs 0, 2 and 4, obtain `0`, `6`, `12` and report the new local pass. Verify both starts independently: with case input 2 selected, Check leaves that source and its committed observation intact. With manual input 9 selected, Check likewise leaves that source and its observation intact. A task or case revision change prevents replaying the old mismatch against different evidence.
 
 ## Draft continuity at the shell boundary
 

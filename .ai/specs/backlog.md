@@ -3,10 +3,7 @@
 ## .ai/specs/product-brief.md
 
 Backlog source: .ai/specs/product-brief.md
-Last filed: 2026-12-07 (prior issue bodies). Pending tracker synchronization after final owner approval of this contract:
-
-- Add D08 to decisions in play in #31, #32, #33 and #36. In #32 use “authorized account manager” for the actor. Q05 still governs actual authority.
-- In #33 keep #31 for preferences, add #30 for material-linked records and #32 for family contexts. In #36 keep #31 for session exit, add #33 for pending learning writes and #32 for family switching.
+Verified after PR #53 merged: #31, #32, #33 and #36 cite D08. Issue #32 names the authorized account manager and retains Q05 for authority. Issue #33 distinguishes preferences (#31), material-linked records (#30) and family contexts (#32). Issue #36 distinguishes session exit (#31), pending writes (#33) and family switching (#32). [Tracker reconciliation](https://github.com/zocimek/pudelkowo/pull/53#issuecomment-7482803961)
 
 ### Next feature specifications under D08
 

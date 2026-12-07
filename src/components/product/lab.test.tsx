@@ -74,3 +74,29 @@ it('preserves every printed character, including a whitespace-only output', () =
     ).toBe(value)
   }
 })
+
+it('reads trace rows without editing controls and names both edges of a self-jump', () => {
+  const view = render(
+    <ol>
+      <InstructionRow line={1} locale="en" executed next>
+        Skocz do 1
+      </InstructionRow>
+    </ol>,
+  )
+  const line = screen.getByRole('listitem')
+  expect(line.textContent).toContain('Skocz do 1')
+  expect(line.getAttribute('aria-current')).toBe('step')
+  expect(screen.getByText('Executed')).toBeDefined()
+  expect(screen.getByText('Next')).toBeDefined()
+  expect(screen.queryByRole('button')).toBeNull()
+  view.rerender(
+    <ol>
+      <InstructionRow line={1} locale="en" executed={false} next={false}>
+        Skocz do 1
+      </InstructionRow>
+    </ol>,
+  )
+  expect(line.hasAttribute('aria-current')).toBe(false)
+  expect(screen.queryByText('Executed')).toBeNull()
+  expect(screen.queryByText('Next')).toBeNull()
+})

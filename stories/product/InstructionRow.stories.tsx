@@ -33,20 +33,32 @@ const meta = {
     children: '',
     onRemove: fn(),
   },
-  render: (args: InstructionRowProps) => (
-    <div>
-      <p>{designCopy[args.locale].synthetic}</p>
-      <InstructionRow
-        line={args.line}
-        locale={args.locale}
-        executed={args.executed}
-        next={args.next}
-        onRemove={args.onRemove}
-      >
-        {args.children || <RowFields locale={args.locale} initial="Jeżeli" />}
-      </InstructionRow>
-    </div>
-  ),
+  render: (args: InstructionRowProps) =>
+    !args.onRemove ? (
+      <ol>
+        <InstructionRow
+          line={args.line}
+          locale={args.locale}
+          executed={args.executed}
+          next={args.next}
+        >
+          {args.children}
+        </InstructionRow>
+      </ol>
+    ) : (
+      <div>
+        <p>{designCopy[args.locale].synthetic}</p>
+        <InstructionRow
+          line={args.line}
+          locale={args.locale}
+          executed={args.executed}
+          next={args.next}
+          onRemove={args.onRemove}
+        >
+          {args.children || <RowFields locale={args.locale} initial="Jeżeli" />}
+        </InstructionRow>
+      </div>
+    ),
 } satisfies Meta<typeof InstructionRow>
 export default meta
 export const Playground: StoryObj<typeof meta> = {
@@ -71,7 +83,12 @@ export const Next: StoryObj<typeof meta> = {
   },
 }
 export const SelfLoop: StoryObj<typeof meta> = {
-  args: { executed: true, next: true },
+  args: {
+    executed: true,
+    next: true,
+    children: 'Skocz do 1',
+    onRemove: undefined,
+  },
   parameters: { checkpoints: inventory['product-instructionrow--self-loop'] },
   play: async (context) => {
     await scan(context, 'initial')

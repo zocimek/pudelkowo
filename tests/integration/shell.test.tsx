@@ -11,9 +11,7 @@ it('restores a saved language at a deep link and preserves the route across lang
   render(<App />)
   expect(screen.getByRole('heading', { name: 'Exercise' })).toBeDefined()
   expect(
-    screen
-      .getByRole('link', { name: 'Exercises' })
-      .getAttribute('aria-current'),
+    screen.getByRole('link', { name: 'Library' }).getAttribute('aria-current'),
   ).toBe('location')
   fireEvent.click(screen.getByRole('button', { name: 'PL' }))
   expect(localStorage.getItem('pudelkowo-language')).toBe('pl')

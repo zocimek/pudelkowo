@@ -8,7 +8,7 @@ export type InstructionRowProps = {
   executed: boolean
   next: boolean
   children: ReactNode
-  onRemove: () => void
+  onRemove?: () => void
 }
 export function InstructionRow({
   line,
@@ -19,6 +19,19 @@ export function InstructionRow({
   onRemove,
 }: InstructionRowProps) {
   const copy = labCopy[locale]
+  if (!onRemove) {
+    return (
+      <li
+        data-instruction=""
+        data-executed={executed}
+        aria-current={next ? 'step' : undefined}
+      >
+        <span>{line}</span> <b>{children}</b>
+        {executed && <small>{copy.executed}</small>}
+        {next && <small>{copy.next}</small>}
+      </li>
+    )
+  }
   return (
     <fieldset
       data-instruction=""
@@ -31,7 +44,11 @@ export function InstructionRow({
         {next && ' · ' + copy.next}
       </legend>
       {children}
-      <Button label={copy.remove + ' ' + line} onClick={onRemove} />
+      <Button
+        variant="secondary"
+        label={copy.remove + ' ' + line}
+        onClick={onRemove}
+      />
     </fieldset>
   )
 }

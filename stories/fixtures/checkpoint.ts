@@ -1,10 +1,11 @@
 import axe from 'axe-core'
+import { expectedTestTheme } from './testTheme'
 import type { StoryContext } from '@storybook/react-vite'
 import type { Checkpoint, Theme } from '../../.storybook/inventory'
 
 const canvasColors: Record<Theme, string> = {
-  light: 'rgb(250, 247, 239)',
-  dark: 'rgb(20, 27, 42)',
+  light: 'rgb(244, 246, 251)',
+  dark: 'rgb(23, 27, 40)',
 }
 
 export async function scan(
@@ -21,7 +22,7 @@ export async function scan(
   )
   const doc = canvasElement.ownerDocument
   const theme = doc.documentElement.dataset.theme
-  const expectedTheme: unknown = import.meta.env.VITE_STORY_THEME ?? theme
+  const expectedTheme: unknown = expectedTestTheme() ?? theme
   if (
     (expectedTheme !== 'light' && expectedTheme !== 'dark') ||
     theme !== expectedTheme

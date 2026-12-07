@@ -24,14 +24,10 @@ body {
   outline-offset: var(--focus-offset);
 }
 
-[data-shell] {
-  max-width: 64rem;
-  padding: var(--space-16);
-}
 [data-section-screen] {
   background: var(--surface-panel);
   border-radius: var(--shape-group);
-  padding: var(--space-24);
+  padding: var(--layout-learning);
   margin-block-start: var(--layout-learning);
 }
 [data-section-screen] h1 {
@@ -39,23 +35,4 @@ body {
 }
 [data-section-screen] p {
   font: var(--type-body);
-}
-[data-decoration] {
-  display: grid;
-  place-items: center;
-  border-radius: var(--shape-control);
-  padding: var(--space-8);
-  font: var(--type-box-value);
-}
-[data-decoration='A'] {
-  background: var(--box-a);
-}
-[data-decoration='B'] {
-  background: var(--box-b);
-}
-[data-decoration='C'] {
-  background: var(--box-c);
-}
-[data-decoration='D'] {
-  background: var(--box-d);
 }

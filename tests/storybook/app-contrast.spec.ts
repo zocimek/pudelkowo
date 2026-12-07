@@ -11,7 +11,12 @@ declare global {
 for (const colorScheme of ['dark', 'light'] as const) {
   for (const locale of ['pl', 'en'] as const) {
     for (const [url, heading] of [
-      [app, locale === 'pl' ? 'Pracownia' : 'Playground'],
+      [
+        app,
+        locale === 'pl'
+          ? 'Co zrobi ta instrukcja?'
+          : 'What will this instruction do?',
+      ],
       [exercise, locale === 'pl' ? 'Zadanie' : 'Exercise'],
     ] as const) {
       test(`${heading} uses readable surfaces with a ${colorScheme} system preference`, async ({
@@ -45,12 +50,22 @@ for (const colorScheme of ['dark', 'light'] as const) {
         expect(findings).toEqual([])
         await expect(page.locator('body')).toHaveCSS(
           'background-color',
-          colorScheme === 'dark' ? 'rgb(20, 27, 42)' : 'rgb(250, 247, 239)',
+          colorScheme === 'dark' ? 'rgb(23, 27, 40)' : 'rgb(244, 246, 251)',
         )
         await expect(page.locator('body')).toHaveCSS(
           'color',
-          colorScheme === 'dark' ? 'rgb(243, 242, 235)' : 'rgb(35, 55, 80)',
+          colorScheme === 'dark' ? 'rgb(239, 242, 252)' : 'rgb(29, 35, 58)',
         )
+        const chrome = await page
+          .locator('meta[name="theme-color"]')
+          .evaluateAll((tags) =>
+            tags
+              .filter(
+                (tag) => window.matchMedia(tag.getAttribute('media')!).matches,
+              )
+              .map((tag) => tag.getAttribute('content')),
+          )
+        expect(chrome).toEqual([colorScheme === 'dark' ? '#171b28' : '#f4f6fb'])
         expect(failures).toEqual([])
       })
     }

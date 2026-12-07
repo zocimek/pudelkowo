@@ -4,7 +4,54 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createPolicy, scan, tokensPath } from './scan.mjs'
 const policy = createPolicy(readFileSync(tokensPath, 'utf8'))
+for (const path of [
+  'stories/laboratory/laboratory.css',
+  'src/design-system/styles/learner.css',
+]) {
+  test('screen composition does not bypass token enforcement: ' + path, () => {
+    assert.deepEqual(
+      scan(
+        path,
+        'a{color:#5144b9;padding:7px;grid-template-columns:30rem 1fr}',
+        policy,
+      ),
+      ['color: #5144b9', 'padding: 7px', 'grid-template-columns: 30rem 1fr'],
+    )
+  })
+}
 for (const [file, input, expected] of [
+  [
+    'index.html',
+    '<meta name="theme-color" content="#f4f6fb"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#f4f6fb">',
+    [
+      'theme-color []: #f4f6fb',
+      'theme-color [(prefers-color-scheme: dark)]: #f4f6fb',
+    ],
+  ],
+  [
+    'color.css',
+    'p{color:var(--memory-box-mark-a);background:var(--surface-selected);font:var(--type-meta)}',
+    [],
+  ],
+  [
+    'inverse.css',
+    'p{background:var(--memory-box-mark-a);color:var(--box-a);border-color:var(--control-border-width);font:var(--type-tracking-heading)}',
+    [
+      'background: var(--memory-box-mark-a)',
+      'color: var(--box-a)',
+      'border-color: var(--control-border-width)',
+      'font: var(--type-tracking-heading)',
+    ],
+  ],
+  [
+    'stories/account/account.css',
+    'button{background:#ffffff;margin:13px;border-color:var(--palette-steel)}',
+    [
+      'background: #ffffff',
+      'margin: 13px',
+      'border-color: var(--palette-steel)',
+    ],
+  ],
   ['style.mdx', "<style>{'.test {color:red}'}</style>", ['color: red']],
   [
     'call.tsx',
@@ -203,7 +250,13 @@ test('DOM reads and accessible state writes remain usable', () =>
 const original = readFileSync(tokensPath, 'utf8')
 for (const [from, to] of [
   [':root {', ':root { --text-loud: #ff00ff;'],
-  ['#faf7ef', '#faf7ee'],
+  ['#5144b9', '#aaaaaa'],
+  ['--type-leading-52: 3.25rem', '--type-leading-52: 3.5rem'],
+  [
+    '--memory-box-relief-width: var(--stroke-3)',
+    '--memory-box-relief-width: var(--stroke-1)',
+  ],
+  ['#f4f6fb', '#f4f6fa'],
   ['--space-12: 12px;', ''],
   ['--space-12: 12px;', '--space-12: 12px; --space-12: 12px;'],
   [

@@ -9,6 +9,7 @@ const argTypes = {
   label: { control: 'text' },
   type: { control: 'select', options: ['button', 'submit'] },
   disabled: { control: 'boolean' },
+  variant: { control: 'select', options: ['primary', 'secondary'] },
   pressed: { control: 'boolean' },
   lang: { control: 'select', options: ['pl', 'en'] },
   onClick: { control: false },
@@ -28,6 +29,7 @@ const meta = {
         <p>{copy.synthetic}</p>
         <Button
           type={args.type}
+          variant={args.variant}
           disabled={args.disabled}
           pressed={args.pressed}
           lang={args.lang}

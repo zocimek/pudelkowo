@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Header } from './components/Header'
+import { LearnerShell } from './design-system/learner/LearnerShell'
+import { LearnerHome } from './design-system/learner/LearnerHome'
 import { catalogs, type Locale } from './locales'
 import { readLocale, saveLocale } from './localePreference'
 import { pageFromHash } from './routes'
@@ -9,6 +10,17 @@ function subscribe(listener: () => void) {
   window.addEventListener('hashchange', listener)
   return () => window.removeEventListener('hashchange', listener)
 }
+const sectionByPage = {
+  home: 'home',
+  academy: 'academy',
+  account: 'account',
+  training: 'training',
+  exercises: 'library',
+  playground: 'lab',
+  progress: 'progress',
+  exercise: 'exercise',
+  missing: 'missing',
+} as const
 const currentPage = () => pageFromHash(window.location.hash)
 
 export default function App() {
@@ -17,17 +29,24 @@ export default function App() {
   const [sessionOnly, setSessionOnly] = useState(false)
   useEffect(() => {
     document.documentElement.lang = locale
-    document.title = catalogs[locale].pages[page].title + ' · Pudełkowo'
+    document.title = catalogs[locale].pages[page].title + ' · AlgoLab'
   }, [page, locale])
   function changeLanguage(next: Locale) {
     setLocale(next)
     setSessionOnly(!saveLocale(next))
   }
   return (
-    <div data-shell="" className="mx-auto">
-      <Header page={page} locale={locale} onLanguageChange={changeLanguage} />
+    <LearnerShell
+      section={sectionByPage[page]}
+      locale={locale}
+      onLocaleChange={changeLanguage}
+    >
       {sessionOnly && <p role="status">{catalogs[locale].sessionLanguage}</p>}
-      <SectionScreen page={page} locale={locale} />
-    </div>
+      {page === 'home' ? (
+        <LearnerHome locale={locale} />
+      ) : (
+        <SectionScreen page={page} locale={locale} />
+      )}
+    </LearnerShell>
   )
 }

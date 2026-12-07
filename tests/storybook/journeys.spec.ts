@@ -42,7 +42,11 @@ for (const locale of ['pl', 'en'])
           })
           await expect(input).toHaveValue('3')
           await page.evaluate(() => document.fonts.ready)
-          await header.getByRole('button', { name: 'EN' }).focus()
+          await header
+            .getByRole('button', {
+              name: width === 320 ? (pl ? 'Nawigacja' : 'Navigation') : 'EN',
+            })
+            .focus()
           await page.keyboard.press('Tab')
           await expect(step).toBeFocused()
           await page.keyboard.press('Enter')
@@ -78,7 +82,7 @@ for (const locale of ['pl', 'en'])
           await testInfo.attach('keyboard-and-summary', {
             body: JSON.stringify({
               sequence: [
-                'EN',
+                width === 320 ? (pl ? 'Nawigacja' : 'Navigation') : 'EN',
                 pl ? 'Krok' : 'Step',
                 pl ? 'Dane początkowe' : 'Starting input',
                 'Wczytaj do',
@@ -89,7 +93,11 @@ for (const locale of ['pl', 'en'])
           })
           await page.goto(url('patterns-learning--question'))
           const answer = page.getByRole('textbox')
-          await header.getByRole('button', { name: 'EN' }).focus()
+          await header
+            .getByRole('button', {
+              name: width === 320 ? (pl ? 'Nawigacja' : 'Navigation') : 'EN',
+            })
+            .focus()
           await page.keyboard.press('Tab')
           await expect(answer).toBeFocused()
           await page.keyboard.type('0')

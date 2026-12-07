@@ -40,7 +40,7 @@ B01–B08 and P1–P3 continue to govern every candidate. In particular P1 allow
 
 ## Lesson 6 handoff
 
-The original lesson is `Downloads/lekcja-06.md`, sections *Ćwiczenie 1*, *Ćwiczenie 2*, *Zadanie domowe* and *Checklista*. The companion archive is `Downloads/lekcja-06-cwiczenia.zip`. Its exercise prompts for this work are `wykrywacz-aplikacja-devmentor.txt`, `od-opinii-do-decyzji-devmentor.txt` and `od-decyzji-do-tokenow-devmentor.txt`. The latter translates an **accepted** direction into tokens. The next stages use `storybook-devmentor.txt` (0 inventory, 1 foundations, 2 base components, 3 product compositions, 4 teaching pages, 5 verification) and `test-agentem-devmentor.txt`.
+The original lesson in the AI Tech Leaders course is `lekcja-06.md`, sections *Ćwiczenie 1*, *Ćwiczenie 2*, *Zadanie domowe* and *Checklista*. The companion archive is `Downloads/lekcja-06-cwiczenia.zip`. Its exercise prompts for this work are `wykrywacz-aplikacja-devmentor.txt`, `od-opinii-do-decyzji-devmentor.txt` and `od-decyzji-do-tokenow-devmentor.txt`. The latter translates an **accepted** direction into tokens. The next stages use `storybook-devmentor.txt` (0 inventory, 1 foundations, 2 base components, 3 product compositions, 4 teaching pages, 5 verification) and `test-agentem-devmentor.txt`.
 
 Homework items 1–2 use the browser audit and the cards above, including the everyday and negative references. The owner selected Orbita and approved editor density at Gate A. Items 3–5 follow the selected direction. Resume through the PR's Open Mercato tracking plan.
 

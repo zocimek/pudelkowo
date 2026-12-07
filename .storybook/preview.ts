@@ -3,6 +3,8 @@ import { inventory } from './inventory'
 import '../src/styles.css'
 import './preview.css'
 
+import { expectedTestTheme } from '../stories/fixtures/testTheme'
+
 export const accessibility = {
   test: 'error',
   options: { rules: { 'color-contrast': { enabled: true } } },
@@ -34,7 +36,7 @@ const preview: Preview = {
       )
         throw new Error('Story accessibility policy cannot be overridden')
       if (
-        import.meta.env.VITE_STORY_THEME &&
+        expectedTestTheme() &&
         JSON.stringify(parameters.checkpoints) !==
           JSON.stringify(inventory[id as keyof typeof inventory])
       )

@@ -61,7 +61,7 @@ For the Assembly interpreter, cover every opcode, branch, boundary and execution
 | When the task involves… | Read first | Key rules |
 | --- | --- | --- |
 | Product discovery, a brief, or a backlog | [Product concept](docs/product-concept.md), [scope and research](.ai/specs/2026-12-04-expanded-learning-platform.md), then the native product brief when present | Reuse evidence and decision owners. Record the question that still needs new research. |
-| UI design, implementation or review | Read the [design index](.ai/design/README.md), the [contributor guide](docs/design-system.md) and its [component catalog](http://localhost:6006/?path=/docs/base-button--docs). | Check the affected learner journey against those contracts and its audit evidence. |
+| UI design, implementation or review | Read the [design index](.ai/design/README.md), the [contributor guide and catalog entry points](docs/design-system.md#start-here). | Check the affected learner journey against those contracts and its audit evidence. |
 | A specification or material design decision | [Stack](.ai/specs/2026-12-04-technology-stack.md), [delivery and spec review](SDLC.md), prior related specs | State the simplest viable option and actual consumers of shared mechanisms. Follow the spec review gate on every entry path. |
 | Review or a public contract | [Review criteria](CODE_REVIEW.md), [compatibility](BACKWARD_COMPATIBILITY.md) | Follow the affected contract through implementation, tests and documentation. |
 | PR execution, QA or merge | [Delivery process](SDLC.md) | Use the configured tracker, validation gate and browser provider. |

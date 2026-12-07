@@ -1,0 +1,108 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { Header } from '../../components/Header'
+import { LearnerHome } from './LearnerHome'
+import { LearnerShell } from './LearnerShell'
+import { TrayFigure } from './TrayFigure'
+afterEach(cleanup)
+it('shows a single example step, resets it and links to the public Lab', () => {
+  render(<LearnerHome locale="pl" />)
+  expect(screen.getByText('A = 2')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Wykonaj krok' }))
+  expect(screen.getByText('A = 3')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Zacznij od nowa' }))
+  expect(screen.getByText('A = 2')).toBeTruthy()
+  expect(
+    screen
+      .getByRole('link', { name: 'Otwórz laboratorium' })
+      .getAttribute('href'),
+  ).toBe('#/playground')
+  expect(
+    screen.getByRole('link', { name: 'Akademia' }).getAttribute('href'),
+  ).toBe('#/academy')
+})
+it('continues the specified task and describes the number of collected trays', () => {
+  render(<LearnerHome locale="en" returning links={{ lab: './build' }} />)
+  expect(
+    screen
+      .getByRole('link', { name: 'Continue the task' })
+      .getAttribute('href'),
+  ).toBe('./build')
+  expect(
+    screen.getByRole('img', { name: /Counters collected in B: 0/ }),
+  ).toBeTruthy()
+  expect(document.querySelectorAll('ellipse')).toHaveLength(12)
+  cleanup()
+  render(<TrayFigure locale="en" collected={2} />)
+  expect(
+    screen.getByRole('img', { name: /Counters collected in B: 8/ }),
+  ).toBeTruthy()
+  expect(document.querySelectorAll('ellipse')).toHaveLength(4)
+})
+it('uses native location, disclosure, language and theme controls in the public shell', () => {
+  const changed = vi.fn()
+  const { container, rerender } = render(
+    <LearnerShell locale="en" section="exercise" onLocaleChange={changed}>
+      <h1>Task</h1>
+    </LearnerShell>,
+  )
+  expect(screen.getByRole('main').textContent).toBe('Task')
+  expect(
+    screen.getByRole('link', { name: 'Library' }).getAttribute('aria-current'),
+  ).toBe('location')
+  fireEvent.click(screen.getByRole('button', { name: 'PL' }))
+  expect(changed).toHaveBeenCalledWith('pl')
+  fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
+    target: { value: 'dark' },
+  })
+  expect(container.firstElementChild?.getAttribute('data-shell-theme')).toBe(
+    'dark',
+  )
+  const themeChange = vi.fn()
+  rerender(
+    <LearnerShell
+      locale="pl"
+      section="home"
+      appearance="light"
+      onAppearanceChange={themeChange}
+      onLocaleChange={changed}
+      profileLabel="Lena"
+    >
+      <h1>Start</h1>
+    </LearnerShell>,
+  )
+  expect(
+    screen
+      .getByRole('link', { name: 'AlgoLab · Start' })
+      .getAttribute('aria-current'),
+  ).toBe('page')
+  expect(container.firstElementChild?.getAttribute('lang')).toBe('pl')
+  fireEvent.change(screen.getByRole('combobox', { name: 'Motyw' }), {
+    target: { value: 'system' },
+  })
+  expect(themeChange).toHaveBeenCalledWith('system')
+  const nav = container.querySelector('[data-mobile-menu]')!
+  fireEvent.click(nav)
+  expect(nav.getAttribute('aria-expanded')).toBe('true')
+  fireEvent.click(nav)
+  expect(nav.getAttribute('aria-expanded')).toBe('false')
+  expect(container.querySelector('a[href="#/account"]')?.textContent).toBe(
+    'Lena',
+  )
+})
+it('keeps the original header section identifiers working', () => {
+  const handler = vi.fn()
+  const { rerender } = render(
+    <Header page="playground" locale="en" onLanguageChange={handler} />,
+  )
+  expect(
+    screen
+      .getByRole('link', { name: 'Laboratory' })
+      .getAttribute('aria-current'),
+  ).toBe('page')
+  rerender(<Header page="exercises" locale="en" onLanguageChange={handler} />)
+  expect(
+    screen.getByRole('link', { name: 'Library' }).getAttribute('aria-current'),
+  ).toBe('page')
+})

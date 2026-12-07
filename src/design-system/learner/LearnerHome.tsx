@@ -1,0 +1,80 @@
+import { useState } from 'react'
+import { BookOpen, LibraryBig } from 'lucide-react'
+import type { Locale } from '../../locales'
+import { learnerCopy } from '../../locales/learner'
+import { Button } from '../../components/base/Button'
+import { learnerRoutes, type LearnerLinks } from './navigation'
+import { TrayFigure } from './TrayFigure'
+
+export function LearnerHome({
+  locale,
+  returning = false,
+  links,
+}: {
+  locale: Locale
+  returning?: boolean
+  links?: LearnerLinks
+}) {
+  const t = learnerCopy[locale]
+  const href = { ...learnerRoutes, ...links }
+  const [stepped, setStepped] = useState(false)
+  return (
+    <div data-learning-scene="">
+      <header>
+        <h1>{returning ? t.returnTitle : t.welcome}</h1>
+        <p>{returning ? t.returnText : t.guest}</p>
+      </header>
+      {returning ? (
+        <section data-learner-hero="" data-resume="">
+          <div>
+            <p data-meta="">{t.recent}</p>
+            <h2>{t.trays}</h2>
+            <p>{t.trayIntro}</p>
+            <a data-link-action="primary" href={href.lab}>
+              {t.resume}
+            </a>
+          </div>
+          <TrayFigure locale={locale} />
+        </section>
+      ) : (
+        <section data-learner-hero="">
+          <div>
+            <h2>
+              <code>Zwiększ A o 1</code>
+            </h2>
+            <p>{t.welcomeText}</p>
+            <div data-learner-actions="">
+              <Button
+                label={stepped ? t.reset : t.step}
+                onClick={() => setStepped(!stepped)}
+              />
+              <a href={href.lab}>{t.startLab}</a>
+            </div>
+          </div>
+          <div data-first-step="" aria-live="polite">
+            <b>A = {stepped ? '3' : '2'}</b>
+            {stepped && <p>{t.changed}</p>}
+          </div>
+        </section>
+      )}
+      <section>
+        <h2>{t.explore}</h2>
+        <ul data-learning-list="" data-explore="">
+          {(['academy', 'library'] as const).map((dest) => (
+            <li key={dest}>
+              <a href={href[dest]}>
+                {dest === 'academy' ? (
+                  <BookOpen aria-hidden="true" />
+                ) : (
+                  <LibraryBig aria-hidden="true" />
+                )}
+                {t[dest]}
+              </a>
+              <p>{dest === 'academy' ? t.academyText : t.libraryText}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}

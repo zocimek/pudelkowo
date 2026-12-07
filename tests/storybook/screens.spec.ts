@@ -1,0 +1,111 @@
+import { expect, test } from '@playwright/test'
+import { catalog } from './deployment'
+
+function story(id: string, state?: string) {
+  const query = new URLSearchParams({
+    id,
+    viewMode: 'story',
+    globals: 'locale:en;theme:light',
+  })
+  if (state) query.set('args', 'state:' + state)
+  return catalog + 'iframe.html?' + query
+}
+
+test('verification allows the mailbox holder to choose a family, create a learner and cancel sign-out', async ({
+  page,
+}) => {
+  await page.goto(story('screens-account--access', 'register'))
+  await expect(page.getByLabel('Email address')).toBeVisible()
+  await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Request a link' }).click()
+  await page.getByRole('button', { name: 'Open sample link' }).click()
+  await page.getByLabel('Account type').selectOption('family')
+  await page.getByLabel('New password').fill('sample-only')
+  await page
+    .getByRole('button', { name: 'Verify email and set a password' })
+    .click()
+  await expect(page.getByText('Add the first learner profile.')).toBeVisible()
+  await page.getByRole('button', { name: 'Create a profile' }).click()
+  await page.getByLabel('Profile name').fill('River')
+  await page.getByRole('button', { name: 'Create a profile' }).click()
+  await page.getByRole('button', { name: 'River' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Active profile · River' }),
+  ).toBeVisible()
+  const out = page.getByRole('button', { name: 'Sign out', exact: true })
+  await out.click()
+  const dialog = page.getByRole('dialog', { name: 'Finish on this device?' })
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(out).toBeFocused()
+  await out.click()
+  await dialog.getByRole('button', { name: 'Sign out' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Signed out', exact: true }),
+  ).toBeFocused()
+  await expect(page.getByText('River')).toHaveCount(0)
+})
+
+test('incomplete offline exit keeps the warning visible while practicing as a guest', async ({
+  page,
+}) => {
+  await page.goto(story('screens-account--session', 'incomplete'))
+  await page.getByText('Learn as a guest', { exact: true }).click()
+  await page.getByLabel('Your answer').fill('8')
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await expect(page.getByText('Two groups of four make eight.')).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Device sign-out is incomplete' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Show reconnection' }).click()
+  await expect(page.getByRole('heading', { name: 'Signed out' })).toBeVisible()
+})
+
+test('chooses a named draft version and transfers only a selected guest draft', async ({
+  page,
+}) => {
+  await page.goto(story('screens-continuity--version-conflict'))
+  await page
+    .getByRole('button', { name: 'Choose this version · Device version' })
+    .click()
+  await page
+    .locator('details')
+    .filter({ has: page.getByText('Program draft', { exact: true }) })
+    .locator('summary')
+    .click()
+  await expect(page.getByRole('main').locator('pre')).toHaveText(
+    'Wczytaj do A\nZwiększ B o A',
+  )
+  await page.getByRole('button', { name: 'Transfer selected drafts' }).click()
+  const transfer = page.getByRole('button', {
+    name: 'Transfer selected drafts',
+  })
+  await expect(transfer).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'Robot path' }).check()
+  await transfer.click()
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Robot path' }),
+  ).toHaveCount(1)
+})
+
+test('manual finish freezes the local result and failed validation can return to pending', async ({
+  page,
+}) => {
+  await page.goto(story('screens-practice--timed-set'))
+  await page.getByRole('button', { name: 'Start practice' }).click()
+  await page.getByLabel('Your answer').fill('12')
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByRole('button', { name: 'Finish practice' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Finish practice' })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: 'Local result · 1 / 2' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'View history' }).click()
+  await expect(page.getByText('Grouping set, revision 2')).toBeVisible()
+  await page.goto(story('screens-practice--history', 'error'))
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('status')).toHaveText('Validation pending')
+})

@@ -1,0 +1,15 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks'
+import * as Examples from './Account.stories'
+
+<Meta of={Examples} />
+
+# Accounts and profiles
+
+Start with Access and select a state in Controls. The form accepts fictional data in memory. An email request receives a generic response. Opening the sample verification link leads to account type and first-password entry. A verified individual has one profile. A family picker offers owned profiles after confirmation. A locked learner sees only the active alias. These fixtures implement the [#53 presentation contract](https://github.com/zocimek/pudelkowo/pull/53). Q05 and Q06 remain open.
+
+Use Settings for the active context, Profiles for a family handoff and Session to inspect both offline exit states. Check trust at credential entry on an eligible device. Returning access stays confined to the last learner. The sensitive “sign out other sessions” example requires a fresh password. Keep the offline warning visible while the guest works. Use public navigation when sign-in or the service is unavailable.
+
+Press Tab through the real inputs, native select and buttons. A submitted transition moves focus to the new heading. The sign-out dialog opens on Cancel. Recover access uses the same response for every fictional address. Use the PL/EN and theme toolbars to inspect every state. The public route in the application exposes guest learning; all mail, grants, revocation and storage outcomes here are illustrative.
+
+<Canvas of={Examples.Access} />
+<Controls of={Examples.Access} />

@@ -15,7 +15,7 @@ body.sb-show-main {
 .focus-specimen {
   background: var(--surface-panel);
   color: var(--text-primary);
-  padding: var(--space-16);
+  padding: var(--inset-panel);
   display: grid;
   /* Deployment tests use this marker to detect preview CSS in production. */
   --storybook-focus-specimen-gap: var(--layout-lab-group);
@@ -30,7 +30,7 @@ body.sb-show-main {
   max-width: 100%;
   border: var(--control-border-width) solid var(--border-control);
   border-radius: var(--shape-control);
-  padding: var(--space-8);
+  padding: var(--inset-control);
   background: var(--surface-panel);
   color: var(--text-primary);
 }
@@ -73,7 +73,7 @@ body.sb-show-main {
 .lab-sections,
 .type-specimen,
 .surface-specimen dl > div {
-  padding: var(--space-16);
+  padding: var(--inset-panel);
   border-radius: var(--shape-group);
   background: var(--surface-panel);
   color: var(--text-primary);
@@ -121,11 +121,35 @@ body.sb-show-main {
 [data-type='box-value'] {
   font: var(--type-box-value);
 }
+[data-type='interface'] {
+  font: var(--type-interface);
+}
+[data-type='subheading'] {
+  font: var(--type-subheading);
+}
+[data-type='meta'] {
+  font: var(--type-meta);
+}
+[data-type='title'] {
+  letter-spacing: var(--type-title-tracking);
+}
+.surface-specimen [data-role] {
+  overflow-wrap: anywhere;
+}
 .surface-specimen [data-surface='surface-canvas'] {
   background: var(--surface-canvas);
 }
 .surface-specimen [data-surface='surface-panel'] {
   background: var(--surface-panel);
+}
+.surface-specimen [data-surface='surface-subtle'] {
+  background: var(--surface-subtle);
+}
+.surface-specimen [data-surface='surface-selected'] {
+  background: var(--surface-selected);
+}
+.surface-specimen [data-surface='action-primary'] {
+  background: var(--action-primary);
 }
 .surface-specimen [data-surface='box-a'] {
   background: var(--box-a);
@@ -139,54 +163,91 @@ body.sb-show-main {
 .surface-specimen [data-surface='box-d'] {
   background: var(--box-d);
 }
-.surface-specimen [data-surface='action-primary'] {
-  background: var(--action-primary);
+.surface-specimen [data-surface='counting-tray-piece'] {
+  background: var(--counting-tray-piece);
 }
-[data-role='text-primary'] {
+.surface-specimen [data-indicator='text'] [data-role='text-primary'] {
   color: var(--text-primary);
 }
-[data-role='text-secondary'] {
+.surface-specimen [data-indicator='text'] [data-role='text-secondary'] {
   color: var(--text-secondary);
 }
-[data-role='text-on-action'] {
+.surface-specimen [data-indicator='text'] [data-role='action-primary'] {
+  color: var(--action-primary);
+}
+.surface-specimen [data-indicator='text'] [data-role='text-on-action'] {
   color: var(--text-on-action);
 }
-[data-role='feedback-success'] {
+.surface-specimen [data-indicator='edge'] [data-role='action-primary'] {
+  border-inline-start: var(--focus-width) solid var(--action-primary);
+  padding-inline-start: var(--inset-control);
+}
+.surface-specimen [data-indicator='edge'] [data-role='border-control'] {
+  border-inline-start: var(--focus-width) solid var(--border-control);
+  padding-inline-start: var(--inset-control);
+}
+.surface-specimen [data-indicator='edge'] [data-role='focus-ring'] {
+  border-inline-start: var(--focus-width) solid var(--focus-ring);
+  padding-inline-start: var(--inset-control);
+}
+.surface-specimen [data-indicator='text'] [data-role='feedback-success'] {
   color: var(--feedback-success);
 }
-[data-role='feedback-warning'] {
+.surface-specimen [data-indicator='edge'] [data-role='feedback-success'] {
+  border-inline-start: var(--focus-width) solid var(--feedback-success);
+  padding-inline-start: var(--inset-control);
+}
+.surface-specimen [data-indicator='text'] [data-role='feedback-warning'] {
   color: var(--feedback-warning);
 }
-[data-role='feedback-error'] {
+.surface-specimen [data-indicator='edge'] [data-role='feedback-warning'] {
+  border-inline-start: var(--focus-width) solid var(--feedback-warning);
+  padding-inline-start: var(--inset-control);
+}
+.surface-specimen [data-indicator='text'] [data-role='feedback-error'] {
   color: var(--feedback-error);
 }
-[data-role='execution-executed'] {
+.surface-specimen [data-indicator='edge'] [data-role='feedback-error'] {
+  border-inline-start: var(--focus-width) solid var(--feedback-error);
+  padding-inline-start: var(--inset-control);
+}
+.surface-specimen [data-indicator='text'] [data-role='execution-executed'] {
   color: var(--execution-executed);
 }
-[data-role='execution-next'] {
+.surface-specimen [data-indicator='edge'] [data-role='execution-executed'] {
+  border-inline-start: var(--focus-width) solid var(--execution-executed);
+  padding-inline-start: var(--inset-control);
+}
+.surface-specimen [data-indicator='text'] [data-role='execution-next'] {
   color: var(--execution-next);
 }
-[data-role='border-control'] {
-  border-inline-start: var(--focus-width) solid var(--border-control);
-  padding-inline-start: var(--space-8);
+.surface-specimen [data-indicator='edge'] [data-role='execution-next'] {
+  border-inline-start: var(--focus-width) solid var(--execution-next);
+  padding-inline-start: var(--inset-control);
 }
-[data-role='action-primary'] {
-  border-inline-start: var(--focus-width) solid var(--action-primary);
-  padding-inline-start: var(--space-8);
+.surface-specimen [data-indicator='text'] [data-role='memory-box-mark-a'] {
+  color: var(--memory-box-mark-a);
 }
-[data-role='focus-ring'] {
-  border-inline-start: var(--focus-width) solid var(--focus-ring);
-  padding-inline-start: var(--space-8);
+.surface-specimen [data-indicator='text'] [data-role='memory-box-mark-b'] {
+  color: var(--memory-box-mark-b);
 }
-[data-role='execution-executed'] {
-  border-inline-start: var(--instruction-row-executed-marker);
-  padding-inline-start: var(--space-8);
+.surface-specimen [data-indicator='text'] [data-role='memory-box-mark-c'] {
+  color: var(--memory-box-mark-c);
 }
-[data-role='execution-next'] {
-  border-inline-start: var(--instruction-row-next-marker);
-  padding-inline-start: var(--space-8);
+.surface-specimen [data-indicator='text'] [data-role='memory-box-mark-d'] {
+  color: var(--memory-box-mark-d);
 }
-
+.surface-specimen [data-indicator='text'] [data-role='instruction-row-input'] {
+  color: var(--instruction-row-input);
+}
+.surface-specimen
+  [data-indicator='text']
+  [data-role='instruction-row-arithmetic'] {
+  color: var(--instruction-row-arithmetic);
+}
+.surface-specimen [data-indicator='text'] [data-role='instruction-row-output'] {
+  color: var(--instruction-row-output);
+}
 .lab-action-label {
   display: flex;
   align-items: center;

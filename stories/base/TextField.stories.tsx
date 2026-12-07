@@ -12,6 +12,9 @@ const argTypes = {
   label: { control: 'text' },
   value: { control: 'text' },
   error: { control: 'text' },
+  type: { control: 'select', options: ['text', 'email', 'password'] },
+  required: { control: 'boolean' },
+  autoComplete: { control: 'text' },
   onChange: { control: false },
 } as const satisfies Required<
   Pick<NonNullable<Meta<TextFieldProps>['argTypes']>, keyof TextFieldProps>

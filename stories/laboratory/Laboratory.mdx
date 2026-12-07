@@ -1,0 +1,23 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+import * as Stories from './Laboratory.stories'
+
+<Meta of={Stories} />
+
+# Assembly Laboratory
+
+Open **Build** to change a line. Its number selects it, arrows move it by one position, the grip accepts a drop, and the final button removes it. Move and remove put keyboard focus back on the affected line, or Add when the program becomes empty. Each operand has its own localized accessible name. Jump destinations follow row identities across reordering. A removed destination remains visible for repair.
+
+**Execution** opens after the second addition with B at 8. Step from Build advances exactly once. Opening the Execution tab preserves the current observation. Play uses the chosen pace, Pause holds the committed observation, and Stop interrupts active playback. A Reset starts with four zeros and empty output. A lost worker leaves a labeled historical observation and a fresh-start action. Use the independent locale and theme toolbars for each full screen.
+
+| Story and Controls                                                 | Inspect or try                                                                                                                                                                            | Requirement                                                     |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Build · repaired, scratch, empty, incomplete, invalid              | Collapse/restore the task, select an operand, insert, reorder, correct an invalid field or start empty                                                                                    | #54 editor initialization, stable destinations and diagnostics  |
+| Execution · repaired, stopped, historical, limit, error, longValue | Step, Play/Pause, speed, Run, Stop, Reset, input ownership, two-read recovery with `4 2`, a six-digit negative and return to the selected line                                            | #54 isolated observation and recovery, B03/B05/P2               |
+| Execution · branchTrue or branchFalse                              | Read the condition, outcome, destination and next instruction. For limit, the single jump is both last and next                                                                           | #54 instruction transition and branch outcome                   |
+| Check · beforeRepair                                               | Replay case 2 with input 2. Step reads 2. In Build insert one addition below line 3. Check all cases again, then switch back to manual input 9                                            | #54 failed-case repair and edit-version binding                 |
+| Check · whitespace, historical                                     | Compare the exact strings, show spaces and final newline, inspect interrupted and unrun cases                                                                                             | #54 exact comparison, cancellation and historical-only recovery |
+| Draft Status · saveState                                           | Inspect the status beside the program. Expand it for recovery. Change Controls to inspect each local, offline, memory, syncing, acknowledged, error, reauthentication or conflict example | D09 and #53 session boundary                                    |
+
+The screen uses prepared program traces and case records. Learner edits are real in-page state. Arbitrary programs have no recording and offer a way back to the supported examples. The locale switch preserves the in-page draft. The local verdict describes a demonstration of client-side checking. No independent server validator is connected.
+
+Use program data and exact output in Mono. Keep the executed and next edges on opposite sides, including for a self-jump. Box labels, previous values and localized effects carry meaning alongside color. Keep ordinary actions at their shared target size. Only dense row controls use the editor exception. Memory-only private work can be lost when the page closes. Demo save states convey recovery without establishing a private retention policy.

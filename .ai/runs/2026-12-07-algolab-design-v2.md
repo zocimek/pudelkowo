@@ -6,7 +6,7 @@ Status: in-progress
 
 Compare the existing application, catalog and PR #52 to the three supplied studies in a browser. Use matched scenes and hand-derived data. The owner selected Orbita, the indigo/neutral direction and 24/48 px compact editor targets at Gate A. Private data policy and disputed interpreter semantics retain their existing owners.
 
-Gate A handoff: [comparison and owner decisions](../design/v2/README.md). Local evidence includes 144 baseline observations, 192 proposal layout checks, 12 interactive journeys and eight matched screenshot boards. The accepted editor exception is guarded and exercised with mouse, touch and hybrid input. The final browser run included 32 automated WCAG scans. Next: migrate the existing Storybook and production components in Phase 2.
+Gate A handoff: [comparison and owner decisions](../design/v2/README.md). Local evidence includes 144 baseline observations, 192 proposal layout checks, 12 interactive journeys and eight matched screenshot boards. The accepted editor exception is guarded and exercised with mouse, touch and hybrid input. The final browser run included 32 automated WCAG scans. The owner accepted the [consolidation](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7486695603) and [color mappings](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7486630138). The 24 UI colors and two illustration colors describe this revision; future decisions follow an actual consumer and measured contrast. Phase 2 is authorized.
 
 ## Progress
 PR: #55
@@ -24,3 +24,5 @@ PR: #55
 
 - [ ] 3.1 Verify the technical and browser gates, run the fresh-agent experiment and resolve independent review
 - [ ] 3.2 Report lesson checklist evidence, migration plan for PR #52 and current HEAD for owner acceptance
+
+**2.1 implementation checkpoint, 7 December.** The accepted Orbita tokens, guard, shared public shell, learner components and full-screen catalog are implemented. The guide links screens to their source contracts. The local check and production build pass with 100% in every covered source file. Isolated token and accessibility probes failed for the planted violations and passed after removal. Continue at 3.1 with the independent exercise, current-head browser gates and Opus review.

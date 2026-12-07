@@ -1,9 +1,9 @@
 [data-box] {
   border: var(--control-border-width) solid var(--border-control);
-  border-bottom: var(--stroke-3) solid var(--border-control);
-  border-inline-end: var(--stroke-3) solid var(--border-control);
+  border-bottom: var(--memory-box-relief-width) solid var(--border-control);
+  border-inline-end: var(--memory-box-relief-width) solid var(--border-control);
   border-radius: var(--shape-group);
-  padding: var(--space-12);
+  padding: var(--inset-control);
   color: var(--text-primary);
 }
 [data-box='A'] {
@@ -37,4 +37,21 @@
     minmax(min(100%, calc(7ch + var(--space-32))), 1fr)
   );
   gap: var(--layout-lab-group);
+}
+
+[data-box='A'] dt {
+  color: var(--memory-box-mark-a);
+}
+[data-box='B'] dt {
+  color: var(--memory-box-mark-b);
+}
+[data-box='C'] dt {
+  color: var(--memory-box-mark-c);
+}
+[data-box='D'] dt {
+  color: var(--memory-box-mark-d);
+}
+[data-box]:has(dd span) {
+  background: var(--surface-selected);
+  border-color: var(--action-primary);
 }

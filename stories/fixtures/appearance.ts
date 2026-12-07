@@ -2,18 +2,18 @@ import { expect } from 'storybook/test'
 
 const colors = {
   light: {
-    panel: [255, 254, 250],
-    text: [35, 55, 80],
+    panel: [255, 255, 255],
+    text: [29, 35, 58],
     border: [97, 112, 132],
     error: [152, 47, 56],
-    focus: [150, 69, 9],
+    focus: [81, 68, 185],
   },
   dark: {
-    panel: [32, 42, 58],
-    text: [243, 242, 235],
+    panel: [33, 39, 56],
+    text: [239, 242, 252],
     border: [168, 181, 199],
     error: [255, 161, 166],
-    focus: [255, 193, 125],
+    focus: [184, 173, 255],
   },
 }
 function luminance(rgb: number[]) {

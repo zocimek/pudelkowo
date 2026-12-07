@@ -18,6 +18,45 @@ it('dispatches the available action and disables the submit action', () => {
   expect(act.mock.calls).toEqual([[]])
   expect(button.getAttribute('type')).toBe('submit')
 })
+it('submits natively without a click handler and keeps the requested credential field semantics', () => {
+  const submitted = vi.fn()
+  const view = render(
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        submitted()
+      }}
+    >
+      <TextField
+        label="Email"
+        value="learner@example.test"
+        type="email"
+        required
+        autoComplete="username"
+        onChange={vi.fn()}
+      />
+      <Button label="Sign in" type="submit" variant="secondary" />
+    </form>,
+  )
+  const email = screen.getByLabelText<HTMLInputElement>('Email')
+  expect(email.type).toBe('email')
+  expect(email.required).toBe(true)
+  expect(email.autocomplete).toBe('username')
+  screen.getByRole('button', { name: 'Sign in' }).click()
+  expect(submitted).toHaveBeenCalledOnce()
+  view.rerender(
+    <TextField
+      label="Password"
+      value=""
+      type="password"
+      autoComplete="current-password"
+      onChange={vi.fn()}
+    />,
+  )
+  expect(screen.getByLabelText<HTMLInputElement>('Password').type).toBe(
+    'password',
+  )
+})
 it('links the correction until the caller supplies the recovered value', () => {
   const change = vi.fn()
   const view = render(

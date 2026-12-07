@@ -33,7 +33,9 @@ export const Scenario: StoryObj<typeof meta> = {
   play: async (context) => {
     const { canvasElement } = context
     await scan(context, 'initial')
-    const summary = canvasElement.querySelector('summary')!
+    const summary = canvasElement.querySelector(
+      '[data-control="disclosure"] summary',
+    )!
     await userEvent.click(summary)
     await scan(context, 'opened')
     await userEvent.click(summary)

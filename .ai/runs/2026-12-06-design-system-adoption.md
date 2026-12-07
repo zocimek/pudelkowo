@@ -67,12 +67,12 @@ Aligned tracker preflight with the native attachment minimum. Next: re-review, f
 
 ## 2026-12-07 · First independent exercise and repeat authorization
 
-The contributor and separate decision reviewer (both gpt-6.2-astra, verified in turn metadata) tested 132bfcb plus the [runnable exercise patch, decision tables and captures](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467309652). Keyboard journeys passed in all four combinations. The independent audit rejected three required choices: evidence order, initial answer/Check availability and padding-driven grid reflow.
+The contributor and separate decision reviewer identified themselves as Codex based on GPT-6. The controller’s session metadata records gpt-6.2-astra for both. They tested 132bfcb plus the [runnable exercise patch, decision tables and captures](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467309652). Keyboard journeys passed in all four combinations. The independent audit rejected three required choices: evidence order, initial answer/Check availability and padding-driven grid reflow.
 Corrected the owning Learning and MemoryBox references and linked them in the guide. The briefs and 35-story inventory still contain no matching-box Learning journey. Repeat with the same frozen brief and choice list, another fresh contributor and a separately verified classification table. The corrected production candidate 51e93ca passed independent implementation review.
 
 ## 2026-12-07 · Stage 5 adoption and review handoff
 
-The [sealed repeat, runnable patch, probe and independent decision table](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467381197) cover the frozen brief and choice list above at a4eb2d4. The fresh contributor and separate auditor both used gpt-6.2-astra. All 20 keyboard checkpoints passed. The auditor verified zero unresolved required guesses. The outer inset and standalone locale parameter were discretionary.
+The [sealed repeat, runnable patch, probe and independent decision table](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467381197) cover the frozen brief and choice list above at a4eb2d4. The linked contributor and auditor reports identify Codex based on GPT-6. The controller’s session metadata records gpt-6.2-astra for each. All 20 keyboard checkpoints passed. The auditor verified zero unresolved required guesses. The outer inset and standalone locale parameter were discretionary.
 The auditor also identified two missed explicit requirements. The contributor guide now identifies the translated specimen label. Learning and Feedback own the specified surface and typography. The check and static catalog build passed during correction. Final-head review, corrected exercise replay, CI and browser receipts belong on the PR. VoiceOver/Safari, NVDA/Firefox, final Claude review and owner acceptance remain outstanding.
 
 ## 2026-12-07 · Final review correction

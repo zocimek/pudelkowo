@@ -15,6 +15,21 @@ export const catalogs: Record<Locale, Messages> = {
     language: 'Język',
     back: 'Wróć do pracowni',
     pages: {
+      home: { title: 'Start', description: 'Wybierz aktywność.' },
+      academy: {
+        title: 'Akademia',
+        description:
+          'Ścieżki nauki matematyki, logiki i algorytmów będą dostępne tutaj.',
+      },
+      training: {
+        title: 'Trening',
+        description: 'Zestawy treningowe będą dostępne po publikacji zadań.',
+      },
+      account: {
+        title: 'Konto',
+        description:
+          'Możesz korzystać z publicznych materiałów jako gość. Logowanie jest w przygotowaniu.',
+      },
       playground: {
         title: 'Pracownia',
         description:
@@ -44,6 +59,22 @@ export const catalogs: Record<Locale, Messages> = {
     language: 'Language',
     back: 'Back to the playground',
     pages: {
+      home: { title: 'Home', description: 'Choose a learning activity.' },
+      academy: {
+        title: 'Academy',
+        description:
+          'Learning paths for mathematics, logic and algorithms will appear here.',
+      },
+      training: {
+        title: 'Practice',
+        description:
+          'Timed sets will be available when activities are published.',
+      },
+      account: {
+        title: 'Account',
+        description:
+          'Public materials are accessible as a guest. Sign-in is in preparation.',
+      },
       playground: {
         title: 'Playground',
         description:

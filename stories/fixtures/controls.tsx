@@ -20,10 +20,17 @@ export function FieldExample({
   const copy = designCopy[locale]
   return (
     <TextField
+      type={args.type}
+      required={args.required}
+      autoComplete={args.autoComplete}
       label={args.label}
       value={value}
       error={
-        edited ? (/^-?\d+$/.test(value) ? undefined : copy.invalid) : args.error
+        edited && (!args.type || args.type === 'text')
+          ? /^-?\d+$/.test(value)
+            ? undefined
+            : copy.invalid
+          : args.error
       }
       onChange={(next) => {
         setValue(next)

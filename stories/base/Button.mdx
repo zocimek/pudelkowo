@@ -9,7 +9,7 @@ Run a learner action or select a language. Use an anchor for a destination so th
 
 ## Anatomy and states
 
-A native button shows its visible label and an optional pressed state. Selected buttons underline the label. An unavailable action has a dashed boundary and leaves the Tab sequence. The interactive target uses space.8 internal padding.
+A native button shows its visible label and an optional pressed state. Selected buttons underline the label. An unavailable action has a dashed boundary and leaves the Tab sequence. The interactive target uses the shared control inset.
 
 ## Keyboard, content and reflow
 
@@ -17,7 +17,7 @@ Tab to focus, then press Space or Enter. Supply a short localized verb such as K
 
 ## API and example
 
-Import `Button` from `src/components/base/Button`. label and onClick are required. onClick takes no arguments. type defaults to button and also accepts submit. disabled defaults to false. Omit pressed for a momentary action and lang to inherit the document language.
+Import `Button` from `src/components/base/Button`. Supply a localized label. Use variant="primary" for the next learning action and variant="secondary" for a supporting action. A native submit button can omit onClick so the form handles submission. onClick takes no arguments. type defaults to button and also accepts submit. disabled defaults to false. Omit pressed for a momentary action and lang to inherit the document language.
 
 <Canvas of={Examples.Playground} />
 <Controls of={Examples.Playground} />

@@ -11,9 +11,27 @@ npm run storybook
 
 Open [Focus and motion](http://localhost:6006/?path=/docs/foundations-focus-and-motion--docs). Change the input label or disabled state in Controls, then reset it. Open the Playground, select a language and theme, and clear the input to see the correction. Enter a whole number to recover. The [design index](../.ai/design/README.md) links the approved roles and interaction rules.
 
+## Screen map
+
+Use the locale and theme toolbars alongside Controls. Each screen shares the product header and native controls. Story navigation stays within the catalog. Only the public shell and its available guest interactions ship in the app. A recorded trace, send-mail response, verdict, clock, account grant or sync acknowledgement is a presentation fixture.
+
+| Screen | Story | Relevant states and learner actions | Existing requirement |
+| --- | --- | --- | --- |
+| Public home / unavailable | [Home](http://localhost:6006/?path=/story/screens-learning--home), [Returning](http://localhost:6006/?path=/story/screens-learning--returning), [Unavailable](http://localhost:6006/?path=/story/screens-learning--unavailable) | First prediction and step, resume an activity, language, appearance, guest navigation and recovery | #31, D08, B01/B05 |
+| Academy | [Path](http://localhost:6006/?path=/story/screens-learning--academy), [Lesson](http://localhost:6006/?path=/story/screens-learning--lesson) | Representation, prediction, hints, retry, effect and continuation | [Educational Core](../.ai/specs/2026-12-07-educational-core-materials-and-library.md), P1/P2 |
+| Library | [Catalog](http://localhost:6006/?path=/story/screens-learning--library), [Exercise](http://localhost:6006/?path=/story/screens-learning--exercise), [Scenario](http://localhost:6006/?path=/story/screens-learning--scenario), [Member](http://localhost:6006/?path=/story/screens-learning--scenario-member), [Revision](http://localhost:6006/?path=/story/screens-learning--revision) | Search, no matches, independent task, shared context, free order, unavailable content, revision choice | Educational Core, B01/B08 |
+| Build | [Build](http://localhost:6006/?path=/story/screens-laboratory--build) | Task disclosure, examples, inline operands, empty/invalid row, reorder or remove with focus recovery, scratch versus assigned task | [Assembly Laboratory](../.ai/specs/2026-12-07-assembly-laboratory.md), B02/B05 |
+| Execution | [Execution](http://localhost:6006/?path=/story/screens-laboratory--execution) | Step, Play/Pause, speed, Run, Stop, Reset, return to edit, branch/limit/error, historical step, exact output and memory | #54, B02/B03, P2 |
+| Check and save | [Check](http://localhost:6006/?path=/story/screens-laboratory--check), [Repair walkthrough](http://localhost:6006/?path=/story/screens-laboratory--repair-walkthrough), [Draft status](http://localhost:6006/?path=/story/screens-laboratory--draft-status) | Compare exact output, replay, repair, stale result, recheck, restore input. Select a D09 state to inspect the actual storage boundary | #54, D09, B07/B08 |
+| Accounts and family | [Access](http://localhost:6006/?path=/story/screens-account--access), [Profiles](http://localhost:6006/?path=/story/screens-account--profiles), [Session](http://localhost:6006/?path=/story/screens-account--session) | Registration, explicit verification, recovery, sign-in, individual/family, profile selection/creation, password confirmation, trust, refusal/expiry, online and incomplete offline exit | [Accounts and profiles](../.ai/specs/2026-12-07-accounts-profiles-application-shell.md), Q05/Q06 |
+| Work continuity | [Drafts](http://localhost:6006/?path=/story/screens-continuity--drafts), [Conflict](http://localhost:6006/?path=/story/screens-continuity--version-conflict) | Transfer selected guest work, inspect and choose revisions, restore work, sync acknowledgement, wrong-profile return | D04/D09, #53 |
+| Timed practice / progress | [Set](http://localhost:6006/?path=/story/screens-practice--timed-set), [History](http://localhost:6006/?path=/story/screens-practice--history) | Rules, attempt, manual/expired finish, frozen local result, private history, pending or failed independent validation | E10-S01/S02, #39/#40 |
+
+For a new screen, identify the learner's immediate action, the source of each status and the return destination. Start with LearnerShell and compose a single main landmark, visible heading, related controls and local feedback. The shell owns the main landmark. The camera-ready activity diagram shows the same count in the drawing and its accessible description. A decorative picture does not need counting-tray tokens. [Orbita decision](../.ai/design/v2/README.md#approved-at-gate-a) · [Component roles and contrast](../.ai/design/tokens.md)
+
 ## Components
 
-- [Button](http://localhost:6006/?path=/docs/base-button--docs)
+- [Button](http://localhost:6006/?path=/docs/base-button--docs) and [Confirmation](http://localhost:6006/?path=/docs/base-confirmation--docs)
 - [TextField](http://localhost:6006/?path=/docs/base-textfield--docs)
 - [Select](http://localhost:6006/?path=/docs/base-select--docs)
 - [Disclosure](http://localhost:6006/?path=/docs/base-disclosure--docs)

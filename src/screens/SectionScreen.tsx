@@ -10,7 +10,7 @@ export function SectionScreen({
 }) {
   const { title, description } = catalogs[locale].pages[page]
   return (
-    <main
+    <section
       data-section-screen=""
       className="grid items-center gap-learning sm:grid-cols-[1fr_auto]"
     >
@@ -23,16 +23,6 @@ export function SectionScreen({
           </a>
         )}
       </div>
-      <div
-        aria-hidden="true"
-        className="flex gap-lab-group sm:grid sm:grid-cols-2"
-      >
-        {(['A', 'B', 'C', 'D'] as const).map((letter) => (
-          <span key={letter} data-decoration={letter}>
-            {letter}
-          </span>
-        ))}
-      </div>
-    </main>
+    </section>
   )
 }

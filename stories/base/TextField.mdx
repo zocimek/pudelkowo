@@ -9,11 +9,13 @@ Collect a short editable value such as the next input number. Choose Select for 
 
 ## Anatomy and states
 
-The visible label names the input. Empty and filled values are valid until the caller supplies an error. The linked alert explains how to recover and disappears when corrected. The interactive target uses space.8 internal padding.
+The visible label names the input. A controlled value accepts an optional error. The native email and required modes also participate in form validation. The linked alert explains how to recover and disappears when corrected. The interactive target uses the shared control inset.
 
 ## Keyboard, content and reflow
 
 Tab to the input and type with the native editing keys. Keep the localized error precise about the field and the correction. Updating the error preserves the same input and focus. The target has a 48 px minimum in both dimensions. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
+
+Use type="email" or type="password" for credentials, required for mandatory input, and the appropriate autoComplete value (such as username or current-password). Keep the label visible. Use an ordinary text field for literal program input.
 
 ## API and example
 

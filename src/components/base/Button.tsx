@@ -6,13 +6,15 @@ export type ButtonProps = {
   disabled?: boolean
   pressed?: boolean
   lang?: Locale
-  onClick: () => void
+  variant?: 'primary' | 'secondary'
+  onClick?: () => void
 }
 
 export function Button({
   label,
   type = 'button',
   disabled = false,
+  variant = 'primary',
   pressed,
   lang,
   onClick,
@@ -20,11 +22,12 @@ export function Button({
   return (
     <button
       data-control="button"
+      data-variant={variant}
       type={type}
       disabled={disabled}
       aria-pressed={pressed}
       lang={lang}
-      onClick={() => onClick()}
+      onClick={onClick && (() => onClick())}
     >
       {label}
     </button>

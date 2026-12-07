@@ -19,3 +19,5 @@ For a domain-specific story, compare the rendered final effect with a hand-deriv
 When a content spec precedes its first public release, trace the populated browser acceptance build and the empty production build separately. Assign cross-release checks to the story that first consumes historical revisions.
 
 For a learning prototype, check an authored change through the actual editor in addition to preset playback. For a prediction task, verify that the displayed objects change before the question appears and that the prompt has one visible instance. Record owner feedback separately from learner observations.
+
+For owner-review Storybook stories, keep the play function to a scan of the opening state and put clicks in separate check stories; otherwise the reviewer opens a later state. Under the zero-incomplete axe gate, avoid pseudo-element backgrounds behind text, glyphs as text, sticky regions over content and one-character text on its own background.

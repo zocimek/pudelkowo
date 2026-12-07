@@ -1,7 +1,19 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
-import { Pause, Play, RotateCcw, Square, StepForward } from 'lucide-react'
+import * as Tabs from '@radix-ui/react-tabs'
+import {
+  ArrowLeft,
+  FastForward,
+  Pause,
+  Play,
+  RotateCcw,
+  Square,
+  StepForward,
+} from 'lucide-react'
 import type { Locale } from '../../src/locales'
 import { letters, formatStep } from '../../src/components/product/step'
+import { Button } from '../../src/components/base/Button'
+import { Select } from '../../src/components/base/Select'
+import { ExecutionControls } from '../../src/components/product/ExecutionControls'
 import { Confirmation } from '../../src/components/base/Confirmation'
 import { InstructionRow } from '../../src/components/product/InstructionRow'
 import { MemoryBox } from '../../src/components/product/MemoryBox'
@@ -272,15 +284,14 @@ export function Laboratory({
             <p>
               {t.caseInput} · <code>{JSON.stringify(testInput)}</code>
             </p>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              label={t.backInput + ' (' + manual + ')'}
               onClick={() => {
                 setTestInput(null)
                 rewind()
               }}
-            >
-              {t.backInput} ({manual})
-            </button>
+            />
           </>
         ) : (
           <label>
@@ -312,9 +323,7 @@ export function Laboratory({
       <div>
         <p>{/^(1|2|4|9)$/.test(input) ? t.noTrace : t.inputUnavailable}</p>
         {!recordedTrace(rows, '4') && (
-          <button type="button" onClick={restore}>
-            {t.restore}
-          </button>
+          <Button variant="outline" onClick={restore} label={t.restore} />
         )}
       </div>
     ) : null
@@ -327,299 +336,303 @@ export function Laboratory({
         <section data-labor-anatomy="results">
           <h2>{t.reauth}</h2>
           <p>{t.hidden}</p>
-          <button type="button" onClick={() => setSave('memory')}>
-            {t.sameProfile}
-          </button>
+          <Button
+            variant="outline"
+            onClick={() => setSave('memory')}
+            label={t.sameProfile}
+          />
         </section>
       ) : (
-        <>
-          <nav data-labor-modes="" aria-label={t.lab}>
+        <Tabs.Root
+          value={view}
+          onValueChange={(value) => {
+            setPlayback('paused')
+            setView(value as View)
+          }}
+          data-labor-tabs=""
+        >
+          <Tabs.List data-labor-modes="" aria-label={t.lab}>
             {(
               ['build', 'execution', ...(scratch ? [] : ['check'])] as View[]
             ).map((mode) => (
-              <button
-                type="button"
-                key={mode}
-                aria-pressed={mode === view}
-                onClick={() => go(mode)}
-              >
+              <Tabs.Trigger key={mode} value={mode}>
                 {mode === 'check' ? t.results : t[mode]}
-              </button>
+              </Tabs.Trigger>
             ))}
-          </nav>
-          {view === 'build' && (
-            <div data-labor-grid="build">
-              {!scratch && (
-                <details
-                  data-labor-anatomy="task"
-                  open={taskOpen}
-                  onToggle={(e) => setTaskOpen(e.currentTarget.open)}
-                >
-                  <summary>{t.task}</summary>
-                  {!isBranch && !isText && <TrayFigure locale={locale} />}
-                  <p>
-                    {isText
-                      ? t.spacePrompt
-                      : isBranch
-                        ? t.branchPrompt
-                        : t.prompt}
-                  </p>
-                  <div data-labor-example="">
-                    <strong>{t.example}</strong>
-                    <dl>
-                      <div>
-                        <dt>{t.input}</dt>
-                        <dd>{isText ? '[]' : isBranch ? '2' : '4'}</dd>
-                      </div>
-                      <div>
-                        <dt>{t.output}</dt>
-                        <dd>
-                          <pre data-output="">
-                            {isText ? 'A  B\n' : isBranch ? '0' : '12'}
-                          </pre>
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                </details>
-              )}
-              <section data-labor-anatomy="editor">
-                <header>
-                  <h2>{t.program}</h2>
-                  {draftStatus()}
-                </header>
-                <div data-labor-actions="">
-                  <button
-                    type="button"
-                    data-main-action=""
-                    disabled={!canStep}
-                    onClick={advance}
-                  >
-                    <StepForward aria-hidden="true" />
-                    {t.step}
-                  </button>
-                  {!scratch && (
-                    <button type="button" disabled={!checkable} onClick={check}>
-                      {t.check}
-                    </button>
-                  )}
-                  {scratch && (
-                    <Confirmation
-                      title={t.confirm}
-                      description={t.clearDescription}
-                      action={t.clear}
-                      cancel={t.cancel}
-                      onConfirm={() => change([], undefined, true)}
-                    />
-                  )}
+          </Tabs.List>
+          <Tabs.Content value="build" data-labor-grid="build">
+            {!scratch && (
+              <details
+                data-labor-anatomy="task"
+                open={taskOpen}
+                onToggle={(e) => setTaskOpen(e.currentTarget.open)}
+              >
+                <summary>{t.task}</summary>
+                {!isBranch && !isText && <TrayFigure locale={locale} />}
+                <p>
+                  {isText
+                    ? t.spacePrompt
+                    : isBranch
+                      ? t.branchPrompt
+                      : t.prompt}
+                </p>
+                <div data-labor-example="">
+                  <strong>{t.example}</strong>
+                  <dl>
+                    <div>
+                      <dt>{t.input}</dt>
+                      <dd>{isText ? '[]' : isBranch ? '2' : '4'}</dd>
+                    </div>
+                    <div>
+                      <dt>{t.output}</dt>
+                      <dd>
+                        <pre data-output="">
+                          {isText ? 'A  B\n' : isBranch ? '0' : '12'}
+                        </pre>
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
-                {rows.length ? (
-                  <Editor
-                    rows={rows}
-                    locale={locale}
-                    selected={selected}
-                    onSelect={setSelected}
-                    onChange={change}
+              </details>
+            )}
+            <section data-labor-anatomy="editor">
+              <header>
+                <h2>{t.program}</h2>
+                {draftStatus()}
+              </header>
+              <div data-labor-actions="">
+                <Button
+                  label={t.step}
+                  icon={<StepForward />}
+                  disabled={!canStep}
+                  onClick={advance}
+                />
+                {!scratch && (
+                  <Button
+                    label={t.check}
+                    variant="outline"
+                    disabled={!checkable}
+                    onClick={check}
                   />
+                )}
+                {scratch && (
+                  <Confirmation
+                    destructive
+                    title={t.confirm}
+                    description={t.clearDescription}
+                    action={t.clear}
+                    cancel={t.cancel}
+                    onConfirm={() => change([], undefined, true)}
+                  />
+                )}
+              </div>
+              {rows.length ? (
+                <Editor
+                  rows={rows}
+                  locale={locale}
+                  selected={selected}
+                  onSelect={setSelected}
+                  onChange={change}
+                />
+              ) : (
+                <p>{t.empty}</p>
+              )}
+              <div role="status">{edited ? t.edited : ''}</div>
+              {recovery()}
+              {inputControls()}
+            </section>
+            <Palette locale={locale} onAdd={add} />
+          </Tabs.Content>
+          <Tabs.Content value="execution" data-labor-grid="execution">
+            <section data-labor-anatomy="observation">
+              <h2 data-view-heading="" tabIndex={-1}>
+                {t.effect}
+              </h2>
+              {signal !== 'ready' && (
+                <p data-caution="" role="status">
+                  {t[signal]}
+                </p>
+              )}
+              <div data-step-effect="" aria-live="polite">
+                {effect ? (
+                  <>
+                    <small>
+                      {t.executed} · {t.line} {executed}
+                    </small>
+                    <h3 lang="pl">{names[executed! - 1]}</h3>
+                    <strong>
+                      {effect.effects.map((message, i) => (
+                        <Fragment key={message}>
+                          {i > 0 && ' · '}
+                          {snapshot.branch !== null &&
+                          nextName &&
+                          message.endsWith(nextName) ? (
+                            <>
+                              {message.slice(0, -nextName.length)}
+                              <span lang="pl">{nextName}</span>
+                            </>
+                          ) : (
+                            message
+                          )}
+                        </Fragment>
+                      ))}
+                    </strong>
+                  </>
                 ) : (
-                  <p>{t.empty}</p>
+                  <p>{t.initial}</p>
                 )}
-                <div role="status">{edited ? t.edited : ''}</div>
-                {recovery()}
-                {inputControls()}
-              </section>
-              <Palette locale={locale} onAdd={add} />
-            </div>
-          )}
-          {view === 'execution' && (
-            <div data-labor-grid="execution">
-              <section data-labor-anatomy="observation">
-                <h2 data-view-heading="" tabIndex={-1}>
-                  {t.effect}
-                </h2>
-                {signal !== 'ready' && (
-                  <p data-caution="" role="status">
-                    {t[signal]}
-                  </p>
-                )}
-                <div data-step-effect="" aria-live="polite">
-                  {effect ? (
+              </div>
+              <div data-labor-next="">
+                <small>{t.next}</small>
+                <p>
+                  {snapshot.next === null ? (
+                    t.complete
+                  ) : nextName ? (
                     <>
-                      <small>
-                        {t.executed} · {t.line} {executed}
-                      </small>
-                      <h3 lang="pl">{names[executed! - 1]}</h3>
-                      <strong>
-                        {effect.effects.map((message, i) => (
-                          <Fragment key={message}>
-                            {i > 0 && ' · '}
-                            {snapshot.branch !== null &&
-                            nextName &&
-                            message.endsWith(nextName) ? (
-                              <>
-                                {message.slice(0, -nextName.length)}
-                                <span lang="pl">{nextName}</span>
-                              </>
-                            ) : (
-                              message
-                            )}
-                          </Fragment>
-                        ))}
-                      </strong>
+                      {t.line} {snapshot.next} ·{' '}
+                      <span lang="pl">{nextName}</span>
                     </>
                   ) : (
-                    <p>{t.initial}</p>
+                    t.empty
                   )}
-                </div>
-                <div data-labor-next="">
-                  <small>{t.next}</small>
-                  <p>
-                    {snapshot.next === null ? (
-                      t.complete
-                    ) : nextName ? (
-                      <>
-                        {t.line} {snapshot.next} ·{' '}
-                        <span lang="pl">{nextName}</span>
-                      </>
-                    ) : (
-                      t.empty
-                    )}
-                  </p>
-                </div>
-                <div data-labor-actions="">
-                  {signal === 'historical' ? (
-                    <button data-main-action="" type="button" onClick={rewind}>
-                      {t.restart}
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        data-main-action=""
-                        type="button"
-                        onClick={advance}
-                        disabled={!canStep || playback !== 'paused'}
-                      >
-                        <StepForward aria-hidden="true" />
-                        {t.step}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={
-                          (!canStep && playback !== 'playing') ||
-                          playback === 'running'
-                        }
-                        onClick={() =>
-                          setPlayback(
-                            playback === 'playing' ? 'paused' : 'playing',
-                          )
-                        }
-                      >
-                        {playback === 'playing' ? (
-                          <Pause aria-hidden="true" />
-                        ) : (
-                          <Play aria-hidden="true" />
-                        )}
-                        {playback === 'playing' ? t.pause : t.play}
-                      </button>
-                      <label>
-                        {t.pace}
-                        <select
-                          value={speed}
-                          onChange={(e) => setSpeed(e.target.value)}
-                        >
-                          {(['slow', 'medium', 'fast'] as const).map((s) => (
-                            <option key={s} value={s}>
-                              {t[s]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <button
-                        type="button"
-                        disabled={!canStep || playback !== 'paused'}
-                        onClick={() => setPlayback('running')}
-                      >
-                        {t.run}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={playback === 'paused'}
-                        onClick={() => {
-                          setPlayback('paused')
-                          setSignal('stopped')
-                        }}
-                      >
-                        <Square aria-hidden="true" />
-                        {t.stop}
-                      </button>
-                      <button type="button" onClick={rewind}>
-                        <RotateCcw aria-hidden="true" />
-                        {t.reset}
-                      </button>
-                    </>
-                  )}
-                  <button type="button" onClick={() => go('build')}>
-                    {t.edit}
-                  </button>
-                </div>
-                {recovery()}
-              </section>
-              <section data-labor-anatomy="memory">
-                <h2>{t.boxes}</h2>
-                <dl data-memory-grid="">
-                  {letters.map((letter) => (
-                    <MemoryBox
-                      key={letter}
-                      locale={locale}
-                      letter={letter}
-                      value={snapshot.boxes[letter]}
-                      previous={previous?.boxes[letter]}
+                </p>
+              </div>
+              {recovery()}
+            </section>
+            <ExecutionControls
+              label={t.controls}
+              playback={
+                signal === 'historical' ? (
+                  <Button label={t.restart} onClick={rewind} />
+                ) : (
+                  <>
+                    <Button
+                      label={t.step}
+                      icon={<StepForward />}
+                      onClick={advance}
+                      disabled={!canStep || playback !== 'paused'}
                     />
-                  ))}
-                </dl>
-                <div data-labor-io="">
-                  <p>
-                    {t.input} · <code>{JSON.stringify(input)}</code>
-                    <br />
-                    {t.consumedCount}: <code>{snapshot.consumed}</code>
-                  </p>
-                  <ProgramOutput locale={locale} value={snapshot.output} />
-                </div>
+                    <Button
+                      variant="secondary"
+                      label={playback === 'playing' ? t.pause : t.play}
+                      icon={playback === 'playing' ? <Pause /> : <Play />}
+                      disabled={
+                        (!canStep && playback !== 'playing') ||
+                        playback === 'running'
+                      }
+                      onClick={() =>
+                        setPlayback(
+                          playback === 'playing' ? 'paused' : 'playing',
+                        )
+                      }
+                    />
+                    <Select
+                      hideLabel
+                      label={t.pace}
+                      value={speed}
+                      onChange={setSpeed}
+                      options={(['slow', 'medium', 'fast'] as const).map(
+                        (value) => ({ value, label: t[value] }),
+                      )}
+                    />
+                  </>
+                )
+              }
+              run={
+                signal !== 'historical' && (
+                  <>
+                    <Button
+                      label={t.run}
+                      variant="outline"
+                      icon={<FastForward />}
+                      disabled={!canStep || playback !== 'paused'}
+                      onClick={() => setPlayback('running')}
+                    />
+                    <Button
+                      label={t.stop}
+                      variant="ghost"
+                      icon={<Square />}
+                      disabled={playback === 'paused'}
+                      onClick={() => {
+                        setPlayback('paused')
+                        setSignal('stopped')
+                      }}
+                    />
+                    <Button
+                      label={t.reset}
+                      variant="ghost"
+                      icon={<RotateCcw />}
+                      onClick={rewind}
+                    />
+                  </>
+                )
+              }
+              navigation={
+                <Button
+                  label={t.edit}
+                  variant="ghost"
+                  icon={<ArrowLeft />}
+                  onClick={() => go('build')}
+                />
+              }
+            />
+            <section data-labor-anatomy="memory">
+              <h2>{t.boxes}</h2>
+              <dl data-memory-grid="">
+                {letters.map((letter) => (
+                  <MemoryBox
+                    key={letter}
+                    locale={locale}
+                    letter={letter}
+                    value={snapshot.boxes[letter]}
+                    previous={previous?.boxes[letter]}
+                  />
+                ))}
+              </dl>
+            </section>
+            <section data-labor-anatomy="io" data-labor-io="">
+              <div>
+                <h2>{t.input}</h2>
+                <p>
+                  <code>{JSON.stringify(input)}</code>
+                </p>
+                <p>
+                  {t.consumedCount}: <code>{snapshot.consumed}</code>
+                </p>
                 {inputControls()}
-              </section>
-              <section data-labor-anatomy="trace">
-                <h2>{t.trace}</h2>
-                <ol>
-                  {names.map((name, i) => (
-                    <InstructionRow
-                      key={rows[i]!.id}
-                      line={i + 1}
-                      locale={locale}
-                      executed={executed === i + 1}
-                      next={snapshot.next === i + 1}
-                    >
-                      <span lang="pl">{name}</span>
-                    </InstructionRow>
-                  ))}
-                </ol>
-              </section>
-            </div>
-          )}
-          {view === 'check' && (
-            <div data-view-heading="" tabIndex={-1}>
-              <Results
-                locale={locale}
-                cases={cases}
-                stale={stale}
-                available={checkable}
-                onCheck={check}
-                onReplay={replay}
-                onEdit={() => go('build')}
-                onRestore={restore}
-              />
-            </div>
-          )}
-        </>
+              </div>
+              <ProgramOutput locale={locale} value={snapshot.output} />
+            </section>
+            <section data-labor-anatomy="trace">
+              <h2>{t.trace}</h2>
+              <ol>
+                {names.map((name, i) => (
+                  <InstructionRow
+                    key={rows[i]!.id}
+                    line={i + 1}
+                    locale={locale}
+                    executed={executed === i + 1}
+                    next={snapshot.next === i + 1}
+                  >
+                    <span lang="pl">{name}</span>
+                  </InstructionRow>
+                ))}
+              </ol>
+            </section>
+          </Tabs.Content>
+          <Tabs.Content value="check" data-view-heading="" tabIndex={-1}>
+            <Results
+              locale={locale}
+              cases={cases}
+              stale={stale}
+              available={checkable}
+              onCheck={check}
+              onReplay={replay}
+              onEdit={() => go('build')}
+              onRestore={restore}
+            />
+          </Tabs.Content>
+        </Tabs.Root>
       )}
       <footer>{t.demo}</footer>
     </div>

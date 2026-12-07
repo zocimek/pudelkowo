@@ -282,5 +282,25 @@ body.sb-show-main {
   font: var(--type-section);
 }
 [data-appearance='flat'] [data-box] {
+  padding: var(--inset-control);
   border: var(--control-border-width) solid var(--border-control);
+  border-radius: var(--shape-group);
+}
+[data-appearance='flat'] [data-box],
+[data-appearance='flat'] [data-box] strong {
+  background: var(--surface-subtle);
+}
+[data-appearance='flat'] [data-box]:has(dd span),
+[data-appearance='flat'] [data-box]:has(dd span) strong {
+  background: var(--surface-selected);
+}
+[data-appearance='flat'] [data-box-face] {
+  display: contents;
+}
+[data-appearance='flat'] [data-box-face] svg {
+  display: none;
+}
+[data-appearance='flat'] [data-box] strong {
+  display: block;
+  text-align: start;
 }

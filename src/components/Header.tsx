@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { useOverlayContainer } from './base/useOverlayContainer'
 import { ChevronDown, Layers, Menu } from 'lucide-react'
 import { learnerCopy } from '../locales/learner'
 import { catalogs, type Locale } from '../locales'
@@ -9,7 +11,6 @@ import {
   type Destination,
 } from '../design-system/learner/navigation'
 import { Button } from './base/Button'
-import '../design-system/styles/learner.css'
 
 export type HeaderProps = {
   page: LearnerSection | 'playground' | 'exercises'
@@ -38,18 +39,21 @@ export function Header({
   const [open, setOpen] = useState(false)
   const header = useRef<HTMLElement>(null)
   const mobile = useRef<HTMLButtonElement>(null)
-  const more = useRef<HTMLDetailsElement>(null)
+  const { triggerRef, container } = useOverlayContainer()
   function closeMenus() {
     setOpen(false)
-    if (more.current) more.current.open = false
   }
   useEffect(() => {
+    if (!open) return
     const element = header.current!
     function dismissOutside(event: Event) {
-      const target = event.target as Node
-      if (!element.contains(target)) setOpen(false)
-      if (more.current && !more.current.contains(target))
-        more.current.open = false
+      const target = event.target as Element
+      if (
+        !element.contains(target) &&
+        !target.closest('[role="menu"],[role="listbox"]')
+      ) {
+        setOpen(false)
+      }
     }
     document.addEventListener('focusin', dismissOutside)
     document.addEventListener('pointerdown', dismissOutside)
@@ -57,7 +61,7 @@ export function Header({
       document.removeEventListener('focusin', dismissOutside)
       document.removeEventListener('pointerdown', dismissOutside)
     }
-  }, [])
+  }, [open])
   const routeLabels = publicNavigation
     ? {
         ...t,
@@ -99,11 +103,11 @@ export function Header({
       data-header=""
       ref={header}
       onKeyDown={(event) => {
-        if (event.key !== 'Escape') return
-        if (more.current?.open) {
-          more.current.open = false
-          more.current.querySelector('summary')!.focus()
-        } else if (open) {
+        if (
+          event.key === 'Escape' &&
+          open &&
+          header.current!.contains(event.target as Node)
+        ) {
           setOpen(false)
           mobile.current!.focus()
         }
@@ -139,8 +143,10 @@ export function Header({
         <nav aria-label={t.navigation} data-learner-nav="">
           {primary.map(navLink)}
           {!publicNavigation && (
-            <details ref={more} data-nav-more="">
-              <summary
+            <DropdownMenu.Root modal={false}>
+              <DropdownMenu.Trigger
+                ref={triggerRef}
+                data-nav-more=""
                 aria-current={
                   secondary.some((destination) => destination === current)
                     ? 'location'
@@ -149,9 +155,22 @@ export function Header({
               >
                 {t.more}
                 <ChevronDown aria-hidden="true" />
-              </summary>
-              <div>{secondary.map(navLink)}</div>
-            </details>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal container={container}>
+                <DropdownMenu.Content
+                  data-menu-content=""
+                  align="start"
+                  aria-label={t.more}
+                  loop
+                >
+                  {secondary.map((destination) => (
+                    <DropdownMenu.Item key={destination} asChild>
+                      {navLink(destination)}
+                    </DropdownMenu.Item>
+                  ))}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
           )}
         </nav>
         <div data-shell-tools="">
@@ -159,7 +178,7 @@ export function Header({
             {(['pl', 'en'] as const).map((language) => (
               <Button
                 key={language}
-                variant="secondary"
+                variant="ghost"
                 label={language.toUpperCase()}
                 lang={language}
                 pressed={locale === language}

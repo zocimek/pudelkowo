@@ -23,85 +23,68 @@
   color: var(--text-secondary);
   font: var(--type-meta);
 }
-[data-laboratory] button,
 [data-laboratory] summary,
-[data-laboratory] select,
-[data-laboratory] input {
-  min-width: var(--control-target-min);
+[data-labor-input] input {
   min-height: var(--control-target-min);
   max-width: 100%;
 }
-[data-laboratory] button,
-[data-laboratory] select,
-[data-laboratory] input {
-  font: var(--type-label);
+[data-labor-input] input {
   padding: var(--inset-control);
+  font: var(--type-code);
   border: var(--control-border-width) solid var(--border-control);
   border-radius: var(--shape-control);
   background: var(--surface-panel);
   color: var(--text-primary);
 }
-[data-laboratory] button {
-  display: inline-flex;
-  gap: var(--layout-inline);
-  align-items: center;
-  justify-content: center;
-}
-[data-laboratory] :is(button, select, summary) {
+[data-laboratory] :is(button:enabled, summary) {
   cursor: pointer;
 }
-[data-laboratory] button[data-main-action] {
-  background: var(--action-primary);
-  color: var(--text-on-action);
-  border-color: var(--action-primary);
-}
-[data-laboratory] button:disabled {
-  background: var(--surface-subtle);
-  color: var(--text-secondary);
-  border: var(--control-border-width) dashed var(--border-control);
-  cursor: default;
-}
-[data-laboratory] svg {
-  flex: none;
-}
-[data-laboratory] button svg {
-  width: var(--icon-control-size);
-  height: var(--icon-control-size);
-  stroke-width: var(--icon-control-stroke);
-}
-[data-laboratory] button svg > *,
-[data-row-grip] svg > * {
-  vector-effect: non-scaling-stroke;
-}
-[data-labor-modes],
 [data-labor-actions],
-[data-row-tools],
-[data-row-sentence],
 [data-labor-anatomy='editor'] header,
 [data-labor-example] dl,
 [data-labor-cases] dl,
-[data-labor-input] label,
-[data-labor-io] {
+[data-labor-input] label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--layout-inline);
+  gap: var(--layout-lab-group);
+}
+[data-labor-tabs] {
+  display: grid;
+  min-width: 0;
+  gap: var(--layout-lab-section);
+}
+[data-labor-tabs] [role='tabpanel'][hidden] {
+  display: none;
 }
 [data-labor-modes] {
+  display: flex;
   justify-self: start;
-  background: var(--surface-panel);
-  border: var(--control-border-width) solid var(--border-divider);
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  background: var(--surface-subtle);
   border-radius: var(--shape-control);
   padding: var(--layout-inline);
 }
 [data-labor-modes] button {
-  border-color: var(--border-control);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-target-min);
+  min-width: var(--control-target-min);
+  padding-inline: var(--inset-control);
+  font: var(--type-interface);
+  color: var(--text-secondary);
+  border-radius: var(--shape-control);
 }
-[data-labor-modes] [aria-pressed='true'] {
-  border-color: var(--action-primary);
-  color: var(--action-primary);
+[data-labor-modes] button:hover {
+  color: var(--text-primary);
+}
+[data-labor-modes] button[data-state='active'] {
   background: var(--surface-selected);
-  text-decoration: underline;
+  color: var(--action-primary);
+  font-weight: var(--type-emphasis-weight);
 }
 [data-labor-grid] {
   display: grid;
@@ -119,7 +102,23 @@
   grid-column: 1/-1;
 }
 [data-labor-grid='execution'] {
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.95fr) minmax(0, 0.95fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-areas: 'controls controls controls' 'observation memory trace' 'io io trace';
+}
+[data-labor-anatomy='observation'] {
+  grid-area: observation;
+}
+[data-execution-controls] {
+  grid-area: controls;
+}
+[data-labor-anatomy='memory'] {
+  grid-area: memory;
+}
+[data-labor-anatomy='trace'] {
+  grid-area: trace;
+}
+[data-labor-anatomy='io'] {
+  grid-area: io;
 }
 [data-labor-anatomy] {
   min-width: 0;
@@ -169,105 +168,12 @@ details[data-labor-anatomy='task'] {
 [data-labor-anatomy] pre {
   font: var(--type-code);
 }
-[data-labor-anatomy='palette'] div {
-  display: grid;
-  gap: var(--layout-inline);
-}
-[data-labor-anatomy='palette'] h3 {
-  font: var(--type-meta);
-  color: var(--text-secondary);
-}
-[data-labor-anatomy='palette'] button {
-  justify-content: start;
-  background: var(--surface-subtle);
-}
-[data-labor-program],
 [data-labor-anatomy='trace'] ol {
   list-style: none;
   padding: 0;
 }
-[data-labor-program] li {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-  grid-template-areas: 'number tools sentence remove' 'notice notice notice notice';
-  align-items: center;
-  gap: var(--layout-inline);
-  padding: var(--layout-inline);
-  border-block-end: var(--control-border-width) solid var(--border-divider);
-}
-[data-labor-program] li[data-selected='true'] {
-  border: var(--control-border-width) solid var(--action-primary);
-  border-inline-start-width: var(--focus-width);
-  border-radius: var(--shape-control);
-  background: var(--surface-selected);
-}
-[data-labor-program] [data-row-selector] {
-  grid-area: number;
-}
-[data-labor-program] [data-row-tools] {
-  grid-area: tools;
-}
-[data-labor-program] [data-row-sentence] {
-  grid-area: sentence;
-  min-width: 0;
-}
-[data-labor-program] [data-row-remove] {
-  grid-area: remove;
-}
-[data-labor-program] [data-field-error] {
-  grid-area: notice;
-}
 [data-field-error] {
   color: var(--feedback-error);
-}
-[data-labor-program] :is(button, input, select, [data-row-grip]) {
-  min-height: var(--control-editor-target-min);
-  min-width: var(--control-editor-target-min);
-  padding: 0;
-}
-[data-row-grip] {
-  display: inline-grid;
-  place-items: center;
-  cursor: grab;
-}
-[data-labor-program] button,
-[data-row-grip] {
-  color: var(--text-secondary);
-  background: transparent;
-  border-color: transparent;
-}
-[data-labor-program] select,
-[data-labor-program] input {
-  font: var(--type-code);
-  width: fit-content;
-}
-[data-labor-program] input {
-  width: 7ch;
-}
-[data-labor-program] [data-row-opcode] {
-  field-sizing: content;
-  max-width: 100%;
-  font: var(--type-label);
-  color: var(--instruction-row-arithmetic);
-  border-color: transparent;
-  background: transparent;
-}
-[data-op='read'] [data-row-opcode] {
-  color: var(--instruction-row-input);
-}
-:is([data-op='print'], [data-op='text'], [data-op='newline'])
-  [data-row-opcode] {
-  color: var(--instruction-row-output);
-}
-:is([data-op='jump'], [data-op='condition']) [data-row-opcode] {
-  color: var(--text-primary);
-}
-[data-row-tools] {
-  gap: 0;
-}
-[data-labor-program] :is(button, [data-row-grip]) svg {
-  width: var(--icon-editor);
-  height: var(--icon-editor);
 }
 [data-labor-input] {
   border-block-start: var(--control-border-width) solid var(--border-divider);
@@ -288,9 +194,21 @@ details[data-labor-anatomy='task'] {
   font: var(--type-label);
 }
 [data-labor-io] {
-  justify-content: space-between;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
 }
+[data-labor-io] > div {
+  min-width: 0;
+}
+[data-labor-io] [data-labor-input] {
+  margin-block-start: var(--layout-lab-group);
+}
+[data-labor-io] pre {
+  padding: var(--inset-control);
+  background: var(--surface-subtle);
+  border-radius: var(--shape-control);
+}
+
 [data-labor-io] h2 {
   font: var(--type-meta);
 }
@@ -328,28 +246,17 @@ details[data-labor-anatomy='task'] {
     grid-column: 2;
   }
   [data-labor-grid='execution'] {
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.95fr);
-  }
-  [data-labor-anatomy='trace'] {
-    grid-column: 1/-1;
-  }
-}
-@media (pointer: coarse), (any-pointer: coarse) {
-  [data-labor-program] li:not([data-selected='true']) [data-row-tools] {
-    display: none;
-  }
-  [data-labor-program] li:not([data-selected='true']) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'number sentence remove' 'notice notice notice';
-  }
-}
-@media (max-width: 52rem) {
-  [data-labor-program] li {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'number tools tools' 'sentence sentence remove' 'notice notice notice';
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'controls controls' 'observation memory' 'trace io';
   }
 }
 @media (max-width: 47rem) {
+  [data-labor-grid='execution'] {
+    grid-template-areas: 'observation' 'controls' 'memory' 'io' 'trace';
+  }
+  [data-labor-io] {
+    grid-template-columns: minmax(0, 1fr);
+  }
   [data-labor-grid='execution'],
   [data-labor-grid='build'],
   [data-labor-grid='build']:has([data-labor-anatomy='task']:not([open])),
@@ -368,11 +275,15 @@ details[data-labor-anatomy='task'] {
   }
 }
 
-[data-laboratory] button:enabled:hover {
-  text-decoration: underline;
-  border-color: var(--action-primary);
-}
-
 [data-labor-anatomy='editor'] [role='status']:empty {
   display: none;
+}
+[data-space-toggle] {
+  min-height: var(--control-target-min);
+}
+[data-labor-anatomy='editor'] header {
+  align-items: baseline;
+}
+[data-labor-anatomy] > [data-control='button'] {
+  justify-self: start;
 }

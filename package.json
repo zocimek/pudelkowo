@@ -26,6 +26,10 @@
     "check:tokens": "node --test tools/token-guard/scan.test.mjs && node tools/token-guard/check.mjs"
   },
   "dependencies": {
+    "@radix-ui/react-alert-dialog": "1.2.1",
+    "@radix-ui/react-dropdown-menu": "2.2.1",
+    "@radix-ui/react-select": "2.4.1",
+    "@radix-ui/react-tabs": "1.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

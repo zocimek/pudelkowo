@@ -4,9 +4,16 @@ import { Select, type SelectProps } from '../../src/components/base/Select'
 import { designCopy } from '../../src/locales/design'
 import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
+import { operations } from '../laboratory/fixtures'
 import { SelectExample } from '../fixtures/controls'
 const argTypes = {
   label: { control: 'text' },
+  density: { control: 'select', options: ['standard', 'compact'] },
+  disabled: { control: 'boolean' },
+  invalid: { control: 'boolean' },
+  hideLabel: { control: 'boolean' },
+  'aria-describedby': { control: false },
+  lang: { control: 'select', options: ['pl', 'en'] },
   value: { control: 'text' },
   options: { control: 'object' },
   onChange: { control: false },
@@ -58,19 +65,37 @@ export const Playground: StoryObj<typeof meta> = {
     await scan(context, 'initial')
     await userEvent.tab()
     await expect(select).toHaveFocus()
-    await userEvent.selectOptions(select, 'read')
-    await expect(select).toHaveValue('read')
+    await userEvent.keyboard('{Enter}')
+    const list = await canvas.findByRole('listbox')
+    await expect(list).toBeVisible()
+    await scan(context, 'opened')
+    const copy = designCopy[context.globals.locale === 'pl' ? 'pl' : 'en']
+    await userEvent.click(
+      within(list).getByRole('option', { name: copy.longOption }),
+    )
+    await expect(select).toHaveTextContent(copy.longOption)
+    await expect(select).toHaveFocus()
     await expect(context.args.onChange).toHaveBeenLastCalledWith('read')
     await scan(context, 'selected')
   },
 }
 export const LongOption: StoryObj<typeof meta> = {
-  args: { value: 'read' },
+  args: {
+    value: 'read',
+    options: [
+      { value: 'read', label: designCopy.en.longOption },
+      ...Object.entries(operations)
+        .filter(([id]) => id !== 'read')
+        .map(([value, label]) => ({ value, label, lang: 'pl' as const })),
+    ],
+  },
   parameters: { checkpoints: inventory['base-select--long-option'] },
   play: async (context) => {
     const { canvasElement } = context
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('combobox')).toHaveValue('read')
+    await expect(canvas.getByRole('combobox')).toHaveTextContent(
+      designCopy[context.globals.locale === 'pl' ? 'pl' : 'en'].longOption,
+    )
     await scan(context, 'initial')
   },
 }

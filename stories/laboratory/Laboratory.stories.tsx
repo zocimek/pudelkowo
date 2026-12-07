@@ -98,10 +98,9 @@ export const RepairWalkthrough: Story = {
     await userEvent.click(canvas.getByRole('button', { name: t.edit }))
     await userEvent.click(canvas.getByRole('button', { name: 'Zwiększ' }))
     await userEvent.click(
-      within(canvas.getByRole('navigation', { name: t.lab })).getByRole(
-        'button',
-        { name: t.results },
-      ),
+      within(canvas.getByRole('tablist', { name: t.lab })).getByRole('tab', {
+        name: t.results,
+      }),
     )
     await expect(canvas.getByText(t.stale)).toBeVisible()
     await expect(

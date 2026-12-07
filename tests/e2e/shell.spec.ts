@@ -63,10 +63,18 @@ test('keyboard theme choice survives reload, overrides the OS, and can return to
   await page.goto('/')
   const select = page.getByRole('combobox', { name: 'Motyw' })
   await select.focus()
-  await select.press('c')
-  await expect(select).toHaveValue('dark')
+  await select.press('Enter')
+  await expect(
+    page.getByRole('option', { name: 'Systemowy', exact: true }),
+  ).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(
+    page.getByRole('option', { name: 'Ciemny', exact: true }),
+  ).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(select).toHaveText('Ciemny')
   await page.reload()
-  await expect(select).toHaveValue('dark')
+  await expect(select).toHaveText('Ciemny')
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
   await expect(page.locator('body')).toHaveCSS(
     'background-color',
@@ -75,7 +83,15 @@ test('keyboard theme choice survives reload, overrides the OS, and can return to
   await expect(
     page.locator('meta[name="theme-color"][media="all"]'),
   ).toHaveAttribute('content', '#171b28')
-  await select.selectOption('system')
+  await select.press('Enter')
+  await expect(
+    page.getByRole('option', { name: 'Ciemny', exact: true }),
+  ).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(
+    page.getByRole('option', { name: 'Systemowy', exact: true }),
+  ).toBeFocused()
+  await page.keyboard.press('Enter')
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
   await expect(
     page.locator('meta[name="theme-color"][media="all"]'),

@@ -39,7 +39,7 @@ export const inventory = {
   'base-button--disabled': ['initial'],
   'base-textfield--playground': ['initial', 'invalid', 'recovered'],
   'base-textfield--empty': ['initial'],
-  'base-select--playground': ['initial', 'selected'],
+  'base-select--playground': ['initial', 'opened', 'selected'],
   'base-select--long-option': ['initial'],
   'base-disclosure--closed': ['initial'],
   'base-disclosure--playground': ['initial', 'opened', 'reclosed'],

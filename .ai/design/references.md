@@ -61,9 +61,9 @@ F numbers refer to the approved audit. Brief rule numbers are prefixed with “b
 
 ## Component foundation
 
-The Product Owner chose native HTML controls in typed React components, styled with Tailwind CSS. The browser provides established semantics and keyboard behavior for buttons, fields, selects and disclosures. The team owns labels, focus order, state cues, localization and contrast in both themes. This keeps the current React, TypeScript and Vite application and its single npm package intact. Learning and Lab share these controls while their layouts express different tasks.
+The Product Owner approved shadcn/ui’s Radix compositions for AlgoLab after reviewing the open system selector, the Assembly instruction rows and the repeated form buttons in the catalog. Keep their source in the existing React application. Use scoped Radix primitives for selection, menus, context tabs and confirmation. Their interaction models cover keyboard navigation, selection, dismissal and focus recovery. Apply Orbita’s semantic roles to the trigger, popup and options in their actual theme. [shadcn/ui Select](https://ui.shadcn.com/docs/components/radix/select) · [Radix Select](https://www.radix-ui.com/primitives/docs/components/select)
 
-A headless primitive such as Radix Primitives is eligible only when a documented complex interaction warrants its focus or keyboard behavior. The current foundation adds neither shadcn/ui nor a full component library. [Project conventions](../../AGENTS.md#application-conventions)
+Use ordinary HTML for buttons, links, labels, inputs, checkboxes and disclosures when its behavior matches the task. Reuse the same presentation in the public shell, patterns and full-screen stories. Keep sample programs, traces and simulated backend states in Storybook. The root npm package owns the reviewed source and individual Radix dependencies. [Contributor guide](../../docs/design-system.md)
 
 ## Open questions and research limits
 

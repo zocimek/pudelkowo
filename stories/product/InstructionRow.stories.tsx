@@ -15,6 +15,10 @@ const argTypes = {
   next: { control: 'boolean' },
   children: { control: 'text' },
   onRemove: { control: false },
+  removeLabel: { control: 'text' },
+  lineControl: { control: false },
+  moveControls: { control: false },
+  notice: { control: false },
 } as const satisfies Required<
   Pick<
     NonNullable<Meta<InstructionRowProps>['argTypes']>,
@@ -55,7 +59,9 @@ const meta = {
           next={args.next}
           onRemove={args.onRemove}
         >
-          {args.children || <RowFields locale={args.locale} initial="Jeżeli" />}
+          {args.children || (
+            <RowFields locale={args.locale} initial="Jeżeli" line={args.line} />
+          )}
         </InstructionRow>
       </div>
     ),

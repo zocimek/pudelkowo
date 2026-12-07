@@ -13,6 +13,7 @@ const argTypes = {
   value: { control: 'text' },
   error: { control: 'text' },
   type: { control: 'select', options: ['text', 'email', 'password'] },
+  inputMode: { control: 'select', options: ['text', 'numeric', 'decimal'] },
   required: { control: 'boolean' },
   autoComplete: { control: 'text' },
   onChange: { control: false },

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 import { Button, type ButtonProps } from '../../src/components/base/Button'
+import { StepForward } from 'lucide-react'
 import { designCopy } from '../../src/locales/design'
 import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
@@ -13,7 +14,12 @@ const argTypes = {
   },
   type: { control: 'select', options: ['button', 'submit'] },
   disabled: { control: 'boolean' },
-  variant: { control: 'select', options: ['primary', 'secondary'] },
+  variant: {
+    control: 'select',
+    options: ['primary', 'secondary', 'outline', 'ghost', 'destructive'],
+  },
+  icon: { control: false },
+  iconOnly: { control: 'boolean' },
   pressed: { control: 'boolean' },
   lang: { control: 'select', options: ['pl', 'en'] },
   onClick: { control: false },
@@ -34,6 +40,8 @@ const meta = {
         <Button
           type={args.type}
           variant={args.variant}
+          icon={args.iconOnly ? <StepForward /> : args.icon}
+          iconOnly={args.iconOnly}
           disabled={args.disabled}
           pressed={args.pressed}
           lang={args.lang}

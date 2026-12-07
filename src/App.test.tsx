@@ -60,7 +60,10 @@ it('saves an explicit theme or explains its session-only fallback independently 
   vi.spyOn(preference, 'saveLocale').mockReturnValue(false)
   render(<App />)
   const theme = screen.getByRole('combobox', { name: 'Motyw' })
-  fireEvent.change(theme, { target: { value: 'dark' } })
+  fireEvent.keyDown(theme, { key: 'ArrowDown' })
+  fireEvent.keyDown(screen.getByRole('option', { name: 'Ciemny' }), {
+    key: 'Enter',
+  })
   expect(document.documentElement.dataset.shellTheme).toBe('dark')
   expect(screen.getByRole('status').textContent).toContain('Wybrany motyw')
   fireEvent.click(screen.getByRole('button', { name: 'EN' }))
@@ -68,7 +71,10 @@ it('saves an explicit theme or explains its session-only fallback independently 
   expect(screen.getByRole('status').textContent).toContain(
     'Your language choice',
   )
-  fireEvent.change(theme, { target: { value: 'system' } })
+  fireEvent.keyDown(theme, { key: 'ArrowDown' })
+  fireEvent.keyDown(screen.getByRole('option', { name: 'System' }), {
+    key: 'Enter',
+  })
   expect(screen.getByRole('status').textContent).not.toContain('theme')
   expect(screen.getByRole('status').textContent).toContain('language')
 })

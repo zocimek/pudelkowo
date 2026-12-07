@@ -23,7 +23,8 @@ The names below correspond to CSS properties with a leading `--`. Choose the rol
 | --- | --- | --- |
 | `surface-canvas`, `surface-panel`, `surface-subtle`, `surface-selected` | frost/navy, white/slate, frost/charcoal, periwinkle/plum | Page, primary content, inset example or disabled field, and a named selection or change respectively |
 | `text-primary`, `text-secondary` | ink/chalk, graphite/mist | Main text, values and exact I/O. Use secondary for supporting content and routine save labels |
-| `action-primary`, `text-on-action`, `focus-ring` | indigo/lilac, white/deep-indigo, indigo/lilac | Primary fill and outer perimeter use the same pigment. Pair a pressed control with an underline or edge. Keep focus outside a neutral gap |
+| `surface-scrim` | 80% canvas mixed with transparency | Backdrop behind a modal confirmation. The dialog keeps its own opaque panel, text and focus surfaces. |
+| `action-primary`, `text-on-action`, `focus-ring` | indigo/lilac, white/deep-indigo, indigo/lilac | Primary fill and outer perimeter use the same pigment. Use a distinct selected surface and the appropriate programmatic state. Keep focus outside a neutral gap |
 | `border-control`, `border-divider` | steel/silver, pewter/gunmetal | Use control ink for fields, required boundaries, tray contours and box relief. Use a divider for decorative grouping |
 | `feedback-success`, `feedback-warning`, `feedback-error` | green/mint, bronze/honey, brick/rose | Attach a named outcome, recoverable warning, or location and correction. Preserve the verdict's source |
 | `execution-executed`, `execution-next` | graphite/mist, indigo/lilac | Last executed instruction and next destination. The component roles `instruction-row-executed-marker` and `instruction-row-next-marker` draw a double 3 px start rule and a solid 3 px end rule. One row can carry both |
@@ -44,7 +45,7 @@ The names below correspond to CSS properties with a leading `--`. Choose the rol
 | `layout-learning`, `layout-learning-section` | 24 px within one learning activity, 32 px between activities |
 | `layout-lab-group/subgroup/section/region` | 8 px between sibling controls, 12 between subgroups, 16 between sections inside a workspace region, 24 between regions |
 | `layout-inline`, `inset-control`, `inset-panel` | 4 px between an operand and verb or an icon and label, 8 px control padding, 16 px ordinary panel inset |
-| `shape-row/control/group`, `depth-surface` | Flat rows, 8 px control and 12 px group radii. Ordinary surfaces cast no shadow. MemoryBox uses a 1 px outline with 3 px lower and trailing edges through `memory-box-relief-width` |
+| `shape-row/control/group`, `depth-surface` | Use the flat role for plain lists, the 8 px control radius for editable instruction rows and the 12 px group radius for panels. Ordinary surfaces cast no shadow. A MemoryBox has three projected faces with 1 px outlines. A changed value has a 3 px front contour through `memory-box-relief-width` and visible previous-value text |
 | `control-target-min`, `control-border-width`, `focus-width`, `focus-offset` | Ordinary controls minimum 48 × 48 px, boundary 1 px, separate keyboard outline 3 px with a 3 px offset |
 | `control-editor-target-min`, `icon-editor` | Only inline operands and individually named row actions inside `[data-assembly-editor]` may use 24 × 24 px when the primary pointer is fine and no coarse pointer is available. Touch, hybrids and unknown capabilities keep 48 × 48. Glyph 16 px. Give each control its own actual hit area and reflow at enlarged text |
 | `icon-control-size`, `icon-control-stroke` | Ordinary icons 20 px with a 2 px stroke. Give icon-only buttons a localized name. Keep the existing local icon notices |
@@ -68,7 +69,7 @@ The browser contract compares actual foregrounds, outlines and adjacent fills wi
 | Next instruction, arithmetic label and B letter | execution.next | panel, subtle, selected | 7.30 / 7.41 · 6.75 / 6.73 · 6.18 / 6.15 |
 | Tray outline/counter rim | art.edge | top, side, floor, piece | 5.05 / 7.15 · 4.67 / 6.49 · 4.27 / 5.94 · 3.49 / 3.43 |
 
-Disabled controls keep opaque secondary text, a dashed control edge and subtle fill. A selected item uses an opaque tint with a named state and a contrasting edge or underline. Exact whitespace, case outcome and the last actual effect stay visible independently of color.
+Disabled controls use readable secondary text on a quiet surface and expose their disabled state. Explain an unavailable action when its cause is unclear. Use an opaque tint for current navigation and tabs, a check mark for the selected option, and an independent focus ring. Reserve underlining for links embedded in prose. Exact whitespace, case outcome and the last actual effect stay visible independently of color.
 
 For D09, use secondary ink and distinct text for saving, saved locally and syncing. Reserve success for a genuine server acknowledgement. Offline, memory-only work, expired authentication and conflicts use warning. A save error or access denial uses error and offers a relevant recovery action. Identify any fixture representing server state. [D09](../specs/research/decisions/D09-local-first-autosave.md)
 

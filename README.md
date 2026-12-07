@@ -64,7 +64,7 @@ Stop the preview with Ctrl+C.
 
 ## Architecture and directory guide
 
-One React application owns the active screen and language. The URL hash is the source of navigation state. Components use typed PL/EN messages, native controls, and Tailwind CSS. All runtime work happens in the browser. Local development requires no credentials or environment variables.
+One React application owns the active screen and language. The URL hash is the source of navigation state. Components use typed PL/EN messages, Orbita components based on HTML and Radix, and Tailwind CSS. All runtime work happens in the browser. Local development requires no credentials or environment variables.
 
 | Path | Purpose |
 | --- | --- |

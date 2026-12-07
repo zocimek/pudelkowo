@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
-import { Learning } from './Learning'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { Learning, NumericAnswerForm } from './Learning'
 import { Lab } from './Lab'
 import { Feedback } from '../product/Feedback'
 afterEach(cleanup)
@@ -25,6 +25,40 @@ it('keeps the question, attempt and feedback together before the optional hint',
     'Predict AInput 3CheckRead the first number.RetryHint',
   )
   expect(screen.getByRole('status').textContent).toBe('Read the first number.')
+})
+it('checks a short numeric answer inside the learner shell', () => {
+  const changed = vi.fn(),
+    checked = vi.fn()
+  render(
+    <main>
+      <Learning
+        embedded
+        question="How many?"
+        context="Three trays"
+        attempt={
+          <NumericAnswerForm
+            label="Answer"
+            value="4"
+            error="Count again"
+            checkLabel="Check"
+            onChange={changed}
+            onCheck={checked}
+          />
+        }
+        result={null}
+      />
+    </main>,
+  )
+  expect(screen.getAllByRole('main')).toHaveLength(1)
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(
+    'How many?',
+  )
+  const answer = screen.getByRole('textbox', { name: 'Answer' })
+  expect(answer.getAttribute('inputmode')).toBe('numeric')
+  fireEvent.change(answer, { target: { value: '12' } })
+  expect(changed).toHaveBeenCalledWith('12')
+  fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+  expect(checked).toHaveBeenCalledOnce()
 })
 it('places the observed result before all editable fields and detailed trace', () => {
   render(

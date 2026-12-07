@@ -1,7 +1,11 @@
 import { Confirmation } from '../../src/components/base/Confirmation'
 import { useState } from 'react'
 import { Button } from '../../src/components/base/Button'
-import { TextField } from '../../src/components/base/TextField'
+import { Timer } from 'lucide-react'
+import {
+  Learning,
+  NumericAnswerForm,
+} from '../../src/components/patterns/Learning'
 import { accountCopy } from './copy'
 import { Scene } from './Scene'
 import type { Locale } from '../../src/locales'
@@ -77,48 +81,69 @@ export function PracticeScene({
       )}
       {state === 'active' && (
         <>
-          <p>{t.remaining} · 08:42</p>
-          <div data-account-actions="">
-            {activities.map((name, i) => (
-              <Button
-                key={name}
-                variant="secondary"
-                label={name}
-                pressed={task === i}
-                onClick={() => openTask(i)}
+          <div data-practice-workspace="">
+            <aside data-practice-context="">
+              <p data-practice-clock="">
+                <Timer aria-hidden="true" />
+                <span>{t.remaining}</span>
+                <time dateTime="PT8M42S">08:42</time>
+              </p>
+              <h2>{t.activities}</h2>
+              <ol data-practice-activities="">
+                {activities.map((name, i) => (
+                  <li key={name}>
+                    <Button
+                      variant="ghost"
+                      label={name}
+                      icon={<span aria-hidden="true">{i + 1}</span>}
+                      pressed={task === i}
+                      onClick={() => openTask(i)}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </aside>
+            <div data-practice-question="">
+              <p data-meta="">{activities[task]}</p>
+              <Learning
+                embedded
+                question={questions[task]!}
+                attempt={
+                  <NumericAnswerForm
+                    label={t.answer}
+                    required
+                    value={answer}
+                    onChange={setAnswer}
+                    checkLabel={t.checkAnswer}
+                    onCheck={() => {
+                      const correct =
+                        answer.trim() === (task === 0 ? '12' : '5')
+                      setAttempt(correct ? 'correct' : 'retry')
+                      setOutcomes(
+                        outcomes.map((v, i) => (i === task ? correct : v)),
+                      )
+                    }}
+                  />
+                }
+                result={
+                  attempt && (
+                    <p role="status" data-prediction={attempt}>
+                      {attempt === 'correct' ? t.completed : t.unfinished}
+                    </p>
+                  )
+                }
               />
-            ))}
+              <div data-finish-practice="">
+                <Confirmation
+                  title={t.finishTitle}
+                  description={t.finishBody}
+                  cancel={t.cancel}
+                  action={t.finish}
+                  onConfirm={() => setState('result')}
+                />
+              </div>
+            </div>
           </div>
-          <h2>{activities[task]}</h2>
-          <p>{questions[task]}</p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              const correct = answer.trim() === (task === 0 ? '12' : '5')
-              setAttempt(correct ? 'correct' : 'retry')
-              setOutcomes(outcomes.map((v, i) => (i === task ? correct : v)))
-            }}
-          >
-            <TextField
-              label={t.answer}
-              required
-              value={answer}
-              onChange={setAnswer}
-            />
-            <Button type="submit" label={t.checkAnswer} />
-          </form>
-          {attempt && (
-            <p role="status">
-              {attempt === 'correct' ? t.completed : t.unfinished}
-            </p>
-          )}
-          <Confirmation
-            title={t.finishTitle}
-            description={t.finishBody}
-            cancel={t.cancel}
-            action={t.finish}
-            onConfirm={() => setState('result')}
-          />
         </>
       )}
       {(state === 'result' || state === 'expired') && (

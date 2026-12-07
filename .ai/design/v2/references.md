@@ -47,7 +47,7 @@ Homework items 1–2 are the browser audit and reference decisions above. The ap
 | Original completion check | Evidence |
 | --- | --- |
 | Distinguish application defaults from decisions | [Measured app, catalog and prototype audit](audit.md) and the reference comparisons above. |
-| Choose a component foundation and explain it | Native React controls, TypeScript, Tailwind and Storybook supply browser semantics and the shared learning/Lab catalog. [Choice and rationale](../references.md#component-foundation) |
+| Choose a component foundation and explain it | The owner approved locally adapted shadcn/ui with Radix primitives for interactive selection, menus, context tabs and confirmations. Semantic HTML supplies simple controls. [Choice and rationale](../references.md#component-foundation) |
 | Use semantic tokens throughout components | The [token contract](../tokens.md) and [guard inventory](../../../tools/token-guard/contract.json) identify roles, permitted consumers and scoped structural values. The same guard runs on CI. |
 | Know text/background contrast in both themes | [Accepted color and placement measurements](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7486630138), [foundations and rendered contrast checks](../../../tests/storybook/foundations.spec.ts). |
 | Document when each component is unsuitable | The attached usage pages explain usage boundaries, alternatives, names and keyboard interaction. The [guide and screen map](../../../docs/design-system.md) link the components to learner journeys. |

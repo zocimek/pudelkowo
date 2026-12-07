@@ -2,6 +2,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { StepSummary } from './StepSummary'
+import { Plus } from 'lucide-react'
+import { InstructionPalette } from './InstructionPalette'
+import { ExecutionControls } from './ExecutionControls'
+import { InstructionFields } from './InstructionFields'
 import { InstructionRow } from './InstructionRow'
 import { ProgramOutput } from './ProgramOutput'
 afterEach(cleanup)
@@ -99,4 +103,117 @@ it('reads trace rows without editing controls and names both edges of a self-jum
   expect(line.hasAttribute('aria-current')).toBe(false)
   expect(screen.queryByText('Executed')).toBeNull()
   expect(screen.queryByText('Next')).toBeNull()
+})
+
+it('uses the editor line selector, movement controls, diagnostic and contextual removal label', () => {
+  render(
+    <InstructionRow
+      line={3}
+      locale="en"
+      executed={false}
+      next
+      lineControl={<button>Choose line 3</button>}
+      moveControls={<button>Move up</button>}
+      removeLabel="Remove · Line 03"
+      onRemove={() => {}}
+      notice={<span>Missing destination</span>}
+    >
+      Skocz do
+    </InstructionRow>,
+  )
+  expect(screen.getByRole('group', { name: 'Line 3 · Next' })).toBeDefined()
+  expect(screen.getByRole('button', { name: 'Move up' })).toBeDefined()
+  expect(screen.getByRole('button', { name: 'Remove · Line 03' })).toBeDefined()
+  expect(screen.getByText('Missing destination')).toBeDefined()
+})
+
+it('adds an operation from its named palette group', () => {
+  const add = vi.fn()
+  render(
+    <InstructionPalette
+      title="Add instruction"
+      onAdd={add}
+      groups={[
+        {
+          label: 'Arithmetic',
+          choices: [
+            {
+              value: 'add',
+              label: 'Zwiększ',
+              family: 'arithmetic',
+              icon: Plus,
+            },
+          ],
+        },
+      ]}
+    />,
+  )
+  expect(screen.getByRole('heading', { name: 'Arithmetic' })).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Zwiększ' }))
+  expect(add).toHaveBeenCalledWith('add')
+})
+
+it('keeps playback, run and return together and supports historical playback alone', () => {
+  const view = render(
+    <ExecutionControls
+      label="Execution controls"
+      playback="Step"
+      run="Run"
+      navigation="Edit"
+    />,
+  )
+  const controls = screen.getByRole('group', { name: 'Execution controls' })
+  expect(controls.textContent).toBe('StepRunEdit')
+  view.rerender(
+    <ExecutionControls label="Execution controls" playback="Restart" />,
+  )
+  expect(controls.textContent).toBe('Restart')
+})
+
+it('keeps operands and both branch targets inside one readable instruction', () => {
+  const change = vi.fn()
+  const choice = (label: string) => ({
+    label,
+    value: 'A',
+    options: [{ label: 'A', value: 'A' }],
+    onChange: change,
+  })
+  const instruction = choice('Instruction')
+  const view = render(
+    <InstructionFields
+      family="flow"
+      instruction={instruction}
+      box={choice('Box')}
+      comparison={choice('Comparison')}
+      input={{
+        label: 'Operand',
+        prefix: 'o',
+        value: '?',
+        invalid: true,
+        describedBy: 'operand-issue',
+        onChange: change,
+      }}
+      jumps={[
+        { prefix: 'skocz do', target: choice('If true') },
+        { target: choice('Otherwise') },
+      ]}
+    />,
+  )
+  expect(screen.getAllByRole('combobox')).toHaveLength(5)
+  const input = screen.getByRole('textbox', { name: 'Operand' })
+  expect(input.getAttribute('aria-describedby')).toBe('operand-issue')
+  expect(screen.getByText('skocz do').getAttribute('lang')).toBe('pl')
+  fireEvent.change(input, { target: { value: '4' } })
+  expect(change).toHaveBeenCalledWith('4')
+  view.rerender(
+    <InstructionFields
+      family="output"
+      instruction={instruction}
+      input={{ label: 'Text', value: 'Hello', onChange: change }}
+    />,
+  )
+  expect(screen.queryByText('o')).toBeNull()
+  view.rerender(<InstructionFields instruction={instruction} family="output" />)
+  expect(screen.queryByRole('textbox')).toBeNull()
+  expect(screen.getAllByRole('combobox')).toHaveLength(1)
 })

@@ -67,6 +67,7 @@
     "icon-stroke": "var(--stroke-2)",
     "surface-canvas": "light-dark(var(--palette-frost), var(--palette-navy))",
     "surface-panel": "light-dark(var(--palette-white), var(--palette-slate))",
+    "surface-scrim": "color-mix(in srgb, var(--surface-canvas) 80%, transparent)",
     "surface-subtle": "light-dark(var(--palette-frost), var(--palette-charcoal))",
     "surface-selected": "light-dark(var(--palette-periwinkle), var(--palette-plum))",
     "text-primary": "light-dark(var(--palette-ink), var(--palette-chalk))",

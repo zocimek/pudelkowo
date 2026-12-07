@@ -5,9 +5,9 @@ import * as Examples from './Confirmation.stories'
 
 # Confirmation
 
-Use a native modal dialog for ending a timed set or leaving with work held only in memory. Give the consequence in one sentence and label both actions. A routine Step, autosave, retry or reversible filter can act immediately. See [the account/session contract](https://github.com/zocimek/pudelkowo/pull/53).
+Use the shared shadcn/Radix alert dialog for ending a timed set or leaving with work held only in memory. Give the consequence in one sentence and label both actions. A routine Step, autosave, retry or reversible filter can act immediately. See [the account/session contract](https://github.com/zocimek/pudelkowo/pull/53).
 
-Tab to the trigger and press Enter or Space. The dialog exposes the heading as its name and the consequence as its description. Cancel is the first action. Escape or Cancel closes the dialog and restores the trigger. When confirmation replaces the current view, the destination owns focus. Use the language and theme toolbar to inspect the PL/EN text and both themes.
+Tab to the trigger and press Enter or Space. The dialog exposes the heading as its name and the consequence as its description. Focus opens on Cancel and stays inside the alert dialog while it is open. Escape or Cancel closes the dialog and restores the trigger. When confirmation replaces the current view, the destination owns focus. Use the language and theme toolbar to inspect the PL/EN text and both themes.
 
 <Canvas of={Examples.Finish} />
 <ArgTypes of={Examples} />

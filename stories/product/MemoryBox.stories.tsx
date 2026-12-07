@@ -61,8 +61,12 @@ export const Comparison: StoryObj<typeof meta> = {
         <p>{copy.synthetic}</p>
         <h1>{copy.compare}</h1>
         {(['flat', 'physical'] as const).map((appearance) => (
-          <section data-appearance={appearance} key={appearance}>
-            <h2>{copy[appearance]}</h2>
+          <section
+            aria-labelledby={appearance}
+            data-appearance={appearance}
+            key={appearance}
+          >
+            <h2 id={appearance}>{copy[appearance]}</h2>
             <dl data-memory-grid="">
               {observations.map((box) => (
                 <MemoryBox

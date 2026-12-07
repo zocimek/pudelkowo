@@ -86,7 +86,7 @@ for (const locale of ['pl', 'en'])
         for (const [id, selector] of [
           ['button--disabled', 'button'],
           ['textfield--empty', 'input'],
-          ['select--long-option', 'select'],
+          ['select--long-option', '[role="combobox"]'],
           ['disclosure--closed', 'summary'],
         ] as const) {
           await page.goto(
@@ -133,20 +133,20 @@ test('the mobile catalog header restores focus on Escape, marks secondary locati
   )
   const header = page.getByRole('banner')
   const menu = header.getByRole('button', { name: 'Navigation · Progress' })
-  const more = header.locator('summary')
+  const more = header.getByRole('button', { name: 'More', exact: true })
   await menu.press('Enter')
   await expect(more).toHaveAccessibleName('More')
   await expect(more).toHaveAttribute('aria-current', 'location')
   await more.press('Enter')
-  await header.getByRole('link', { name: 'Training' }).press('Escape')
+  await page.getByRole('menuitem', { name: 'Training' }).press('Escape')
   await expect(more).toBeFocused()
-  await expect(header.locator('details')).not.toHaveAttribute('open', '')
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
   await more.press('Escape')
   await expect(menu).toBeFocused()
   await expect(menu).toHaveAttribute('aria-expanded', 'false')
   await menu.press('Enter')
   await more.press('Enter')
-  await header.getByRole('link', { name: 'Training' }).press('Enter')
+  await page.getByRole('menuitem', { name: 'Training' }).press('Enter')
   await expect(
     header.getByRole('button', { name: 'Navigation · Training' }),
   ).toHaveAttribute('aria-expanded', 'false')

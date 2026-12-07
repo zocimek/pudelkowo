@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { Button } from './Button'
 import { TextField } from './TextField'
 import { Select } from './Select'
@@ -98,23 +104,67 @@ it('links the correction until the caller supplies the recovered value', () => {
   expect(input.hasAttribute('aria-describedby')).toBe(false)
   expect(screen.queryByRole('alert')).toBeNull()
 })
-it('returns the stable option value behind its translated label', () => {
+it('keeps a named icon action independent from its decorative glyph', () => {
+  render(<Button label="Move up" icon={<svg />} iconOnly variant="ghost" />)
+  const button = screen.getByRole('button', { name: 'Move up' })
+  expect(
+    button.querySelector('svg')?.parentElement?.getAttribute('aria-hidden'),
+  ).toBe('true')
+  expect(button.textContent).toBe('')
+})
+it('returns stable option values, preserves the shell language and explains invalid operands', async () => {
   const change = vi.fn()
-  render(
+  const view = render(
+    <div data-learner-shell="" lang="en">
+      <Select
+        label="Instruction"
+        value="read"
+        density="compact"
+        lang="pl"
+        hideLabel
+        invalid
+        aria-describedby="reason"
+        options={[
+          { value: 'read', label: 'Wczytaj do', group: 'Input', lang: 'pl' },
+          { value: 'print', label: 'Wypisz napis', group: 'Input' },
+          { value: '', label: 'Choose later' },
+        ]}
+        onChange={change}
+      />
+      <p id="reason">Choose an available operation.</p>
+    </div>,
+  )
+  const trigger = screen.getByRole('combobox', {
+    name: 'Instruction',
+    description: 'Choose an available operation.',
+  })
+  expect(trigger.getAttribute('aria-invalid')).toBe('true')
+  fireEvent.keyDown(trigger, { key: 'Enter' })
+  const list = await screen.findByRole('listbox', { name: 'Instruction' })
+  expect(list.closest('[data-learner-shell]')?.getAttribute('lang')).toBe('en')
+  expect(within(list).getByRole('group', { name: 'Input' })).toBeDefined()
+  const next = within(list).getByRole('option', { name: 'Choose later' })
+  fireEvent.keyDown(next, { key: 'Enter' })
+  expect(change).toHaveBeenCalledWith('')
+  fireEvent.keyDown(trigger, { key: 'Enter' })
+  const reopened = await screen.findByRole('listbox')
+  fireEvent.keyDown(
+    within(reopened).getByRole('option', { name: 'Wypisz napis' }),
+    { key: 'Enter' },
+  )
+  expect(change).toHaveBeenLastCalledWith('print')
+  view.rerender(
     <Select
       label="Instruction"
       value="read"
-      options={[
-        { value: 'read', label: 'Wczytaj do' },
-        { value: 'increment', label: 'Zwiększ' },
-      ]}
+      disabled
+      options={[{ value: 'read', label: 'Read' }]}
       onChange={change}
     />,
   )
-  fireEvent.change(screen.getByRole('combobox', { name: 'Instruction' }), {
-    target: { value: 'increment' },
-  })
-  expect(change).toHaveBeenCalledWith('increment')
+  expect(screen.getByLabelText<HTMLButtonElement>('Instruction').disabled).toBe(
+    true,
+  )
 })
 it('places optional content in an initially closed native disclosure', () => {
   render(<Disclosure label="Hint">Read A.</Disclosure>)

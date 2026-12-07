@@ -1,6 +1,6 @@
 // Reviewed complete utilities. Variants select state or breakpoints, never new values.
 export const structuralClasses = new Set(
-  'mx-auto flex inline-flex flex-wrap items-center justify-between justify-center order-last order-none w-full w-auto grid grid-cols-2 grid-cols-[1fr_auto] place-items-center'.split(
+  'sr-only mx-auto flex inline-flex flex-wrap items-center justify-between justify-center order-last order-none w-full w-auto grid grid-cols-2 grid-cols-[1fr_auto] place-items-center'.split(
     ' ',
   ),
 )
@@ -11,10 +11,39 @@ export const componentClasses = new Set(
 )
 export const structuralDeclarations = new Set([
   'vector-effect: non-scaling-stroke',
+  'stroke-linejoin: round',
+  'height: 100%',
+  'text-align: center',
+  'flex-direction: column',
+  'min-inline-size: 0',
+  'font-variant-numeric: tabular-nums',
+  'align-self: start',
+  'width: auto',
+  'border: 0',
+  'align-items: baseline',
+  'margin-inline-start: auto',
+  'margin-inline-start: 0',
+  'padding-inline-start: 0',
+  'border-inline-start: 0',
+  'align-content: start',
+  'overflow: clip',
+
   'display: none',
   'display: inline-grid',
   'position: relative',
   'position: static',
+  'position: fixed',
+  'inset: 0',
+  'text-align: start',
+  'text-decoration: none',
+  'height: fit-content',
+  'overflow: auto',
+  'overflow-y: auto',
+  'overflow: hidden',
+  'justify-content: flex-end',
+  'align-items: end',
+  'justify-items: start',
+  'display: contents',
   'min-width: max-content',
   'position: absolute',
   'flex: none',
@@ -41,7 +70,6 @@ export const structuralDeclarations = new Set([
   'flex-wrap: wrap',
   'display: inline-flex',
   'text-decoration: underline',
-  'border-style: dashed',
   'overflow-wrap: anywhere',
   'white-space: pre-wrap',
   'margin-inline: auto',
@@ -53,31 +81,155 @@ export const structuralDeclarations = new Set([
   'color-scheme: light',
   'color-scheme: dark',
 ])
+function scoped(path, reason, values) {
+  return values.map((value) => [path, value, reason])
+}
+
 // Each exception identifies its owner and the exact surface where it applies.
 export const exceptions = [
-  ...[
+  ...scoped(
+    'src/design-system/styles/controls.css',
+    'The pressed primary action keeps its contrasting inner edge independently of the focus outline.',
+    [
+      'box-shadow: inset 0 0 0 var(--control-border-width) var(--text-on-action)',
+    ],
+  ),
+  ...scoped(
+    'src/design-system/styles/memory.css',
+    'Each A–D face and label inherits its own approved memory role. The top and side express relief and the changed face has an accent perimeter.',
+    [
+      ...['a', 'b', 'c', 'd'].flatMap((letter) => [
+        '--box-face: var(--box-' + letter + ')',
+        '--box-mark: var(--memory-box-mark-' + letter + ')',
+      ]),
+      'color: var(--box-mark)',
+      'background: var(--box-face)',
+      'fill: var(--box-face)',
+      'fill: var(--border-divider)',
+      'stroke: var(--action-primary)',
+      'stroke-width: var(--control-border-width)',
+      'stroke-width: var(--memory-box-relief-width)',
+      'min-height: calc(var(--control-target-min) + var(--inset-panel))',
+      'max-width: calc(\n    4 * (7ch + var(--layout-learning)) + 3 * var(--layout-lab-group)\n  )',
+    ],
+  ),
+  ...scoped(
+    'src/design-system/styles/controls.css',
+    'Fit portalled surfaces to the trigger, available viewport and dialog reading measure. Paint the dialog above its backdrop.',
+    [
+      'z-index: 2',
+      'min-width: min(\n    max(8ch, var(--radix-select-trigger-width)),\n    var(--radix-select-content-available-width)\n  )',
+      'max-width: min(\n    var(--radix-select-content-available-width),\n    calc(100vw - var(--inset-panel))\n  )',
+      'max-height: var(--radix-select-content-available-height)',
+      'z-index: 3',
+      'width: min(calc(100% - var(--layout-learning)), 32rem)',
+      'max-height: calc(100% - var(--layout-learning))',
+    ],
+  ),
+  ...scoped(
+    'src/design-system/styles/controls.css',
+    'Keep ghost controls unframed and inset the highlighted option outline so it remains visible at list edges.',
+    [
+      'border-color: transparent',
+      'background: transparent',
+      'outline-offset: calc(-1 * var(--focus-width))',
+    ],
+  ),
+  ...scoped(
+    'src/design-system/styles/lab.css',
+    'Apply the approved ink of the selected Assembly instruction family to its opcode and palette marker.',
+    [
+      '--operation-ink: var(--instruction-row-input)',
+      '--operation-ink: var(--instruction-row-output)',
+      '--operation-ink: var(--instruction-row-arithmetic)',
+      '--operation-ink: var(--text-primary)',
+      'color: var(--operation-ink)',
+      'background: transparent',
+      "content: ''",
+      'inset-inline-start: var(--layout-inline)',
+      'inset-block: var(--inset-control)',
+      'border-inline-start: var(--focus-width) solid currentColor',
+    ],
+  ),
+  ...scoped(
+    'src/design-system/styles/lab.css',
+    'Size operands for their actual glyphs while preserving the editor pointer target and text enlargement.',
+    [
+      'min-height: max(\n    var(--control-editor-target-min),\n    calc(1lh + var(--layout-lab-group))\n  )',
+      'min-width: max(\n    var(--control-editor-target-min),\n    calc(2ch + var(--inset-panel))\n  )',
+    ],
+  ),
+  ...scoped(
+    'src/design-system/styles/lab.css',
+    'Keep the line number, tools, instruction and trailing delete in their own tracks across editor and trace layouts.',
+    [
+      'pointer-events: none',
+      'grid-template-columns: auto minmax(0, 1fr) auto',
+      'grid-column: 1/-1',
+      'grid-template-columns: minmax(2ch, max-content) minmax(0, 1fr)',
+      'grid-template-columns: minmax(0, 1fr) auto',
+      'grid-column: 1',
+      'grid-row: 1',
+      'grid-column: 2',
+      'grid-template-columns: minmax(0, 1fr)',
+    ],
+  ),
+  ...scoped(
     'src/design-system/styles/learner.css',
-    'src/design-system/styles/controls.css',
-  ].map((path) => [
-    path,
-    'height: max(var(--control-target-min), 2em)',
-    'WebKit native selects need an explicit target height; the em term grows with enlarged text.',
-  ]),
-  [
-    'src/design-system/styles/controls.css',
-    'box-shadow: inset 0 0 0 var(--control-border-width) var(--text-on-action)',
-    'Provide the primary pressed edge inside its fill while leaving the keyboard outline independent.',
-  ],
+    'Constrain the navigation menu at viewport edges and keep its item focus outline inside the scrollable surface.',
+    [
+      'min-width: min(10rem, var(--radix-dropdown-menu-content-available-width))',
+      'max-width: var(--radix-dropdown-menu-content-available-width)',
+      'max-height: var(--radix-dropdown-menu-content-available-height)',
+      'outline-offset: calc(-1 * var(--focus-width))',
+    ],
+  ),
+  ...scoped(
+    'src/design-system/styles/learner.css',
+    'Limit the learning reading measure and align short answer inputs with their action, feedback and label.',
+    [
+      'max-width: 68rem',
+      'grid-template-columns: minmax(0, 12ch) minmax(0, max-content)',
+      'grid-column: 1/-1',
+      'max-width: 12ch',
+      'grid-row: 3',
+      'grid-row: auto',
+    ],
+  ),
+  ...scoped(
+    'stories/account/account.css',
+    'Balance the practice timer, activity navigation and readable question column across phone and desktop.',
+    [
+      'max-width: 68rem',
+      'grid-template-columns: minmax(0, 1fr) minmax(0, 2fr)',
+      'min-width: 2ch',
+      'max-width: 34ch',
+      'grid-template-columns: minmax(0, 1fr)',
+    ],
+  ),
+  ...scoped(
+    'stories/laboratory/laboratory.css',
+    'Keep execution controls, effect, memory, exact I/O and line trace in named responsive regions.',
+    [
+      'grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.05fr)',
+      "grid-template-areas: 'controls controls controls' 'observation memory trace' 'io io trace'",
+      'grid-area: observation',
+      'grid-area: controls',
+      'grid-area: memory',
+      'grid-area: trace',
+      'grid-area: io',
+      'grid-template-columns: repeat(2, minmax(0, 1fr))',
+      "grid-template-areas: 'controls controls' 'observation memory' 'trace io'",
+      "grid-template-areas: 'observation' 'controls' 'memory' 'io' 'trace'",
+    ],
+  ),
   ...[
     'min-height: 100vh',
-    'text-decoration: none',
     'grid-template-columns: repeat(2, minmax(0, 1fr))',
-    'align-content: start',
     'max-height: 9rem',
     'max-width: 82rem',
     'max-width: 68ch',
     'max-height: 16rem',
-    "content: '⌄'",
     'z-index: 1',
     'grid-template-columns: minmax(0, 3fr) minmax(0, 2fr)',
     'grid-template-columns: minmax(0, 1fr)',
@@ -89,24 +241,10 @@ export const exceptions = [
   ...[
     'max-height: 9rem',
     'width: 7ch',
-    'background: transparent',
-    'border-color: transparent',
     'grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.65fr) minmax(0, 0.64fr)',
     'grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.64fr)',
-    'grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.95fr) minmax(0, 0.95fr)',
     'grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.4fr)',
-    'grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.95fr)',
     'grid-template-columns: minmax(0, 1fr)',
-    'grid-template-columns: auto auto minmax(0, 1fr) auto',
-    'grid-template-columns: auto minmax(0, 1fr) auto',
-    "grid-template-areas: 'number tools sentence remove' 'notice notice notice notice'",
-    "grid-template-areas: 'number sentence remove' 'notice notice notice'",
-    "grid-template-areas: 'number tools tools' 'sentence sentence remove' 'notice notice notice'",
-    'grid-area: number',
-    'grid-area: tools',
-    'grid-area: sentence',
-    'grid-area: remove',
-    'grid-area: notice',
     'grid-column: auto',
     'grid-column: 2',
     'grid-column: 1/-1',
@@ -124,11 +262,6 @@ export const exceptions = [
     'stories/account/account.css',
     'max-width: 46rem',
     'Limit the account reading measure.',
-  ],
-  [
-    'src/design-system/styles/controls.css',
-    'max-width: min(100%, 32rem)',
-    'Keep the confirmation dialog within the viewport.',
   ],
 
   [

@@ -93,7 +93,20 @@ export const Library: Story = {
     await expect(c.getByRole('status')).toHaveTextContent(t.none)
     await scan(context, 'empty')
     await userEvent.clear(input)
-    await expect(c.getByRole('link', { name: t.setup })).toBeVisible()
+    const filter = c.getByRole('combobox', { name: t.filter })
+    await userEvent.click(filter)
+    await userEvent.click(c.getByRole('option', { name: t.scenario }))
+    await expect(
+      c.getByRole('link', { name: t.scenario + ' ' + t.setup }),
+    ).toBeVisible()
+    await expect(
+      c.queryByRole('link', { name: t.single + ' ' + t.inverse }),
+    ).toBeNull()
+    await userEvent.click(filter)
+    await userEvent.click(c.getByRole('option', { name: t.all }))
+    await expect(
+      c.getByRole('link', { name: t.single + ' ' + t.inverse }),
+    ).toBeVisible()
     await scan(context, 'recovered')
   },
 }

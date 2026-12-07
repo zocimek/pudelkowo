@@ -1,10 +1,8 @@
-import { useState } from 'react'
-import { labCopy } from '../../src/locales/lab'
+import { useId, useState } from 'react'
 import type { Locale } from '../../src/locales'
-import { Select } from '../../src/components/base/Select'
-import { TextField } from '../../src/components/base/TextField'
+import { EditableInstruction } from './EditableInstruction'
+import { operations, row, rowProblem, type Op } from '../laboratory/fixtures'
 import {
-  letters,
   type Snapshot,
   type StepObservation,
 } from '../../src/components/product/step'
@@ -56,87 +54,42 @@ export const exactOutput = '  3  4 \n\n5\n'
 export function RowFields({
   locale,
   initial,
+  line = 1,
+  onEdit,
 }: {
   locale: Locale
   initial: string
+  line?: number
+  onEdit?: () => void
 }) {
-  const c = labCopy[locale]
-  const [opcode, setOpcode] = useState(initial)
-  const [box, setBox] = useState('A')
-  const [source, setSource] = useState('number')
-  const [operand, setOperand] = useState('1')
-  const [other, setOther] = useState('B')
-  const [comparison, setComparison] = useState('>')
-  const [yes, setYes] = useState('2'),
-    [no, setNo] = useState('END')
-  const choices = (values: readonly string[]) =>
-    values.map((value) => ({ value, label: value }))
-  const targets = [
-    ...choices(['1', '2', '3']),
-    { value: 'END', label: c.finish },
-  ]
+  const problemId = useId()
+  const [values, setValues] = useState(() =>
+    row(
+      (Object.keys(operations) as Op[]).find(
+        (op) => operations[op] === initial,
+      )!,
+      String(line),
+    ),
+  )
+  const targets = program.map((_, i) => row('read', String(i + 1)))
+  const issue = rowProblem(values, targets, locale)
   return (
     <>
-      <Select
-        label={c.opcode}
-        options={choices(program)}
-        value={opcode}
-        onChange={setOpcode}
+      <EditableInstruction
+        locale={locale}
+        r={values}
+        rows={targets}
+        index={line - 1}
+        problemId={problemId}
+        onEdit={(patch) => {
+          setValues((current) => ({ ...current, ...patch }))
+          onEdit?.()
+        }}
       />
-      <Select
-        label={c.destination}
-        options={choices(letters)}
-        value={box}
-        onChange={setBox}
-      />
-      {opcode !== 'Wczytaj do' && (
-        <>
-          <Select
-            label={c.source}
-            value={source}
-            options={[
-              { value: 'number', label: c.constant },
-              { value: 'box', label: c.destination },
-            ]}
-            onChange={setSource}
-          />
-          {source === 'number' ? (
-            <TextField
-              label={c.operand}
-              value={operand}
-              onChange={setOperand}
-            />
-          ) : (
-            <Select
-              label={c.operand}
-              value={other}
-              options={choices(letters)}
-              onChange={setOther}
-            />
-          )}
-        </>
-      )}
-      {opcode === 'Jeżeli' && (
-        <>
-          <Select
-            label={c.comparison}
-            value={comparison}
-            options={choices(['=', '≠', '<', '>'])}
-            onChange={setComparison}
-          />
-          <Select
-            label={c.whenTrue}
-            value={yes}
-            options={targets}
-            onChange={setYes}
-          />
-          <Select
-            label={c.whenFalse}
-            value={no}
-            options={targets}
-            onChange={setNo}
-          />
-        </>
+      {issue && (
+        <span id={problemId} data-field-error="">
+          {issue}
+        </span>
       )}
     </>
   )

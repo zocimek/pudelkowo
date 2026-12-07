@@ -52,3 +52,13 @@ The [isolated GitHub Actions run](https://github.com/zocimek/pudelkowo/actions/r
 | c9f8c35 | `npm run build` | Typecheck and the Vite production build passed. |
 
 The only changes from 0246822 to c9f8c35 are the Button unit test and this tracking plan. The exact-head CI and independent source review for delivery are linked from the PR description.
+
+
+### Phase 4: Component foundation revision
+
+- [x] 4.1 Migrate the shared controls, Lab, navigation and educational forms to the owner’s revised foundation.
+- [ ] 4.2 Compare the built screens and open controls at matching sizes, verify accessibility and dependencies, obtain incremental review and publish evidence on PR #55.
+
+**Owner revision, 7 December.** The owner retained Orbita’s palette, type and 24/48 px contract and approved a shadcn/ui foundation using Radix Primitives. The starting revision is 430b038. Capture the same scenes at 1440, 768 and 320 px before applying the new components. The final gate includes open/select/dismiss journeys, built catalog and app checks, contrast, token guard, CI and a clean-checkout review.
+
+**4.1 implementation and verification, 7 December.** Four pinned Radix packages power the adapted Select, More menu, context tabs and confirmation. Base controls, Patterns and full screens share the Lab editor and educational response form. A clean install under the seven-day policy, dependency audit, per-file coverage and token guard passed. All 18 application browser cases passed serially. Browser review exposed the Library filter name, the missing Select documentation Controls and the signed value crossing the memory face at 200%. The corrected box comparison passed eight focused geometry and contrast cases. The PR records the final catalog run, before/after boards and incremental independent review against their commit.

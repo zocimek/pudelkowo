@@ -60,7 +60,11 @@ async function checkControls(page: Page, minimum: number) {
     return issues
   }, minimum)
   expect(problems).toEqual([])
-  await expect(selected.locator('svg')).toHaveCount(4)
+  await expect(
+    selected.locator(
+      '[data-row-tools] svg, fieldset > button[data-icon-only] svg',
+    ),
+  ).toHaveCount(4)
   const ordinary = page.locator(
     '[data-labor-actions] button, [data-labor-anatomy=palette] button, [data-labor-input] input, [data-labor-modes] button',
   )
@@ -107,17 +111,15 @@ for (const kind of ['mouse', 'touch', 'hybrid'] as const) {
           name: 'Otherwise · Line 02',
         })
         await operand.fill('-999999')
-        await destination.selectOption('end')
-        await expect(destination.locator('option:checked')).toHaveText('końca')
-        await expect(destination.locator('option:checked')).toHaveAttribute(
-          'lang',
-          'pl',
-        )
+        await destination.click()
+        await page.getByRole('option', { name: 'końca', exact: true }).click()
+        await expect(destination).toHaveText('końca')
+        await expect(destination.locator('[lang=pl]')).toHaveText('końca')
         await expect(
           page
             .getByRole('combobox', { name: 'Instruction · Line 02' })
-            .locator('option:checked'),
-        ).toHaveAttribute('lang', 'pl')
+            .locator('[lang=pl]'),
+        ).toHaveText('Jeżeli')
         const minimum = kind === 'mouse' ? 24 : 48
         await checkControls(page, minimum)
         await page.setViewportSize({ width: 320, height: 568 })
@@ -136,9 +138,7 @@ for (const kind of ['mouse', 'touch', 'hybrid'] as const) {
           page.getByRole('textbox', { name: 'Operand · Line 01' }),
         ).toHaveValue('-999999')
         await checkControls(page, minimum)
-        await page
-          .getByRole('button', { name: 'Execution', exact: true })
-          .click()
+        await page.getByRole('tab', { name: 'Execution', exact: true }).click()
         await expect(
           page
             .locator('[data-labor-anatomy=trace] li')
@@ -158,13 +158,13 @@ test('a removed jump destination keeps Polish program text and an English repair
   await page.goto(build('preset:branchTrue'))
   await page.getByRole('button', { name: 'Remove · Line 04' }).click()
   const target = page.getByRole('combobox', { name: 'If true · Line 02' })
-  const selected = target.locator('option:checked')
+  const selected = target.locator('[lang=en]')
   await expect(selected).toHaveText('Missing line')
   await expect(selected).toHaveAttribute('lang', 'en')
   await expect(target).toHaveAccessibleDescription(
     'Line 02 · Choose an existing line or End.',
   )
-  await page.getByRole('button', { name: 'Execution', exact: true }).click()
+  await page.getByRole('tab', { name: 'Execution', exact: true }).click()
   const instruction = page
     .locator('[data-labor-anatomy=trace] li')
     .nth(1)
@@ -172,4 +172,30 @@ test('a removed jump destination keeps Polish program text and an English repair
   await expect(instruction).toHaveText(
     'Jeżeli A = 2 skocz do [Brak linii] inaczej skocz do 3',
   )
+})
+
+test('keyboard context switching preserves the trace number column', async ({
+  page,
+}) => {
+  await page.goto(build('preset:branchTrue'))
+  const buildTab = page.getByRole('tab', { name: 'Build' })
+  await buildTab.focus()
+  await buildTab.press('ArrowRight')
+  const execution = page.getByRole('tab', { name: 'Execution' })
+  await expect(execution).toBeFocused()
+  await expect(execution).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('button', { name: 'Step', exact: true }).click()
+  const trace = page.locator('[data-labor-anatomy=trace]')
+  await expect(trace.locator('[data-executed=true]')).toHaveCount(1)
+  await expect(trace.locator('[aria-current=step]')).toHaveCount(1)
+  const columns = await trace
+    .locator('[data-row-number]')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().left),
+    )
+  expect(new Set(columns).size).toBe(1)
+  await execution.focus()
+  await execution.press('ArrowLeft')
+  await expect(buildTab).toBeFocused()
+  await expect(buildTab).toHaveAttribute('aria-selected', 'true')
 })

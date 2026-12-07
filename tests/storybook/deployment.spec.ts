@@ -161,15 +161,16 @@ test('a denied storage origin permits a session locale and direct reload', async
   await page.getByRole('button', { name: 'EN' }).click()
   await expect(page.getByRole('status')).toContainText('only in this tab')
   const theme = page.getByRole('combobox', { name: 'Theme' })
-  await theme.selectOption('dark')
+  await theme.click()
+  await page.getByRole('option', { name: 'Dark', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Your theme choice')
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
   await expect(
     page.getByRole('heading', { name: 'Exercise', exact: true }),
   ).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('combobox', { name: 'Motyw' })).toHaveValue(
-    'system',
+  await expect(page.getByRole('combobox', { name: 'Motyw' })).toHaveText(
+    'Systemowy',
   )
   await expect(
     page.getByRole('heading', { name: 'Zadanie', exact: true }),

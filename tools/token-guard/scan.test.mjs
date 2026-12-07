@@ -4,8 +4,34 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createPolicy, scan, tokensPath } from './scan.mjs'
 const policy = createPolicy(readFileSync(tokensPath, 'utf8'))
+test('Radix provides popup measurements without supplying AlgoLab paint or arbitrary application widths', () => {
+  const path = 'src/design-system/styles/controls.css'
+  assert.deepEqual(
+    scan(
+      path,
+      'p{max-height:var(--radix-select-content-available-height);background:var(--surface-panel)}',
+      policy,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    scan(
+      path,
+      'p{max-height:var(--unreviewed-height);background:var(--radix-overlay-color);width:480px}',
+      policy,
+    ),
+    [
+      'max-height: var(--unreviewed-height)',
+      'background: var(--radix-overlay-color)',
+      'width: 480px',
+    ],
+  )
+})
 for (const path of [
   'stories/laboratory/laboratory.css',
+  'src/design-system/styles/controls.css',
+  'src/design-system/styles/lab.css',
+  'src/design-system/styles/memory.css',
   'src/design-system/styles/learner.css',
 ]) {
   test('screen composition does not bypass token enforcement: ' + path, () => {

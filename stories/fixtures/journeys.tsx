@@ -6,7 +6,10 @@ import { Header } from '../../src/components/Header'
 import { Button } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
 import { TextField } from '../../src/components/base/TextField'
-import { Learning } from '../../src/components/patterns/Learning'
+import {
+  Learning,
+  NumericAnswerForm,
+} from '../../src/components/patterns/Learning'
 import { Lab } from '../../src/components/patterns/Lab'
 import {
   Feedback,
@@ -50,7 +53,7 @@ export function LearningExample({
         context={<p>{c.demo}</p>}
         attempt={
           <div ref={field}>
-            <TextField
+            <NumericAnswerForm
               label={c.attempt}
               value={value}
               error={error}
@@ -58,10 +61,8 @@ export function LearningExample({
                 setValue(next)
                 setState('empty')
               }}
-            />
-            <Button
-              label={c.check}
-              onClick={() =>
+              checkLabel={c.check}
+              onCheck={() =>
                 setState(value.trim() === '3' ? 'success' : 'error')
               }
             />
@@ -116,7 +117,7 @@ export function LabExample({
     const target = focusAfterEdit.current
     if (!target) return
     const selector =
-      target === 'restore' ? ':scope > button' : 'fieldset select'
+      target === 'restore' ? ':scope > button' : 'fieldset [role="combobox"]'
     editor.current?.querySelector<HTMLElement>(selector)?.focus()
     focusAfterEdit.current = null
   }, [removed, revision])
@@ -186,14 +187,7 @@ export function LabExample({
           </section>
         }
         editor={
-          <section
-            ref={editor}
-            aria-label={c.program}
-            onChange={() => {
-              setDirty(true)
-              setCount(0)
-            }}
-          >
+          <section ref={editor} aria-label={c.program}>
             <h2>{c.program}</h2>
             {program.map((name, index) =>
               removed.includes(index) ? null : (
@@ -210,7 +204,15 @@ export function LabExample({
                     setRemoved([...removed, index])
                   }}
                 >
-                  <RowFields locale={locale} initial={name} />
+                  <RowFields
+                    locale={locale}
+                    initial={name}
+                    line={index + 1}
+                    onEdit={() => {
+                      setDirty(true)
+                      setCount(0)
+                    }}
+                  />
                 </InstructionRow>
               ),
             )}

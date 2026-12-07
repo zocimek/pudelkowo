@@ -19,7 +19,8 @@ test('verification allows the mailbox holder to choose a family, create a learne
   await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Request a link' }).click()
   await page.getByRole('button', { name: 'Open sample link' }).click()
-  await page.getByLabel('Account type').selectOption('family')
+  await page.getByRole('combobox', { name: 'Account type' }).click()
+  await page.getByRole('option', { name: 'Family', exact: true }).click()
   await page.getByLabel('New password').fill('sample-only')
   await page
     .getByRole('button', { name: 'Verify email and set a password' })
@@ -34,7 +35,9 @@ test('verification allows the mailbox holder to choose a family, create a learne
   ).toBeVisible()
   const out = page.getByRole('button', { name: 'Sign out', exact: true })
   await out.click()
-  const dialog = page.getByRole('dialog', { name: 'Finish on this device?' })
+  const dialog = page.getByRole('alertdialog', {
+    name: 'Finish on this device?',
+  })
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(out).toBeFocused()
@@ -97,12 +100,15 @@ test('manual finish freezes the local result and failed validation can return to
   await page.getByRole('button', { name: 'Check answer' }).click()
   await page.getByRole('button', { name: 'Finish practice' }).click()
   await page
-    .getByRole('dialog')
+    .getByRole('alertdialog')
     .getByRole('button', { name: 'Finish practice' })
     .click()
   await expect(
     page.getByRole('heading', { name: 'Local result · 1 / 2' }),
   ).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Practice complete' }),
+  ).toBeFocused()
   await page.getByRole('button', { name: 'View history' }).click()
   await expect(page.getByText('Grouping set, revision 2')).toBeVisible()
   await page.goto(story('screens-practice--history', 'error'))
@@ -134,9 +140,12 @@ test('return from a private draft keeps the sample profile and task', async ({
   await expect(
     page.getByText('Saved on this device', { exact: true }),
   ).toBeVisible()
-  await page.getByRole('banner').locator('summary').click()
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'More', exact: true })
+    .click()
   await expect(
-    page.getByRole('link', { name: 'Mika', exact: true }),
+    page.getByRole('menuitem', { name: 'Mika', exact: true }),
   ).toBeVisible()
 })
 
@@ -152,7 +161,7 @@ test('a learner on a short phone sees the first instruction and can distinguish 
   await page.evaluate(() => document.fonts.ready)
   await expect(row).toBeInViewport({ ratio: 1 })
   await expect(
-    page.getByRole('button', { name: 'Wyniki', exact: true }),
+    page.getByRole('tab', { name: 'Wyniki', exact: true }),
   ).toBeVisible()
   await expect(
     page.getByRole('button', { name: 'Sprawdź', exact: true }),

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Locale } from '../../locales'
 
 export type ButtonProps = {
@@ -7,7 +8,9 @@ export type ButtonProps = {
   disabled?: boolean
   pressed?: boolean
   lang?: Locale
-  variant?: 'primary' | 'secondary'
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive'
+  icon?: ReactNode
+  iconOnly?: boolean
   onClick?: () => void
 }
 
@@ -18,6 +21,8 @@ export function Button({
   disabled = false,
   variant = 'primary',
   pressed,
+  icon,
+  iconOnly,
   lang,
   onClick,
 }: ButtonProps) {
@@ -29,10 +34,18 @@ export function Button({
       disabled={disabled}
       aria-describedby={describedBy}
       aria-pressed={pressed}
+      aria-label={iconOnly ? label : undefined}
+      title={iconOnly ? label : undefined}
+      data-icon-only={iconOnly || undefined}
       lang={lang}
       onClick={onClick && (() => onClick())}
     >
-      {label}
+      {icon && (
+        <span data-button-icon="" aria-hidden="true">
+          {icon}
+        </span>
+      )}
+      {!iconOnly && label}
     </button>
   )
 }

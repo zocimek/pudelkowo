@@ -40,7 +40,7 @@ it('continues the specified task and describes the number of collected trays', (
   ).toBeTruthy()
   expect(document.querySelectorAll('ellipse')).toHaveLength(4)
 })
-it('uses native location, disclosure, language and theme controls in the public shell', () => {
+it('uses route, menu, language and theme controls in the public shell', () => {
   const changed = vi.fn()
   const { container, rerender } = render(
     <LearnerShell locale="en" section="exercise" onLocaleChange={changed}>
@@ -53,8 +53,11 @@ it('uses native location, disclosure, language and theme controls in the public 
   ).toBe('location')
   fireEvent.click(screen.getByRole('button', { name: 'PL' }))
   expect(changed).toHaveBeenCalledWith('pl')
-  fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
-    target: { value: 'dark' },
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Theme' }), {
+    key: 'ArrowDown',
+  })
+  fireEvent.keyDown(screen.getByRole('option', { name: 'Dark' }), {
+    key: 'Enter',
   })
   expect(container.firstElementChild?.getAttribute('data-shell-theme')).toBe(
     'dark',
@@ -78,8 +81,11 @@ it('uses native location, disclosure, language and theme controls in the public 
       .getAttribute('aria-current'),
   ).toBe('page')
   expect(container.firstElementChild?.getAttribute('lang')).toBe('pl')
-  fireEvent.change(screen.getByRole('combobox', { name: 'Motyw' }), {
-    target: { value: 'system' },
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Motyw' }), {
+    key: 'ArrowDown',
+  })
+  fireEvent.keyDown(screen.getByRole('option', { name: 'Systemowy' }), {
+    key: 'Enter',
   })
   expect(themeChange).toHaveBeenCalledWith('system')
   const nav = container.querySelector('[data-mobile-menu]')!
@@ -87,9 +93,12 @@ it('uses native location, disclosure, language and theme controls in the public 
   expect(nav.getAttribute('aria-expanded')).toBe('true')
   fireEvent.click(nav)
   expect(nav.getAttribute('aria-expanded')).toBe('false')
-  expect(container.querySelector('a[href="#/account"]')?.textContent).toBe(
-    'Lena',
-  )
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Więcej' }), {
+    key: 'ArrowDown',
+  })
+  expect(
+    screen.getByRole('menuitem', { name: 'Lena' }).getAttribute('href'),
+  ).toBe('#/account')
 })
 it('keeps the original header section identifiers working', () => {
   const handler = vi.fn()
@@ -108,7 +117,7 @@ it('keeps the original header section identifiers working', () => {
 })
 
 it('dismisses the nested navigation scopes and returns the keyboard to their opener', () => {
-  const { container } = render(
+  render(
     <>
       <LearnerShell locale="en" section="training" onLocaleChange={vi.fn()}>
         <h1 tabIndex={-1}>Task</h1>
@@ -116,32 +125,25 @@ it('dismisses the nested navigation scopes and returns the keyboard to their ope
     </>,
   )
   const mobile = screen.getByRole('button', { name: 'Navigation · Training' })
-  const details = container.querySelector('details')!
-  const summary = container.querySelector('summary')!
-  expect(summary.getAttribute('aria-current')).toBe('location')
+  const more = screen.getByRole('button', { name: 'More' })
+  expect(more.getAttribute('aria-current')).toBe('location')
   fireEvent.click(mobile)
-  details.open = true
-  fireEvent.keyDown(summary, { key: 'Enter' })
-  expect(details.open).toBe(true)
-  fireEvent.keyDown(summary, { key: 'Escape' })
-  expect(details.open).toBe(false)
-  expect(document.activeElement).toBe(summary)
-  fireEvent.keyDown(summary, { key: 'Escape' })
+  fireEvent.keyDown(more, { key: 'ArrowDown' })
+  const item = screen.getByRole('menuitem', { name: 'Progress' })
+  fireEvent.focusIn(item)
+  fireEvent.keyDown(item, { key: 'Escape' })
+  expect(screen.queryByRole('menu')).toBeNull()
+  fireEvent.keyDown(more, { key: 'Escape' })
   expect(mobile.getAttribute('aria-expanded')).toBe('false')
   expect(document.activeElement).toBe(mobile)
-  fireEvent.keyDown(mobile, { key: 'Escape' })
   fireEvent.click(mobile)
-  details.open = true
-  fireEvent.focusIn(details.querySelector('a')!)
-  expect(details.open).toBe(true)
-  fireEvent.focusIn(mobile)
-  expect(details.open).toBe(false)
+  fireEvent.focusIn(more)
+  expect(mobile.getAttribute('aria-expanded')).toBe('true')
   fireEvent.pointerDown(screen.getByRole('heading'))
   expect(mobile.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(mobile)
-  details.open = true
-  fireEvent.click(screen.getByRole('link', { name: 'Account' }))
-  expect(details.open).toBe(false)
+  fireEvent.keyDown(more, { key: 'Enter' })
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Account' }))
   expect(mobile.getAttribute('aria-expanded')).toBe('false')
 })
 

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Select } from '../../components/base/Select'
 import { Header } from '../../components/Header'
 import type { Locale } from '../../locales'
 import { learnerCopy } from '../../locales/learner'
@@ -41,23 +42,22 @@ export function LearnerShell({
         links={links}
         profileLabel={profileLabel}
         appearanceControl={
-          <label data-theme-picker="">
-            <span>{t.theme}</span>
-            <select
+          <div data-theme-picker="">
+            <Select
+              label={t.theme}
+              hideLabel
               value={theme}
-              onChange={(e) => {
-                const value = e.currentTarget.value as Appearance
-                setLocal(value)
-                onAppearanceChange?.(value)
+              options={(['system', 'light', 'dark'] as const).map((value) => ({
+                value,
+                label: t[value],
+              }))}
+              onChange={(value) => {
+                const preference = value as Appearance
+                setLocal(preference)
+                onAppearanceChange?.(preference)
               }}
-            >
-              {(['system', 'light', 'dark'] as const).map((value) => (
-                <option key={value} value={value}>
-                  {t[value]}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
         }
       />
       <main data-learner-main="">{children}</main>

@@ -22,6 +22,7 @@ export function FieldExample({
     <TextField
       type={args.type}
       required={args.required}
+      inputMode={args.inputMode}
       autoComplete={args.autoComplete}
       label={args.label}
       value={value}
@@ -45,8 +46,14 @@ export function SelectExample({ args }: { args: SelectProps }) {
   return (
     <Select
       label={args.label}
-      value={value}
       options={args.options}
+      density={args.density}
+      hideLabel={args.hideLabel}
+      disabled={args.disabled}
+      invalid={args.invalid}
+      aria-describedby={args['aria-describedby']}
+      lang={args.lang}
+      value={value}
       onChange={(next) => {
         setValue(next)
         args.onChange(next)

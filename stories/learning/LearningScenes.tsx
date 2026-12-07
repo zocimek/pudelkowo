@@ -1,4 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  Layers3,
+  Lightbulb,
+} from 'lucide-react'
+import {
+  Learning,
+  NumericAnswerForm,
+} from '../../src/components/patterns/Learning'
 import { Button } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
 import { Select } from '../../src/components/base/Select'
@@ -43,34 +54,29 @@ function NumberAttempt({
       ? t[attempt.result]
       : undefined
   return (
-    <form
-      data-learning-form=""
-      onSubmit={(event) => {
-        event.preventDefault()
-        const value = attempt.value.trim()
-        update({
-          ...attempt,
-          result: !value
-            ? 'blank'
-            : !/^[-+]?\d+$/.test(value)
-              ? 'invalid'
-              : Number(value) === expected
-                ? 'correct'
-                : 'wrong',
-        })
-      }}
-    >
-      <TextField
+    <>
+      <NumericAnswerForm
         label={t.answer}
         value={attempt.value}
         error={error}
         onChange={(value) => update({ value, result: null })}
+        checkLabel={t.check}
+        onCheck={() => {
+          const value = attempt.value.trim()
+          update({
+            ...attempt,
+            result: !value
+              ? 'blank'
+              : !/^[-+]?\d+$/.test(value)
+                ? 'invalid'
+                : Number(value) === expected
+                  ? 'correct'
+                  : 'wrong',
+          })
+        }}
       />
-      <div>
-        <Button label={t.check} type="submit" />
-      </div>
       {attempt.result === 'correct' && <p role="status">{t.correct}</p>}
-    </form>
+    </>
   )
 }
 const link = (view: LearningView) => 'screens-learning--' + view
@@ -102,7 +108,10 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
   return (
     <div data-learning-scene="">
       <header>
-        <a href={href(link('academy'))}>{t.pathTitle}</a>
+        <a data-journey-back="" href={href(link('academy'))}>
+          <ArrowLeft aria-hidden="true" />
+          {t.pathTitle}
+        </a>
         <h1>{t.lesson}</h1>
       </header>
       <div data-learning-mission="">
@@ -112,53 +121,60 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
             {learnerCopy[locale].countBox} <b>B = {collected * 4}</b>
           </p>
         </section>
-        <section data-learning-panel="">
-          <p data-meta="">{learnerCopy[locale].trays}</p>
-          <h2>{t.predictTitle}</h2>
-          <p>{t.prompt}</p>
-          <div role="group" aria-label={t.answer} data-learner-actions="">
-            {[4, 8, 12].map((value) => (
-              <Button
-                key={value}
-                variant="secondary"
-                label={String(value)}
-                pressed={prediction === value}
-                onClick={() => setPrediction(value)}
-              />
-            ))}
-          </div>
-          <p
-            role="status"
-            data-prediction={prediction === 8 ? 'correct' : 'retry'}
-          >
-            {prediction === null
-              ? ''
-              : prediction === 8
-                ? t.confirmPrediction
-                : t.tryPrediction}
-          </p>
-          <div data-material-hint="">
-            <div aria-live="polite">
-              {hints > 0 && <p>{t.firstHint}</p>}
-              {hints > 1 && <p>{t.secondHint}</p>}
+        <Learning
+          embedded
+          question={t.predictTitle}
+          context={<p>{t.prompt}</p>}
+          attempt={
+            <div role="group" aria-label={t.answer} data-learner-actions="">
+              {[4, 8, 12].map((value) => (
+                <Button
+                  key={value}
+                  variant="outline"
+                  label={String(value)}
+                  pressed={prediction === value}
+                  onClick={() => setPrediction(value)}
+                />
+              ))}
             </div>
-            <div>
-              <Button
-                variant="secondary"
-                label={hints === 2 ? t.hideHints : t.hint}
-                onClick={() => setHints((hints + 1) % 3)}
-              />
-            </div>
-          </div>
-          {prediction === 8 && (
-            <a
-              data-link-action="primary"
-              href={href('screens-laboratory--build')}
+          }
+          result={
+            <p
+              role="status"
+              data-prediction={prediction === 8 ? 'correct' : 'retry'}
             >
-              {t.next}
-            </a>
-          )}
-        </section>
+              {prediction === null
+                ? ''
+                : prediction === 8
+                  ? t.confirmPrediction
+                  : t.tryPrediction}
+            </p>
+          }
+          hint={
+            <>
+              <div data-material-hint="">
+                <div aria-live="polite">
+                  {hints > 0 && <p>{t.firstHint}</p>}
+                  {hints > 1 && <p>{t.secondHint}</p>}
+                </div>
+                <Button
+                  variant="ghost"
+                  icon={<Lightbulb aria-hidden="true" />}
+                  label={hints === 2 ? t.hideHints : t.hint}
+                  onClick={() => setHints((hints + 1) % 3)}
+                />
+              </div>
+              {prediction === 8 && (
+                <a
+                  data-link-action="primary"
+                  href={href('screens-laboratory--build')}
+                >
+                  {t.next}
+                </a>
+              )}
+            </>
+          }
+        />
       </div>
     </div>
   )
@@ -195,8 +211,8 @@ function Library({ locale, href }: Context) {
         <h1>{t.sectionLibrary}</h1>
         <p>{t.browse}</p>
       </header>
-      <section data-learning-panel="">
-        <div data-learner-actions="">
+      <section data-learning-panel="" data-library="">
+        <div data-library-filters="">
           <TextField label={t.find} value={query} onChange={setQuery} />
           <Select
             label={t.filter}
@@ -211,8 +227,20 @@ function Library({ locale, href }: Context) {
         <ul data-learning-list="">
           {rows.map((row) => (
             <li key={row.view}>
-              <p data-meta="">{t[row.kind]}</p>
-              <a href={href(link(row.view))}>{row.name}</a>
+              <a data-library-material="" href={href(link(row.view))}>
+                <span data-material-icon="">
+                  {row.kind === 'single' ? (
+                    <BookOpen aria-hidden="true" />
+                  ) : (
+                    <Layers3 aria-hidden="true" />
+                  )}
+                </span>
+                <span>
+                  <small>{t[row.kind]}</small>
+                  <strong>{row.name}</strong>
+                </span>
+                <ArrowUpRight aria-hidden="true" />
+              </a>
               <p>{row.detail}</p>
             </li>
           ))}
@@ -243,11 +271,14 @@ function Standalone({ locale, href, updated }: { updated: boolean } & Context) {
   return (
     <div data-learning-scene="">
       <header>
-        <a href={href(link('library'))}>{t.sectionLibrary}</a>
+        <a data-journey-back="" href={href(link('library'))}>
+          <ArrowLeft aria-hidden="true" />
+          {t.sectionLibrary}
+        </a>
         <h1 ref={title} tabIndex={-1}>
           {edition === null ? t.revision : t.inverse}
         </h1>
-        <p>{edition === null ? t.revisionText : t.inverseText}</p>
+        {edition === null && <p>{t.revisionText}</p>}
       </header>
       {edition === null ? (
         <section data-learning-panel="">
@@ -269,6 +300,7 @@ function Standalone({ locale, href, updated }: { updated: boolean } & Context) {
           <p data-meta="">
             {t.edition} {edition}
           </p>
+          <p data-problem-context="">{t.inverseContext}</p>
           <NumberAttempt
             locale={locale}
             attempt={attempt}
@@ -294,7 +326,10 @@ function Scenario({
   return (
     <div data-learning-scene="">
       <header>
-        <a href={href(link('library'))}>{t.sectionLibrary}</a>
+        <a data-journey-back="" href={href(link('library'))}>
+          <ArrowLeft aria-hidden="true" />
+          {t.sectionLibrary}
+        </a>
         <p data-meta="">{t.scenario}</p>
         <h1 ref={title} tabIndex={-1}>
           {member === null ? t.setup : member === 'a' ? t.memberA : t.memberB}

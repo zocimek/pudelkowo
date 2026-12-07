@@ -13,7 +13,7 @@ Open [Focus and motion](http://localhost:6006/?path=/docs/foundations-focus-and-
 
 ## Screen map
 
-Use the locale and theme toolbars alongside Controls. Each screen shares the product header and native controls. Story navigation stays within the catalog. Only the public shell and its available guest interactions ship in the app. A recorded trace, send-mail response, verdict, clock, account grant or sync acknowledgement is a presentation fixture.
+Use the locale and theme toolbars alongside Controls. Each screen shares the product header and Orbita controls. Use the [component foundation decision](../.ai/design/references.md#component-foundation) when choosing between HTML and a Radix interaction. Story navigation stays within the catalog. Only the public shell and its available guest interactions ship in the app. A recorded trace, send-mail response, verdict, clock, account grant or sync acknowledgement is a presentation fixture.
 
 | Screen | Story | Relevant states and learner actions | Existing requirement |
 | --- | --- | --- | --- |
@@ -28,6 +28,17 @@ Use the locale and theme toolbars alongside Controls. Each screen shares the pro
 | Timed practice / progress | [Set](http://localhost:6006/?path=/story/screens-practice--timed-set), [History](http://localhost:6006/?path=/story/screens-practice--history) | Rules, attempt, manual/expired finish, frozen local result, private history, pending or failed independent validation | E10-S01/S02, #39/#40 |
 
 For a new screen, identify the learner's immediate action, the source of each status and the return destination. Start with LearnerShell and compose a single main landmark, visible heading, related controls and local feedback. The shell owns the main landmark. The camera-ready activity diagram shows the same count in the drawing and its accessible description. A decorative picture does not need counting-tray tokens. [Orbita decision](../.ai/design/v2/README.md#approved-at-gate-a) · [Component roles and contrast](../.ai/design/tokens.md)
+
+## Shared interaction foundation
+
+| Learner intent | Shared presentation | Interaction contract |
+| --- | --- | --- |
+| Choose a box, instruction, appearance or account type | Select, using the shadcn/ui Select composition and Radix Select | The trigger opens a listbox. The check marks the chosen value. Arrow keys move the highlight, Enter commits and Escape returns focus. Use compact density only in the editor. |
+| Navigate to another section | Header links and the shadcn/ui Dropdown Menu composition | More opens a menu of destinations. The current location is exposed programmatically. Escape closes one level and restores its trigger. Underlines identify links embedded in prose. |
+| Switch between editing, observing and results | Radix Tabs in the Laboratory | Tabs select a panel. Step and Check are actions inside their context. Preserve the documented focus destination for a transition started by one of these actions. |
+| Confirm a consequential action | Confirmation, using the shadcn/ui Alert Dialog composition | The dialog has a title and description. Cancel receives initial focus. Dismissal restores focus, and completing a transition takes the learner to the resulting state. |
+
+The root package depends directly on the scoped Radix Select, Dropdown Menu, Tabs and Alert Dialog primitives. The Vite and Tailwind configuration and local Atkinson fonts supply the application’s existing styling. Button, icon-only Button, labeled Input, native checks and disclosures use HTML semantics. The input, trigger and visible item are separate elements with their own keyboard contracts. [Component foundation decision](../.ai/design/references.md#component-foundation) · [shadcn/ui license](../public/licenses/shadcn-ui.txt)
 
 ## Components
 

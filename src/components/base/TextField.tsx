@@ -1,10 +1,11 @@
-import { useId } from 'react'
+import { useId, type InputHTMLAttributes } from 'react'
 
 export type TextFieldProps = {
   label: string
   value: string
   error?: string
   type?: 'text' | 'email' | 'password'
+  inputMode?: InputHTMLAttributes<HTMLInputElement>['inputMode']
   required?: boolean
   autoComplete?: string
   onChange: (value: string) => void
@@ -16,6 +17,7 @@ export function TextField({
   error,
   type,
   required,
+  inputMode,
   autoComplete,
   onChange,
 }: TextFieldProps) {
@@ -28,6 +30,7 @@ export function TextField({
         id={id}
         type={type}
         required={required}
+        inputMode={inputMode}
         autoComplete={autoComplete}
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}

@@ -19,8 +19,7 @@ const pl = {
   find: 'Szukaj w tytułach',
   none: 'Brak materiałów o takim tytule.',
   inverse: 'Po ile w pudełku?',
-  inverseText:
-    'Rozdziel 12 żetonów po równo do 3 pudełek. Ile żetonów trafi do jednego pudełka?',
+  inverseContext: 'Rozdziel 12 żetonów po równo do 3 pudełek.',
   setup: 'Pracownia żetonów',
   context:
     'W pracowni są trzy tace. Na każdej leżą cztery żetony. Każdą tacę opróżniasz w jednym ruchu.',
@@ -77,8 +76,7 @@ const en: typeof pl = {
   find: 'Search titles',
   none: 'No materials match this title.',
   inverse: 'How many per box?',
-  inverseText:
-    'Share 12 counters equally among 3 boxes. How many counters go in each box?',
+  inverseContext: 'Share 12 counters equally among 3 boxes.',
   setup: 'The counter workshop',
   context:
     'The workshop has three trays. Each tray holds four counters. You collect a whole tray in one move.',

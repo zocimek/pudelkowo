@@ -1,3 +1,4 @@
+import { Button } from '../../src/components/base/Button'
 import { useState } from 'react'
 import type { Locale } from '../../src/locales'
 import { labText } from './copy'
@@ -20,19 +21,25 @@ export function DraftStatus({
       <summary>{t[state]}</summary>
       <p>{state === 'memory' ? t.memoryNote : t.saveNote}</p>
       {state === 'saveError' && (
-        <button type="button" onClick={() => onState('saved')}>
-          {t.retry}
-        </button>
+        <Button
+          variant="outline"
+          onClick={() => onState('saved')}
+          label={t.retry}
+        />
       )}
       {state === 'conflict' && (
         <>
           <p>{t.draftComparison}</p>
-          <button type="button" onClick={() => onVersion(false)}>
-            {t.localVersion}
-          </button>
-          <button type="button" onClick={() => onVersion(true)}>
-            {t.serverVersion}
-          </button>
+          <Button
+            variant="outline"
+            onClick={() => onVersion(false)}
+            label={t.localVersion}
+          />
+          <Button
+            variant="outline"
+            onClick={() => onVersion(true)}
+            label={t.serverVersion}
+          />
         </>
       )}
     </details>
@@ -78,24 +85,13 @@ export function Results({
       )}
       {!cases && <p>{t.newCheck}</p>}
       <div data-labor-actions="">
-        <button
-          type="button"
-          data-main-action=""
-          disabled={!available}
-          onClick={onCheck}
-        >
-          {t.checkNow}
-        </button>
-        <button type="button" onClick={onEdit}>
-          {t.edit}
-        </button>
+        <Button disabled={!available} onClick={onCheck} label={t.checkNow} />
+        <Button variant="outline" onClick={onEdit} label={t.edit} />
       </div>
       {!available && (
         <>
           <p>{t.sampleVerdict}</p>
-          <button type="button" onClick={onRestore}>
-            {t.restore}
-          </button>
+          <Button variant="outline" onClick={onRestore} label={t.restore} />
         </>
       )}
       {cases && (
@@ -134,14 +130,12 @@ export function Results({
                   )}
                 </dl>
                 {c.result === 'failed' && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
                     disabled={stale}
-                    aria-label={t.replay + ' · ' + (i + 1)}
+                    label={t.replay + ' · ' + (i + 1)}
                     onClick={() => onReplay(c.input)}
-                  >
-                    {t.replay}
-                  </button>
+                  />
                 )}
               </li>
             ))}

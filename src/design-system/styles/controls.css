@@ -1,6 +1,6 @@
 [data-control='button'],
+[data-select-trigger],
 [data-control='field'] input,
-[data-control='field'] select,
 [data-control='disclosure'] summary,
 [data-return] {
   font: var(--type-label);
@@ -13,9 +13,19 @@
   background: var(--surface-panel);
   color: var(--text-primary);
 }
-[data-return] {
+[data-return],
+[data-control='button'],
+[data-select-trigger] {
   display: inline-flex;
   align-items: center;
+  gap: var(--layout-lab-group);
+  justify-self: start;
+  text-decoration: none;
+}
+[data-control='button'] {
+  justify-content: center;
+  padding-inline: var(--layout-lab-subgroup);
+  cursor: pointer;
 }
 [data-control='button'][data-variant='primary']:enabled:not([aria-pressed]) {
   border-color: var(--action-primary);
@@ -29,51 +39,167 @@ button[data-main-action]:enabled:active,
 [data-link-action='primary']:active {
   box-shadow: inset 0 0 0 var(--control-border-width) var(--text-on-action);
 }
-[data-control='button'][aria-pressed='false'] {
+[data-control='button'][data-variant='secondary'] {
+  border-color: transparent;
+  background: var(--surface-subtle);
+}
+[data-control='button'][data-variant='ghost'] {
+  border-color: transparent;
+  background: transparent;
+}
+[data-control='button'][data-variant='destructive']:enabled {
   background: var(--surface-panel);
-  color: var(--text-primary);
+  border-color: var(--feedback-error);
+  color: var(--feedback-error);
+}
+[data-control='button']:enabled:hover,
+[data-return]:hover {
+  border-color: var(--action-primary);
+}
+[data-control='button'][data-variant='primary']:enabled:hover {
+  box-shadow: inset 0 0 0 var(--control-border-width) var(--text-on-action);
 }
 [data-control='button'][aria-pressed='true']:enabled {
   color: var(--action-primary);
   border-color: var(--action-primary);
   background: var(--surface-selected);
-  text-decoration: underline;
 }
-[data-control='button']:disabled {
-  border-style: dashed;
+[data-control='button']:disabled,
+[data-select-trigger]:disabled {
+  cursor: default;
   background: var(--surface-subtle);
+  border-color: var(--border-divider);
   color: var(--text-secondary);
 }
-[data-control='field'] {
-  display: grid;
-  gap: var(--layout-lab-group);
+[data-control='button'][data-icon-only] {
+  padding: var(--layout-inline);
+}
+[data-button-icon],
+[data-select-indicator] {
+  display: inline-flex;
+}
+[data-button-icon] svg,
+[data-select-trigger] svg,
+[data-select-content] svg {
+  flex: none;
+  width: var(--icon-control-size);
+  height: var(--icon-control-size);
+  stroke-width: var(--icon-control-stroke);
+}
+[data-control='field'],
+[data-select-field] {
+  display: inline-grid;
+  max-width: 100%;
+  min-width: 0;
+  gap: var(--layout-inline);
   font: var(--type-label);
 }
-[data-control='field'] select {
-  height: max(var(--control-target-min), 2em);
+[data-control='field'] input {
+  font: var(--type-interface);
+  width: 100%;
 }
 [data-control='field'] [role='alert'] {
   background: var(--surface-panel);
   color: var(--feedback-error);
 }
-
-[data-control='button']:enabled:hover,
-[data-return]:hover,
-[data-header] a:hover {
-  text-decoration: underline;
-}
-[data-control='field'] [aria-invalid='true'] {
+[data-control='field'] [aria-invalid='true'],
+[data-select-trigger][aria-invalid='true'] {
   border-color: var(--feedback-error);
 }
-
+[data-select-trigger] {
+  cursor: pointer;
+  justify-content: space-between;
+  text-align: start;
+  font: var(--type-interface);
+}
+[data-select-trigger] > span {
+  overflow-wrap: anywhere;
+}
+[data-select-trigger]:enabled:hover,
+[data-select-trigger][data-state='open'] {
+  border-color: var(--action-primary);
+}
+[data-select-trigger][data-density='compact'] {
+  min-height: var(--control-editor-target-min);
+  min-width: var(--control-editor-target-min);
+  padding: var(--layout-inline) var(--inset-control);
+  gap: var(--layout-inline);
+}
+[data-select-trigger][data-density='compact'] svg {
+  width: var(--icon-editor);
+  height: var(--icon-editor);
+}
+[data-select-content] {
+  z-index: 2;
+  min-width: min(
+    max(8ch, var(--radix-select-trigger-width)),
+    var(--radix-select-content-available-width)
+  );
+  max-width: min(
+    var(--radix-select-content-available-width),
+    calc(100vw - var(--inset-panel))
+  );
+  max-height: var(--radix-select-content-available-height);
+  overflow: hidden;
+  border: var(--control-border-width) solid var(--border-control);
+  border-radius: var(--shape-control);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  font: var(--type-interface);
+}
+[data-select-viewport] {
+  padding: var(--layout-inline);
+}
+[data-select-group] {
+  color: var(--text-secondary);
+  font: var(--type-meta);
+  padding: var(--layout-inline) var(--inset-control);
+}
+[data-select-item] {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--layout-lab-subgroup);
+  min-height: var(--control-target-min);
+  padding: var(--layout-inline) var(--inset-control);
+  overflow-wrap: anywhere;
+  border-radius: var(--shape-control);
+}
+[data-select-item][data-state='checked'] {
+  color: var(--action-primary);
+  background: var(--surface-selected);
+}
+[data-select-item][data-highlighted] {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+[data-select-scroll] {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+}
+[data-modal-overlay] {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: var(--surface-scrim);
+}
 [data-confirmation] {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
   margin: auto;
-  max-width: min(100%, 32rem);
+  width: min(calc(100% - var(--layout-learning)), 32rem);
+  height: fit-content;
+  max-height: calc(100% - var(--layout-learning));
+  overflow: auto;
   background: var(--surface-panel);
   color: var(--text-primary);
   padding: var(--layout-learning);
   border: var(--control-border-width) solid var(--border-control);
   border-radius: var(--shape-group);
+  font: var(--type-interface);
 }
 [data-confirmation] h2 {
   font: var(--type-section);
@@ -84,5 +210,6 @@ button[data-main-action]:enabled:active,
 [data-confirmation] > div {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--layout-lab-group);
 }

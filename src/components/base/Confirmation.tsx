@@ -1,5 +1,5 @@
-import { useId, useRef } from 'react'
-import { Button } from './Button'
+import * as AlertDialog from '@radix-ui/react-alert-dialog'
+import { isolateModalContent, useOverlayContainer } from './useOverlayContainer'
 
 export type ConfirmationProps = {
   title: string
@@ -7,6 +7,7 @@ export type ConfirmationProps = {
   action: string
   cancel: string
   onConfirm: () => void
+  destructive?: boolean
 }
 
 export function Confirmation({
@@ -15,40 +16,41 @@ export function Confirmation({
   action,
   cancel,
   onConfirm,
+  destructive,
 }: ConfirmationProps) {
-  const titleId = useId()
-  const descriptionId = useId()
-  const dialog = useRef<HTMLDialogElement>(null)
+  const { triggerRef, container } = useOverlayContainer()
   return (
-    <>
-      <Button
-        label={action}
-        variant="secondary"
-        onClick={() => dialog.current!.showModal()}
-      />
-      <dialog
-        ref={dialog}
-        data-confirmation=""
-        aria-labelledby={titleId}
-        aria-describedby={descriptionId}
+    <AlertDialog.Root>
+      <AlertDialog.Trigger
+        ref={triggerRef}
+        data-control="button"
+        data-variant="secondary"
       >
-        <h2 id={titleId}>{title}</h2>
-        <p id={descriptionId}>{description}</p>
-        <div data-account-actions="">
-          <Button
-            label={cancel}
-            variant="secondary"
-            onClick={() => dialog.current!.close()}
-          />
-          <Button
-            label={action}
-            onClick={() => {
-              dialog.current!.close()
-              onConfirm()
-            }}
-          />
-        </div>
-      </dialog>
-    </>
+        {action}
+      </AlertDialog.Trigger>
+      <AlertDialog.Portal container={container}>
+        <AlertDialog.Overlay data-modal-overlay="" />
+        <AlertDialog.Content
+          ref={isolateModalContent}
+          aria-modal="true"
+          data-confirmation=""
+        >
+          <AlertDialog.Title>{title}</AlertDialog.Title>
+          <AlertDialog.Description>{description}</AlertDialog.Description>
+          <div>
+            <AlertDialog.Cancel data-control="button" data-variant="outline">
+              {cancel}
+            </AlertDialog.Cancel>
+            <AlertDialog.Action
+              data-control="button"
+              data-variant={destructive ? 'destructive' : 'primary'}
+              onClick={onConfirm}
+            >
+              {action}
+            </AlertDialog.Action>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
   )
 }

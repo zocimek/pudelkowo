@@ -38,11 +38,11 @@ export const Finish: StoryObj = {
     await scan(ctx, 'initial')
     const trigger = canvas.getByRole('button')
     await userEvent.click(trigger)
-    await expect(canvas.getByRole('dialog')).toBeVisible()
+    await expect(canvas.getByRole('alertdialog')).toBeVisible()
     await scan(ctx, 'opened')
     const copy = accountCopy[ctx.globals.locale === 'pl' ? 'pl' : 'en']
     await userEvent.click(
-      within(canvas.getByRole('dialog')).getByRole('button', {
+      within(canvas.getByRole('alertdialog')).getByRole('button', {
         name: copy.cancel,
       }),
     )

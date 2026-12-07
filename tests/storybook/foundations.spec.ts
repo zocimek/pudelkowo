@@ -1,3 +1,4 @@
+import { contrast } from './contrast'
 import { expect, test } from '@playwright/test'
 import { app, observeDeployment } from './deployment'
 
@@ -188,17 +189,6 @@ const pairs = [
 function channels(hex: string) {
   return hex.match(/../g)!.map((x) => parseInt(x, 16))
 }
-function luminance(bytes: number[]) {
-  return bytes.reduce(
-    (sum, c, i) =>
-      sum +
-      [0.2126, 0.7152, 0.0722][i]! *
-        (c / 255 <= 0.04045
-          ? c / 255 / 12.92
-          : ((c / 255 + 0.055) / 1.055) ** 2.4),
-    0,
-  )
-}
 for (const theme of ['light', 'dark'] as const) {
   test('rendered contrast contract in ' + theme, async ({ page }) => {
     const failures = await observeDeployment(page, catalog)
@@ -219,10 +209,7 @@ for (const theme of ['light', 'dark'] as const) {
           min === 3 ? 'border-inline-start-color' : 'color',
           'rgb(' + fgColor.join(', ') + ')',
         )
-        const [low, high] = [luminance(fgColor), luminance(bgColor)].sort(
-          (a, b) => a - b,
-        )
-        expect((high! + 0.05) / (low! + 0.05)).toBeGreaterThanOrEqual(min)
+        expect(contrast(fgColor, bgColor)).toBeGreaterThanOrEqual(min)
       }
     }
     expect(failures).toEqual([])
@@ -401,11 +388,9 @@ test('Step glyph keeps a two CSS pixel stroke at its rendered control size', asy
     })
 })
 
-test.describe('native form target on a small touch screen', () => {
+test.describe('form target on a small touch screen', () => {
   test.use({ viewport: { width: 320, height: 568 }, hasTouch: true })
-  test('the native Select preserves its hit area as text grows', async ({
-    page,
-  }) => {
+  test('the Select preserves its hit area as text grows', async ({ page }) => {
     await page.goto(
       catalog + 'iframe.html?id=base-select--playground&viewMode=story',
     )

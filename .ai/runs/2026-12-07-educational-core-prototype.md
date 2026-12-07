@@ -28,3 +28,8 @@ Next: obtain approval for the map, simulation boundaries and panel composition b
 Compared the live PR and comments to reviewed head edcd9fe. Revised the map, family script and PR description against all nine acceptance checks; the executable four-screen QA remains pinned to 75ad946.
 Verified 15 screens, 68 named states, nine brief flows, fixture traces, scoring and document links. Independent review clarified submission labels, saved revisions, focus recovery and observation order.
 Next: owner decision on D1–D6 before construction or research.
+
+## 2026-12-07 · Owner approval and EX01
+The owner approved 15 screens and D1–D6. EX01 now shows both counts before the question about A; only the optional closed hint supplies its meaning.
+Aligned P01, the family observation script and PR description. Checked the first-response and hint order, free entry to s05, links and inventory counts.
+Next: use the approved map when construction begins.

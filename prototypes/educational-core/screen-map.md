@@ -1,6 +1,6 @@
 # Pudełkowo · complete product journey
 
-**Proposed for one owner decision before construction.** The [first prototype and observation guide](README.md) identify what was built and checked at `75ad946` (s01–s04). The table below describes the planned experience, including proposed changes to those four views. Screen IDs remain stable for review comments. Each state name is scoped to its screen. Locale, theme, editor layout, fixture and entry route are independent dimensions.
+**Approved for construction by the Product Owner on 2026-12-07:** 15 screens and decisions D1–D6, with the EX01 observation sequence below. The [first prototype and observation guide](README.md) identify what was built and checked at `75ad946` (s01–s04). The table below describes the planned experience, including planned changes to those four views. Screen IDs remain stable for review comments. Each state name is scoped to its screen. Locale, theme, editor layout, fixture and entry route are independent dimensions.
 
 The [brief and its nine Key flows](../../.ai/specs/product-brief.md#key-flows), [backlog](../../.ai/specs/backlog.md), [Educational Core Delta](../../.ai/specs/2026-12-07-educational-core-materials-and-library.md), [shared-device contracts](../../.ai/specs/2026-12-04-full-stack-foundations.md) and [design guide](../../docs/design-system.md) supply the criteria. Q02 limits execution claims, Q03 governs distribution, Q05/Q06 leave authority, access, retention and deletion policy open. This session uses fictional material and preset authorized profiles. Only guest learning is required to begin.
 
@@ -11,11 +11,11 @@ The count in parentheses includes each named primary state once. The last column
 | ID · purpose and role | States | Story, transition and visible outcome | Components and comprehension check |
 | --- | --- | --- | --- |
 | s01 · Choose an exercise, guest or profile | Populated, empty (2) | #29. “Zadanie” opens s03 or s05; “Jedna historia, kilka pytań” opens s02. An empty list explains why there is nothing to open. | Headings, links, focus tokens. Child opens a single question and points to a group of questions. |
-| s02 · Understand the trays, learner and co-learning parent | Full example, minimal (2) | #22. In Full example, EX01 appears below the setting and above freely selectable members s03/s07/s05. Minimal omits optional help. Direct s05 remains available. | Disclosure, native links, data typography. Child shows one layer and explains A. Record the first point the parent helps. |
+| s02 · Understand the trays, learner and co-learning parent | Full example, minimal (2) | #22. In Full example, EX01 presents both numeric groupings, then A+A+A and its question. The meaning of A is hidden in the closed hint. Members s03/s07/s05 stay freely selectable. Minimal omits optional help. Direct s05 remains available. | Disclosure, native links, data typography. Child shows one layer and explains A. Record the first point the parent helps. |
 | s03 · Answer one question, learner | Fresh, edited, checked empty, format error, wrong value, correct (6) | #21/#22. Edit clears old feedback. Return via s02 or s01 and see the same current attempt. A practice entry returns to s14 under EX08 scoring. | Learning, TextField, Button, Feedback. Child uses the correction to make and check another attempt. |
 | s04 · Recover an unavailable exercise, learner | Missing material (1) | #29. Invalid or missing fixture → “Wybierz inne zadanie” → s01. | Heading, native link. Child finds another exercise without adult navigation. |
 | s05 · Try a program, learner and co-learning parent | Preparing, unavailable, ready, empty draft, stepping, running, stopped, finished, invalid target, outside model, checked pass, checked fail (12) | #24/#26. Operator presets show preparing → ready or unavailable → retry. Scripted controls below; s08 → same draft, s02 → same scenario, s09 → work record. | Lab, InstructionRow, MemoryBox, StepSummary, ProgramOutput, Feedback. Child names the box that changed and points to the next line. Record first parent cue before Step or repair. |
-| s06 · Start or resume, visitor or returning learner | First visit, resumable, profile active (3) | #28/#31/#42. Proposed primary “Zacznij zabawę z tackami” / “Try the tray puzzle” → s02. Library, academy, practice, progress and optional adult account are secondary. Resume → saved activity fixture. | Header/navigation composition, Button, links. Child begins a task without prompting or registration. |
+| s06 · Start or resume, visitor or returning learner | First visit, resumable, profile active (3) | #28/#31/#42. Primary “Zacznij zabawę z tackami” / “Try the tray puzzle” → s02. Library, academy, practice, progress and optional adult account are secondary. Resume → saved activity fixture. | Header/navigation composition, Button, links. Child begins a task without prompting or registration. |
 | s07 · Learn a method, learner and co-learning parent | Lesson entry, prediction, gap, hint, explanation, retry, completed (7) | #23/#25. EX05 prediction → hint → revision → gap → s05. Help alone leaves the lesson started. s08 returns to the current step. | Learning, Disclosure, Select, Feedback. Child predicts a value and requests a clue when needed. Parent records which clue first lets the child continue. |
 | s08 · Consult instruction guide, learner | Index, worked entry (2) | #27. EX06 shows an official name, operands and resulting line or box value. Return → originating s05/s07 with draft intact. | Disclosure, semantic list, MemoryBox. Child points to the operand or destination used in the example. |
 | s09 · Resume work or inspect sending, guest/active profile | Empty, started, completed, storage unavailable, damaged record, save failed, local result, pending check, confirmed score, check failed (10) | #28/#33/#37/#40. “Moje zadania” separates drafts/completions and resumes s03/s05/s07/s14. “Czy odpowiedź została wysłana?” uses the four R08 labels below, including work still on this device. Retry a save or explicit submission; imported work starts local. Guest transfer → s10/s12; device choice → s13. | Lists, Button, Feedback, Disclosure. Child resumes unfinished work, then explains whether a separate result still needs checking. |
@@ -46,7 +46,7 @@ All IDs below denote fictional review fixtures. The lesson has one guest space, 
 
 | ID | Display or interaction | Independently expected result |
 | --- | --- | --- |
-| EX01 · demo-trays | s02 Full example shows “Na czterech tackach są po trzy liczmany. Policz tackami: 3 + 3 + 3 + 3. Teraz weź po jednym z każdej tacki: 4. Ile takich warstw zbierzesz?” Then “4 + 4 + 4 = 12. W programie A oznacza liczbę tacek”. Members and program link immediately follow. | Four stacks of three exhaust 12 counters. Taking one from each stack removes four per pass; after three passes all stacks are empty. A counts trays, one pass contributes A counters, and A+A+A gives the same total. |
+| EX01 · demo-trays | s02 Full example shows the same four trays with three counters each. First show both counts: “3+3+3+3 = 12” by tray and “4+4+4 = 12” by layer. Then show “A+A+A”. The facilitator reads the visible prompt “Co może tu oznaczać A? Pokaż na tackach”. Only the optional, initially collapsed hint reveals “A oznacza liczbę tacek”. The s05 link is available immediately, with no answer field or prerequisite. | Four groups of three exhaust 12 counters. Taking one counter from each tray gives four per layer; three layers exhaust the same set. The learner may interpret A by speaking or pointing, ask for help, or continue. |
 | EX02 · demo-total | s03 forward, four full trays | 3, 6, 9, 12. Numeric key 12. |
 | EX03 · demo-trays-needed | Shared inverse, 21 counters | Exactly seven full triples. Six leave three counters. Blank, expression, 8 and padded signed seven give entry, format, value and success feedback. |
 | EX04 · demo-lock | Three-digit lock, two initial zeros, last digit one less than eight | Exact key `007`. Input `7` needs width guidance, `008` needs value guidance, trailing space differs. |
@@ -82,7 +82,7 @@ Each preset has a visible endpoint. Normal navigation reaches the remaining stat
 
 | ID | Starting condition → action → expected endpoint |
 | --- | --- |
-| P01 | s06 first visit → primary action → s02 Full example; all optional entries remain available. |
+| P01 | s06 first visit → primary action → s02 Full example: the same four trays, both numeric groupings, then A+A+A and its question; hint closed. Open s05 directly without answering. |
 | P02 | s01 empty inventory → empty message. Return to the normal inventory to see EX01/03/04 and the direct program. |
 | P03 | s02 Minimal → setting and member links without optional example; Full shows EX01. |
 | P04 | Direct shared EX03 → check → reopen from s02 → same input/result. Switch PL/EN → UI changes, Polish body remains labeled. |
@@ -98,20 +98,20 @@ Each preset has a visible endpoint. Normal navigation reaches the remaining stat
 | P14 | s14 EX08 → manual finish or facilitator advances to expiry → frozen summary → s09 history. Simulated return during play restores the same remaining-time card (#39). |
 | P15 | From child's active navigation → s15 unsent warning → cancel keeps draft/profile; confirmed exit → s06 guest → private link opens s10. Former profile records never appear on guest card (#36). |
 
-In s09 the child reads work history as “Rozpoczęte” / “Gotowe”. Sending is a separate section. Proposed R08 copy: local “Wynik na tym urządzeniu”, pending “Czeka na sprawdzenie”, confirmed “Wynik potwierdzony”, execution error “Nie udało się sprawdzić. Spróbuj ponownie”. English equivalents: “Result on this device”, “Waiting to be checked”, “Score confirmed”, “Couldn’t check it. Try again”. Keep correctness in the score itself.
+In s09 the child reads work history as “Rozpoczęte” / “Gotowe”. Sending is a separate section. Approved prototype R08 copy: local “Wynik na tym urządzeniu”, pending “Czeka na sprawdzenie”, confirmed “Wynik potwierdzony”, execution error “Nie udało się sprawdzić. Spróbuj ponownie”. English equivalents: “Result on this device”, “Waiting to be checked”, “Score confirmed”, “Couldn’t check it. Try again”. Keep correctness in the score itself.
 
-## Specification questions for the owner
+## Owner decisions for this prototype
 
-| ID | Question and recommended proposal | Consequence |
+| ID | Approved decision | Consequence |
 | --- | --- | --- |
-| D1 | Show EX01 in s02 Full example and observe the co-learning parent's first cue on s02/s05/s07? Recommend yes. | The family can distinguish misunderstanding A from difficulty editing a line; direct entry remains free. |
-| D2 | Use one F1 repair, uniform block shapes and moderator-only rotated layouts? Recommend yes. | Layout is the intended variable; learner preference and a permanent switch stay undecided. |
-| D3 | Restrict execution and family services to the specified cards? Recommend yes. | Unmodeled edits visibly require a reset; the walk measures comprehension of effects and recovery. |
-| D4 | Use the single s06 trays action for first-time learners? Recommend yes. | One immediate guest route gets prominence; library, academy and account stay secondary. |
-| D5 | Adopt EX08 practice feedback, retries and expiry rule for observation? Recommend yes. | A saved answer can improve before finish; an unsent correction earns no credit. |
-| D6 | Separate s09 work history and sending using the proposed child-facing R08 labels? Recommend yes. | Children can resume work and identify the submission stage independently. |
+| D1 | Show EX01 in the approved order with its optional hint initially closed. Observe the first parent cue on s02/s05/s07. | The family can distinguish misunderstanding A from difficulty editing a line; direct entry remains free. |
+| D2 | Use one F1 repair, uniform block shapes and moderator-only rotated layouts. | Layout is the intended variable; learner preference and a permanent switch stay undecided. |
+| D3 | Restrict execution and family services to the specified cards. | Unmodeled edits visibly require a reset; the walk measures comprehension of effects and recovery. |
+| D4 | Use the single s06 trays action for first-time learners. | One immediate guest route gets prominence; library, academy and account stay secondary. |
+| D5 | Use EX08 feedback, retries and expiry rule during the observation. | A saved answer can improve before finish; an unsent correction earns no credit. |
+| D6 | Separate s09 work history and sending using the child-facing R08 labels. | Children can resume work and identify the submission stage independently. |
 
-Production questions Q05/Q06 remain with their decision owners outside this approval. DS gaps for the prototype: (1) library/home link composition, (2) compact inline instruction controls, blocks and expandable listing, (3) selection and receipt for multiple guest records, (4) timer with frozen score summary. Use native controls and existing semantic tokens locally. Count: 15 screens, 68 named primary states, 9 brief flows, 15 facilitator presets, 8 content/data fixtures, 6 scripted program cards, 6 owner questions and 4 DS gaps.
+Production questions Q05/Q06 remain with their decision owners outside this approval. DS gaps for the prototype: (1) library/home link composition, (2) compact inline instruction controls, blocks and expandable listing, (3) selection and receipt for multiple guest records, (4) timer with frozen score summary. Use native controls and existing semantic tokens locally. Count: 15 screens, 68 named primary states, 9 brief flows, 15 facilitator presets, 8 content/data fixtures, 6 scripted program cards, 6 approved owner decisions and 4 DS gaps.
 
 ## Delivery and research sequence after approval
 

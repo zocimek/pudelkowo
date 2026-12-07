@@ -2,7 +2,7 @@
 
 **Available today:** the local React preview implements the earlier s01–s04 guest reasoning flow. Its [historical QA evidence](https://github.com/zocimek/pudelkowo/pull/52#issuecomment-7473631019) belongs to commit `75ad946`. The [gray revision](../discovery/educational-core/revision-001/README.md) records its own offline browser walk.
 
-**Proposed:** the [complete map](screen-map.md) retains these IDs and adds s05–s15. The revised s01–s04 behavior and all eleven additional screens await owner approval and implementation. Use the script below after technical verification of the full journey.
+**Approved scope:** the [complete map](screen-map.md) retains these IDs and adds s05–s15. The revised s01–s04 behavior and all eleven additional screens await implementation. Use the script below after technical verification of the full journey.
 
 ## Start the preview
 
@@ -20,7 +20,7 @@ Open [the exercise library](http://127.0.0.1:4177/). The course directory checke
 Begin at **s06 First visit** in presentation mode with the review tools collapsed. Use only fictional records. The facilitator records the first independent action, exact point of hesitation, first parent cue and ensuing action. Keep prompts and observations anonymous. The following tasks describe the planned build.
 
 1. Say “Masz chwilę, żeby spróbować czegoś nowego. Pokaż, od czego chcesz zacząć.” Wait without pointing or naming a destination. Record whether the child begins without signing in.
-2. On s02 let the child count the same counters in two ways. Ask “Co oznacza A w A+A+A? Pokaż na tackach.” Record the child's explanation before offering help. A parent can offer a first cue when needed; record what it changed.
+2. On s02 start EX01 with the hint closed. Let the child see four trays of three counted both ways (3+3+3+3 and 4+4+4), then show A+A+A. Read “Co może tu oznaczać A? Pokaż na tackach”. Record the first words or gesture, including “nie wiem”. Then record any hint, who initiated it, and the child's explanation or gesture afterwards. If the child opens the hint before responding, record that order and mark the first response as after the hint. The child may go straight to s05 without speaking, entering an answer or opening the hint; record that choice.
 3. In s03 ask the child to check an answer, correct a mistake, choose another activity and return. In s07 let the child predict a value, reveal a clue if needed and complete the missing instruction. Record whether the parent helps with the problem, the algorithm or the controls.
 4. Run the same F1 repair in all three editor layouts using the [comparison protocol](screen-map.md#compare-three-layouts). The moderator alone changes layouts. Before each trial restore the starter, input 4, zero boxes, cursor on line 1 and empty output. Record layout/order, source A identified, destination B identified, correct edit, independent Step, number and wording of prompts, and first parent intervention. Rotate the assigned orders across sessions and flag prior exposure. Ask what changed in the boxes and why. Use F3/F4 afterwards to inspect each branch.
 5. Give the child the timed set, then ask them to find their unfinished work and say whether their guest score has been sent (it is still on this device). Later, with the authorized demo profile, explicitly submit a saved result and ask what the pending and confirmed labels mean. Record score comprehension separately from sending status.

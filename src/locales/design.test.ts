@@ -9,6 +9,8 @@ it.each([
   (locale, step, recovery) => {
     expect(designCopy[locale].step).toBe(step)
     expect(designCopy[locale].invalid).toContain(recovery)
-    expect(designCopy[locale].longOption).toMatch(/^Wczytaj do/)
+    expect(designCopy[locale].longOption).toMatch(
+      locale === 'pl' ? /^Wczytaj do/ : /^Read into/,
+    )
   },
 )

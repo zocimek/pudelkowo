@@ -23,7 +23,7 @@ export function Lab({
     <main data-lab="">
       <div data-step-group="">
         <h1>{prompt}</h1>
-        {action}
+        <div data-pattern-playback="">{action}</div>
         {summary}
       </div>
       {input}

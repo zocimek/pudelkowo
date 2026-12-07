@@ -1,15 +1,29 @@
-import { useState } from 'react'
-import { labCopy } from '../../src/locales/lab'
+import { useId, useState } from 'react'
 import type { Locale } from '../../src/locales'
-import { Select } from '../../src/components/base/Select'
-import { TextField } from '../../src/components/base/TextField'
+import { EditableInstruction } from './EditableInstruction'
 import {
-  letters,
+  sentence,
+  row,
+  rowProblem,
+  type Op,
+  type Row,
+} from '../laboratory/fixtures'
+import {
   type Snapshot,
   type StepObservation,
 } from '../../src/components/product/step'
 
-export const program = ['Wczytaj do', 'Zwiększ', 'Jeżeli'] as const
+export const program: Row[] = [
+  row('read', '1'),
+  { ...row('add', '2'), box: 'A', source: { kind: 'number', value: '1' } },
+  {
+    ...row('condition', '3'),
+    box: 'A',
+    compare: '>',
+    source: { kind: 'number', value: '3' },
+    yes: '2',
+  },
+]
 export const start: Snapshot = {
   boxes: { A: 0, B: 0, C: 0, D: 0 },
   consumed: 0,
@@ -25,118 +39,67 @@ const read: Snapshot = {
   branch: null,
 }
 const increment: Snapshot = { ...read, boxes: { ...read.boxes, A: 4 }, next: 3 }
-export const steps: readonly StepObservation[] = [
-  {
-    previous: start,
-    current: read,
-    executed: { line: 1, name: program[0] },
-    program,
-  },
-  {
+export function patternSteps(locale: Locale): StepObservation[] {
+  const names = program.map((r) => sentence(r, program, locale))
+  const snapshots = [
+    start,
+    read,
+    increment,
+    { ...increment, next: 2, branch: true },
+  ]
+  return names.map((name, index) => ({
+    previous: snapshots[index]!,
+    current: snapshots[index + 1]!,
+    executed: { line: index + 1, name },
+    program: names,
+  }))
+}
+export function terminal(locale: Locale): StepObservation {
+  const rows = [row('read', '1'), { ...row('print', '2'), box: 'A' }]
+  const names = rows.map((r) => sentence(r, rows, locale))
+  return {
     previous: read,
-    current: increment,
-    executed: { line: 2, name: program[1] },
-    program,
-  },
-  {
-    previous: increment,
-    current: { ...increment, next: 2, branch: true },
-    executed: { line: 3, name: program[2] },
-    program,
-  },
-]
-export const terminal: StepObservation = {
-  previous: read,
-  current: { ...read, output: '3', next: null },
-  executed: { line: 2, name: 'Wypisz pudełko' },
-  program: ['Wczytaj do', 'Wypisz pudełko'],
+    current: { ...read, output: '3', next: null },
+    executed: { line: 2, name: names[1]! },
+    program: names,
+  }
 }
 export const exactOutput = '  3  4 \n\n5\n'
 
 export function RowFields({
   locale,
   initial,
+  line = 1,
+  onEdit,
 }: {
   locale: Locale
-  initial: string
+  initial: Op | Row
+  line?: number
+  onEdit?: () => void
 }) {
-  const c = labCopy[locale]
-  const [opcode, setOpcode] = useState(initial)
-  const [box, setBox] = useState('A')
-  const [source, setSource] = useState('number')
-  const [operand, setOperand] = useState('1')
-  const [other, setOther] = useState('B')
-  const [comparison, setComparison] = useState('>')
-  const [yes, setYes] = useState('2'),
-    [no, setNo] = useState('END')
-  const choices = (values: readonly string[]) =>
-    values.map((value) => ({ value, label: value }))
-  const targets = [
-    ...choices(['1', '2', '3']),
-    { value: 'END', label: c.finish },
-  ]
+  const problemId = useId()
+  const [values, setValues] = useState(() =>
+    typeof initial === 'string' ? row(initial, String(line)) : initial,
+  )
+  const targets = program
+  const issue = rowProblem(values, targets, locale)
   return (
     <>
-      <Select
-        label={c.opcode}
-        options={choices(program)}
-        value={opcode}
-        onChange={setOpcode}
+      <EditableInstruction
+        locale={locale}
+        r={values}
+        rows={targets}
+        index={line - 1}
+        problemId={problemId}
+        onEdit={(patch) => {
+          setValues((current) => ({ ...current, ...patch }))
+          onEdit?.()
+        }}
       />
-      <Select
-        label={c.destination}
-        options={choices(letters)}
-        value={box}
-        onChange={setBox}
-      />
-      {opcode !== 'Wczytaj do' && (
-        <>
-          <Select
-            label={c.source}
-            value={source}
-            options={[
-              { value: 'number', label: c.constant },
-              { value: 'box', label: c.destination },
-            ]}
-            onChange={setSource}
-          />
-          {source === 'number' ? (
-            <TextField
-              label={c.operand}
-              value={operand}
-              onChange={setOperand}
-            />
-          ) : (
-            <Select
-              label={c.operand}
-              value={other}
-              options={choices(letters)}
-              onChange={setOther}
-            />
-          )}
-        </>
-      )}
-      {opcode === 'Jeżeli' && (
-        <>
-          <Select
-            label={c.comparison}
-            value={comparison}
-            options={choices(['=', '≠', '<', '>'])}
-            onChange={setComparison}
-          />
-          <Select
-            label={c.whenTrue}
-            value={yes}
-            options={targets}
-            onChange={setYes}
-          />
-          <Select
-            label={c.whenFalse}
-            value={no}
-            options={targets}
-            onChange={setNo}
-          />
-        </>
+      {issue && (
+        <span id={problemId} lang={locale} data-field-error="">
+          {issue}
+        </span>
       )}
     </>
   )

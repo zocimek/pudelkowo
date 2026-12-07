@@ -2,8 +2,7 @@ import { expect, test } from '@playwright/test'
 import { access, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { app, exercise, observeDeployment } from './deployment'
-const catalog = 'http://127.0.0.1:4182/pudelkowo/catalog/'
+import { app, catalog, exercise, observeDeployment } from './deployment'
 const fixture = 'PUDELKOWO_STORYBOOK_SYNTHETIC_INPUT'
 
 async function bundledFixtureFiles(directory: string, marker: string) {
@@ -92,15 +91,15 @@ for (const appearance of [
     theme: 'light',
     locale: 'en',
     label: 'Starting input',
-    canvas: 'rgb(250, 247, 239)',
-    text: 'rgb(35, 55, 80)',
+    canvas: 'rgb(244, 246, 251)',
+    text: 'rgb(29, 35, 58)',
   },
   {
     theme: 'dark',
     locale: 'pl',
     label: 'Dane początkowe',
-    canvas: 'rgb(20, 27, 42)',
-    text: 'rgb(243, 242, 235)',
+    canvas: 'rgb(23, 27, 40)',
+    text: 'rgb(239, 242, 252)',
   },
 ] as const) {
   test(`the ${appearance.theme} preview renders the approved canvas and text over the opposite system preference`, async ({
@@ -161,10 +160,18 @@ test('a denied storage origin permits a session locale and direct reload', async
   await page.goto(exercise)
   await page.getByRole('button', { name: 'EN' }).click()
   await expect(page.getByRole('status')).toContainText('only in this tab')
+  const theme = page.getByRole('combobox', { name: 'Theme' })
+  await theme.click()
+  await page.getByRole('option', { name: 'Dark', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('Your theme choice')
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
   await expect(
     page.getByRole('heading', { name: 'Exercise', exact: true }),
   ).toBeVisible()
   await page.reload()
+  await expect(page.getByRole('combobox', { name: 'Motyw' })).toHaveText(
+    'Systemowy',
+  )
   await expect(
     page.getByRole('heading', { name: 'Zadanie', exact: true }),
   ).toBeVisible()
@@ -172,7 +179,7 @@ test('a denied storage origin permits a session locale and direct reload', async
   expect(failures).toEqual([])
 })
 
-test('both nested builds ship the font copyright and OFL notices', async ({
+test('both nested builds ship the font and component license notices', async ({
   request,
 }) => {
   for (const base of [app, catalog]) {
@@ -184,6 +191,24 @@ test('both nested builds ship the font copyright and OFL notices', async ({
       const notice = await response.text()
       expect(notice).toContain('Copyright')
       expect(notice).toContain('SIL OPEN FONT LICENSE Version 1.1')
+    }
+    for (const [file, names] of [
+      ['radix-ui.txt', ['WorkOS']],
+      ['shadcn-ui.txt', ['shadcn']],
+      [
+        'component-dependencies.txt',
+        [
+          'Floating UI contributors',
+          'react-remove-scroll-bar',
+          'use-sidecar',
+          'Microsoft Corporation',
+        ],
+      ],
+    ] as const) {
+      const response = await request.get(base + 'licenses/' + file)
+      expect(response.status()).toBe(200)
+      const notice = await response.text()
+      for (const name of names) expect(notice).toContain(name)
     }
   }
   expect(
@@ -216,4 +241,20 @@ test('the contributor guide resolves its catalog entries and repository destinat
   for (const [, path] of guide.matchAll(/\]\((\.\.\/[^)#]+)(?:#[^)]*)?\)/g)) {
     await access(join('docs', path!))
   }
+})
+
+test('missing test theme fails inside the browser even without a configured Vite define', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, '__vitest_worker__', { value: {} })
+  })
+  await page.goto(
+    catalog + 'iframe.html?id=base-button--disabled&viewMode=story',
+  )
+  await expect(
+    page
+      .getByText('Missing Storybook browser test theme', { exact: false })
+      .first(),
+  ).toBeVisible()
 })

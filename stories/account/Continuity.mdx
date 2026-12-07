@@ -1,0 +1,13 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks'
+import * as Examples from './Continuity.stories'
+
+<Meta of={Examples} />
+
+# Drafts and continuity
+
+Start with a named task, active profile and storage boundary. Transfer lets a learner select individual guest drafts. The conflict composition shows both program texts and named version choices. Recovery returns to the selected draft; the mismatched-profile case hides its contents. Use a short inline save status for the ordinary edit flow. Open this full screen when the learner needs to compare or recover work. [D09 and account scope](https://github.com/zocimek/pudelkowo/blob/main/.ai/specs/research/decisions/D09-local-first-autosave.md)
+
+Tab to a checkbox and press Space to select a draft. The transfer control becomes available with a selection. The two version actions include their version name. The selected program can be inspected on return. Use Controls for the sync and wrong-profile examples. These sample records live inside the mounted story.
+
+<Canvas of={Examples.VersionConflict} />
+<Controls of={Examples.VersionConflict} />

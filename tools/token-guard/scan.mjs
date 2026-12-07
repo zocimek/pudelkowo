@@ -59,7 +59,7 @@ export function createPolicy(tokens) {
       if (name.startsWith('spacing-')) utilities.add('gap-' + name.slice(8))
       if (name.startsWith('font-')) utilities.add(name)
     } else if (
-      !/^(palette|space|radius|stroke|type-(size|weight|leading)|duration|icon-(size|stroke))(-|$)/.test(
+      !/^(palette|space|radius|stroke|type-(size|weight|leading|tracking)|duration|icon-(size|stroke))(-|$)/.test(
         name,
       )
     )
@@ -101,8 +101,15 @@ function memberName(node) {
 
 export function scan(path, source, policy) {
   const issues = []
-  const record = (value) => {
-    if (!exceptions.some((e) => e.path === path && e.value === value))
+  const record = (value, selector) => {
+    if (
+      !exceptions.some(
+        (e) =>
+          e.path === path &&
+          e.value === value &&
+          (!e.selector || e.selector === selector),
+      )
+    )
       issues.push(value)
   }
   function classes(text) {
@@ -119,41 +126,78 @@ export function scan(path, source, policy) {
         record(word)
     }
   }
-  function declaration(prop, value) {
+  function declaration(prop, value, selector) {
     const key = prop + ': ' + value
     if (structuralDeclarations.has(key)) return
+    const space = /^(layout-|inset-)/
+    const ink =
+      /^(text-(primary|secondary|on-action)$|execution-|feedback-|action-primary$|memory-box-mark-|instruction-row-(input|arithmetic|output)$)/
+    const edge =
+      /^(control-border-width|border-(control|divider)|action-primary|feedback-(error|success|warning)|execution-(executed|next)|memory-box-relief-width|focus-(width|ring))$/
     const types = {
-      background: /^(surface-|box-|action-primary$)/,
-      color: /^(text-|execution-|feedback-)/,
-      gap: /^layout-/,
+      background: /^(surface-|box-[abcd]$|action-primary$)/,
+      'background-color': /^(surface-|box-[abcd]$|action-primary$)/,
+      color: ink,
+      'accent-color': /^action-primary$/,
+      fill: /^(surface-|counting-tray-piece$|action-primary$)/,
+      stroke: /^(border-(control|divider)|text-primary)$/,
+      gap: space,
+      'row-gap': space,
+      'column-gap': space,
       'border-radius': /^shape-/,
       'outline-offset': /^focus-offset$/,
-      font: /^type-/,
+      font: /^type-(interface|title|section|subheading|body|label|meta|code|box-value)$/,
       'font-family': /^family-/,
-      width: /^icon-control-size$/,
-      height: /^icon-control-size$/,
+      'font-weight': /^type-emphasis-weight$/,
+      'letter-spacing': /^type-title-tracking$/,
+      width: /^(?:icon-control-size|icon-editor)$/,
+      height: /^(?:icon-control-size|icon-editor)$/,
       'stroke-width': /^icon-control-stroke$/,
-      'min-width': /^control-target-min$/,
-      'min-height': /^control-target-min$/,
+      'min-width': /^control-(?:editor-)?target-min$/,
+      'min-height': /^control-(?:editor-)?target-min$/,
       transition: /^motion-feedback$/,
       outline: /^focus-(width|ring)$/,
-      border: /^(control-border-width|border-control)$/,
-      'border-inline-start':
-        /^(instruction-row-.*-marker|focus-width|action-primary|border-control|focus-ring)$/,
     }
+    const borderColor =
+      /^(border-(control|divider)|action-primary|feedback-(error|success|warning)|execution-(executed|next)|focus-ring)$/
+    const allowed =
+      /^(padding|margin)(-(block|inline)(-(start|end))?|-(top|bottom|left|right))?$/.test(
+        prop,
+      )
+        ? space
+        : /^border(-(block|inline)(-(start|end))?|-(top|right|bottom|left))?(-color|-width)?$/.test(
+              prop,
+            )
+          ? {
+              test: (role) =>
+                (prop.endsWith('-color')
+                  ? borderColor.test(role)
+                  : prop.endsWith('-width')
+                    ? /^(control-border-width|memory-box-relief-width|focus-width)$/.test(
+                        role,
+                      )
+                    : edge.test(role)) ||
+                (prop === 'border-inline-start' &&
+                  role === 'instruction-row-executed-marker') ||
+                (prop === 'border-inline-end' &&
+                  role === 'instruction-row-next-marker'),
+            }
+          : types[prop]
     const atoms = value.split(/\s+/)
     const validRole = (atom) => {
       const role = /^var\(--([\w-]+)\)$/.exec(atom)?.[1]
-      return policy.roles.has(role) && types[prop]?.test(role)
+      return policy.roles.has(role) && allowed?.test(role)
     }
     if (
       atoms.some(validRole) &&
       atoms.every(
-        (x) => ['solid', 'double', 'border-color'].includes(x) || validRole(x),
+        (x) =>
+          ['solid', 'double', 'dashed', 'border-color'].includes(x) ||
+          validRole(x),
       )
     )
       return
-    record(key)
+    record(key, selector)
   }
   function css(source) {
     const root = postcss.parse(source)
@@ -172,7 +216,11 @@ export function scan(path, source, policy) {
         ].includes(d.prop)
       )
         return
-      declaration(d.prop, d.value)
+      const selector =
+        !d.important && d.parent.type === 'rule'
+          ? d.parent.selector.replace(/\s+/g, ' ').trim()
+          : undefined
+      declaration(d.prop, d.value, selector)
     })
     root.walkAtRules('apply', (r) => classes(r.params))
   }
@@ -465,7 +513,8 @@ export function scan(path, source, policy) {
           record('presentation attribute: ' + name)
       if (attrs.class) classes(attrs.class)
       if (attrs.style) css('a{' + attrs.style + '}')
-      if (attrs.name === 'theme-color') record('theme-color: ' + attrs.content)
+      if (attrs.name === 'theme-color')
+        record('theme-color [' + (attrs.media ?? '') + ']: ' + attrs.content)
       if (n.tagName === 'style') css(n.childNodes.map((c) => c.value).join(''))
       if (n.tagName === 'script' && !attrs.src)
         js(n.childNodes.map((c) => c.value).join(''))

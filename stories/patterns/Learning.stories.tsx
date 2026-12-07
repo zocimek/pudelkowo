@@ -9,7 +9,6 @@ export default meta
 export const Question: StoryObj<typeof meta> = {
   render: (_, context) => (
     <LearningExample
-      key={context.globals.locale}
       language={context.globals.locale === 'pl' ? 'pl' : 'en'}
       scenario={false}
       failed={false}
@@ -23,7 +22,6 @@ export const Question: StoryObj<typeof meta> = {
 export const Scenario: StoryObj<typeof meta> = {
   render: (_, context) => (
     <LearningExample
-      key={context.globals.locale}
       language={context.globals.locale === 'pl' ? 'pl' : 'en'}
       scenario
       failed={false}
@@ -33,7 +31,9 @@ export const Scenario: StoryObj<typeof meta> = {
   play: async (context) => {
     const { canvasElement } = context
     await scan(context, 'initial')
-    const summary = canvasElement.querySelector('summary')!
+    const summary = canvasElement.querySelector(
+      '[data-control="disclosure"] summary',
+    )!
     await userEvent.click(summary)
     await scan(context, 'opened')
     await userEvent.click(summary)
@@ -43,7 +43,6 @@ export const Scenario: StoryObj<typeof meta> = {
 export const Retry: StoryObj<typeof meta> = {
   render: (_, context) => (
     <LearningExample
-      key={context.globals.locale}
       language={context.globals.locale === 'pl' ? 'pl' : 'en'}
       scenario
       failed

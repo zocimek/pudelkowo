@@ -1,34 +1,78 @@
 [data-box] {
-  border: var(--control-border-width) solid var(--border-control);
-  border-bottom: var(--stroke-3) solid var(--border-control);
-  border-inline-end: var(--stroke-3) solid var(--border-control);
-  border-radius: var(--shape-group);
-  padding: var(--space-12);
+  display: grid;
+  align-content: start;
+  gap: var(--layout-inline);
+  min-width: 0;
   color: var(--text-primary);
 }
 [data-box='A'] {
-  background: var(--box-a);
+  --box-face: var(--box-a);
+  --box-mark: var(--memory-box-mark-a);
 }
 [data-box='B'] {
-  background: var(--box-b);
+  --box-face: var(--box-b);
+  --box-mark: var(--memory-box-mark-b);
 }
 [data-box='C'] {
-  background: var(--box-c);
+  --box-face: var(--box-c);
+  --box-mark: var(--memory-box-mark-c);
 }
 [data-box='D'] {
-  background: var(--box-d);
+  --box-face: var(--box-d);
+  --box-mark: var(--memory-box-mark-d);
 }
 [data-box] dt {
   font: var(--type-label);
+  color: var(--box-mark);
+}
+[data-box-face] {
+  position: relative;
+  display: grid;
+  min-height: calc(var(--control-target-min) + var(--inset-panel));
+  place-items: center;
+  padding: var(--layout-lab-region) var(--layout-lab-section)
+    var(--inset-control) var(--layout-inline);
+}
+[data-box-face] svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-box-face] path {
+  stroke: var(--border-control);
+  stroke-width: var(--control-border-width);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+[data-box-top] {
+  fill: var(--surface-panel);
+}
+[data-box-side] {
+  fill: var(--border-divider);
+}
+[data-box-front] {
+  fill: var(--box-face);
+}
+[data-box]:has(dd span) [data-box-top] {
+  fill: var(--surface-selected);
+}
+[data-box]:has(dd span) [data-box-front] {
+  stroke: var(--action-primary);
+  stroke-width: var(--memory-box-relief-width);
 }
 [data-box] strong {
-  display: block;
+  position: relative;
+  text-align: center;
+  color: var(--text-primary);
+  background: var(--box-face);
   font: var(--type-box-value);
 }
-[data-box] span {
-  font: var(--type-label);
+[data-box] dd span {
+  display: block;
+  font: var(--type-meta);
+  color: var(--text-secondary);
 }
-
 [data-memory-grid] {
   display: grid;
   font: var(--type-box-value);
@@ -37,4 +81,7 @@
     minmax(min(100%, calc(7ch + var(--space-32))), 1fr)
   );
   gap: var(--layout-lab-group);
+  max-width: calc(
+    4 * (7ch + var(--layout-learning)) + 3 * var(--layout-lab-group)
+  );
 }

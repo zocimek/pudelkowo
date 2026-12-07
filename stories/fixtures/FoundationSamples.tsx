@@ -1,4 +1,5 @@
 import { StepForward } from 'lucide-react'
+import { assemblyCopy } from '../../src/locales/assembly'
 import type { Locale } from '../../src/locales'
 
 const copy = {
@@ -50,7 +51,7 @@ export function LayoutSample({ locale }: { locale: Locale }) {
         <h2>{t.lab}</h2>
         <section className="lab-subgroups">
           <h3>{t.editor}</h3>
-          <code>Wczytaj do A</code>
+          <code lang={locale}>{assemblyCopy[locale].operations.read} A</code>
           <p className="lab-action-label">
             <StepForward aria-hidden="true" />
             {t.step}
@@ -76,13 +77,16 @@ export function TypeSample({ locale }: { locale: Locale }) {
   const t = copy[locale]
   return (
     <article className="type-specimen">
-      <p>{t.example}</p>
+      <p data-type="meta">{t.example}</p>
       <h2 data-type="title">{t.title}</h2>
       <h3 data-type="section">{t.section}</h3>
       <p data-type="body">ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż · 0/O 1/l/I 5/S 8/B</p>
+      <h3 data-type="subheading">{t.value}</h3>
+      <p data-type="interface">{t.answer}</p>
       <p data-type="label">{t.label}</p>
-      <code data-type="code">
-        Wczytaj do A · Ł · 0/O 1/l/I 5/S 8/B · + − × ÷ ≤ ≥ ≠ √ →
+      <code data-type="code" lang={locale}>
+        {assemblyCopy[locale].operations.read} A · Ł · 0/O 1/l/I 5/S 8/B · + − ×
+        ÷ ≤ ≥ ≠ √ →
       </code>
       <div className="numeric-grid">
         {['A', 'B'].map((box) => (
@@ -98,34 +102,141 @@ export function TypeSample({ locale }: { locale: Locale }) {
   )
 }
 
+// Each foreground is exercised on its approved substrates. The numeric contract
+// in the browser test is independent of CSS and this specimen.
 const pairs = [
   [
     'text-primary',
-    ['surface-canvas', 'surface-panel', 'box-a', 'box-b', 'box-c', 'box-d'],
+    [
+      'surface-canvas',
+      'surface-panel',
+      'surface-subtle',
+      'surface-selected',
+      'box-a',
+      'box-b',
+      'box-c',
+      'box-d',
+    ],
+    4.5,
   ],
-  ['text-secondary', ['surface-canvas', 'surface-panel']],
-  ['action-primary', ['surface-canvas', 'surface-panel']],
-  ['text-on-action', ['action-primary']],
+  [
+    'text-secondary',
+    ['surface-canvas', 'surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'action-primary',
+    ['surface-canvas', 'surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  ['text-on-action', ['action-primary'], 4.5],
+  [
+    'action-primary',
+    ['surface-canvas', 'surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
   [
     'border-control',
-    ['surface-canvas', 'surface-panel', 'box-a', 'box-b', 'box-c', 'box-d'],
+    [
+      'surface-canvas',
+      'surface-panel',
+      'surface-subtle',
+      'surface-selected',
+      'box-a',
+      'box-b',
+      'box-c',
+      'box-d',
+      'counting-tray-piece',
+    ],
+    3,
   ],
-  ['focus-ring', ['surface-canvas', 'surface-panel']],
-  ['feedback-success', ['surface-panel']],
-  ['feedback-warning', ['surface-panel']],
-  ['feedback-error', ['surface-panel']],
-  ['execution-executed', ['surface-panel']],
-  ['execution-next', ['surface-panel']],
+  [
+    'focus-ring',
+    ['surface-canvas', 'surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'feedback-success',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'feedback-success',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'feedback-warning',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'feedback-warning',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'feedback-error',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'feedback-error',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'execution-executed',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'execution-executed',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'execution-next',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'execution-next',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  ['memory-box-mark-a', ['box-a', 'surface-selected'], 4.5],
+  ['memory-box-mark-b', ['box-b', 'surface-selected'], 4.5],
+  ['memory-box-mark-c', ['box-c', 'surface-selected'], 4.5],
+  ['memory-box-mark-d', ['box-d', 'surface-selected'], 4.5],
+  [
+    'instruction-row-input',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'instruction-row-arithmetic',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'instruction-row-output',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
 ] as const
 export function SurfaceSample({ locale }: { locale: Locale }) {
   return (
     <section className="surface-specimen">
-      <p>{copy[locale].example}</p>
-      <h2>{copy[locale].prompt}</h2>
+      <h2>{locale === 'pl' ? 'Kolor i kontrast' : 'Color and contrast'}</h2>
       <dl>
-        {pairs.flatMap(([role, backgrounds]) =>
+        {pairs.flatMap(([role, backgrounds, minimum]) =>
           backgrounds.map((bg) => (
-            <div key={role + bg} data-surface={bg}>
+            <div
+              key={role + bg + minimum}
+              data-surface={bg}
+              data-indicator={minimum === 3 ? 'edge' : 'text'}
+            >
               <dt>{bg}</dt>
               <dd data-role={role}>{role}</dd>
             </div>

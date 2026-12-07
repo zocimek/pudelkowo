@@ -86,7 +86,7 @@ for (const locale of ['pl', 'en'])
         for (const [id, selector] of [
           ['button--disabled', 'button'],
           ['textfield--empty', 'input'],
-          ['select--long-option', 'select'],
+          ['select--long-option', '[role="combobox"]'],
           ['disclosure--closed', 'summary'],
         ] as const) {
           await page.goto(
@@ -122,3 +122,84 @@ for (const locale of ['pl', 'en'])
       },
     )
   }
+
+test('the mobile catalog header restores focus on Escape, marks secondary location and closes on selection', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-practice--history&viewMode=story&globals=locale:en;theme:light',
+  )
+  const header = page.getByRole('banner')
+  const menu = header.getByRole('button', { name: 'Navigation · Progress' })
+  const more = header.getByRole('button', { name: 'More', exact: true })
+  await menu.press('Enter')
+  await expect(more).toHaveAccessibleName('More')
+  await expect(more).toHaveAttribute('aria-current', 'location')
+  await more.press('Enter')
+  await page.getByRole('menuitem', { name: 'Training' }).press('Escape')
+  await expect(more).toBeFocused()
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
+  await more.press('Escape')
+  await expect(menu).toBeFocused()
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await menu.press('Enter')
+  await more.press('Enter')
+  await page.getByRole('menuitem', { name: 'Training' }).press('Enter')
+  await expect(
+    header.getByRole('button', { name: 'Navigation · Training' }),
+  ).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('Escape in the standalone mobile Header closes More before Navigation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(
+    catalog +
+      'iframe.html?id=product-header--exercise-location&viewMode=story&globals=locale:en;theme:light',
+  )
+  const navigation = page.getByRole('button', { name: 'Navigation · Library' })
+  const more = page.getByRole('button', { name: 'More', exact: true })
+  await navigation.click()
+  await more.press('ArrowDown')
+  await expect(page.getByRole('menuitem').first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(more).toBeFocused()
+  await expect(navigation).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(navigation).toBeFocused()
+  await expect(navigation).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('the manager toolbar and learner picker control the same theme in both directions', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto(
+    catalog +
+      '?path=/story/screens-learning--library&globals=locale:en;theme:light',
+  )
+  const preview = page.frameLocator('#storybook-preview-iframe')
+  const theme = preview.getByRole('combobox', { name: 'Theme' })
+  await expect(theme).toHaveText('Light')
+  await page.getByRole('button', { name: 'light light' }).click()
+  await page.getByRole('option', { name: 'dark', exact: true }).click()
+  await expect(theme).toHaveText('Dark')
+  await expect(preview.locator('body')).toHaveCSS(
+    'background-color',
+    'rgb(23, 27, 40)',
+  )
+  await theme.press('Enter')
+  await preview.getByRole('option', { name: 'System', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: 'system system' }),
+  ).toBeVisible()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(preview.locator('body')).toHaveCSS(
+    'background-color',
+    'rgb(244, 246, 251)',
+  )
+  await expect(theme).toHaveText('System')
+})

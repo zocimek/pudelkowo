@@ -17,3 +17,13 @@ When an external keyboard test drives a Storybook disclosure, start from a stati
 For a domain-specific story, compare the rendered final effect with a hand-derived trace for that instruction. When a keyboard action removes its own control, verify the next active element after React commits both the removal and its recovery.
 
 When a content spec precedes its first public release, trace the populated browser acceptance build and the empty production build separately. Assign cross-release checks to the story that first consumes historical revisions.
+
+For a Lab preview at step zero, compare the localized explanation with all four displayed box values and the exact output. Each box contains the integer zero while the output string is empty. Verify them together before advancing the first instruction.
+
+When macOS repeatedly displays Playwright/Firefox crash dialogs before a page opens, inspect the process name and faulting stack in DiagnosticReports. A test binary aborting at RegisterApplication or Chromium Mach bootstrap under the Codex seatbelt needs native launch approval. Exercise the preflight failure inside the sandbox and the normal browser entry point outside it; keep CI coverage intact.
+
+When a native macOS Firefox content process crashes after a page is already open, distinguish its XUL SIGSEGV from the pre-launch sandbox failure. On a repeated signature, stop local Firefox retries. Run the affected local checks with the Chromium and WebKit projects, retain Firefox in the shared configuration, and verify the same journeys in the Linux CI job. Record which engines actually passed. A page can fail while Storybook completes its automatic accessibility check. Test a visible native label through its `for` association before adding an ARIA label reference to the same button. For a Select option whose visible text already supplies its name, verify that name directly as well. Run the unchanged accessibility scan with an open list and during a theme change.
+
+When a drag preview is narrower than its source, inspect its bounding rectangle during a real gesture from the far grip of a wide tablet palette. Release inside the visible marker and verify the resulting row and keyboard focus after React commits. A successful drop alone misses an off-screen preview and an early focus attempt.
+
+When a language toolbar can change during an edited or replayed program, switch it after an observable action. Check the original draft and row IDs, the translated visible observation, and whether the live region announced another event. Also test the next real action in the new language.

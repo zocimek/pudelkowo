@@ -1,3 +1,4 @@
+import { contrast } from './contrast'
 import { expect, test } from '@playwright/test'
 import { app, observeDeployment } from './deployment'
 
@@ -15,42 +16,178 @@ function story(name: string, theme: string) {
 }
 // Independently transcribed from the owner-approved contrast contract.
 const backgrounds = {
-  'surface-canvas': ['faf7ef', '141b2a'],
-  'surface-panel': ['fffefa', '202a3a'],
-  'box-a': ['e1e8fa', '303f61'],
-  'box-b': ['d7e9f4', '294352'],
-  'box-c': ['e8e0f3', '413854'],
-  'box-d': ['e2e5eb', '384150'],
-  'action-primary': ['005e66', '83dce1'],
+  'surface-canvas': ['f4f6fb', '171b28'],
+  'surface-panel': ['ffffff', '212738'],
+  'surface-subtle': ['f4f6fb', '282e40'],
+  'surface-selected': ['eceaff', '35314e'],
+  'action-primary': ['5144b9', 'b8adff'],
+  'box-a': ['f4f6fb', '282e40'],
+  'box-b': ['f4f6fb', '282e40'],
+  'box-c': ['f4f6fb', '282e40'],
+  'box-d': ['f4f6fb', '282e40'],
+  'counting-tray-piece': ['ffd074', '785000'],
 } as const
-const surfaces = ['surface-canvas', 'surface-panel'] as const
-const boxes = ['box-a', 'box-b', 'box-c', 'box-d'] as const
 const pairs = [
-  ['text-primary', '233750', 'f3f2eb', [...surfaces, ...boxes], 4.5],
-  ['text-secondary', '47576b', 'c2cbd8', surfaces, 4.5],
-  ['action-primary', '005e66', '83dce1', surfaces, 3],
-  ['text-on-action', 'ffffff', '102c30', ['action-primary'], 4.5],
-  ['border-control', '617084', 'a8b5c7', [...surfaces, ...boxes], 3],
-  ['focus-ring', '964509', 'ffc17d', surfaces, 3],
-  ['feedback-success', '176044', '88dcaa', ['surface-panel'], 4.5],
-  ['feedback-warning', '785000', 'ffd074', ['surface-panel'], 4.5],
-  ['feedback-error', '982f38', 'ffa1a6', ['surface-panel'], 4.5],
-  ['execution-executed', '47576b', 'c2cbd8', ['surface-panel'], 4.5],
-  ['execution-next', '005e66', '83dce1', ['surface-panel'], 4.5],
+  [
+    'text-primary',
+    '1d233a',
+    'eff2fc',
+    [
+      'surface-canvas',
+      'surface-panel',
+      'surface-subtle',
+      'surface-selected',
+      'box-a',
+      'box-b',
+      'box-c',
+      'box-d',
+    ],
+    4.5,
+  ],
+  [
+    'text-secondary',
+    '525d73',
+    'b3bdd3',
+    ['surface-canvas', 'surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'action-primary',
+    '5144b9',
+    'b8adff',
+    ['surface-canvas', 'surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  ['text-on-action', 'ffffff', '221b48', ['action-primary'], 4.5],
+  [
+    'action-primary',
+    '5144b9',
+    'b8adff',
+    ['surface-canvas', 'surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'border-control',
+    '617084',
+    'a8b5c7',
+    [
+      'surface-canvas',
+      'surface-panel',
+      'surface-subtle',
+      'surface-selected',
+      'box-a',
+      'box-b',
+      'box-c',
+      'box-d',
+      'counting-tray-piece',
+    ],
+    3,
+  ],
+  [
+    'focus-ring',
+    '5144b9',
+    'b8adff',
+    ['surface-canvas', 'surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'feedback-success',
+    '22674d',
+    '96dbb4',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'feedback-success',
+    '22674d',
+    '96dbb4',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'feedback-warning',
+    '87570a',
+    'f7ce8c',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'feedback-warning',
+    '87570a',
+    'f7ce8c',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'feedback-error',
+    '982f38',
+    'ffa1a6',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'feedback-error',
+    '982f38',
+    'ffa1a6',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'execution-executed',
+    '525d73',
+    'b3bdd3',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'execution-executed',
+    '525d73',
+    'b3bdd3',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  [
+    'execution-next',
+    '5144b9',
+    'b8adff',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'execution-next',
+    '5144b9',
+    'b8adff',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    3,
+  ],
+  ['memory-box-mark-a', '22674d', '96dbb4', ['box-a', 'surface-selected'], 4.5],
+  ['memory-box-mark-b', '5144b9', 'b8adff', ['box-b', 'surface-selected'], 4.5],
+  ['memory-box-mark-c', '87570a', 'f7ce8c', ['box-c', 'surface-selected'], 4.5],
+  ['memory-box-mark-d', '525d73', 'b3bdd3', ['box-d', 'surface-selected'], 4.5],
+  [
+    'instruction-row-input',
+    '22674d',
+    '96dbb4',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'instruction-row-arithmetic',
+    '5144b9',
+    'b8adff',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
+  [
+    'instruction-row-output',
+    '87570a',
+    'f7ce8c',
+    ['surface-panel', 'surface-subtle', 'surface-selected'],
+    4.5,
+  ],
 ] as const
 function channels(hex: string) {
   return hex.match(/../g)!.map((x) => parseInt(x, 16))
-}
-function luminance(bytes: number[]) {
-  return bytes.reduce(
-    (sum, c, i) =>
-      sum +
-      [0.2126, 0.7152, 0.0722][i]! *
-        (c / 255 <= 0.04045
-          ? c / 255 / 12.92
-          : ((c / 255 + 0.055) / 1.055) ** 2.4),
-    0,
-  )
 }
 for (const theme of ['light', 'dark'] as const) {
   test('rendered contrast contract in ' + theme, async ({ page }) => {
@@ -58,8 +195,9 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto(story('surfaces-and-roles', theme))
     for (const [role, light, dark, targets, min] of pairs) {
       for (const bg of targets) {
+        const indicator = min === 3 ? 'edge' : 'text'
         const surface = page
-          .locator('[data-surface="' + bg + '"]')
+          .locator(`[data-surface="${bg}"][data-indicator="${indicator}"]`)
           .filter({ has: page.locator('[data-role="' + role + '"]') })
         const fgColor = channels(theme === 'light' ? light : dark)
         const bgColor = channels(backgrounds[bg][theme === 'light' ? 0 : 1])
@@ -71,10 +209,7 @@ for (const theme of ['light', 'dark'] as const) {
           min === 3 ? 'border-inline-start-color' : 'color',
           'rgb(' + fgColor.join(', ') + ')',
         )
-        const [low, high] = [luminance(fgColor), luminance(bgColor)].sort(
-          (a, b) => a - b,
-        )
-        expect((high! + 0.05) / (low! + 0.05)).toBeGreaterThanOrEqual(min)
+        expect(contrast(fgColor, bgColor)).toBeGreaterThanOrEqual(min)
       }
     }
     expect(failures).toEqual([])
@@ -120,7 +255,10 @@ for (const fonts of ['local', 'blocked']) {
           '≤ ≥ ≠ √ →',
         )
         for (const [role, size, leading, weight, family] of [
-          ['title', 32, 40, 700, 'Next'],
+          ['title', width > 752 ? 48 : 32, width > 752 ? 52 : 40, 700, 'Next'],
+          ['meta', 14, 20, 400, 'Next'],
+          ['interface', 16, 24, 400, 'Next'],
+          ['subheading', 18, 24, 700, 'Next'],
           ['section', 24, 32, 700, 'Next'],
           ['body', 18, 28, 400, 'Next'],
           ['label', 16, 24, 650, 'Next'],
@@ -208,7 +346,7 @@ for (const fonts of ['local', 'blocked']) {
         await page.goto(story('layout', 'light'))
         await expect(
           page.locator('.learning-activity p.text-text-secondary'),
-        ).toHaveCSS('color', 'rgb(71, 87, 107)')
+        ).toHaveCSS('color', 'rgb(82, 93, 115)')
         for (const [selector, gap] of [
           ['learning-activity', 24],
           ['learning-sections', 32],
@@ -250,12 +388,28 @@ test('Step glyph keeps a two CSS pixel stroke at its rendered control size', asy
     })
 })
 
+test.describe('form target on a small touch screen', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true })
+  test('the Select preserves its hit area as text grows', async ({ page }) => {
+    await page.goto(
+      catalog + 'iframe.html?id=base-select--playground&viewMode=story',
+    )
+    const select = page.getByRole('combobox')
+    await expect(select).toBeVisible()
+    expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+    await page.addStyleTag({ content: 'html {font-size: 200%}' })
+    expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(64)
+  })
+})
+
 test('production loads its local Polish sans face under the nested app path', async ({
   page,
 }) => {
   const failures = await observeDeployment(page, app)
   await page.goto(app)
-  await expect(page.getByRole('heading', { name: 'Pracownia' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Pracownia', exact: true }),
+  ).toBeVisible()
   expect(
     await page.evaluate(async () => {
       await document.fonts.ready

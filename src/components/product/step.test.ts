@@ -27,21 +27,21 @@ it('reports consumed input even when the box already holds that number', () => {
 it('preserves the exact fragment appended by a final print-text instruction', () => {
   const result = formatStep(
     {
-      program: ['Wypisz napis'],
+      program: ['Print text'],
       previous: { ...base, output: 'abc' },
       current: { ...base, next: null, output: 'abc  ' },
-      executed: { line: 1, name: 'Wypisz napis' },
+      executed: { line: 1, name: 'Print text' },
     },
     'en',
   )
   expect(result).toEqual({
-    instruction: 'Executed · Line 1 · Wypisz napis',
+    instruction: 'Executed · Line 1 · Print text',
     effects: ['Appended "  "'],
     next: 'Program finished.',
   })
 })
 it.each([
-  [true, 2, 'Condition true → Line 2 · Jeżeli', 'Next · Line 2 · Jeżeli'],
+  [true, 2, 'Condition true → Line 2 · If', 'Next · Line 2 · If'],
   [false, null, 'Condition false → End', 'Program finished.'],
 ] as const)(
   'reports branch %s with its actual target',
@@ -49,15 +49,15 @@ it.each([
     expect(
       formatStep(
         {
-          program,
+          program: ['Read into', 'If'],
           previous: { ...base, next: 2 },
           current: { ...base, branch, next },
-          executed: { line: 2, name: 'Jeżeli' },
+          executed: { line: 2, name: 'If' },
         },
         'en',
       ),
     ).toEqual({
-      instruction: 'Executed · Line 2 · Jeżeli',
+      instruction: 'Executed · Line 2 · If',
       effects: [effect],
       next: following,
     })

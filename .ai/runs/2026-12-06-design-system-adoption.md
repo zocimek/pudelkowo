@@ -82,3 +82,11 @@ Independent review measured the explanatory paragraph at 16/24 instead of the do
 ## 2026-12-07 · Token policy verification
 
 Registered the Learning panel's block padding as one file-specific, explained declaration. The scanner and empty baseline retain their existing scope. Independent review confirmed the 18/28 explanation, full available panel width and 8 px block inset in both languages and themes. The complete check, 35 stories per theme and 94 deployment cases passed. Hand off this revision with final QA evidence and CI.
+
+## 2026-12-07 · Attribution correction for issue #50
+
+The contributor and separate decision reviewer identified themselves as Codex based on GPT-6. The controller’s session metadata records gpt-6.2-astra for both. They tested 132bfcb plus the [runnable exercise patch, decision tables and captures](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467309652). Keyboard journeys passed in all four combinations. The independent audit rejected three required choices: evidence order, initial answer/Check availability and padding-driven grid reflow.
+
+The [sealed repeat, runnable patch, probe and independent decision table](https://github.com/zocimek/pudelkowo/pull/16#issuecomment-7467381197) cover the frozen brief and choice list above at a4eb2d4. The linked contributor and auditor reports identify Codex based on GPT-6. The controller’s session metadata records gpt-6.2-astra for each. All 20 keyboard checkpoints passed. The auditor verified zero unresolved required guesses. The outer inset and standalone locale parameter were discretionary.
+
+**7 December attribution clarification.** This correction supersedes the earlier claim that both model identities were verified in turn metadata.

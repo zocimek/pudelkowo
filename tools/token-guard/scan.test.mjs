@@ -4,7 +4,153 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createPolicy, scan, tokensPath } from './scan.mjs'
 const policy = createPolicy(readFileSync(tokensPath, 'utf8'))
+test('Radix provides popup measurements without supplying AlgoLab paint or arbitrary application widths', () => {
+  const path = 'src/design-system/styles/controls.css'
+  assert.deepEqual(
+    scan(
+      path,
+      'p{max-height:var(--radix-select-content-available-height);background:var(--surface-panel)}',
+      policy,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    scan(
+      path,
+      'p{max-height:var(--unreviewed-height);background:var(--radix-overlay-color);width:480px}',
+      policy,
+    ),
+    [
+      'max-height: var(--unreviewed-height)',
+      'background: var(--radix-overlay-color)',
+      'width: 480px',
+    ],
+  )
+})
+test('only an individual pointer-highlighted option may suppress its native outline', () => {
+  const file = 'src/design-system/styles/controls.css'
+  const selector =
+    '[data-select-content][data-pointer-highlight] [data-select-item][data-highlighted]'
+  assert.deepEqual(scan(file, selector + '{outline:0}', policy), [])
+  for (const css of [
+    'button:focus-visible{outline:0}',
+    selector + ',button{outline:0}',
+    selector + '{outline:0!important}',
+  ]) {
+    assert.deepEqual(scan(file, css, policy), ['outline: 0'])
+  }
+})
+
+test('drag handles leave touch scrolling and pointer editing available on the program', () => {
+  const file = 'src/design-system/styles/program-drag.css'
+  const rowPadding = 'padding-block: calc(var(--layout-lab-subgroup) + 0.5lh)'
+  assert.deepEqual(
+    scan(file, '[data-drop-slot]{' + rowPadding + '}', policy),
+    [],
+  )
+  assert.deepEqual(scan(file, '[data-row-grip]{' + rowPadding + '}', policy), [
+    rowPadding,
+  ])
+  assert.deepEqual(
+    scan(
+      file,
+      '[data-row-grip], [data-palette-grip]{touch-action:none}',
+      policy,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    scan(file, '[data-labor-program]{touch-action:none}', policy),
+    ['touch-action: none'],
+  )
+  assert.deepEqual(
+    scan(file, '[data-operand-field]{pointer-events:none}', policy),
+    ['pointer-events: none'],
+  )
+})
+
+test('the reading measure belongs to task prose and the palette width to the build grid', () => {
+  for (const [file, selector, rule] of [
+    ['src/design-system/styles/lab.css', '[data-task-body]', 'max-width: 68ch'],
+    [
+      'stories/laboratory/laboratory.css',
+      "[data-labor-grid='build']",
+      'grid-template-columns: minmax(0, 1fr) 19rem',
+    ],
+  ]) {
+    assert.deepEqual(scan(file, selector + '{' + rule + '}', policy), [])
+    assert.deepEqual(scan(file, '[data-row-grip]{' + rule + '}', policy), [
+      rule,
+    ])
+  }
+})
+
+test('overlay and editor geometry stays scoped to its consumer', () => {
+  const values = [
+    'position: fixed',
+    'border: 0',
+    'inset: 0',
+    'display: contents',
+    'height: 100%',
+    'overflow: hidden',
+  ]
+  assert.deepEqual(
+    scan('stories/account/account.css', 'p{' + values.join(';') + '}', policy),
+    values,
+  )
+})
+
+for (const path of [
+  'stories/laboratory/laboratory.css',
+  'src/design-system/styles/controls.css',
+  'src/design-system/styles/lab.css',
+  'src/design-system/styles/memory.css',
+  'src/design-system/styles/learner.css',
+]) {
+  test('screen composition does not bypass token enforcement: ' + path, () => {
+    assert.deepEqual(
+      scan(
+        path,
+        'a{color:#5144b9;padding:7px;grid-template-columns:30rem 1fr}',
+        policy,
+      ),
+      ['color: #5144b9', 'padding: 7px', 'grid-template-columns: 30rem 1fr'],
+    )
+  })
+}
 for (const [file, input, expected] of [
+  [
+    'index.html',
+    '<meta name="theme-color" content="#f4f6fb"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#f4f6fb">',
+    [
+      'theme-color []: #f4f6fb',
+      'theme-color [(prefers-color-scheme: dark)]: #f4f6fb',
+    ],
+  ],
+  [
+    'color.css',
+    'p{color:var(--memory-box-mark-a);background:var(--surface-selected);font:var(--type-meta)}',
+    [],
+  ],
+  [
+    'inverse.css',
+    'p{background:var(--memory-box-mark-a);color:var(--box-a);border-color:var(--control-border-width);font:var(--type-tracking-heading)}',
+    [
+      'background: var(--memory-box-mark-a)',
+      'color: var(--box-a)',
+      'border-color: var(--control-border-width)',
+      'font: var(--type-tracking-heading)',
+    ],
+  ],
+  [
+    'stories/account/account.css',
+    'button{background:#ffffff;margin:13px;border-color:var(--palette-steel)}',
+    [
+      'background: #ffffff',
+      'margin: 13px',
+      'border-color: var(--palette-steel)',
+    ],
+  ],
   ['style.mdx', "<style>{'.test {color:red}'}</style>", ['color: red']],
   [
     'call.tsx',
@@ -25,6 +171,21 @@ for (const [file, input, expected] of [
     'mutation.tsx',
     "const m={a:'w-full'}; m.a='bg-red-500'; const p=<p className={m.a}/>",
     ['unresolved class/style input'],
+  ],
+  [
+    'editor.css',
+    '[data-assembly-editor] button{min-width:var(--control-editor-target-min);min-height:var(--control-editor-target-min)} [data-assembly-editor] svg{width:var(--icon-editor);height:var(--icon-editor)}',
+    [],
+  ],
+  [
+    'wrong-density.css',
+    'button{min-width:var(--icon-editor);width:var(--control-editor-target-min);gap:var(--control-editor-target-min);min-height:24px}',
+    [
+      'min-width: var(--icon-editor)',
+      'width: var(--control-editor-target-min)',
+      'gap: var(--control-editor-target-min)',
+      'min-height: 24px',
+    ],
   ],
   ['style.tsx', "const p=<style>{'p{color:red}'}</style>", ['color: red']],
   [
@@ -188,12 +349,27 @@ test('DOM reads and accessible state writes remain usable', () =>
 const original = readFileSync(tokensPath, 'utf8')
 for (const [from, to] of [
   [':root {', ':root { --text-loud: #ff00ff;'],
-  ['#faf7ef', '#faf7ee'],
+  ['#5144b9', '#aaaaaa'],
+  ['--type-leading-52: 3.25rem', '--type-leading-52: 3.5rem'],
+  [
+    '--memory-box-relief-width: var(--stroke-3)',
+    '--memory-box-relief-width: var(--stroke-1)',
+  ],
+  ['#f4f6fb', '#f4f6fa'],
   ['--space-12: 12px;', ''],
   ['--space-12: 12px;', '--space-12: 12px; --space-12: 12px;'],
   [
     '--spacing-learning: var(--layout-learning)',
     '--spacing-learning: var(--layout-lab-group)',
+  ],
+  [
+    '--control-editor-target-min: var(--control-target-min)',
+    '--control-editor-target-min: var(--space-24)',
+  ],
+  [' and (not (any-pointer: coarse))', ''],
+  [
+    '[data-assembly-editor] {\n    --control-editor-target-min',
+    ':root {\n    --control-editor-target-min',
   ],
   ['prefers-reduced-motion: reduce', 'prefers-reduced-motion: no-preference'],
 ])

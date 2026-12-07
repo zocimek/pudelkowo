@@ -9,18 +9,18 @@ Run a learner action or select a language. Use an anchor for a destination so th
 
 ## Anatomy and states
 
-A native button shows its visible label and an optional pressed state. Selected buttons underline the label. An unavailable action has a dashed boundary and leaves the Tab sequence. The interactive target uses space.8 internal padding.
+A native button shows its visible label and an optional pressed state. A selected toggle uses a tinted surface. An unavailable action uses a quiet solid surface and leaves the Tab sequence. The interactive target uses the shared control inset.
 
 ## Keyboard, content and reflow
 
-Tab to focus, then press Space or Enter. Supply a short localized verb such as Krok or Step. A language choice carries its own lang and pressed state. The target has a 48 px minimum in both dimensions. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
+Tab to focus, then press Space or Enter. Supply a short localized verb such as Krok or Step. A language choice carries its own lang and pressed state. Standard actions keep a 48 px minimum target. Use compact density only in the Assembly editor. Its target keeps the 48 px minimum on touch and has a 24 px minimum with a precise pointer. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
 
 ## API and example
 
-Import `Button` from `src/components/base/Button`. label and onClick are required. onClick takes no arguments. type defaults to button and also accepts submit. disabled defaults to false. Omit pressed for a momentary action and lang to inherit the document language.
+Import `Button` from `src/components/base/Button`. Supply a localized label. Use primary for the next learning action, secondary or outline for a supporting action, and ghost for lightweight tools. Use destructive when confirming an action that discards work. Give an icon-only button the same specific accessible name as its labeled counterpart. A native submit button can omit onClick so the form handles submission. onClick takes no arguments. type defaults to button and also accepts submit. disabled defaults to false. If an action is unavailable, link the visible reason to the button with aria-describedby. Omit pressed for a momentary action and lang to inherit the document language.
 
 <Canvas of={Examples.Playground} />
 <Controls of={Examples.Playground} />
 <ArgTypes of={Examples} />
 
-Use the localized Step label. An unnamed icon hides the action from assistive technology. Supply a visible verb. Choose [Disclosure](?path=/docs/base-disclosure--docs) for revealing optional content.
+Use the localized Step label. An unnamed icon hides the action from assistive technology. Supply a visible verb. Use outline to separate a secondary action on an unframed surface, ghost for quiet tools and destructive for an action that discards work. Toggle iconOnly in the Playground to inspect Step as an icon button. Supply the icon and the localized label for a compact tool. The icon is decorative and the required label names the control. Choose [Disclosure](?path=/docs/base-disclosure--docs) for revealing optional content.

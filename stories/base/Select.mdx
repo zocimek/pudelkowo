@@ -5,22 +5,14 @@ import * as Examples from './Select.stories'
 
 # Select
 
-Choose one instruction from a known set. Use TextField for a number the learner types.
+Use Select for choosing one value from a finite set. Use TextField for an authored answer, operand or a value outside the available options. Standard density serves forms and playback settings. Compact density is reserved for inline editor operands and opcodes. In forms, the visible HTML label names the selector and directs focus to its trigger. A compact editor can use hideLabel and supply the same prompt as the accessible name. Each option takes its full accessible name from its visible text.
 
-## Anatomy and states
+The [shadcn Select](https://ui.shadcn.com/docs/components/radix/select) composition uses Radix Trigger, Content, Viewport, ItemText and ItemIndicator. Orbita supplies all surfaces, type and interaction states. Group related options using their group label. A check identifies the chosen value; the focus outline follows keyboard movement. The list opens towards available space and scrolls on short screens. A portal in the nearest learner shell preserves its language and theme.
 
-A visible wrapping label names the native single-select. Each option has separate stable value and display text. A selected option remains available on reopening. The interactive target uses space.8 internal padding.
-
-## Keyboard, content and reflow
-
-Tab into the select. Use the platform's native option chooser and arrow keys. Preserve the official Polish opcode in both locales. Put extended explanations outside the closed chooser where necessary. The target has a 48 px minimum in both dimensions. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
-
-## API and example
-
-Import `Select` from `src/components/base/Select`. label, value, options and onChange are required. Each option has string value and label. onChange receives the selected string value. Supply an initial value present in options.
+Press Enter, Space or an arrow to open. Type to find an option, move with arrows, choose with Enter or Space, and dismiss with Escape. The trigger receives focus after dismissal. An option can use displayLabel for a short trigger. Its full label names the option and supplies the default typeahead text. Use searchText for identifiers that learners type directly, such as C for “Box C”. When choosing an option reveals an editable value, use focusAfterSelect to put focus in that field after the list closes. Touch opens the same option list. Localize instruction and destination options together with their trigger and accessible name. Use lang when an option intentionally contains source material in a different language. For invalid values connect the trigger to visible recovery instructions using aria-describedby. A disabled trigger stays in place and cannot open.
 
 <Canvas of={Examples.Playground} />
 <Controls of={Examples.Playground} />
 <ArgTypes of={Examples} />
 
-Keep Wczytaj do visible when describing a read in English. Translating the opcode breaks correspondence with the exercise. Translate the explanation instead. Choose [TextField](?path=/docs/base-textfield--docs) for entering free text.
+<Canvas of={Examples.ControlAnatomy} />

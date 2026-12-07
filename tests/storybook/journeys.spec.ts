@@ -42,17 +42,21 @@ for (const locale of ['pl', 'en'])
           })
           await expect(input).toHaveValue('3')
           await page.evaluate(() => document.fonts.ready)
-          await header.getByRole('button', { name: 'EN' }).focus()
+          await header
+            .getByRole('button', {
+              name: width === 320 ? (pl ? 'Nawigacja' : 'Navigation') : 'EN',
+            })
+            .focus()
           await page.keyboard.press('Tab')
           await expect(step).toBeFocused()
           await page.keyboard.press('Enter')
           const summary = page.getByRole('status', {
             name: pl ? 'Wynik kroku' : 'Step result',
           })
-          await expect(summary).toContainText('Wczytaj do')
+          await expect(summary).toContainText(pl ? 'Wczytaj do' : 'Read into')
           await expect(summary).toContainText('A 0 → 3')
           await expect(summary).toContainText(
-            pl ? 'Następna · Linia 2 · Zwiększ' : 'Next · Line 2 · Zwiększ',
+            pl ? 'Następna · Linia 2 · Zwiększ' : 'Next · Line 2 · Increase',
           )
           const rect = await summary.boundingBox()
           expect(rect!.y).toBeGreaterThanOrEqual(0)
@@ -74,14 +78,14 @@ for (const locale of ['pl', 'en'])
           )
           await expect(
             editor.locator('[aria-current="step"] legend'),
-          ).toHaveText(pl ? 'Linia 2 · Następna' : 'Line 2 · Next')
+          ).toHaveText(pl ? 'Linia 02 · Następna' : 'Line 02 · Next')
           await testInfo.attach('keyboard-and-summary', {
             body: JSON.stringify({
               sequence: [
-                'EN',
+                width === 320 ? (pl ? 'Nawigacja' : 'Navigation') : 'EN',
                 pl ? 'Krok' : 'Step',
                 pl ? 'Dane początkowe' : 'Starting input',
-                'Wczytaj do',
+                pl ? 'Wczytaj do' : 'Read into',
               ],
               rect,
             }),
@@ -89,7 +93,11 @@ for (const locale of ['pl', 'en'])
           })
           await page.goto(url('patterns-learning--question'))
           const answer = page.getByRole('textbox')
-          await header.getByRole('button', { name: 'EN' }).focus()
+          await header
+            .getByRole('button', {
+              name: width === 320 ? (pl ? 'Nawigacja' : 'Navigation') : 'EN',
+            })
+            .focus()
           await page.keyboard.press('Tab')
           await expect(answer).toBeFocused()
           await page.keyboard.type('0')
@@ -120,7 +128,7 @@ test('keyboard focus survives removing a line and restoring the example', async 
     catalog + 'id=patterns-lab--ready&globals=locale:en;theme:light',
   )
   const editor = page.getByRole('region', { name: 'Program' })
-  await editor.getByRole('button', { name: 'Remove line 1' }).press('Enter')
+  await editor.getByRole('button', { name: 'Remove line 01' }).press('Enter')
   const restore = editor.getByRole('button', {
     name: 'Restore example program',
   })

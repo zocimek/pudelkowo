@@ -9,7 +9,6 @@ export default meta
 export const Ready: StoryObj<typeof meta> = {
   render: (_, context) => (
     <LabExample
-      key={context.globals.locale}
       language={context.globals.locale === 'pl' ? 'pl' : 'en'}
       initial={0}
       inputValue="3"
@@ -23,7 +22,6 @@ export const Ready: StoryObj<typeof meta> = {
 export const FirstStep: StoryObj<typeof meta> = {
   render: (_, context) => (
     <LabExample
-      key={context.globals.locale}
       language={context.globals.locale === 'pl' ? 'pl' : 'en'}
       initial={0}
       inputValue="3"
@@ -42,7 +40,6 @@ export const FirstStep: StoryObj<typeof meta> = {
 export const Jump: StoryObj<typeof meta> = {
   render: (_, context) => (
     <LabExample
-      key={context.globals.locale}
       language={context.globals.locale === 'pl' ? 'pl' : 'en'}
       initial={2}
       inputValue="3"
@@ -63,7 +60,6 @@ export const Jump: StoryObj<typeof meta> = {
 export const EmptyInput: StoryObj<typeof meta> = {
   render: (_, context) => (
     <LabExample
-      key={context.globals.locale}
       language={context.globals.locale === 'pl' ? 'pl' : 'en'}
       initial={0}
       inputValue=""

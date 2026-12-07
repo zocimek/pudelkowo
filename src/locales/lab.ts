@@ -1,3 +1,4 @@
+import { assemblyCopy } from './assembly'
 import type { Locale } from './index'
 
 const en = {
@@ -18,6 +19,8 @@ const en = {
   opcode: 'Instruction',
   destination: 'Box',
   source: 'Operand source',
+  boxValueGroup: 'Value from a box',
+  enterNumber: 'Enter a number…',
   constant: 'Number',
   operand: 'Operand',
   comparison: 'Comparison',
@@ -27,6 +30,11 @@ const en = {
   starting: 'Starting input',
   boxes: 'Memory boxes',
   trace: 'Detailed trace',
+  dragging: 'Dragging',
+  insertHere: 'Insert here',
+  dragFinished: 'Drag finished.',
+  dragUnchanged: 'The line stayed in place.',
+  dragCancelled: 'Drag cancelled.',
   finish: 'End',
   ready: 'Press Step to read the first number.',
   retry: 'Retry',
@@ -36,7 +44,9 @@ const en = {
   correct: 'Correct. The value in A is 3.',
   wrong: 'Check your answer. Read the first input number and try again.',
   question: 'What value will A hold after the first read?',
-  clue: 'Wczytaj do replaces the value in A with the first input number.',
+  clue:
+    assemblyCopy.en.operations.read +
+    ' replaces the value in A with the first input number.',
   empty: 'Enter an answer, then check it.',
   scenario: 'Predict the contents of A.',
   invalid: 'Line 1 needs input. Enter 3 in Starting input and retry.',
@@ -72,6 +82,8 @@ export const labCopy: Record<Locale, typeof en> = {
     opcode: 'Instrukcja',
     destination: 'Pudełko',
     source: 'Źródło argumentu',
+    boxValueGroup: 'Wartość z pudełka',
+    enterNumber: 'Wpisz liczbę…',
     constant: 'Liczba',
     operand: 'Argument',
     comparison: 'Porównanie',
@@ -81,6 +93,11 @@ export const labCopy: Record<Locale, typeof en> = {
     starting: 'Dane początkowe',
     boxes: 'Pudełka pamięci',
     trace: 'Szczegóły przebiegu',
+    dragging: 'Przenoszenie',
+    insertHere: 'Wstaw tutaj',
+    dragFinished: 'Przeciąganie zakończone.',
+    dragUnchanged: 'Linia pozostała na miejscu.',
+    dragCancelled: 'Anulowano przeciąganie.',
     finish: 'Koniec',
     ready: 'Naciśnij Krok, aby wczytać pierwszą liczbę.',
     retry: 'Spróbuj ponownie',
@@ -91,7 +108,9 @@ export const labCopy: Record<Locale, typeof en> = {
     wrong:
       'Sprawdź odpowiedź. Odczytaj pierwszą liczbę z danych i spróbuj ponownie.',
     question: 'Jaka wartość będzie w A po pierwszym odczycie?',
-    clue: 'Wczytaj do zastępuje wartość w A pierwszą liczbą z danych.',
+    clue:
+      assemblyCopy.pl.operations.read +
+      ' zastępuje wartość w A pierwszą liczbą z danych.',
     empty: 'Wpisz odpowiedź i ją sprawdź.',
     scenario: 'Przewidź zawartość A.',
     invalid:

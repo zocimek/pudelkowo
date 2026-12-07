@@ -8,6 +8,7 @@ if (sharedPreview && !/^http:\/\/127\.0\.0\.1:\d+\/?$/.test(sharedPreview)) {
 }
 
 export default defineConfig({
+  globalSetup: './tools/browser-preflight.mjs',
   testDir: './tests/e2e',
   use: { baseURL: sharedPreview || 'http://127.0.0.1:4173' },
   projects: (['chromium', 'firefox', 'webkit'] as const).map((browserName) => ({

@@ -10,6 +10,16 @@ if (theme !== 'light' && theme !== 'dark')
 export default mergeConfig(
   vite,
   defineConfig({
+    // The catalog loads the drag provider through stories discovered by the addon.
+    // Pre-bundle its entry points before running either theme's accessibility checks.
+    optimizeDeps: {
+      include: [
+        '@dnd-kit/react',
+        '@dnd-kit/dom',
+        '@dnd-kit/collision',
+        '@dnd-kit/abstract',
+      ],
+    },
     plugins: [storybookTest({ configDir: '.storybook' })],
     test: {
       name: 'storybook-' + theme,

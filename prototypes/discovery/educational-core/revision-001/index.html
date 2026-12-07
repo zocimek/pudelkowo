@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Biblioteka ćwiczeń</title>
+<style>
+*{box-sizing:border-box}body{max-width:40rem;margin:auto;padding:1rem;font:1.15rem/1.5 system-ui;color:#222;background:white}a{color:inherit}button,input,summary{font:inherit;padding:.45rem}a,button,summary{display:inline-block;margin:.35rem 0}main{border-block:1px solid;padding-block:1rem}input{width:100%}:focus-visible{outline:3px solid #444;outline-offset:3px}aside{font-size:.875rem}h1{line-height:1.2}
+</style>
+<body><main id="view"></main><aside><details><summary>Przegląd prototypu</summary><p>Dane demonstracyjne</p><a href="#empty">Pusta biblioteka</a> · <a href="#minimal">Scenariusz bez przykładu</a> · <a href="#missing">Brak materiału</a> <button id="reset">Zacznij od nowa</button></details><p role="status" id="notice"></p></aside>
+<script>
+const view=document.querySelector('main'), attempts=new Map()
+const items={
+ total:['Ile liczmanów?','Na czterech tackach leżą po trzy liczmany. Ile jest razem?','12'],
+ inverse:['Ile tacek?','Na każdej pełnej tacce są trzy liczmany. Ile pełnych tacek potrzeba na dokładnie 21 liczmanów?','7'],
+ lock:['Kod kłódki','Kod ma trzy cyfry. Pierwsze dwie to zera, ostatnia jest o jeden mniejsza od ośmiu. Wpisz cały kod.','007']
+}
+const link=(route,title)=>'<p><a href="#'+route+'">'+title+'</a></p>'
+const library=link('library','Biblioteka ćwiczeń')
+const setting='Na każdej tacce mieszczą się trzy liczmany.'
+const extras='<p>Wypełnij każdą tackę.</p><p>Przykład: 2 tacki × 3 liczmany = 6 liczmanów.</p>'
+function render(){
+ const route=location.hash.slice(1)||'library', [base,id]=route.split('/')
+ const scenario=base==='scenario'||base==='minimal', minimal=base==='minimal'
+ const item=items[id]
+ if(route==='library'||route==='empty'){
+ view.id='s01'; view.innerHTML='<h1>Biblioteka ćwiczeń</h1>'+(route==='empty'?'<p>Biblioteka jest teraz pusta.</p>':link('scenario','Scenariusz · Tacki z liczmanami')+link('task/inverse','Zadanie · Ile tacek?')+link('task/lock','Zadanie · Kod kłódki'))
+ }else if(scenario&&!id){
+ view.id='s02'; view.innerHTML='<h1>Tacki z liczmanami</h1><p>'+setting+'</p>'+(minimal?'':extras)+link(base+'/total',items.total[0])+link(base+'/inverse',items.inverse[0])+library
+ }else if(item&&(scenario?id!=='lock':base==='task'&&id!=='total')){
+ view.id='s03';const attempt=attempts.get(id)||{raw:'',result:''};attempts.set(id,attempt)
+ view.innerHTML='<h1>'+item[0]+'</h1><p>'+item[1]+'</p>'+(scenario?'<details><summary>Kontekst zadania</summary>'+setting+(minimal?'':extras)+'</details>':'')+'<form><label>Twoja odpowiedź<input aria-describedby="result"></label><button>Sprawdź</button></form><p id="result" role="status"></p>'+(scenario?link(base,'Wybierz inne pytanie'):'')+library
+ const field=view.querySelector('input'), result=document.querySelector('#result')
+ field.value=attempt.raw; result.textContent=attempt.result
+ field.oninput=()=>{attempt.raw=field.value;result.textContent=attempt.result=''}
+ view.querySelector('form').onsubmit=e=>{e.preventDefault();const raw=field.value, digits=raw.replace(/^ +| +$/g,'')
+ const exact=id==='lock'
+ let message='Spróbuj policzyć jeszcze raz.'
+ if(exact?raw==='':digits==='')message='Wpisz odpowiedź.'
+ else if(exact&&raw===item[2]||!exact&&/^[+-]?[0-9]+$/.test(digits)&&BigInt(digits)===BigInt(item[2]))message='Dobrze!'
+ else if(exact&&Number(raw)===7)message='Wpisz wszystkie trzy cyfry kodu.'
+ else if(!exact&&!/^[+-]?[0-9]+$/.test(digits))message='Wpisz wynik jako liczbę całkowitą.'
+ result.textContent=attempt.result=message}
+ }else{view.id='s04';view.innerHTML='<h1>Materiał jest niedostępny</h1>'+library}
+ const heading=view.querySelector('h1');heading.tabIndex=-1;heading.focus()
+}
+window.onhashchange=render
+document.querySelector('#reset').onclick=()=>{attempts.clear();location.hash='library';render();document.querySelector('#notice').textContent='Nowa próba.'}
+render()
+</script></body></html>

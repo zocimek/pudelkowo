@@ -8,3 +8,8 @@ Status: in-progress
 Verified merged #49 and current main d8315e4. The owner approved four screens, eleven states and the simulation fixtures.
 Checked issue criteria and design contracts. The engine requires local preparation. Chrome launch passed agent-browser doctor.
 Next: build and verify the neutral discovery revision.
+
+## 2026-12-07 · Neutral revision
+Used the configured prototypes/discovery/educational-core/revision-001 path confirmed by the owner. Updated the screen map.
+Passed static review and isolated Chrome journey, recovery, keyboard, history, reset and narrow layout. Evidence and hashes are in the revision.
+Next: build the React prototype and verify the review controls and simulation.

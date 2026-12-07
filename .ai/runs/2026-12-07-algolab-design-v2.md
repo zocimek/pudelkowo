@@ -41,3 +41,14 @@ The [isolated GitHub Actions run](https://github.com/zocimek/pudelkowo/actions/r
 **Acceptance handoff, 7 December.** Independent review approved b3e03c1 and identified a missing accessible description for the sample sign-in waiting state. The shared Button now connects to the visible explanation. A browser regression verifies its computed description and the guest route. Product Owner acceptance is pending.
 
 **Acceptance evidence, 7 December.** On 0246822 the disabled sign-in description and guest continuation passed in Chromium. The complete nested suite passed 141 cases across its configured Chromium, Firefox and WebKit projects. Both themes passed 58 catalog stories. The shared Button unit test covers the presence and removal of the described-by relationship. All 57 unit tests passed, with 100% in every covered file. The review and CI receipts in the PR identify the final test-only revision.
+
+**7 December verification receipts for the preceding entry.** Commands ran in the PR worktree. The revision column identifies the source used for each result.
+
+| Revision | Command | Observed result |
+| --- | --- | --- |
+| 0246822 | `npm run test:storybook -- --workers=1` | Static build passed, 58 stories passed in light and 58 in dark, then 141 Playwright cases passed (83 Chromium, 29 Firefox, 29 WebKit). The disabled sign-in description and guest continuation ran in Chromium. |
+| 0246822 | `npm run test:e2e -- --workers=1` | Production build and 18 application cases passed across Chromium, Firefox and WebKit using the local production preview. |
+| c9f8c35 | `npm run check` | Formatting, lint, token guard (75 tests), typecheck, unit coverage (57 tests, 100% of all four metrics in every affected source file) and integration passed. |
+| c9f8c35 | `npm run build` | Typecheck and the Vite production build passed. |
+
+The only changes from 0246822 to c9f8c35 are the Button unit test and this tracking plan. The exact-head CI and independent source review for delivery are linked from the PR description.

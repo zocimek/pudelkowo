@@ -12,6 +12,7 @@ export type SelectOption = {
   value: string
   label: string
   displayLabel?: string
+  searchText?: string
   lang?: Locale
   group?: string
 }
@@ -65,11 +66,7 @@ export function Select({
   }
   return (
     <span data-select-field="" data-density={density}>
-      {!hideLabel && (
-        <label id={id + '-label'} htmlFor={id}>
-          {label}
-        </label>
-      )}
+      {!hideLabel && <label htmlFor={id}>{label}</label>}
       <SelectPrimitive.Root
         value={optionPrefix + value}
         onOpenChange={(next) => {
@@ -91,7 +88,6 @@ export function Select({
           onPointerDown={() => setPointerHighlight(true)}
           data-density={density}
           aria-label={hideLabel ? label : undefined}
-          aria-labelledby={hideLabel ? undefined : id + '-label'}
           aria-invalid={invalid}
           aria-describedby={describedBy}
         >
@@ -130,9 +126,11 @@ export function Select({
                 const items = options.map((option) => (
                   <SelectPrimitive.Item
                     data-select-item=""
+                    // ItemText already supplies the full accessible name from content.
+                    aria-labelledby={undefined}
                     key={option.value}
                     value={optionPrefix + option.value}
-                    textValue={option.label}
+                    textValue={option.searchText ?? option.label}
                   >
                     <SelectPrimitive.ItemText>
                       <span lang={option.lang ?? lang}>{option.label}</span>

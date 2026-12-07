@@ -57,6 +57,7 @@ export function OperandField({
             value: letter,
             label: copy.destination + ' ' + letter,
             displayLabel: letter,
+            searchText: letter,
             group: copy.boxValueGroup,
           })),
           { value: 'number', label: copy.enterNumber, displayLabel: '' },

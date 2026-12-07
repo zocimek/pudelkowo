@@ -49,6 +49,10 @@ test('the learner theme, visible story surfaces and open menus follow the same p
   await expectTheme(preview, 'Dark', 'dark')
   await theme.press('Enter')
   await expectPopup(preview, 'listbox', 'dark')
+  await preview.keyboard.press('Escape')
+  await expect(theme).toBeFocused()
+  await preview.getByText('Theme', { exact: true }).click()
+  await expectPopup(preview, 'listbox', 'dark')
   await preview.getByRole('option', { name: 'System', exact: true }).click()
   await expectTheme(preview, 'System', 'light')
 

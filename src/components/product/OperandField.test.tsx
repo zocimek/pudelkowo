@@ -79,3 +79,56 @@ it('keeps opening and Escape read-only, writes each literal verbatim, and return
   expect(trigger.textContent).toBe('D')
   expect(screen.queryByRole('textbox')).toBeNull()
 })
+
+it.each([
+  { locale: 'pl', from: 'box', key: 'C', result: 'C' },
+  { locale: 'en', from: 'box', key: 'c', result: 'C' },
+  { locale: 'en', from: 'number', key: 'b', result: 'B' },
+] as const)(
+  'chooses $result by its letter from the closed $locale $from source',
+  ({ locale, from, key, result }) => {
+    const change = vi.fn()
+    render(
+      <OperandField
+        locale={locale}
+        sourceLabel="Source"
+        numberLabel="Literal"
+        value={
+          from === 'box'
+            ? { kind: 'box', value: 'A' }
+            : { kind: 'number', value: '-007' }
+        }
+        onChange={change}
+      />,
+    )
+    const source = screen.getByRole('combobox', { name: 'Source' })
+    source.focus()
+    fireEvent.keyDown(source, { key })
+    expect(change.mock.calls).toEqual([[{ kind: 'box', value: result }]])
+    expect(screen.queryByRole('listbox')).toBeNull()
+  },
+)
+
+it('preserves a numeric draft when typing a label prefix that does not select a box', () => {
+  const change = vi.fn()
+  render(
+    <OperandField
+      locale="pl"
+      sourceLabel="Źródło"
+      numberLabel="Liczba"
+      value={{ kind: 'number', value: '-007' }}
+      onChange={change}
+    />,
+  )
+  const source = screen.getByRole('combobox')
+  source.focus()
+  fireEvent.keyDown(source, { key: 'p' })
+  expect(change).not.toHaveBeenCalled()
+  const number = screen.getByRole<HTMLInputElement>('textbox', {
+    name: 'Liczba',
+  })
+  expect(number.value).toBe('-007')
+  number.focus()
+  fireEvent.change(number, { target: { value: '-007b' } })
+  expect(change.mock.calls).toEqual([[{ kind: 'number', value: '-007b' }]])
+})

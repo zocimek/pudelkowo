@@ -67,6 +67,11 @@ for (const [locale, theme] of [
       const number = row.getByRole('textbox')
       await expect(number).toBeFocused()
       await expect(number).toHaveValue('')
+      await expect(number).toHaveAccessibleDescription(
+        pl
+          ? /Wpisz liczbę całkowitą lub wybierz pudełko \(A–D\) z listy\./
+          : /Enter a whole number or choose a box \(A–D\) from the list\./,
+      )
       for (const draft of ['-', '-0007', '0', '4x', 'A', '-999999']) {
         await number.fill(draft)
         await number.press('Tab')
@@ -90,6 +95,42 @@ for (const [locale, theme] of [
 
 test.describe('touch operand in a conditional instruction', () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 568 } })
+
+  test('unselected operations keep whole words as the learner enlarges text', async ({
+    page,
+  }) => {
+    await page.goto(build('pl', 'dark'))
+    const program = page.locator('[data-labor-program]')
+    const rows = program.getByRole('listitem')
+    await expect(rows).toHaveCount(5)
+    await page.evaluate(() => document.fonts.ready)
+    const first = rows.first()
+    const gutter = await first.locator('[data-row-gutter]').boundingBox()
+    const sentence = await first.locator('[data-row-sentence]').boundingBox()
+    expect(gutter!.y).toBeLessThan(sentence!.y + sentence!.height)
+    expect(gutter!.y + gutter!.height).toBeGreaterThan(sentence!.y)
+    await rows
+      .nth(1)
+      .getByRole('button', { name: 'Linia 02', exact: true })
+      .click()
+    await page.addStyleTag({ content: 'html {font-size:200% !important}' })
+    const neighbor = rows.nth(2)
+    await expect(neighbor).toHaveAttribute('data-selected', 'false')
+    const verb = neighbor
+      .getByRole('combobox', { name: 'Instrukcja · Linia 03' })
+      .locator('[lang=pl]')
+    await expect(verb).toHaveText('Zwiększ')
+    const lines = await verb.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return range.getClientRects().length
+    })
+    expect(lines).toBe(1)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320)
+  })
+
   test('change a number to a box and preserve a literal text instruction', async ({
     page,
   }) => {

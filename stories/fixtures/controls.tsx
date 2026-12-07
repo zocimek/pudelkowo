@@ -125,6 +125,7 @@ function DensityExample({
             value,
             label: copy.box + ' ' + value,
             displayLabel: value,
+            searchText: value,
           }))}
         />
         <TextField

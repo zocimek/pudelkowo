@@ -55,7 +55,6 @@ export const structuralDeclarations = new Set([
   'cursor: pointer',
   'cursor: grab',
   'cursor: default',
-  'field-sizing: content',
   'display: grid',
   'display: flex',
   'flex-wrap: wrap',
@@ -86,7 +85,7 @@ export const exceptions = [
   ],
   ...scoped(
     'src/design-system/styles/controls.css',
-    'Measure the actual input glyphs using the same font and whitespace. The editable input occupies its measured area on engines without field-sizing support.',
+    'Measure the actual input glyphs using the same font and whitespace. The editable input occupies the measured area in each browser.',
     [
       'min-height: max(\n    var(--control-editor-target-min),\n    calc(1lh + var(--layout-lab-group) + 2 * var(--control-border-width))\n  )',
       'content: attr(data-input-measure)',
@@ -201,15 +200,9 @@ export const exceptions = [
   ),
   ...scoped(
     'src/design-system/styles/lab.css',
-    'Size operands for their actual glyphs while preserving the editor pointer target and text enlargement.',
-    [
-      'min-width: max(\n    var(--control-editor-target-min),\n    calc(2ch + var(--inset-panel))\n  )',
-    ],
-  ),
-  ...scoped(
-    'src/design-system/styles/lab.css',
     'Keep the line number, tools, instruction and trailing delete in their own tracks across editor and trace layouts.',
     [
+      'container: assembly-editor / inline-size',
       'pointer-events: none',
       'grid-template-columns: auto minmax(0, 1fr) auto',
       'grid-column: 1/-1',

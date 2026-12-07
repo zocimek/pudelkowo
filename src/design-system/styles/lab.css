@@ -1,3 +1,6 @@
+[data-assembly-editor]:has(fieldset[data-instruction]) {
+  container: assembly-editor / inline-size;
+}
 /* Each editable operation keeps its tools, sentence and delete action on distinct tracks. */
 fieldset[data-instruction] {
   display: grid;
@@ -290,6 +293,20 @@ li[data-instruction][aria-current='step']::after {
     grid-row: 1;
   }
   [data-labor-program] [data-selected='true'] [data-row-sentence] {
+    grid-column: 1/-1;
+  }
+}
+/* Reserve a full line for the sentence when even a short verb and the row actions
+   cannot share the available editor width at the learner's current text size. */
+@container assembly-editor (inline-size < 14em) {
+  fieldset[data-instruction] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  fieldset[data-instruction] > button[data-icon-only] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  [data-row-sentence] {
     grid-column: 1/-1;
   }
 }

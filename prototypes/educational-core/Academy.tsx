@@ -62,6 +62,11 @@ export function Academy({
             <Button label={t('collect')} onClick={next} />
           ) : stage === 3 ? (
             <Button label={t('program')} onClick={() => go(paths.memberLab)} />
+          ) : stage === 1 && result ? (
+            <>
+              <p>{t('explain')}</p>
+              <Button label={t('next')} onClick={next} />
+            </>
           ) : (
             <>
               {stage === 1 ? (
@@ -118,12 +123,6 @@ export function Academy({
                   )}
                   {hints > 0 && <p>{t('hint1')}</p>}
                   {hints > 1 && <p>{t('hint2')}</p>}
-                  {result && (
-                    <>
-                      <p>{t('explain')}</p>
-                      <button onClick={next}>{t('next')}</button>
-                    </>
-                  )}
                 </>
               )}
             </>

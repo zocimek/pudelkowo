@@ -72,6 +72,8 @@ try {
   await screen.getByRole('textbox', { name: /W pudełku są 4 pionki/ }).fill('8')
   await click('Wykonaj drugi ruch i sprawdź')
   await expect(pieces).toContainText('B · 8')
+  await expect(screen.getByRole('textbox')).toHaveCount(0)
+  await expect(btn('Dalej')).toBeVisible()
   await shot('owner-eight-pieces', screen.locator('.collect-board'))
   await preset('P08 · Lesson')
   await expect(pieces).toContainText('B · 0')

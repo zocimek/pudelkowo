@@ -346,7 +346,7 @@ export function useJourney(
       </nav>
     </>,
     page(
-      resumable ? t('resume') : t('homeTitle'),
+      resumable ? t('unfinished') : t('homeTitle'),
       <>
         {signedOut && <p>{t('signedOut')}</p>}
         {owner !== 'guest' && (

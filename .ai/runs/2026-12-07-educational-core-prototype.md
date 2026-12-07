@@ -52,3 +52,7 @@ Next: publish exact-head technical evidence in PR #52, then review the full UX a
 The owner revised prototype D3/D4. Home now demonstrates A=2→3, EX05 moves pieces before prediction, and a shared editable program drives Step, Run and Check in three layouts. Remapped jump targets preserve destination identity.
 Independent documentation review identified safe-integer cancellation, lesson reset and final collection discrepancies. Fixed all three. Verified 66 unit cases with full simulation coverage, mobile editing and relocation in Chromium, project checks, 12 E2E and 94 Storybook cases.
 Next: publish exact-head mobile evidence and pause for the owner's working-prototype review before synthetic or family sessions.
+
+## 2026-12-07 · Narrow-screen evidence review
+Inspecting the 320 px screenshots revealed a second question after the correct prediction. The result now shows the explanation and Continue, while a correction has a short answer label. The return heading identifies unfinished work separately from its action.
+Type checking passed. Repeat the three browser walks and publish their exact revision before owner review.

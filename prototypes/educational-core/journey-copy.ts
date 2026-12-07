@@ -108,6 +108,7 @@ const labels = {
     'Było {old}, teraz jest {new}.',
     'It was {old}, now it is {new}.',
   ],
+  unfinished: ['Rozpoczęte zadanie', 'Unfinished exercise'],
   homeTitle: ['Wypróbuj pudełko A', 'Try box A'],
   homeStep: ['Wykonaj krok', 'Take one step'],
   homeInstruction: ['Zwiększ A o 1', 'Increase A by 1'],
@@ -116,10 +117,7 @@ const labels = {
   back: ['Wróć', 'Back'],
   lesson: ['Pionki z czterech tacek', 'Pieces from four trays'],
   collect: ['Weź po jednym z każdej tacki', 'Take one from each tray'],
-  countNow: [
-    'Ile pionków jest teraz w pudełku B?',
-    'How many pieces are in box B now?',
-  ],
+  countNow: ['Twoja odpowiedź', 'Your answer'],
   sourceBox: ['Wybierz pudełko', 'Choose a box'],
   collectAgain: [
     'Wykonaj drugi ruch i sprawdź',

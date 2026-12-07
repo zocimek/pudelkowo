@@ -12,6 +12,8 @@ import {
 } from '../design-system/learner/navigation'
 import { Button } from './base/Button'
 
+const navigationPopup = '[role="menu"],[role="listbox"]'
+
 export type HeaderProps = {
   page: LearnerSection | 'playground' | 'exercises'
   locale: Locale
@@ -48,10 +50,7 @@ export function Header({
     const element = header.current!
     function dismissOutside(event: Event) {
       const target = event.target as Element
-      if (
-        !element.contains(target) &&
-        !target.closest('[role="menu"],[role="listbox"]')
-      ) {
+      if (!element.contains(target) && !target.closest(navigationPopup)) {
         setOpen(false)
       }
     }
@@ -106,7 +105,7 @@ export function Header({
         if (
           event.key === 'Escape' &&
           open &&
-          header.current!.contains(event.target as Node)
+          !(event.target as Element).closest(navigationPopup)
         ) {
           setOpen(false)
           mobile.current!.focus()

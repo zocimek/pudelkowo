@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { isolateModalContent, useOverlayContainer } from './useOverlayContainer'
 
@@ -8,6 +9,7 @@ export type ConfirmationProps = {
   cancel: string
   onConfirm: () => void
   destructive?: boolean
+  focusAfterConfirm?: () => HTMLElement | null
 }
 
 export function Confirmation({
@@ -17,7 +19,9 @@ export function Confirmation({
   cancel,
   onConfirm,
   destructive,
+  focusAfterConfirm,
 }: ConfirmationProps) {
+  const confirmed = useRef(false)
   const { triggerRef, container } = useOverlayContainer()
   return (
     <AlertDialog.Root>
@@ -32,6 +36,14 @@ export function Confirmation({
         <AlertDialog.Overlay data-modal-overlay="" />
         <AlertDialog.Content
           ref={isolateModalContent}
+          onCloseAutoFocus={(event) => {
+            const destination = confirmed.current && focusAfterConfirm?.()
+            confirmed.current = false
+            if (destination && destination.isConnected) {
+              event.preventDefault()
+              destination.focus()
+            }
+          }}
           aria-modal="true"
           data-confirmation=""
         >
@@ -44,7 +56,10 @@ export function Confirmation({
             <AlertDialog.Action
               data-control="button"
               data-variant={destructive ? 'destructive' : 'primary'}
-              onClick={onConfirm}
+              onClick={() => {
+                confirmed.current = true
+                onConfirm()
+              }}
             >
               {action}
             </AlertDialog.Action>

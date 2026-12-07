@@ -13,7 +13,7 @@ The visible label names the input. A controlled value accepts an optional error.
 
 ## Keyboard, content and reflow
 
-Tab to the input and type with the native editing keys. Keep the localized error precise about the field and the correction. Updating the error preserves the same input and focus. The target has a 48 px minimum in both dimensions. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
+Tab to the input and type with the native editing keys. Keep the localized error precise about the field and the correction. Updating the error preserves the same input and focus. Standard fields have a 48 px minimum target. In the Assembly editor, compact fields keep the same text size and use a 24 px minimum with a precise pointer and 48 px on touch. Use sizing="content" for a short answer or program input. The field grows with the actual typed text up to its available width. Check localized content at 320 px with keyboard focus visible. [B02, B04–B07](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
 
 Use type="email" or type="password" for credentials, required for mandatory input, and the appropriate autoComplete value (such as username or current-password). Keep the label visible. Use an ordinary text field for literal program input.
 

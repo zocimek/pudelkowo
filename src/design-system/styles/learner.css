@@ -135,6 +135,16 @@
 [data-theme-picker] {
   max-width: 100%;
 }
+[data-theme-picker] [data-select-field] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--layout-lab-group);
+}
+[data-theme-picker] label {
+  color: var(--text-secondary);
+  font: var(--type-meta);
+}
 [data-learner-main] {
   margin-inline: auto;
   max-width: 82rem;

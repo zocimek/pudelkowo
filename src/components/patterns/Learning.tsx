@@ -37,6 +37,7 @@ export function NumericAnswerForm({
   value,
   error,
   required,
+  signed = false,
   onChange,
   onCheck,
   checkLabel,
@@ -45,6 +46,7 @@ export function NumericAnswerForm({
   value: string
   error?: string
   required?: boolean
+  signed?: boolean
   onChange: (value: string) => void
   onCheck: () => void
   checkLabel: string
@@ -60,7 +62,7 @@ export function NumericAnswerForm({
       <TextField
         label={label}
         value={value}
-        inputMode="numeric"
+        inputMode={signed ? 'text' : 'numeric'}
         required={required}
         error={error}
         onChange={onChange}

@@ -57,8 +57,23 @@ The only changes from 0246822 to c9f8c35 are the Button unit test and this track
 ### Phase 4: Component foundation revision
 
 - [x] 4.1 Migrate the shared controls, Lab, navigation and educational forms to the owner’s revised foundation.
-- [ ] 4.2 Compare the built screens and open controls at matching sizes, verify accessibility and dependencies, obtain incremental review and publish evidence on PR #55.
+- [x] 4.2 Compare the built screens and open controls at matching sizes, verify accessibility and dependencies, obtain incremental review and publish evidence on PR #55.
 
 **Owner revision, 7 December.** The owner retained Orbita’s palette, type and 24/48 px contract and approved a shadcn/ui foundation using Radix Primitives. The starting revision is 430b038. Capture the same scenes at 1440, 768 and 320 px before applying the new components. The final gate includes open/select/dismiss journeys, built catalog and app checks, contrast, token guard, CI and a clean-checkout review.
 
 **4.1 implementation and verification, 7 December.** Four pinned Radix packages power the adapted Select, More menu, context tabs and confirmation. Base controls, Patterns and full screens share the Lab editor and educational response form. A clean install under the seven-day policy, dependency audit, per-file coverage and token guard passed. All 18 application browser cases passed serially. Browser review exposed the Library filter name, the missing Select documentation Controls and the signed value crossing the memory face at 200%. The corrected box comparison passed eight focused geometry and contrast cases. The PR records the final catalog run, before/after boards and incremental independent review against their commit.
+
+**4.2 verification and review corrections, 7 December.** [Matched screenshots and open controls](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7492024376) compare 430b038 and 50b672f. On 50b672f all 150 catalog browser checks and 18 application cases passed. The isolated probe rejected a literal color and reported an unnamed button in both themes. The original contributor’s four experiment stories passed against the revised components in both themes (62 stories including the regular 58). Four short-phone filter-to-task journeys preserved locale and theme; no experiment code entered the product.
+
+[Independent Opus source review of 50b672f](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7492223748) requested visible Theme and Pace labels and corrections to focus, CSS exception scope, dependency placement and notices. This patch restores the labels, gives the empty program a stable keyboard destination, tests standalone Escape and modal cleanup, and scopes structural exceptions to their actual consumers. The [PR description](https://github.com/zocimek/pudelkowo/pull/55) records the exact corrective revision, final re-review verdict, latest screenshots and CI artifact.
+
+### Phase 5: Discoverable Assembly operands
+
+- [x] 5.1 Replace the raw arithmetic operand with one inline choice of box value or editable integer. Preserve the source draft, execution context on open/dismiss, and literal text from the official instructions.
+- [x] 5.2 Verify the shared field recipes, visible labels, open list states and effective theme with matched browser captures, keyboard/touch, code review and CI.
+
+**Owner iteration, 7 December.** Compare against 50b672f. The existing Assembly Laboratory specification and #45 determine the supported forms. The design exposes them without expanding runtime semantics. Verify actual edits and cancellation separately, and inspect controls side by side at desktop and small-phone widths.
+
+**5.1–5.2 implementation evidence, 7 December.** Arithmetic and conditional rows now share a typed box-or-number OperandField. Numeric drafts retain the exact input through blur and validation, including a partial minus and invalid letters. The browser journey confirms dismissing the list preserves the observed step. Literal output uses its separate text input. The product and base stories expose the operand states and side-by-side standard/compact anatomy. Theme, header selection, portalled options and actual page surfaces share one preference.
+
+The 272-case Chromium matrix passed. At 320 px a long literal initially made the document 1264 px wide. After correcting the shared intrinsic input measure the value remains editable inside a 320 px page. Local verification covered both themes, enlarged text, keyboard and touch, 70 unit tests with per-file coverage and 81 token guard tests. Repeated native macOS Firefox content crashes stopped local retries; the full cross-engine gate runs on Linux. Exact-head test counts, screenshots, independent review and CI artifacts belong to the [PR handoff](https://github.com/zocimek/pudelkowo/pull/55).

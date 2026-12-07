@@ -12,38 +12,29 @@ export const componentClasses = new Set(
 export const structuralDeclarations = new Set([
   'vector-effect: non-scaling-stroke',
   'stroke-linejoin: round',
-  'height: 100%',
   'text-align: center',
   'flex-direction: column',
   'min-inline-size: 0',
   'font-variant-numeric: tabular-nums',
   'align-self: start',
   'width: auto',
-  'border: 0',
   'align-items: baseline',
   'margin-inline-start: auto',
   'margin-inline-start: 0',
   'padding-inline-start: 0',
   'border-inline-start: 0',
   'align-content: start',
-  'overflow: clip',
 
   'display: none',
   'display: inline-grid',
   'position: relative',
   'position: static',
-  'position: fixed',
-  'inset: 0',
   'text-align: start',
   'text-decoration: none',
   'height: fit-content',
-  'overflow: auto',
-  'overflow-y: auto',
-  'overflow: hidden',
   'justify-content: flex-end',
   'align-items: end',
   'justify-items: start',
-  'display: contents',
   'min-width: max-content',
   'position: absolute',
   'flex: none',
@@ -87,6 +78,63 @@ function scoped(path, reason, values) {
 
 // Each exception identifies its owner and the exact surface where it applies.
 export const exceptions = [
+  [
+    'src/design-system/styles/controls.css',
+    'outline: 0',
+    'Only pointer-highlighted list options remove the browser default outline. Keyboard highlighting retains the three-pixel focus ring.',
+    '[data-select-content][data-pointer-highlight] [data-select-item][data-highlighted]',
+  ],
+  ...scoped(
+    'src/design-system/styles/controls.css',
+    'Measure the actual input glyphs using the same font and whitespace. The editable input occupies its measured area on engines without field-sizing support.',
+    [
+      'min-height: max(\n    var(--control-editor-target-min),\n    calc(1lh + var(--layout-lab-group) + 2 * var(--control-border-width))\n  )',
+      'content: attr(data-input-measure)',
+      'visibility: hidden',
+      'white-space: pre',
+      'height: 100%',
+    ],
+  ),
+  ...scoped(
+    'src/design-system/styles/lab.css',
+    'Join the number and its adjacent source picker into one field while leaving both keyboard and pointer targets independent.',
+    [
+      'border-start-end-radius: 0',
+      'border-end-end-radius: 0',
+      'border-start-start-radius: 0',
+      'border-end-start-radius: 0',
+    ],
+  ),
+  ...scoped(
+    'src/design-system/styles/controls.css',
+    'Keep modal surfaces in the viewport and bound the option list to its scroll area.',
+    ['overflow: hidden', 'position: fixed', 'inset: 0', 'overflow: auto'],
+  ),
+  ...scoped(
+    'src/design-system/styles/lab.css',
+    'The verb shares its instruction chip and the selected row perimeter occupies that row.',
+    ['border: 0', 'inset: 0'],
+  ),
+  ...scoped(
+    'src/design-system/styles/memory.css',
+    'The decorative projection tracks its value container without clipping the numeral.',
+    ['inset: 0', 'height: 100%'],
+  ),
+  ...scoped(
+    'src/design-system/styles/learner.css',
+    'Let the menu scroll at the viewport edge and keep the compact header on its parent grid.',
+    ['overflow-y: auto', 'display: contents'],
+  ),
+  ...scoped(
+    '.storybook/preview.css',
+    'Show the flat comparison value on its original surface without a perspective wrapper.',
+    ['display: contents'],
+  ),
+  ...scoped(
+    'stories/account/account.css',
+    'Contain the practice context surface within the rounded workspace.',
+    ['overflow: clip'],
+  ),
   ...scoped(
     'src/design-system/styles/controls.css',
     'The pressed primary action keeps its contrasting inner edge independently of the focus outline.',
@@ -155,7 +203,6 @@ export const exceptions = [
     'src/design-system/styles/lab.css',
     'Size operands for their actual glyphs while preserving the editor pointer target and text enlargement.',
     [
-      'min-height: max(\n    var(--control-editor-target-min),\n    calc(1lh + var(--layout-lab-group))\n  )',
       'min-width: max(\n    var(--control-editor-target-min),\n    calc(2ch + var(--inset-panel))\n  )',
     ],
   ),
@@ -295,7 +342,8 @@ export const exceptions = [
     'theme-color [(prefers-color-scheme: dark)]: #171b28',
     'The dark OS preference selects the dark production canvas for browser chrome.',
   ],
-].map(([path, value, reason]) => ({
+].map(([path, value, reason, selector]) => ({
+  selector,
   path,
   value,
   reason,

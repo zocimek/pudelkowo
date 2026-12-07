@@ -45,7 +45,6 @@ export function LearnerShell({
           <div data-theme-picker="">
             <Select
               label={t.theme}
-              hideLabel
               value={theme}
               options={(['system', 'light', 'dark'] as const).map((value) => ({
                 value,

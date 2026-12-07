@@ -1,4 +1,5 @@
 import { Select, type SelectProps } from '../base/Select'
+import { OperandField, type OperandFieldProps } from './OperandField'
 import type { InstructionChoice } from './InstructionPalette'
 
 type Choice = Pick<
@@ -10,12 +11,10 @@ export type InstructionFieldsProps = {
   family: InstructionChoice<string>['family']
   box?: Choice
   comparison?: Choice
-  input?: {
+  operand?: OperandFieldProps & { prefix?: 'na' | 'o' }
+  text?: {
     label: string
     value: string
-    prefix?: 'na' | 'o'
-    invalid?: boolean
-    describedBy?: string
     onChange: (value: string) => void
   }
   jumps?: readonly {
@@ -43,7 +42,8 @@ export function InstructionFields({
   family,
   box,
   comparison,
-  input,
+  operand,
+  text,
   jumps,
 }: InstructionFieldsProps) {
   return (
@@ -53,16 +53,29 @@ export function InstructionFields({
       </span>
       {box && compact(box)}
       {comparison && compact(comparison)}
-      {input && (
+      {operand && (
         <span data-operand-phrase="">
-          {input.prefix && <span lang="pl">{input.prefix}</span>}
+          {operand.prefix && <span lang="pl">{operand.prefix}</span>}
+          <OperandField
+            locale={operand.locale}
+            sourceLabel={operand.sourceLabel}
+            numberLabel={operand.numberLabel}
+            value={operand.value}
+            onChange={operand.onChange}
+            invalid={operand.invalid}
+            describedBy={operand.describedBy}
+          />
+        </span>
+      )}
+      {text && (
+        <span data-input-measure={text.value}>
           <input
+            data-control-input=""
+            data-density="compact"
             data-operand=""
-            aria-label={input.label}
-            aria-invalid={input.invalid}
-            aria-describedby={input.describedBy}
-            value={input.value}
-            onChange={(event) => input.onChange(event.currentTarget.value)}
+            aria-label={text.label}
+            value={text.value}
+            onChange={(event) => text.onChange(event.currentTarget.value)}
           />
         </span>
       )}

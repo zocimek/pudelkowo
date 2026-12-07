@@ -2,12 +2,6 @@
 @tailwind utilities source(none);
 @source '../stories';
 
-html[data-theme='light'] {
-  color-scheme: light;
-}
-html[data-theme='dark'] {
-  color-scheme: dark;
-}
 body.sb-show-main {
   background: var(--surface-canvas);
   color: var(--text-primary);
@@ -303,4 +297,26 @@ body.sb-show-main {
 [data-appearance='flat'] [data-box] strong {
   display: block;
   text-align: start;
+}
+
+[data-control-anatomy],
+[data-control-anatomy] fieldset > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--layout-lab-subgroup);
+  align-items: end;
+}
+[data-control-anatomy] {
+  align-items: start;
+}
+[data-control-anatomy] fieldset {
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--inset-panel);
+  border: var(--control-border-width) solid var(--border-divider);
+  border-radius: var(--shape-group);
+  background: var(--surface-panel);
+}
+[data-control-anatomy] legend {
+  font: var(--type-subheading);
 }

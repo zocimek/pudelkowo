@@ -87,7 +87,7 @@ export function RowFields({
         }}
       />
       {issue && (
-        <span id={problemId} data-field-error="">
+        <span id={problemId} lang={locale} data-field-error="">
           {issue}
         </span>
       )}

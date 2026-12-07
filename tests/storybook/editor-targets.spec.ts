@@ -1,14 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 import { catalog } from './deployment'
 
-function build(args: string) {
+function build(args: string, locale: 'pl' | 'en' = 'en') {
   return (
     catalog +
     'iframe.html?' +
     new URLSearchParams({
       id: 'screens-laboratory--build',
       viewMode: 'story',
-      globals: 'locale:en;theme:light',
+      globals: 'locale:' + locale + ';theme:light',
       args,
     })
   )
@@ -66,7 +66,7 @@ async function checkControls(page: Page, minimum: number) {
     ),
   ).toHaveCount(4)
   const ordinary = page.locator(
-    '[data-labor-actions] button, [data-labor-anatomy=palette] button, [data-labor-input] input, [data-labor-modes] button',
+    '[data-labor-actions] button, [data-instruction-palette] button, [data-labor-input] input, [data-labor-modes] button',
   )
   expect(
     await ordinary.evaluateAll((elements) =>
@@ -199,3 +199,56 @@ test('keyboard context switching preserves the trace number column', async ({
   await expect(buildTab).toBeFocused()
   await expect(buildTab).toHaveAttribute('aria-selected', 'true')
 })
+
+test('confirming an empty program returns keyboard focus to the first palette choice after the dialog unmounts', async ({
+  page,
+}) => {
+  await page.goto(build('preset:scratch'))
+  const clear = page.getByRole('button', { name: 'Start empty', exact: true })
+  await clear.press('Enter')
+  const dialog = page.getByRole('alertdialog')
+  await dialog.getByRole('button', { name: 'Start empty' }).press('Enter')
+  await expect(dialog).toHaveCount(0)
+  await expect(
+    page.getByText('Your program is empty. Add its first instruction.'),
+  ).toBeVisible()
+  const first = page.getByRole('button', { name: 'Wczytaj do', exact: true })
+  await expect(first).toBeFocused()
+  // Verify the settled destination after the dialog's deferred focus restoration.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  )
+  await expect(first).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('button', { name: 'Line 01', exact: true }),
+  ).toBeFocused()
+})
+for (const locale of ['pl', 'en'] as const) {
+  test(
+    'the playback-speed label is visible and every selected view has a panel Tab stop in ' +
+      locale,
+    async ({ page }) => {
+      await page.goto(build('preset:repaired', locale))
+      const tabs = page.getByRole('tab')
+      await expect(tabs).toHaveCount(3)
+      for (const tab of await tabs.all()) {
+        await tab.click()
+        await tab.press('Tab')
+        await expect(page.getByRole('tabpanel')).toBeFocused()
+      }
+      await page.getByRole('tab').nth(1).click()
+      const label = locale === 'pl' ? 'Tempo pokazu' : 'Playback speed'
+      const speed = page.getByRole('combobox', { name: label })
+      await expect(page.getByText(label, { exact: true })).toBeVisible()
+      await expect(speed).toHaveAccessibleName(label)
+      await speed.press('Space')
+      await expect(page.getByRole('listbox')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(speed).toBeFocused()
+    },
+  )
+}

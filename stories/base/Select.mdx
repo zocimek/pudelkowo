@@ -9,8 +9,10 @@ Use Select for choosing one value from a finite set. Use TextField for an author
 
 The [shadcn Select](https://ui.shadcn.com/docs/components/radix/select) composition uses Radix Trigger, Content, Viewport, ItemText and ItemIndicator. Orbita supplies all surfaces, type and interaction states. Group related options using their group label. A check identifies the chosen value; the focus outline follows keyboard movement. The list opens towards available space and scrolls on short screens. A portal in the nearest learner shell preserves its language and theme.
 
-Press Enter, Space or an arrow to open. Type to find an option, move with arrows, choose with Enter or Space, and dismiss with Escape. The trigger receives focus after dismissal. Touch opens the same option list. Set lang on an official Polish opcode in the English UI. For invalid values connect the trigger to visible recovery instructions using aria-describedby. A disabled trigger stays in place and cannot open.
+Press Enter, Space or an arrow to open. Type to find an option, move with arrows, choose with Enter or Space, and dismiss with Escape. The trigger receives focus after dismissal. An option can use displayLabel for a short trigger while its full label stays available in the list and for typeahead. When choosing an option reveals an editable value, use focusAfterSelect to put focus in that field after the list closes. Touch opens the same option list. Set lang on an official Polish opcode in the English UI. For invalid values connect the trigger to visible recovery instructions using aria-describedby. A disabled trigger stays in place and cannot open.
 
 <Canvas of={Examples.Playground} />
 <Controls of={Examples.Playground} />
 <ArgTypes of={Examples} />
+
+<Canvas of={Examples.ControlAnatomy} />

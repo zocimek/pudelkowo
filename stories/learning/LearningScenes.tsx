@@ -56,6 +56,7 @@ function NumberAttempt({
   return (
     <>
       <NumericAnswerForm
+        signed
         label={t.answer}
         value={attempt.value}
         error={error}

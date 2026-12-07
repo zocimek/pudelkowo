@@ -107,6 +107,7 @@ export function Editor({
                   <span data-move-buttons="">
                     <Button
                       iconOnly
+                      density="compact"
                       variant="ghost"
                       label={label(t.up)}
                       disabled={!index}
@@ -115,6 +116,7 @@ export function Editor({
                     />
                     <Button
                       iconOnly
+                      density="compact"
                       variant="ghost"
                       label={label(t.down)}
                       disabled={index === rows.length - 1}

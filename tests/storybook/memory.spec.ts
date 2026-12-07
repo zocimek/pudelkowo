@@ -39,6 +39,7 @@ async function physicalFaces(box: Locator) {
       front: face(front),
       side: face(side),
       text: rgb(getComputedStyle(value).color),
+      paintedText: bounds(value),
       textSurface: rgb(getComputedStyle(value).backgroundColor),
     }
   })
@@ -84,7 +85,7 @@ for (const theme of ['light', 'dark']) {
           '[data-appearance="physical"] [data-box]',
         )
         for (const box of await physical.all()) {
-          const { front, top, side, text, textSurface } =
+          const { front, top, side, text, textSurface, paintedText } =
             await physicalFaces(box)
           expect(top.bounds.top).toBeLessThan(front.bounds.top)
           expect(side.bounds.right).toBeGreaterThan(front.bounds.right)
@@ -95,6 +96,8 @@ for (const theme of ['light', 'dark']) {
           }
           expect(side.fill).not.toEqual(front.fill)
           expect(textSurface).toEqual(front.fill)
+          expect(paintedText.left).toBeGreaterThan(front.bounds.left)
+          expect(paintedText.right).toBeLessThan(front.bounds.right)
           expect(contrast(text, front.fill)).toBeGreaterThanOrEqual(4.5)
           const letter = await box.getAttribute('data-box')
           expect(front.width).toBe(

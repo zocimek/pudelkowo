@@ -187,7 +187,7 @@ export function LabExample({
           </section>
         }
         editor={
-          <section ref={editor} aria-label={c.program}>
+          <section ref={editor} aria-label={c.program} data-assembly-editor="">
             <h2>{c.program}</h2>
             {program.map((name, index) =>
               removed.includes(index) ? null : (

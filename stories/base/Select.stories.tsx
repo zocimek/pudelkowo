@@ -5,8 +5,12 @@ import { designCopy } from '../../src/locales/design'
 import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
 import { operations } from '../laboratory/fixtures'
-import { SelectExample } from '../fixtures/controls'
+import {
+  ControlAnatomy as ControlsExample,
+  SelectExample,
+} from '../fixtures/controls'
 const argTypes = {
+  focusAfterSelect: { control: false },
   label: { control: 'text' },
   density: { control: 'select', options: ['standard', 'compact'] },
   disabled: { control: 'boolean' },
@@ -96,6 +100,16 @@ export const LongOption: StoryObj<typeof meta> = {
     await expect(canvas.getByRole('combobox')).toHaveTextContent(
       designCopy[context.globals.locale === 'pl' ? 'pl' : 'en'].longOption,
     )
+    await scan(context, 'initial')
+  },
+}
+
+export const ControlAnatomy: StoryObj<typeof meta> = {
+  parameters: { checkpoints: inventory['base-select--control-anatomy'] },
+  render: (_, { globals }) => (
+    <ControlsExample locale={globals.locale === 'pl' ? 'pl' : 'en'} />
+  ),
+  play: async (context) => {
     await scan(context, 'initial')
   },
 }

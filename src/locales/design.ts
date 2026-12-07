@@ -1,6 +1,9 @@
 import type { Locale } from './index'
 
 const en = {
+  standard: 'Standard controls',
+  compact: 'Compact controls',
+  reset: 'Reset',
   box: 'Box',
   previous: 'Previously',
   compare: 'Memory boxes',
@@ -18,6 +21,9 @@ const en = {
 export const designCopy: Record<Locale, typeof en> = {
   en,
   pl: {
+    standard: 'Zwykłe kontrolki',
+    compact: 'Kompaktowe kontrolki',
+    reset: 'Przywróć',
     box: 'Pudełko',
     previous: 'Poprzednio',
     compare: 'Pudełka pamięci',

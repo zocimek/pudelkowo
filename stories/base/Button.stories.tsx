@@ -7,6 +7,7 @@ import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
 
 const argTypes = {
+  density: { control: 'select', options: ['standard', 'compact'] },
   label: { control: 'text' },
   'aria-describedby': {
     control: false,
@@ -39,6 +40,7 @@ const meta = {
         <p>{copy.synthetic}</p>
         <Button
           type={args.type}
+          density={args.density}
           variant={args.variant}
           icon={args.iconOnly ? <StepForward /> : args.icon}
           iconOnly={args.iconOnly}

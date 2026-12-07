@@ -60,6 +60,21 @@ it('checks a short numeric answer inside the learner shell', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Check' }))
   expect(checked).toHaveBeenCalledOnce()
 })
+it('allows a sign on the keyboard when the exercise accepts signed integers', () => {
+  render(
+    <NumericAnswerForm
+      signed
+      label="Integer"
+      checkLabel="Check"
+      value="-4"
+      onChange={vi.fn()}
+      onCheck={vi.fn()}
+    />,
+  )
+  const answer = screen.getByRole('textbox', { name: 'Integer' })
+  expect(answer.getAttribute('inputmode')).toBe('text')
+  expect(answer.getAttribute('value')).toBe('-4')
+})
 it('places the observed result before all editable fields and detailed trace', () => {
   render(
     <Lab

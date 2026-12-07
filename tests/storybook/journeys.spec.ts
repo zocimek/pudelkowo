@@ -78,7 +78,7 @@ for (const locale of ['pl', 'en'])
           )
           await expect(
             editor.locator('[aria-current="step"] legend'),
-          ).toHaveText(pl ? 'Linia 2 · Następna' : 'Line 2 · Next')
+          ).toHaveText(pl ? 'Linia 02 · Następna' : 'Line 02 · Next')
           await testInfo.attach('keyboard-and-summary', {
             body: JSON.stringify({
               sequence: [
@@ -128,7 +128,7 @@ test('keyboard focus survives removing a line and restoring the example', async 
     catalog + 'id=patterns-lab--ready&globals=locale:en;theme:light',
   )
   const editor = page.getByRole('region', { name: 'Program' })
-  await editor.getByRole('button', { name: 'Remove line 1' }).press('Enter')
+  await editor.getByRole('button', { name: 'Remove line 01' }).press('Enter')
   const restore = editor.getByRole('button', {
     name: 'Restore example program',
   })

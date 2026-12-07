@@ -9,6 +9,8 @@ import { inventory } from '../../.storybook/inventory'
 import { scan } from '../fixtures/checkpoint'
 import { FieldExample } from '../fixtures/controls'
 const argTypes = {
+  sizing: { control: 'select', options: ['standard', 'content'] },
+  density: { control: 'select', options: ['standard', 'compact'] },
   label: { control: 'text' },
   value: { control: 'text' },
   error: { control: 'text' },

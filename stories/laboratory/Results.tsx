@@ -74,7 +74,9 @@ export function Results({
   )
   return (
     <section data-labor-anatomy="results">
-      <h2>{t.summary}</h2>
+      <h2 data-view-heading="" tabIndex={-1}>
+        {t.summary}
+      </h2>
       <p>
         {t.local} · {t.provenance}
       </p>

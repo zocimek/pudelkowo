@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
+import { StoryAppearance } from '../../.storybook/appearance'
+import { parseAppearance } from '../../src/localePreference'
 import {
   LearnerShell,
   type Appearance,
@@ -19,12 +21,10 @@ const routeStories: Record<Destination, string> = {
 export function storyHref(
   id: string,
   locale: Locale,
-  appearance: Appearance = 'system',
+  theme: Appearance = parseAppearance(
+    document.documentElement.dataset.shellTheme,
+  ),
 ) {
-  const theme =
-    appearance === 'system'
-      ? document.documentElement.dataset.theme
-      : appearance
   const url = new URL('iframe.html', document.baseURI)
   url.searchParams.set('id', id)
   url.searchParams.set('viewMode', 'story')
@@ -44,8 +44,10 @@ function ActiveStory({
   children,
 }: Props) {
   const [locale, setLocale] = useState(startingLocale)
-  const [appearance, setAppearance] = useState<Appearance>('system')
-  const href = (id: string) => storyHref(id, locale, appearance)
+  const appearance = useContext(StoryAppearance)
+  if (!appearance)
+    throw new Error('StoryShell requires the preview appearance provider')
+  const href = (id: string) => storyHref(id, locale, appearance.preference)
   const links = Object.fromEntries(
     Object.entries(routeStories).map(([name, id]) => [name, href(id)]),
   )
@@ -54,8 +56,8 @@ function ActiveStory({
       section={section}
       locale={locale}
       onLocaleChange={setLocale}
-      appearance={appearance}
-      onAppearanceChange={setAppearance}
+      appearance={appearance.preference}
+      onAppearanceChange={appearance.change}
       links={links}
       profileLabel={profileLabel}
     >

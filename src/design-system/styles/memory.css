@@ -29,7 +29,7 @@
   position: relative;
   display: grid;
   min-height: calc(var(--control-target-min) + var(--inset-panel));
-  align-items: center;
+  place-items: center;
   padding: var(--layout-lab-region) var(--layout-lab-section)
     var(--inset-control) var(--layout-inline);
 }

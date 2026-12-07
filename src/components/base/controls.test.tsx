@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   cleanup,
@@ -6,6 +7,7 @@ import {
   render,
   screen,
   within,
+  waitFor,
 } from '@testing-library/react'
 import { Button } from './Button'
 import { TextField } from './TextField'
@@ -171,4 +173,98 @@ it('places optional content in an initially closed native disclosure', () => {
   const details = screen.getByText('Hint').closest('details')
   expect(details?.open).toBe(false)
   expect(details?.textContent).toContain('Read A.')
+})
+
+it('displays the compact value and focuses a newly editable value after an explicit selection', async () => {
+  const change = vi.fn()
+  const resolveTarget = vi.fn<(value: string) => HTMLElement | null>()
+  render(
+    <div>
+      <TextField
+        label="Number"
+        value="-12"
+        onChange={vi.fn()}
+        sizing="content"
+      />
+      <Select
+        label="Source"
+        value="b"
+        options={[
+          { value: 'b', label: 'Box B', displayLabel: 'B' },
+          { value: 'n', label: 'Enter a number', displayLabel: '' },
+        ]}
+        onChange={change}
+        focusAfterSelect={resolveTarget}
+      />
+    </div>,
+  )
+  const trigger = screen.getByRole('combobox', { name: 'Source' })
+  const number = screen.getByRole('textbox', { name: 'Number' })
+  expect(trigger.textContent).toBe('B')
+  fireEvent.pointerDown(trigger, {
+    button: 0,
+    pointerType: 'mouse',
+    ctrlKey: false,
+  })
+  fireEvent.keyDown(trigger, { key: 'Enter' })
+  let list = await screen.findByRole('listbox')
+  fireEvent.pointerMove(within(list).getByRole('option', { name: 'Box B' }))
+  expect(list.hasAttribute('data-pointer-highlight')).toBe(true)
+  fireEvent.keyDown(list, { key: 'ArrowDown' })
+  expect(list.hasAttribute('data-pointer-highlight')).toBe(false)
+  fireEvent.keyDown(list, { key: 'Escape' })
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+  expect(resolveTarget).not.toHaveBeenCalled()
+  for (const target of [number, null]) {
+    resolveTarget.mockReturnValueOnce(target)
+    fireEvent.keyDown(trigger, { key: 'Enter' })
+    list = await screen.findByRole('listbox')
+    fireEvent.keyDown(
+      within(list).getByRole('option', { name: 'Enter a number' }),
+      { key: 'Enter' },
+    )
+    await waitFor(() => expect(document.activeElement).toBe(target ?? trigger))
+  }
+  expect(resolveTarget.mock.calls).toEqual([['n'], ['n']])
+  expect(change).toHaveBeenLastCalledWith('n')
+})
+
+it('sends closed-trigger typeahead to its new editable field and cancels the next opening normally', async () => {
+  function Example() {
+    const [value, setValue] = useState('b')
+    return (
+      <div>
+        <Select
+          label="Source"
+          value={value}
+          onChange={setValue}
+          focusAfterSelect={(next) =>
+            next === 'n' ? document.querySelector('input') : null
+          }
+          options={[
+            { value: 'b', label: 'Box B' },
+            { value: 'n', label: 'Number' },
+          ]}
+        />
+        {value === 'n' && (
+          <TextField label="Number" value="" onChange={vi.fn()} />
+        )}
+      </div>
+    )
+  }
+  render(<Example />)
+  const trigger = screen.getByRole('combobox', { name: 'Source' })
+  trigger.focus()
+  fireEvent.keyDown(trigger, { key: 'n' })
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole('textbox', { name: 'Number' }),
+    ),
+  )
+  fireEvent.keyDown(trigger, { key: 'Enter' })
+  const list = await screen.findByRole('listbox')
+  fireEvent.keyDown(list, { key: 'Escape' })
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+  fireEvent.keyDown(trigger, { key: 'b' })
+  await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull())
 })

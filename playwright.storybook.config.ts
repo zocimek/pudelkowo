@@ -10,8 +10,10 @@ export default defineConfig({
       name: browserName,
       testMatch: [
         '**/app-contrast.spec.ts',
+        '**/appearance.spec.ts',
         '**/foundations.spec.ts',
         '**/overlays.spec.ts',
+        '**/operand.spec.ts',
       ],
       use: { browserName },
     })),

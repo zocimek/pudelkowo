@@ -27,6 +27,35 @@ test('Radix provides popup measurements without supplying AlgoLab paint or arbit
     ],
   )
 })
+test('only an individual pointer-highlighted option may suppress its native outline', () => {
+  const file = 'src/design-system/styles/controls.css'
+  const selector =
+    '[data-select-content][data-pointer-highlight] [data-select-item][data-highlighted]'
+  assert.deepEqual(scan(file, selector + '{outline:0}', policy), [])
+  for (const css of [
+    'button:focus-visible{outline:0}',
+    selector + ',button{outline:0}',
+    selector + '{outline:0!important}',
+  ]) {
+    assert.deepEqual(scan(file, css, policy), ['outline: 0'])
+  }
+})
+
+test('overlay and editor geometry stays scoped to its consumer', () => {
+  const values = [
+    'position: fixed',
+    'border: 0',
+    'inset: 0',
+    'display: contents',
+    'height: 100%',
+    'overflow: hidden',
+  ]
+  assert.deepEqual(
+    scan('stories/account/account.css', 'p{' + values.join(';') + '}', policy),
+    values,
+  )
+})
+
 for (const path of [
   'stories/laboratory/laboratory.css',
   'src/design-system/styles/controls.css',

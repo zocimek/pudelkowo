@@ -21,3 +21,5 @@ When a content spec precedes its first public release, trace the populated brows
 For a Lab preview at step zero, compare the localized explanation with all four displayed box values and the exact output. Each box contains the integer zero while the output string is empty. Verify them together before advancing the first instruction.
 
 When macOS repeatedly displays Playwright/Firefox crash dialogs before a page opens, inspect the process name and faulting stack in DiagnosticReports. A test binary aborting at RegisterApplication or Chromium Mach bootstrap under the Codex seatbelt needs native launch approval. Exercise the preflight failure inside the sandbox and the normal browser entry point outside it; keep CI coverage intact.
+
+When a native macOS Firefox content process crashes after a page is already open, distinguish its XUL SIGSEGV from the pre-launch sandbox failure. On a repeated signature, stop local Firefox retries. Run the affected local checks with the Chromium and WebKit projects, retain Firefox in the shared configuration, and verify the same journeys in the Linux CI job. Record which engines actually passed.

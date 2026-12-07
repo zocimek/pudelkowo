@@ -21,7 +21,7 @@ export async function scan(
     requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
   )
   const doc = canvasElement.ownerDocument
-  const theme = doc.documentElement.dataset.theme
+  const theme = getComputedStyle(doc.documentElement).colorScheme
   const expectedTheme: unknown = expectedTestTheme() ?? theme
   if (
     (expectedTheme !== 'light' && expectedTheme !== 'dark') ||

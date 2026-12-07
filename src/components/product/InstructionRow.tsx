@@ -53,13 +53,12 @@ export function InstructionRow({
   }
   return (
     <fieldset
-      data-assembly-editor=""
       data-instruction=""
       data-executed={executed}
       aria-current={next ? 'step' : undefined}
     >
       <legend className="sr-only">
-        {copy.line} {line}
+        {copy.line} {number}
         {executed && ' · ' + copy.executed}
         {next && ' · ' + copy.next}
       </legend>
@@ -70,8 +69,9 @@ export function InstructionRow({
       <div data-row-sentence="">{children}</div>
       <Button
         iconOnly
+        density="compact"
         variant="ghost"
-        label={removeLabel ?? copy.remove + ' ' + line}
+        label={removeLabel ?? copy.remove + ' ' + number}
         icon={<X />}
         onClick={onRemove}
       />

@@ -101,8 +101,15 @@ function memberName(node) {
 
 export function scan(path, source, policy) {
   const issues = []
-  const record = (value) => {
-    if (!exceptions.some((e) => e.path === path && e.value === value))
+  const record = (value, selector) => {
+    if (
+      !exceptions.some(
+        (e) =>
+          e.path === path &&
+          e.value === value &&
+          (!e.selector || e.selector === selector),
+      )
+    )
       issues.push(value)
   }
   function classes(text) {
@@ -119,7 +126,7 @@ export function scan(path, source, policy) {
         record(word)
     }
   }
-  function declaration(prop, value) {
+  function declaration(prop, value, selector) {
     const key = prop + ': ' + value
     if (structuralDeclarations.has(key)) return
     const space = /^(layout-|inset-)/
@@ -190,7 +197,7 @@ export function scan(path, source, policy) {
       )
     )
       return
-    record(key)
+    record(key, selector)
   }
   function css(source) {
     const root = postcss.parse(source)
@@ -209,7 +216,11 @@ export function scan(path, source, policy) {
         ].includes(d.prop)
       )
         return
-      declaration(d.prop, d.value)
+      const selector =
+        !d.important && d.parent.type === 'rule'
+          ? d.parent.selector.replace(/\s+/g, ' ').trim()
+          : undefined
+      declaration(d.prop, d.value, selector)
     })
     root.walkAtRules('apply', (r) => classes(r.params))
   }

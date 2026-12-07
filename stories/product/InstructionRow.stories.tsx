@@ -50,7 +50,7 @@ const meta = {
         </InstructionRow>
       </ol>
     ) : (
-      <div>
+      <div data-assembly-editor="">
         <p>{designCopy[args.locale].synthetic}</p>
         <InstructionRow
           line={args.line}

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import * as Tabs from '@radix-ui/react-tabs'
 import {
   ArrowLeft,
@@ -12,6 +12,7 @@ import {
 import type { Locale } from '../../src/locales'
 import { letters, formatStep } from '../../src/components/product/step'
 import { Button } from '../../src/components/base/Button'
+import { TextField } from '../../src/components/base/TextField'
 import { Select } from '../../src/components/base/Select'
 import { ExecutionControls } from '../../src/components/product/ExecutionControls'
 import { Confirmation } from '../../src/components/base/Confirmation'
@@ -114,7 +115,6 @@ export function Laboratory({
       : null,
   )
   const [stale, setStale] = useState(false)
-  const inputErrorId = useId()
   const [edited, setEdited] = useState(false)
   const [taskOpen, setTaskOpen] = useState(
     () => !window.matchMedia('(max-width: 47rem)').matches,
@@ -192,7 +192,7 @@ export function Laboratory({
     focus(
       id
         ? '[data-row-selector="' + id + '"]'
-        : '[data-labor-anatomy="palette"] button',
+        : '[data-instruction-palette] button',
     )
   }
   function go(dest: View) {
@@ -294,23 +294,16 @@ export function Laboratory({
             />
           </>
         ) : (
-          <label>
-            {t.manual}
-            <input
-              value={manual}
-              aria-invalid={!validInput}
-              aria-describedby={validInput ? undefined : inputErrorId}
-              onChange={(e) => {
-                setManual(e.target.value)
-                rewind()
-              }}
-            />
-          </label>
-        )}
-        {testInput === null && !validInput && (
-          <p id={inputErrorId} data-field-error="">
-            {t.invalidInput}
-          </p>
+          <TextField
+            label={t.manual}
+            sizing="content"
+            value={manual}
+            error={validInput ? undefined : t.invalidInput}
+            onChange={(value) => {
+              setManual(value)
+              rewind()
+            }}
+          />
         )}
         {!isText && !loop && preset !== 'longValue' && (
           <small>{sampleInputs}</small>
@@ -422,7 +415,12 @@ export function Laboratory({
                     description={t.clearDescription}
                     action={t.clear}
                     cancel={t.cancel}
-                    onConfirm={() => change([], undefined, true)}
+                    onConfirm={() => change([], undefined)}
+                    focusAfterConfirm={() =>
+                      host.current?.querySelector<HTMLButtonElement>(
+                        '[data-instruction-palette] button',
+                      ) ?? null
+                    }
                   />
                 )}
               </div>
@@ -527,7 +525,6 @@ export function Laboratory({
                       }
                     />
                     <Select
-                      hideLabel
                       label={t.pace}
                       value={speed}
                       onChange={setSpeed}
@@ -620,7 +617,7 @@ export function Laboratory({
               </ol>
             </section>
           </Tabs.Content>
-          <Tabs.Content value="check" data-view-heading="" tabIndex={-1}>
+          <Tabs.Content value="check">
             <Results
               locale={locale}
               cases={cases}

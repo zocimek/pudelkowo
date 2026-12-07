@@ -24,9 +24,11 @@ export function readLocale(): Locale {
 export function saveLocale(locale: Locale) {
   return save(languageKey, locale)
 }
-export function readAppearance(): Appearance {
-  const value = read(themeKey)
+export function parseAppearance(value: unknown): Appearance {
   return value === 'light' || value === 'dark' ? value : 'system'
+}
+export function readAppearance() {
+  return parseAppearance(read(themeKey))
 }
 export function saveAppearance(value: Appearance) {
   return save(themeKey, value)

@@ -9,6 +9,7 @@ export type ButtonProps = {
   pressed?: boolean
   lang?: Locale
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive'
+  density?: 'standard' | 'compact'
   icon?: ReactNode
   iconOnly?: boolean
   onClick?: () => void
@@ -20,6 +21,7 @@ export function Button({
   type = 'button',
   disabled = false,
   variant = 'primary',
+  density,
   pressed,
   icon,
   iconOnly,
@@ -30,6 +32,7 @@ export function Button({
     <button
       data-control="button"
       data-variant={variant}
+      data-density={density}
       type={type}
       disabled={disabled}
       aria-describedby={describedBy}

@@ -16,7 +16,7 @@ export function InstructionPalette<T extends string>({
   onAdd: (value: T) => void
 }) {
   return (
-    <aside data-labor-anatomy="palette" data-instruction-palette="">
+    <aside data-instruction-palette="">
       <h2>{title}</h2>
       {groups.map(({ label, choices }) => (
         <div key={label} data-palette-group="">

@@ -24,7 +24,7 @@ function luminance(rgb: number[]) {
   return r! * 0.2126 + g! * 0.7152 + b! * 0.0722
 }
 export async function verifyAppearance(input: HTMLElement, error: HTMLElement) {
-  const theme = document.documentElement.dataset.theme
+  const theme = getComputedStyle(document.documentElement).colorScheme
   if (theme !== 'light' && theme !== 'dark')
     throw new Error('Missing effective theme')
   const palette = colors[theme]

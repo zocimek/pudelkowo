@@ -1,3 +1,4 @@
+import type { OperandDraft } from '../../src/components/product/OperandField'
 import type { Snapshot } from '../../src/components/product/step'
 import type { Locale } from '../../src/locales'
 import { labText } from './copy'
@@ -18,7 +19,7 @@ export type Row = {
   id: string
   op: Op
   box: string
-  source: string
+  source: OperandDraft
   text: string
   compare: string
   yes: string
@@ -66,7 +67,7 @@ export function row(op: Op, id: string): Row {
     id,
     op,
     box: op === 'read' ? 'A' : 'B',
-    source: 'A',
+    source: { kind: 'box', value: 'A' },
     text: '',
     compare: '=',
     yes: 'end',
@@ -78,7 +79,12 @@ export function initialRows(preset: Preset): Row[] {
   if (preset === 'empty') return []
   if (preset === 'branchTrue' || preset === 'branchFalse') {
     const rows = make(['read', 'condition', 'print', 'print'])
-    Object.assign(rows[1]!, { box: 'A', source: '2', yes: 'r4', no: 'r3' })
+    Object.assign(rows[1]!, {
+      box: 'A',
+      source: { kind: 'number', value: '2' },
+      yes: 'r4',
+      no: 'r3',
+    })
     rows[2]!.box = 'A'
     return rows
   }
@@ -86,7 +92,11 @@ export function initialRows(preset: Preset): Row[] {
   if (preset === 'error') return make(['read', 'read'])
   if (preset === 'longValue')
     return [
-      { ...row('set', 'r1'), box: 'A', source: '-999999' },
+      {
+        ...row('set', 'r1'),
+        box: 'A',
+        source: { kind: 'number', value: '-999999' },
+      },
       { ...row('print', 'r2'), box: 'A' },
     ]
   if (preset === 'whitespace') return [{ ...row('text', 'r1'), text: 'A B' }]
@@ -96,7 +106,10 @@ export function initialRows(preset: Preset): Row[] {
       : ['read', 'add', 'add', 'add', 'print'],
   )
   if (preset === 'incomplete' || preset === 'invalid')
-    rows[2]!.source = preset === 'incomplete' ? '' : '4x'
+    rows[2]!.source = {
+      kind: 'number',
+      value: preset === 'incomplete' ? '' : '4x',
+    }
   return rows
 }
 export function destination(value: string, rows: Row[]) {
@@ -115,9 +128,9 @@ export function sentence(row: Row, rows: Row[]) {
       return op + ' ' + row.box
     case 'add':
     case 'subtract':
-      return op + ' ' + row.box + ' o ' + row.source
+      return op + ' ' + row.box + ' o ' + row.source.value
     case 'set':
-      return op + ' ' + row.box + ' na ' + row.source
+      return op + ' ' + row.box + ' na ' + row.source.value
     case 'text':
       return op + ' ' + JSON.stringify(row.text)
     case 'newline':
@@ -132,7 +145,7 @@ export function sentence(row: Row, rows: Row[]) {
         ' ' +
         row.compare +
         ' ' +
-        row.source +
+        row.source.value +
         ' skocz do ' +
         destination(row.yes, rows) +
         ' inaczej skocz do ' +
@@ -140,12 +153,16 @@ export function sentence(row: Row, rows: Row[]) {
       )
   }
 }
+export function operandProblem(operand: OperandDraft, locale: Locale) {
+  return operand.kind === 'number' && !/^-?\d+$/.test(operand.value)
+    ? labText[locale].fix
+    : ''
+}
 export function rowProblem(r: Row, rows: Row[], locale: Locale) {
-  if (
-    ['add', 'subtract', 'set', 'condition'].includes(r.op) &&
-    !/^(?:[A-D]|-?\d+)$/.test(r.source)
-  )
-    return labText[locale].fix
+  if (['add', 'subtract', 'set', 'condition'].includes(r.op)) {
+    const issue = operandProblem(r.source, locale)
+    if (issue) return issue
+  }
   if (
     (r.op === 'jump' || r.op === 'condition') &&
     [r.yes, ...(r.op === 'condition' ? [r.no] : [])].some(
@@ -160,7 +177,9 @@ export function matches(rows: Row[], preset: Preset) {
   return (
     example.length === rows.length &&
     example.every(
-      (item, i) => sentence(item, example) === sentence(rows[i]!, rows),
+      (item, i) =>
+        !rowProblem(rows[i]!, rows, 'pl') &&
+        sentence(item, example) === sentence(rows[i]!, rows),
     )
   )
 }

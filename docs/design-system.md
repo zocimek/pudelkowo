@@ -13,7 +13,7 @@ Open [Focus and motion](http://localhost:6006/?path=/docs/foundations-focus-and-
 
 ## Screen map
 
-Use the locale and theme toolbars alongside Controls. Each screen shares the product header and Orbita controls. Use the [component foundation decision](../.ai/design/references.md#component-foundation) when choosing between HTML and a Radix interaction. Story navigation stays within the catalog. Only the public shell and its available guest interactions ship in the app. A recorded trace, send-mail response, verdict, clock, account grant or sync acknowledgement is a presentation fixture.
+Use the locale and theme toolbars alongside Controls. The Theme toolbar and the learner header edit one preview preference. System follows changes to the operating system while the story is open. Navigating to another full-screen example carries the preference in its URL. Each screen shares the product header and Orbita controls. Use the [component foundation decision](../.ai/design/references.md#component-foundation) when choosing between HTML and a Radix interaction. Story navigation stays within the catalog. Only the public shell and its available guest interactions ship in the app. A recorded trace, send-mail response, verdict, clock, account grant or sync acknowledgement is a presentation fixture.
 
 | Screen | Story | Relevant states and learner actions | Existing requirement |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Use the locale and theme toolbars alongside Controls. Each screen shares the pro
 | Work continuity | [Drafts](http://localhost:6006/?path=/story/screens-continuity--drafts), [Conflict](http://localhost:6006/?path=/story/screens-continuity--version-conflict) | Transfer selected guest work, inspect and choose revisions, restore work, sync acknowledgement, wrong-profile return | D04/D09, #53 |
 | Timed practice / progress | [Set](http://localhost:6006/?path=/story/screens-practice--timed-set), [History](http://localhost:6006/?path=/story/screens-practice--history) | Rules, attempt, manual/expired finish, frozen local result, private history, pending or failed independent validation | E10-S01/S02, #39/#40 |
 
-For a new screen, identify the learner's immediate action, the source of each status and the return destination. Start with LearnerShell and compose a single main landmark, visible heading, related controls and local feedback. The shell owns the main landmark. The camera-ready activity diagram shows the same count in the drawing and its accessible description. A decorative picture does not need counting-tray tokens. [Orbita decision](../.ai/design/v2/README.md#approved-at-gate-a) · [Component roles and contrast](../.ai/design/tokens.md)
+For a new screen, identify the learner's immediate action, the source of each status and the return destination. Start with LearnerShell and compose a single main landmark, visible heading, related controls and local feedback. The shell owns the main landmark. Catalog screens use the shared [StoryShell](../stories/learning/StoryShell.tsx) to connect those controls to preview preferences and destinations. The camera-ready activity diagram shows the same count in the drawing and its accessible description. A decorative picture does not need counting-tray tokens. [Orbita decision](../.ai/design/v2/README.md#approved-at-gate-a) · [Component roles and contrast](../.ai/design/tokens.md)
 
 ## Shared interaction foundation
 
@@ -38,7 +38,7 @@ For a new screen, identify the learner's immediate action, the source of each st
 | Switch between editing, observing and results | Radix Tabs in the Laboratory | Tabs select a panel. Step and Check are actions inside their context. Preserve the documented focus destination for a transition started by one of these actions. |
 | Confirm a consequential action | Confirmation, using the shadcn/ui Alert Dialog composition | The dialog has a title and description. Cancel receives initial focus. Dismissal restores focus, and completing a transition takes the learner to the resulting state. |
 
-The root package depends directly on the scoped Radix Select, Dropdown Menu, Tabs and Alert Dialog primitives. The Vite and Tailwind configuration and local Atkinson fonts supply the application’s existing styling. Button, icon-only Button, labeled Input, native checks and disclosures use HTML semantics. The input, trigger and visible item are separate elements with their own keyboard contracts. [Component foundation decision](../.ai/design/references.md#component-foundation) · [shadcn/ui license](../public/licenses/shadcn-ui.txt)
+The root package pins the scoped Radix Select, Dropdown Menu and Alert Dialog primitives as runtime dependencies. The Tabs dependency serves the catalog’s Lab composition. Move it to runtime dependencies when that composition enters the application. The Vite and Tailwind configuration and local Atkinson fonts supply the application’s existing styling. Button, icon-only Button, labeled Input, native checks and disclosures use HTML semantics. The input, trigger and visible item are separate elements with their own keyboard contracts. [Component foundation decision](../.ai/design/references.md#component-foundation) · [shadcn/ui license](../public/licenses/shadcn-ui.txt)
 
 ## Components
 
@@ -50,6 +50,7 @@ The root package depends directly on the scoped Radix Select, Dropdown Menu, Tab
 
 - [MemoryBox](http://localhost:6006/?path=/docs/product-memorybox--docs)
 - [InstructionRow](http://localhost:6006/?path=/docs/product-instructionrow--docs)
+- [OperandField](http://localhost:6006/?path=/docs/product-operandfield--docs)
 - [StepSummary](http://localhost:6006/?path=/docs/product-stepsummary--docs)
 - [ProgramOutput](http://localhost:6006/?path=/docs/product-programoutput--docs)
 
@@ -64,6 +65,7 @@ The root package depends directly on the scoped Radix Select, Dropdown Menu, Tab
 | Answer one question, inspect evidence, then retry | [Learning](http://localhost:6006/?path=/docs/patterns-learning--docs) with a labeled field or select, Check and Feedback. Optional help follows the result. |
 | Inspect a single step and its destination | [Lab](http://localhost:6006/?path=/docs/patterns-lab--docs) with StepSummary before the editor. |
 | Choose among named options or enter a free answer | Select for a finite set and TextField for editable text. Keep the parent in control of the value. |
+| Choose what an arithmetic or conditional instruction reads | [OperandField](http://localhost:6006/?path=/docs/product-operandfield--docs) offers A–D and a directly editable integer. Keep the written draft through errors and preserve the observed step when the option list is dismissed. Use a text field for `Wypisz napis`. [Compare control anatomy](http://localhost:6006/?path=/story/base-select--control-anatomy) |
 | Read exact output or compare memory | ProgramOutput for accumulated text, MemoryBox for a box letter and its full signed value. |
 
 ## Usage and accessibility

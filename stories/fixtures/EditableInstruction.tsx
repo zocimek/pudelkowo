@@ -9,6 +9,7 @@ import {
   MoveUpRight,
   Plus,
 } from 'lucide-react'
+import { labCopy } from '../../src/locales/lab'
 import type { Locale } from '../../src/locales'
 import { letters } from '../../src/components/product/step'
 import type { InstructionChoice } from '../../src/components/product/InstructionPalette'
@@ -120,10 +121,13 @@ export function EditableInstruction({
       onChange: (value: string) => onEdit({ [key]: value }),
     }
   }
-  let input: InstructionFieldsProps['input']
+  let operand: InstructionFieldsProps['operand']
+  let text: InstructionFieldsProps['text']
   if (['add', 'subtract', 'set', 'condition'].includes(r.op)) {
-    input = {
-      label: label(t.source),
+    operand = {
+      locale,
+      sourceLabel: label(labCopy[locale].source),
+      numberLabel: label(t.source),
       prefix: r.op === 'set' ? 'na' : r.op === 'condition' ? undefined : 'o',
       value: r.source,
       invalid: issue === t.fix,
@@ -131,7 +135,7 @@ export function EditableInstruction({
       onChange: (source) => onEdit({ source }),
     }
   } else if (r.op === 'text') {
-    input = {
+    text = {
       label: label(t.text),
       value: r.text,
       onChange: (text) => onEdit({ text }),
@@ -182,7 +186,8 @@ export function EditableInstruction({
             }
           : undefined
       }
-      input={input}
+      operand={operand}
+      text={text}
       jumps={jumps}
     />
   )

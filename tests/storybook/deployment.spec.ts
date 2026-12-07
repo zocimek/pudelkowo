@@ -179,7 +179,7 @@ test('a denied storage origin permits a session locale and direct reload', async
   expect(failures).toEqual([])
 })
 
-test('both nested builds ship the font copyright and OFL notices', async ({
+test('both nested builds ship the font and component license notices', async ({
   request,
 }) => {
   for (const base of [app, catalog]) {
@@ -191,6 +191,24 @@ test('both nested builds ship the font copyright and OFL notices', async ({
       const notice = await response.text()
       expect(notice).toContain('Copyright')
       expect(notice).toContain('SIL OPEN FONT LICENSE Version 1.1')
+    }
+    for (const [file, names] of [
+      ['radix-ui.txt', ['WorkOS']],
+      ['shadcn-ui.txt', ['shadcn']],
+      [
+        'component-dependencies.txt',
+        [
+          'Floating UI contributors',
+          'react-remove-scroll-bar',
+          'use-sidecar',
+          'Microsoft Corporation',
+        ],
+      ],
+    ] as const) {
+      const response = await request.get(base + 'licenses/' + file)
+      expect(response.status()).toBe(200)
+      const notice = await response.text()
+      for (const name of names) expect(notice).toContain(name)
     }
   }
   expect(

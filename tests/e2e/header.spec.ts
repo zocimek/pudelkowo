@@ -20,6 +20,11 @@ for (const locale of ['pl', 'en']) {
         'href',
         '#/exercises',
       )
+      const themeLabel = locale === 'pl' ? 'Motyw' : 'Theme'
+      await expect(header.getByText(themeLabel, { exact: true })).toBeVisible()
+      await expect(
+        header.getByRole('combobox', { name: themeLabel }),
+      ).toBeVisible()
       const controls = await header
         .locator('a:visible,button:visible,summary:visible,select:visible')
         .all()

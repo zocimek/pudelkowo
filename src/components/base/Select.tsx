@@ -1,4 +1,4 @@
-import { Fragment, useId } from 'react'
+import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react'
 import * as SelectPrimitive from '@radix-ui/react-select'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import type { Locale } from '../../locales'
@@ -11,6 +11,7 @@ const optionPrefix = 'option:'
 export type SelectOption = {
   value: string
   label: string
+  displayLabel?: string
   lang?: Locale
   group?: string
 }
@@ -20,6 +21,7 @@ export type SelectProps = {
   options: readonly SelectOption[]
   value: string
   onChange: (value: string) => void
+  focusAfterSelect?: (value: string) => HTMLElement | null
   density?: 'standard' | 'compact'
   hideLabel?: boolean
   disabled?: boolean
@@ -33,6 +35,7 @@ export function Select({
   options,
   value,
   onChange,
+  focusAfterSelect,
   density = 'standard',
   hideLabel,
   disabled,
@@ -41,6 +44,17 @@ export function Select({
   lang,
 }: SelectProps) {
   const id = useId()
+  const open = useRef(false)
+  const changedInList = useRef<string | null>(null)
+  const changedByTypeahead = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (changedByTypeahead.current === value) {
+      changedByTypeahead.current = null
+      focusAfterSelect?.(value)?.focus()
+    }
+  }, [value, focusAfterSelect])
+  const [pointerHighlight, setPointerHighlight] = useState(false)
+  const selected = options.find((option) => option.value === value)
   const { triggerRef, container } = useOverlayContainer()
   const groups = new Map<string | undefined, SelectOption[]>()
   for (const option of options) {
@@ -58,22 +72,32 @@ export function Select({
       )}
       <SelectPrimitive.Root
         value={optionPrefix + value}
-        onValueChange={(selected) =>
-          onChange(selected.slice(optionPrefix.length))
-        }
+        onOpenChange={(next) => {
+          open.current = next
+        }}
+        onValueChange={(key) => {
+          const next = key.slice(optionPrefix.length)
+          if (open.current) changedInList.current = next
+          else changedByTypeahead.current = next
+          onChange(next)
+        }}
         disabled={disabled}
       >
         <SelectPrimitive.Trigger
           ref={triggerRef}
           id={id}
           data-select-trigger=""
+          onKeyDown={() => setPointerHighlight(false)}
+          onPointerDown={() => setPointerHighlight(true)}
           data-density={density}
           aria-label={hideLabel ? label : undefined}
           aria-labelledby={hideLabel ? undefined : id + '-label'}
           aria-invalid={invalid}
           aria-describedby={describedBy}
         >
-          <SelectPrimitive.Value lang={lang} />
+          <SelectPrimitive.Value lang={selected?.lang ?? lang}>
+            {selected?.displayLabel ?? selected?.label}
+          </SelectPrimitive.Value>
           <SelectPrimitive.Icon asChild>
             <ChevronDown aria-hidden="true" />
           </SelectPrimitive.Icon>
@@ -82,6 +106,18 @@ export function Select({
           <SelectPrimitive.Content
             ref={isolateModalContent}
             data-select-content=""
+            data-pointer-highlight={pointerHighlight || undefined}
+            onPointerMove={() => setPointerHighlight(true)}
+            onKeyDownCapture={() => setPointerHighlight(false)}
+            onCloseAutoFocus={(event) => {
+              const next = changedInList.current
+              changedInList.current = null
+              const destination = next !== null && focusAfterSelect?.(next)
+              if (destination && destination.isConnected) {
+                event.preventDefault()
+                destination.focus()
+              }
+            }}
             position="popper"
             align="start"
             aria-label={label}

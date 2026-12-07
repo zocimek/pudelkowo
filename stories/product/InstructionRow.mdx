@@ -9,7 +9,7 @@ Group the controls for one editable program line, or render its read-only senten
 
 ## Anatomy, states and accessibility
 
-A fieldset and legend identify the one-based line and independently name executed and next states. Both can apply on a loop. The next group exposes aria-current step. Editable child controls precede the localized remove button in Tab order. Controls wrap on narrow screens. InstructionFields places the opcode and its operands on the same baseline. The sentence wraps within its own column. An editable number and move controls can occupy the gutter, with a named remove control at the opposite edge. See the [complete Build workspace](?path=/story/screens-laboratory--build) for in-place operands, separate movement controls and pointer-dependent targets.
+A fieldset and legend identify the one-based line and independently name executed and next states. Both can apply on a loop. The next group exposes aria-current step. Editable child controls precede the localized remove button in Tab order. Controls wrap on narrow screens. InstructionFields places the opcode and its operands on the same baseline. The [OperandField](?path=/docs/product-operandfield--docs) selects a source box or edits a number inside the sentence. The sentence wraps within its own column. An editable number and move controls can occupy the gutter, with a named remove control at the opposite edge. See the [complete Build workspace](?path=/story/screens-laboratory--build) for in-place operands, separate movement controls and pointer-dependent targets.
 
 ## API and example
 
@@ -20,4 +20,4 @@ Import `InstructionRow` from `src/components/product/InstructionRow`. Required l
 <Controls of={Examples.Playground} />
 <ArgTypes of={Examples} />
 
-Keep Jeżeli in English examples and translate its field labels. A colored row alone leaves its meaning unclear. See [Select](?path=/docs/base-select--docs) for native instruction and operand selection. [B02–B07 and P1–P2](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)
+Keep Jeżeli in English examples and translate its field labels. A colored row alone leaves its meaning unclear. See [Select](?path=/docs/base-select--docs) for the shared compact instruction and operand selector. [B02–B07 and P1–P2](https://github.com/zocimek/pudelkowo/blob/main/.ai/design/references.md#screen-decisions)

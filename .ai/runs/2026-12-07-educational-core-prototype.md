@@ -33,3 +33,7 @@ Next: owner decision on D1–D6 before construction or research.
 The owner approved 15 screens and D1–D6. EX01 now shows both counts before the question about A; only the optional closed hint supplies its meaning.
 Aligned P01, the family observation script and PR description. Checked the first-response and hint order, free entry to s05, links and inventory counts.
 Next: use the approved map when construction begins.
+
+## 2026-12-07 · Closed Assembly cards and route coverage
+Added fixture recognition by ordered opcodes and operands, shared case outcomes and full-product route lookup. All three equivalent insertion positions independently produce the repaired program and 0/6/12.
+Passed 54 unit cases and 100% coverage on both simulation modules. Next: connect the screens and verify the journeys in Chromium.

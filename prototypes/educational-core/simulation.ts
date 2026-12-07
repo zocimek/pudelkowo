@@ -6,6 +6,21 @@ export const paths = {
   shared: 'exercise/demo-trays-needed',
   lock: 'exercise/demo-lock',
   missing: 'exercise/missing',
+  lab: 'exercise/demo-program',
+  memberLab: 'scenario/demo-trays/exercise/demo-program',
+  home: 'home',
+  academy: 'academy',
+  guide: 'instructions',
+  progress: 'progress',
+  privateProgress: 'profile/history',
+  access: 'access',
+  profiles: 'profiles',
+  transfer: 'transfer',
+  sync: 'devices',
+  practice: 'practice',
+  settings: 'settings',
+  practiceTotal: 'practice/total',
+  practiceLock: 'practice/lock',
 } as const
 export type Item = 'total' | 'inverse' | 'lock'
 export function destination(path: string) {
@@ -17,15 +32,41 @@ export function destination(path: string) {
     case paths.inverse:
     case paths.total:
     case paths.shared:
+    case paths.practiceTotal:
+    case paths.practiceLock:
     case paths.lock:
       return 's03'
+    case paths.lab:
+    case paths.memberLab:
+      return 's05'
+    case paths.home:
+      return 's06'
+    case paths.academy:
+      return 's07'
+    case paths.guide:
+      return 's08'
+    case paths.progress:
+    case paths.privateProgress:
+      return 's09'
+    case paths.access:
+      return 's10'
+    case paths.profiles:
+      return 's11'
+    case paths.transfer:
+      return 's12'
+    case paths.sync:
+      return 's13'
+    case paths.practice:
+      return 's14'
+    case paths.settings:
+      return 's15'
     default:
       return 's04'
   }
 }
 export function question(path: string): Item {
-  if (path === paths.lock) return 'lock'
-  if (path === paths.total) return 'total'
+  if (path === paths.lock || path === paths.practiceLock) return 'lock'
+  if (path === paths.total || path === paths.practiceTotal) return 'total'
   return 'inverse'
 }
 const integer = /^[+-]?[0-9]+$/

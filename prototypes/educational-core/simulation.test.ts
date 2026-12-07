@@ -41,3 +41,24 @@ const cases: [Item, string, string][] = [
 it.each(cases)('checks %s input %j as %s', (id, raw, outcome) =>
   expect(check(id, raw)).toBe(outcome),
 )
+it.each([
+  ['home', 's06'],
+  ['exercise/demo-program', 's05'],
+  ['scenario/demo-trays/exercise/demo-program', 's05'],
+  ['academy', 's07'],
+  ['instructions', 's08'],
+  ['progress', 's09'],
+  ['profile/history', 's09'],
+  ['access', 's10'],
+  ['profiles', 's11'],
+  ['transfer', 's12'],
+  ['devices', 's13'],
+  ['practice', 's14'],
+  ['settings', 's15'],
+  ['practice/total', 's03'],
+  ['practice/lock', 's03'],
+])('routes %s to %s', (route, id) => expect(destination(route!)).toBe(id))
+it('resolves both practice prompts', () => {
+  expect(question('practice/total')).toBe('total')
+  expect(question('practice/lock')).toBe('lock')
+})

@@ -41,3 +41,5 @@ Step 1.1 selects only the two guest deployment cases for the expanded browser ma
 3.1 verification: the conductor reran frontend check/build, check:go and the separate PostgreSQL process command on 5e92747. All passed. Exact negative controls and measurement scope are recorded in [the coverage checkpoint](checkpoint-3.1-checks.md). Next integrate the owned QA lifecycle and verify the four OM commands in order.
 
 3.2 verification: integrated the lifecycle regression in the separate Docker job at 2edb66c. The four OM commands passed in order, followed by the checkout-owned lifecycle suite. Both the hard-killed supervisor test and malformed descriptor recovery passed. Next reconcile the phase 3 review before the independent README rehearsal.
+
+Phase 3 passed incremental Opus review on 7bbf5c0. Checkpoint 675e9bf records the completed validation. Phase 4.1 is in progress.

@@ -65,3 +65,7 @@ Step DB-4.2-review-fix: 3405b6eeb9ab2f191bd02125e2c392b3064042919046739aaa638d22
 ## Phase 4 approved
 
 Independent claude-opus-5-5 approved phase 4 at 3405b6eeb9ab2f191bd02125e2c392b3064042919046739aaa638d22049e4a3d. N1: include missing and mismatched cluster/database identities in the final operator instructions. N2: keep the current deterministic digest in the passing fixture; add the schema-only comparison command for mismatch diagnosis to the operator recipe. The independent opt-in packet loss test passed on the same implementation. Recovery proof and exact reviewed SHA are in the checkpoint. Next: DB-5.1, dispatched to GPT-6.2 Sol.
+
+## DB-5.1 checkpoint
+
+Completed DB-5.1 at 5a07b53e3b5f67f368405e0197dde09a381f8c275b309da43b229942b9dbfa68. Checks: Pinned Goose and sqlc commands, full dependency graph and checksums. All 18 database check tests passed. Clean shallow clone fetched verified baseline and produced no diff. Bootstrap with PUBLIC CONNECT revoked verified effective roles on actual PostgreSQL. Rehearsals and negative controls are in the separate workflow jobs.. Review: Independent Opus phase 5 review in progress. Open items: Final CI, independent review and high-risk owner QA pending. Next: phase 5 independent review and exact-head QA.

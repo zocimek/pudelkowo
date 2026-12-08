@@ -11,12 +11,12 @@ import (
 
 type health struct {
 	accepting   atomic.Bool
-	ping        func(context.Context) error
+	check       func(context.Context) error
 	pingTimeout time.Duration
 }
 
-func newHealth(ping func(context.Context) error, timeout time.Duration) *health {
-	probes := &health{ping: ping, pingTimeout: timeout}
+func newHealth(check func(context.Context) error, timeout time.Duration) *health {
+	probes := &health{check: check, pingTimeout: timeout}
 	probes.accepting.Store(true)
 	return probes
 }
@@ -39,7 +39,7 @@ func (h *health) ready(request *echo.Context) error {
 
 	ctx, cancel := context.WithTimeout(request.Request().Context(), h.pingTimeout)
 	defer cancel()
-	if err := h.ping(ctx); err != nil || ctx.Err() != nil || !h.accepting.Load() {
+	if err := h.check(ctx); err != nil || ctx.Err() != nil || !h.accepting.Load() {
 		return request.String(http.StatusServiceUnavailable, "unavailable\n")
 	}
 	return request.String(http.StatusOK, "ok\n")

@@ -33,6 +33,8 @@ const (
 	fixtureUser     = "smoke"
 	fixturePassword = "smoke-fixture-only"
 	fixtureDB       = "smoke"
+	runtimeUser     = "smoke_reader"
+	runtimePassword = "smoke-reader-fixture-only"
 
 	pingDeadline     = 500 * time.Millisecond
 	runnerAllowance  = 500 * time.Millisecond
@@ -66,7 +68,7 @@ func TestServiceOutageRecoveryAndShutdown(t *testing.T) {
 		testcontainers.WithDockerfile(testcontainers.FromDockerfile{Context: buildService(t, ctx)}),
 		network.WithNetwork(nil, smokeNetwork),
 		testcontainers.WithEnv(map[string]string{
-			"DATABASE_URL":     fmt.Sprintf("postgres://%s:%s@%s:5432/%s?sslmode=disable", fixtureUser, fixturePassword, postgresAlias, fixtureDB),
+			"DATABASE_URL":     fmt.Sprintf("postgres://%s:%s@%s:5432/%s?sslmode=disable", runtimeUser, runtimePassword, postgresAlias, fixtureDB),
 			"HTTP_ADDR":        "0.0.0.0:8080",
 			"DB_PING_TIMEOUT":  pingDeadline.String(),
 			"SHUTDOWN_TIMEOUT": drainBudget.String(),
@@ -90,9 +92,8 @@ func TestServiceOutageRecoveryAndShutdown(t *testing.T) {
 	smoke.expectStatus(t, ctx, "/livez", http.StatusOK)
 	smoke.expectStatus(t, ctx, "/readyz", http.StatusServiceUnavailable)
 	requireOK(t, "release PostgreSQL startup", db.CopyToContainer(ctx, []byte("start\n"), postgresStart, 0o600))
-	smoke.recover(t, ctx, db)
-	assertApplicationSchemaAbsent(t, ctx, db)
-	t.Log("the same service became ready before the application schema was initialized")
+	smoke.waitForPostgres(t, ctx, db)
+	exerciseSchemaReadiness(t, ctx, smoke, db)
 
 	stopBudget := 5 * time.Second
 	requireOK(t, "stop PostgreSQL", db.Stop(ctx, &stopBudget))
@@ -163,7 +164,7 @@ func TestServiceOutageRecoveryAndShutdown(t *testing.T) {
 	if exitCode == 1 && !strings.Contains(string(output), `"reason":"shutdown deadline exceeded"`) {
 		t.Fatal("service logs did not identify the exceeded shutdown deadline")
 	}
-	if strings.Contains(string(output), fixturePassword) || strings.Contains(string(output), "postgres://") {
+	if strings.Contains(string(output), runtimePassword) || strings.Contains(string(output), "postgres://") {
 		t.Fatal("service logs exposed database credentials")
 	}
 }
@@ -245,28 +246,6 @@ func (s *serviceProbe) shutdownDuringProbe(
 	return -1
 }
 
-func assertApplicationSchemaAbsent(t *testing.T, ctx context.Context, db *postgres.PostgresContainer) {
-	t.Helper()
-	dsn, err := db.ConnectionString(ctx, "sslmode=disable")
-	requireOK(t, "resolve independent PostgreSQL endpoint", err)
-	queryCtx, cancel := context.WithTimeout(ctx, pingDeadline)
-	defer cancel()
-	conn, err := pgx.Connect(queryCtx, dsn)
-	requireOK(t, "connect to verify the uninitialized database", err)
-	defer func() {
-		if err := conn.Close(queryCtx); err != nil {
-			t.Errorf("close the independent PostgreSQL connection: %v", err)
-		}
-	}()
-
-	var absent bool
-	requireOK(t, "check the PostgreSQL catalog for the application schema",
-		conn.QueryRow(queryCtx, "select to_regnamespace('pudelkowo') is null").Scan(&absent))
-	if !absent {
-		t.Fatal("expected readiness to recover with the application schema absent")
-	}
-}
-
 func assertPostgresRefusesConnections(t *testing.T, ctx context.Context, db *postgres.PostgresContainer) {
 	t.Helper()
 	// Use the service's exact destination from the same Docker network. Bash's
@@ -322,13 +301,17 @@ func (s *serviceProbe) expectStatus(t *testing.T, ctx context.Context, route str
 	t.Helper()
 	started := time.Now()
 	result := s.get(ctx, route)
-	if result.err != nil || result.status != status {
+	body := "ok\n"
+	if status == http.StatusServiceUnavailable {
+		body = "unavailable\n"
+	}
+	if result.err != nil || result.status != status || result.body != body {
 		t.Fatalf("expected %s to return %d, got %+v", route, status, result)
 	}
 	return time.Since(started)
 }
 
-func (s *serviceProbe) recover(t *testing.T, ctx context.Context, db *postgres.PostgresContainer) {
+func (s *serviceProbe) waitForPostgres(t *testing.T, ctx context.Context, db *postgres.PostgresContainer) {
 	t.Helper()
 	dsn, err := db.ConnectionString(ctx, "sslmode=disable")
 	requireOK(t, "resolve independent PostgreSQL endpoint", err)
@@ -362,6 +345,16 @@ func (s *serviceProbe) recover(t *testing.T, ctx context.Context, db *postgres.P
 		}
 	}
 
+}
+
+func (s *serviceProbe) recover(t *testing.T, ctx context.Context, db *postgres.PostgresContainer) {
+	t.Helper()
+	s.waitForPostgres(t, ctx, db)
+	s.waitForReady(t, ctx)
+}
+
+func (s *serviceProbe) waitForReady(t *testing.T, ctx context.Context) {
+	t.Helper()
 	started := time.Now()
 	recoveryCtx, cancel := context.WithTimeout(ctx, recoveryDeadline)
 	defer cancel()

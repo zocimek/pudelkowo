@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/zocimek/pudelkowo/backend/internal/dbmeta"
 )
 
 func Run() int {
@@ -66,7 +68,10 @@ func run(
 	}
 
 	logger.Info("service listener ready", "address", listener.Addr().String())
-	probes := newHealth(pool.Ping, config.pingTimeout)
+	readiness := schemaReadiness{read: func(ctx context.Context) (int32, *int64, error) {
+		return dbmeta.ReadCompatibility(ctx, pool)
+	}}
+	probes := newHealth(readiness.check, config.pingTimeout)
 	if err := serve(ctx, listener, probes, pool.Close, config.shutdownTimeout); err != nil {
 		logger.Error("service stopped with an error", "reason", err.Error())
 		return 1

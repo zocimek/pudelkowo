@@ -3,10 +3,23 @@ const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(5000)
-  await page.goto('http://127.0.0.1:4177/#s05')
+  const port = process.env.PROTOTYPE_PORT || '4177'
+  if (!/^\d+$/.test(port)) throw new Error('Expected a numeric prototype port')
+  await page.goto('http://127.0.0.1:' + port + '/#s05')
   const s = page.locator('.screen.is-current'),
     review = page.locator('.review'),
     toolbar = review.locator('.doc-toolbar')
+  const caption = s
+    .locator('.frame [data-fixture-note], .frame [data-laboratory] footer')
+    .first()
+  async function checkCaption(lang) {
+    await expect(caption).toBeVisible()
+    await expect(caption).toContainText(
+      lang === 'pl'
+        ? /symulacja|fikcyjnymi danymi/i
+        : /simulation|fictional data/i,
+    )
+  }
   await review.locator('summary').click()
   const preset = (label) =>
     toolbar.getByLabel('Simulation', { exact: true }).selectOption({ label })
@@ -101,6 +114,14 @@ try {
           ]) {
             await toolbar.locator('a[href="#' + id + '"]').click()
             await expect(s).toHaveAttribute('id', id)
+            await checkCaption(lang)
+            if (id === 's14') {
+              await expect(caption).toContainText(
+                lang === 'pl'
+                  ? 'czas zmienia moderator'
+                  : 'the moderator advances time',
+              )
+            }
             expect(
               await page.evaluate(
                 () => document.documentElement.scrollWidth <= innerWidth,
@@ -109,12 +130,17 @@ try {
             ).toBe(true)
           }
           for (const [label, id] of [
+            ['P06 · Preparing', 's05'],
+            ['P06 · Unavailable', 's05'],
+            ['Expired recovery link', 's16'],
+            ['Expired activation link', 's17'],
             ['P12 · Transfer', 's12'],
             ['P13 · Conflict', 's13'],
             ['P15 · Shared device', 's15'],
           ]) {
             await preset(label)
             await expect(s).toHaveAttribute('id', id)
+            await checkCaption(lang)
             expect(
               await page.evaluate(
                 () => document.documentElement.scrollWidth <= innerWidth,
@@ -124,6 +150,7 @@ try {
           }
           await toolbar.locator('a[href="#s11"]').click()
           await expect(s).toHaveAttribute('id', 's18')
+          await checkCaption(lang)
           await s.locator('input[type=password]').fill('Orbita7')
           await s
             .getByRole('button', {
@@ -131,6 +158,7 @@ try {
             })
             .press('Enter')
           await expect(s).toHaveAttribute('id', 's11')
+          await checkCaption(lang)
           expect(
             await page.evaluate(
               () => document.documentElement.scrollWidth <= innerWidth,

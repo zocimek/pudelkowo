@@ -167,6 +167,22 @@ const labels = {
   devices: ['Wybierz zapis programu', 'Choose a saved program'],
   settings: ['Zakończ na tym urządzeniu', 'Leave this device'],
   sim: ['Symulacja przykładu', 'Example simulation'],
+  materialDemo: [
+    'Symulacja lekcji · materiały przykładowe',
+    'Lesson simulation · sample materials',
+  ],
+  sessionDemo: [
+    'Symulacja sesji na tym urządzeniu',
+    'Session simulation on this device',
+  ],
+  accountDemo: [
+    'Symulacja konta · fikcyjne dane',
+    'Account simulation · fictional data',
+  ],
+  clockDemo: [
+    'Symulacja zegara · czas zmienia moderator',
+    'Clock simulation · the moderator advances time',
+  ],
   step: ['Krok', 'Step'],
   run: ['Uruchom', 'Run'],
   stop: ['Stop', 'Stop'],

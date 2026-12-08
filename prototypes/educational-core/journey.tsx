@@ -557,9 +557,9 @@ export function useJourney(
   ) {
     return <Button label={label} onClick={action} {...options} />
   }
-  function page(heading: string, body: ReactNode) {
+  function page(heading: string, body: ReactNode, note = account.demo) {
     return (
-      <AccountPanel heading={heading} note={account.demo}>
+      <AccountPanel heading={heading} note={note}>
         {body}
       </AccountPanel>
     )
@@ -624,6 +624,7 @@ export function useJourney(
         ) : (
           <section data-section-screen="">
             <h1>{t('program')}</h1>
+            <p data-fixture-note="">{t('sim')}</p>
             <p>
               {t(availability === 'preparing' ? 'preparing' : 'unavailable')}
             </p>
@@ -1104,6 +1105,7 @@ export function useJourney(
           </>
         )}
       </>,
+      t('clockDemo'),
     ),
     accessPanel(
       t('settings'),

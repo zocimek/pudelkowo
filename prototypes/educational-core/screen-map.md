@@ -33,6 +33,147 @@ The target for PR #52 has **20 addressable views, 93 named primary states and 14
 | s19 · Experiment in the standalone Lab | Editable example, empty draft, edited, stepping, finished (5) | Public Lab navigation opens a separate scratch draft at step zero. Step and Run consume the current input. Return to assigned work from s09 or its material link. | Laboratory / standalone. No task disclosure or case check. |
 | s20 · Choose an Academy lesson | Path (1) | Public Academy navigation opens the path. Choose the tray activity to enter s07. The existing lesson link still enters the lesson directly. | Learning / Academy path. |
 
+## Screen acceptance criteria
+
+These are observable slices of the production specifications rehearsed by the prototype. The [expanded platform specification](../../.ai/specs/2026-12-04-expanded-learning-platform.md#summary) assigns its screen journeys and success criteria to the product concept. The Academy and guide rows below identify the individual journey in that table.
+
+| View | Specification and criterion | Observable behavior |
+| --- | --- | --- |
+| s01 | [Educational Core · Choose another starting point](../../.ai/specs/2026-12-07-educational-core-materials-and-library.md#scenario-choose-another-starting-point) | Open the tray scenario from the populated library, then return and open the standalone lock. |
+| s02 | [Educational Core · Minimal scenario](../../.ai/specs/2026-12-07-educational-core-materials-and-library.md#scenario-minimal-scenario) | The minimal tray scenario offers its questions without the optional worked example. |
+| s03 | [Educational Core · Signed answer and retry](../../.ai/specs/2026-12-07-educational-core-materials-and-library.md#scenario-signed-answer-and-retry) | On the inverse question, an expression gets format guidance. Replace it with 7 and check again to see success. |
+| s04 | [Educational Core · Empty or unavailable](../../.ai/specs/2026-12-07-educational-core-materials-and-library.md#scenario-empty-or-unavailable) | The missing material offers a link that opens the exercise library. |
+| s05 | [Assembly Laboratory · Trace the tray example](../../.ai/specs/2026-12-07-assembly-laboratory.md#scenario-trace-the-tray-example) | Replay the failed case with input 2. Step reads 2 into A and finishing prints 4. |
+| s06 | [Accounts and shell · Enter learning as a guest](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#added-requirement-enter-learning-as-a-guest) | A first-time visitor can open the tray activity from Home and start learning as a guest. |
+| s07 | [Academy → chapter → lesson, Interaction and feedback](../../docs/product-concept.md#screen-map-and-end-to-end-journeys) | During prediction, request the first hint. A second request reveals the more specific instruction to add four. |
+| s08 | [Assembly guide → instruction → example, Interaction and feedback](../../docs/product-concept.md#screen-map-and-end-to-end-journeys) | Open Zwiększ. The example names A and B and shows B changing from 8 to 12 when A is 4. |
+| s09 | [Accounts and shell · Feedback](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#contract-for-future-consumers) | After a failed save, progress displays the failure and offers a retry. Retry clears the warning. |
+| s10 | [Accounts and shell · Register, verify, sign in](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#api-and-uiux) | Submitting a fictional address with a wrong password keeps sign-in editable and displays an inline correction. |
+| s11 | [Accounts and shell · Choose or add family profile](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#api-and-uiux) | A new family can create its first alias, then choose that alias in the picker. |
+| s12 | [Foundations · Selective guest transfer — move guest work](../../.ai/specs/2026-12-04-full-stack-foundations.md#private-learning-contracts-and-acceptance-ownership) | After a partial transfer and retry, the receipt lists both selected records and the unselected lock still belongs to the guest. |
+| s13 | [Accounts and shell · Activity and concurrency / Feedback](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#contract-for-future-consumers) | Open the conflict and inspect both labeled drafts before choosing which program to open. |
+| s14 | [Expanded platform · Browser-visible test cases](../../.ai/specs/2026-12-04-expanded-learning-platform.md#proposed-design) | Finish manually or expire the practice set. Reopen its summary from progress and see the same frozen score. |
+| s15 | [Accounts and shell · Cancel or finish logout](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#scenario-cancel-or-finish-logout) | Cancel the unsent-work warning to resume the same profile. Confirm it to open the guest home. |
+| s16 | [Accounts and shell · Recover access](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#api-and-uiux) | An expired recovery link offers a new request. Completing a reset offers an explicit return to sign-in. |
+| s17 | [Accounts and shell · Competing registrations](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#scenario-competing-registrations) | Open a fresh verification link. Opening it alone leaves the visitor signed out. After activation, the visitor explicitly signs in with the chosen credential. |
+| s18 | [Accounts and shell · Shared device after family handoff](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#scenario-shared-device-after-family-handoff) | A learner requesting management sees a password prompt. Wrong proof preserves the learner context and withholds sibling choices. |
+| s19 | [Assembly Laboratory · First standalone visit and return to an empty draft](../../.ai/specs/2026-12-07-assembly-laboratory.md#scenario-first-standalone-visit-and-return-to-an-empty-draft) | Open the standalone Lab. Step the editable example once and observe A change from 0 to 4. |
+| s20 | [Academy → chapter → lesson, Entry and goal](../../docs/product-concept.md#screen-map-and-end-to-end-journeys) | Choose the tray lesson on the Academy path to enter its first learning activity. |
+
+## State coverage
+
+Both browser passes began at guest Home on port 4297 in a fresh Chromium context. All 93 states were reachable on `b124bc2`. The table records the UI actions, the observed result and the text identifying the simulation on the learner screen. Inspect the result with **Prototype review** closed. Open that disclosure to use **Simulation** or **Screen map**. A starting state named in another row includes that row’s setup. “Fresh s06” means reopening the root of the isolated preview. The rehearsal passwords and addresses below belong to the prototype.
+
+The baseline and revised passes used the same routes. The [PR #52 browser receipts](https://github.com/zocimek/pudelkowo/pull/52#issuecomment-7521288050) also cover repair and transfer. Its [account walkthrough](https://github.com/zocimek/pudelkowo/pull/52#issuecomment-7520769169) covers typed addresses and explicit activation. The checklist below counts states from the merged map once, including the three s15 outcomes observed at their destinations.
+
+| Caption key | Text visible in the Polish UI |
+| --- | --- |
+| Materials | Symulacja lekcji · materiały przykładowe |
+| Device session | Symulacja sesji na tym urządzeniu |
+| Account | Symulacja konta · fikcyjne dane |
+| Clock | Symulacja zegara · czas zmienia moderator |
+| Records | Przykład z fikcyjnymi danymi. Używaj danych przykładowych. |
+| Lab | Symulacja przykładu |
+| Address | W prototypie użyj adresu z końcówką @example.test. |
+
+In the last column a single key means the same caption was visible in both passes. An arrow shows the wording before and after the change. A dash means the baseline displayed the activity or outcome without a simulation caption. The address hint and inline example wording are recorded separately where visible. The revised clock caption identifies who advances the clock.
+
+| State | Start | Action or moderator preset | Visible result | Caption (base → revised) |
+| --- | --- | --- | --- | --- |
+| s01 Empty | s01 Populated | Simulation → Empty library | Biblioteka jest teraz pusta | — → Materials |
+| s01 Populated | Fresh s06 | Simulation → Populated library | Kod kłódki | — → Materials |
+| s02 Full example | s01 Empty | Simulation → Full scenario | 3+3+3+3 = 12 | — → Materials |
+| s02 Minimal | s02 Full example | Simulation → Minimal scenario | Wybierz pytanie, without the worked example | — → Materials |
+| s03 Checked empty | s03 Fresh | Sprawdź | Wpisz odpowiedź i sprawdź ją | — → Materials |
+| s03 Correct | s03 Wrong value | Enter 7 → Sprawdź | Dobrze | — → Materials |
+| s03 Edited | s03 Checked empty | Enter 1+2 | 1+2 in answer field | — → Materials |
+| s03 Format error | s03 Edited | Sprawdź | Wpisz wynik jako liczbę całkowitą | — → Materials |
+| s03 Fresh | s02 Minimal | Simulation → Direct inverse | Empty answer | — → Materials |
+| s03 Wrong value | s03 Format error | Enter 8 → Sprawdź | Spróbuj jeszcze raz | — → Materials |
+| s04 Missing material | s03 Correct | Simulation → Missing link | Materiał jest niedostępny | — → Materials |
+| s05 Build | s05 Unavailable | Spróbuj ponownie | Twój program | Lab |
+| s05 Case replay | s05 Checked fail | Odtwórz ten przypadek · 2 | Aktywne wejście testowe · 2, first line next | Lab |
+| s05 Checked fail | s05 Unchecked results | Sprawdź wszystkie przypadki | Wyniki sprawdzania · 1/3 | Lab |
+| s05 Checked pass | s05 Stale results | Simulation → F2 → Sprawdź | Wyniki sprawdzania · 3/3 | Lab |
+| s05 Empty | s05 Build | Simulation → F1 → select and remove lines 4, 3, 2, 1 | Program jest pusty | Lab |
+| s05 Execution fault | s05 Invalid target | Simulation → F1 → Palette → Wczytaj do → Wykonanie → Uruchom | Brakuje kolejnej liczby do wczytania | Lab |
+| s05 Finished | s05 Stopped | Uruchom | 8 printed | Lab |
+| s05 Invalid target | s05 Finished | Simulation → F5 | Wybierz istniejącą linię | Lab |
+| s05 Limit | s05 Execution fault | Simulation → F6 → Wykonanie → Uruchom | Zatrzymano powtarzające się kroki | Lab |
+| s05 Playing | s05 Stepping | Odtwarzaj | Pauza | Lab |
+| s05 Preparing | Fresh s06 | Simulation → P06 · Preparing | Przygotowujemy przykład | — → Lab |
+| s05 Stale results | s05 Case replay | Budowanie → Palette → Zwiększ → Wyniki | Program się zmienił | Lab |
+| s05 Stepping | s05 Empty | Simulation → F1 → Krok | A = 4 | Lab |
+| s05 Stopped | s05 Playing | Zatrzymaj | Zatrzymano po ostatniej ukończonej instrukcji | Lab |
+| s05 Unavailable | s05 Preparing | Simulation → P06 · Unavailable | Nie można teraz uruchomić przykładu | — → Lab |
+| s05 Unchecked results | s05 Limit | Simulation → F1 → Wyniki | Sprawdź program, aby zobaczyć wynik | Lab |
+| s06 First visit | s04 Missing material | Simulation → P01 · First visit | Wykonaj krok | — → Device session |
+| s06 Profile active | s06 Resumable | Simulation → Trusted learner return → Więcej | Koło (profile in shell) | — → Device session |
+| s06 Resumable | s06 First visit | Simulation → P09 · Return visit | Program do liczenia · Kontynuuj zadanie | — → Device session |
+| s07 Completed | s07 Gap | Wybierz instrukcję → Zwiększ B o A → Sprawdź | B = 12 | — → Materials |
+| s07 Explanation | s07 Retry | Enter 8 → Sprawdź | Cztery pionki i jeszcze cztery to osiem | — → Materials |
+| s07 Gap | s07 Explanation | Dalej | Która instrukcja doda | — → Materials |
+| s07 Hint | s07 Prediction | Podpowiedź | Policz tacki | — → Materials |
+| s07 Lesson entry | s20 Path | Open tray lesson | B = 0 | — → Materials |
+| s07 Prediction | s07 Lesson entry | Weź po jednym z każdej tacki | W pudełku są 4 pionki | — → Materials |
+| s07 Retry | s07 Hint | Enter 7 → Wykonaj drugi ruch i sprawdź | Do poprawy | — → Materials |
+| s08 Index | s07 Completed | Pomoc do instrukcji | Jeżeli | — → Materials |
+| s08 Worked entry | s08 Index | Zwiększ | po dodaniu w B będzie 12 | — → Materials |
+| s09 Check failed | s09 Pending check | Pokaż wynik sprawdzenia | Nie udało się sprawdzić | Records |
+| s09 Completed | s09 Empty | Simulation → P09 · Return visit → Screen map → s09 | Ile pionków? · Gotowe | Records |
+| s09 Confirmed score | s09 Check failed | Spróbuj ponownie → Pokaż wynik sprawdzenia | Wynik potwierdzony | Records |
+| s09 Damaged record | s09 Storage unavailable | Simulation → P09 · Damaged record | Tego zapisu nie można odczytać | Records |
+| s09 Empty | Fresh s06 | Screen map → s09 | Tutaj pojawią się Twoje zadania | Records |
+| s09 Local result | s09 Save failed | Simulation → P10 · Check fails | Wynik na tym urządzeniu · Twój wynik: 0/1 | Records |
+| s09 Pending check | s09 Local result | Wyślij do sprawdzenia | Czeka na sprawdzenie | Records |
+| s09 Save failed | s09 Damaged record | Simulation → P10 · Save failed | Nie udało się zapisać pracy | Records |
+| s09 Started | s09 Empty | Simulation → P09 · Return visit → Screen map → s09 | Program do liczenia · Rozpoczęte | Records |
+| s09 Storage unavailable | s09 Completed | Simulation → P09 · Storage unavailable | Zapis jest niedostępny | Records |
+| s10 Address validation | s10 Private entry | Enter wrong → Zaloguj się | Wpisz przykładowy adres | Address → Account |
+| s10 Failed credentials | s10 Address validation | Enter ola@example.test → Enter wrong → Zaloguj się | Sprawdź adres i hasło | Address → Account |
+| s10 Own-device options | s10 Failed credentials | Check trusted device | Checked trust option beside the last-learner warning | Address → Account |
+| s10 Private entry | s10 Sign-in | Simulation → P11 · Private link | Zaloguj się, aby otworzyć zapisaną pracę | Address → Account |
+| s10 Registration request | s10 Trust unavailable | Załóż konto | Potwierdź adres e-mail | Address → Account |
+| s10 Sign-in | Fresh s06 | Konto dla dorosłego | Zaloguj się | Address → Account |
+| s10 Trust unavailable | s10 Own-device options | Simulation → Trust unavailable | Przeglądarka nie pozwala | Address → Account |
+| s11 Alias entry | s11 Empty family | Enter Gwiazda | Gwiazda in name field | — → Account |
+| s11 Empty family | s17 Verified | Zaloguj się → Enter Orbita7 → Zaloguj się | Utwórz pierwszy profil | — → Account |
+| s11 Picker | s11 Alias entry | Utwórz profil | Kto teraz się uczy | — → Account |
+| s12 Acknowledged | s12 Partial | Spróbuj ponownie | Przeniesiono: Ile pionków?, Program do liczenia · Pozostało u gościa: Kod kłódki | Records |
+| s12 Partial | s12 Select | Przenieś wybrane zadania | Część prac czeka | Records |
+| s12 Select | s09 Confirmed score | Simulation → P12 · Transfer | Wybierz zadania gościa | Records |
+| s13 Chosen | s13 Conflict | Tablet · trzy dodawania | Tablet · trzy dodawania and Otwórz | Records |
+| s13 Conflict | s13 Second device | Wybierz zapis programu | Obie wersje są dostępne | Records |
+| s13 Saved | s12 Acknowledged | Moje zadania → Otwórz na drugim urządzeniu | Zapisano odpowiedź | Records |
+| s13 Second device | s13 Saved | Otwórz na drugim urządzeniu | Tablet · trzy dodawania | Records |
+| s14 Active | s14 Rules | Zacznij | Pozostało sekund: 60 | Records → Clock |
+| s14 Expired | s14 Summary | Nowy trening → Zacznij → Simulation → P14 · Expiry | Czas minął | Records → Clock |
+| s14 Manual finish | s14 Active | Zakończ trening | Gotowe | Records → Clock |
+| s14 Rules | Fresh s06 | Screen map → s14 | Masz 60 sekund | Records → Clock |
+| s14 Summary | s14 Manual finish | Pokaż podsumowanie | Twój wynik: 0/2 | Records → Clock |
+| s15 Cancelled | s15 Exit confirmation | Zostań | s09 · Nie udało się zapisać pracy | Records |
+| s15 Exit confirmation | s15 Settings | Wyjdź | Masz niewysłaną pracę | — → Device session |
+| s15 Offline exit pending | s15 Signed out | Simulation → Offline exit → Wyjdź → Wyjdź | s06 · Dane prywatne są ukryte | — → Device session |
+| s15 Settings | Fresh s06 | Simulation → P10 · Save failed → Zakończ na tym urządzeniu | Dostęp na tę sesję | — → Device session |
+| s15 Signed out | s15 Cancelled | Zakończ na tym urządzeniu → Wyjdź → Wyjdź | s06 · Jesteś teraz gościem | — → Device session |
+| s16 Expired | s16 Reset complete | Simulation → Expired recovery link | Ten link wygasł | — → Account |
+| s16 Request | Fresh s06 | Konto dla dorosłego → Odzyskaj dostęp | Wpisz adres, którego używasz | Address → Account |
+| s16 Reset | s16 Sent | Otwórz link do zmiany hasła | Ustaw nowe hasło | “Hasło do tego przykładu” → Account |
+| s16 Reset complete | s16 Reset | Enter Orbita8 → Ustaw nowe hasło | Hasło zostało zmienione | “przykładowym adresem” → Account |
+| s16 Sent | s16 Request | Enter ola@example.test → Wyślij link do zmiany hasła | Jeśli konto istnieje | “przykładowej wiadomości” → Account |
+| s17 Awaiting link | s10 Registration request | Enter test.rodzina@example.test → Wyślij link aktywacyjny | Link do aktywacji czeka | “przykładowej wiadomości” → Account |
+| s17 Expired | Fresh s06 | Simulation → Expired activation link | Ten link wygasł | — → Account |
+| s17 Link opened | s17 Awaiting link | Otwórz link aktywacyjny | Jak chcesz korzystać z konta | “Hasło do tego przykładu” → Account |
+| s17 Verified | s17 Link opened | Chcę utworzyć profile dla dzieci → Enter Orbita7 → Aktywuj konto | Konto jest gotowe | “przykładowym adresem” → Account |
+| s18 Confirmation | s11 Picker | Gwiazda → Zarządzaj profilami | Potwierdź dostęp opiekuna | — → Account |
+| s18 Denied | s18 Confirmation | Enter wrong → Otwórz profile | Sprawdź hasło opiekuna | — → Account |
+| s19 Editable example | s05 Checked pass | Screen map → s19 | Four editable instructions, starting with Wczytaj do A | Lab |
+| s19 Edited | s19 Empty draft | Palette → Zwiększ | Program został zmieniony | Lab |
+| s19 Empty draft | s19 Finished | Budowanie → Zacznij od pustego programu → Confirm Zacznij od pustego programu | Program jest pusty | Lab |
+| s19 Finished | s19 Stepping | Uruchom | 8 printed | Lab |
+| s19 Stepping | s19 Editable example | Krok | A = 4 | Lab |
+| s20 Path | s06 Profile active | Close Więcej → Screen map → s20 | Pionki z czterech tacek | — → Materials |
+
 ## Acceptance walks
 
 The nine brief flows remain covered. Individual entry, empty family setup, learner handoff, manager return and credential recovery need their own walks because their actors, success destinations and recovery differ.
@@ -131,7 +272,7 @@ Production questions Q05/Q06 remain with their decision owners outside this appr
 
 Migrate s06 and the s05 repair walk first, then the remaining learning, progress and family compositions. Verify all IDs and named flows in the existing React preview, with PL/EN, both themes, keyboard focus, 320/768/1440 widths, enlarged text, review comments and Markdown export. Preserve production build isolation and publish new exact-head technical evidence in PR #52.
 
-**One planned native invocation**, after technical QA. Its purpose is to surface plausible comprehension barriers before a family session. The owner selected validate, four perspectives and two independent panels.
+**Completed native invocation.** The owner selected validate, four perspectives and two independent panels. The [gray walkthrough report](../../.ai/specs/research/walkthroughs/2026-12-08-explore-a-scenario-session-001/report.md) records the repeated synthetic hypotheses, proposed real-user checks and parity limitation.
 
 ```text
 om-synthetic-users prototypes/discovery/educational-core/revision-001/index.html --flow "Explore a scenario" --stance validate --panel 4 --runs 2
@@ -139,4 +280,4 @@ om-synthetic-users prototypes/discovery/educational-core/revision-001/index.html
 
 All four perspectives walk the same existing gray revision: choose a trays question, attempt, correct and return. Learner contexts are grades 2–3, 4–5 and 7–8; the parent perspective learns alongside the child. Cost: one invocation × four fresh persona contexts × two runs = **8 persona executions**. Child personas are assumption personas; the single real family account cannot independently represent the three learner groups. Before persona work confirm composition, mapping and stance per the skill. The operator alone drives isolated agent-browser sessions on the static HTML. Store native transcripts, screenshots and report under the reserved research session. Label recurring hypotheses [SYNTHETIC], retain single-run suggestions separately and pair each recurring hypothesis with a real observation prompt. The single source interview leaves no independent parity sample. Record that limitation without a calibration score.
 
-This static revision covers s01–s04 only. It excludes the new EX01 regrouping, home, editor layouts, academy, practice, accounts and sync. Separately review the **running design-system prototype** across the acceptance walks above, especially s05 comprehension and missing-target recovery. Use the same behavior-based repair task in each layout. A technical defect can be reproduced and fixed; hypotheses go to the owner together. The subsequent [family observation](README.md#planned-family-observation) supplies real observations. Findings and calibration await those activities.
+This static revision covers s01–s04 only. It excludes the new EX01 regrouping, home, editor layouts, academy, practice, accounts and sync. Separately review the **running design-system prototype** across the acceptance walks above, especially s05 comprehension and missing-target recovery. Use the same behavior-based repair task in each layout. A technical defect can be reproduced and fixed; hypotheses go to the owner together. The subsequent [family observation](README.md#planned-family-observation) supplies real observations. The synthetic report and the family observation have separate evidence records.

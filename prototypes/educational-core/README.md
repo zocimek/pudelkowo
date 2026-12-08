@@ -1,6 +1,6 @@
 # Lesson 07 · preview and family observation
 
-The React preview implements the [Orbita route map](screen-map.md). Start as a guest at s06, open the tray scenario and move between reasoning, the lesson and the Assembly editor. The same session also supports practice, progress and the fictional family account. The [gray revision](../discovery/educational-core/revision-001/README.md) is the separate input for the planned synthetic panel.
+The React preview implements the [Orbita route map](screen-map.md). Start as a guest at s06, open the tray scenario and move between reasoning, the lesson and the Assembly editor. The same session also supports practice, progress and the fictional family account. The [gray revision](../discovery/educational-core/revision-001/README.md) was the input for the [two synthetic panels](../../.ai/specs/research/walkthroughs/2026-12-08-explore-a-scenario-session-001/report.md). The Orbita audit lists the [93 click paths and simulation captions](screen-map.md#state-coverage) and the [criteria for all 20 views](screen-map.md#screen-acceptance-criteria).
 
 ## Start the preview
 
@@ -26,6 +26,8 @@ Begin at **s06 First visit** in presentation mode with the review tools collapse
 6. Ask the parent to choose an authorized demo profile, move selected guest work, inspect a conflict and leave the device from the active child profile. Observe what the family expects to remain on the device. Actual reload starts a fresh learning session in the prototype. The return and deadline cards illustrate production #28/#39 continuity without physical storage or an actual second device.
 
 To review a moment afterwards, expand **Prototype review**, choose **Comment**, click an element in the learner frame, clear the prefilled **Your name for review comments** field or enter a neutral alias, then enter an anonymous note and choose **Add comment**. Use **Threads** for replies or resolution. Choose **Export Markdown** to download `prototype-feedback.md`. A screenshot or exported comment should identify only the screen and interaction. Close the panel, choose **Clickable** and collapse the review tools to resume.
+
+The [family feedback export](prototype-feedback.md) records the parent’s observations from one session on Orbita revision `b124bc2`, in screen order s06 → s02 → s03. The Polish notes preserve the child’s words. The timestamps show when the notes were transcribed into the review tool.
 
 ## Rehearse the full journey
 
@@ -53,13 +55,13 @@ node prototypes/educational-core/verify-trace.mjs
 node prototypes/educational-core/verify-blocks.mjs
 ```
 
-The browser runners use an isolated Chromium context and synthetic comments. Their screenshots stay in the ignored .qa directory. The root check, E2E and Storybook commands cover the existing application. The preview has its own Vite entry and loads the course engine only here. The production build uses the root application entry.
+To run the workspace check against a second preview, pass its port, for example `PROTOTYPE_PORT=4297 node prototypes/educational-core/verify-workspace.mjs`. The browser runners use an isolated Chromium context and synthetic comments. Their screenshots stay in the ignored .qa directory. The root check, E2E and Storybook commands cover the existing application. The preview has its own Vite entry and loads the course engine only here. The production build uses the root application entry.
 
 ## UX handoff
 
 The owner reviews the running Orbita prototype and the [mapped acceptance walks](screen-map.md#acceptance-walks) before research. The verified #55 catalog provides the visual reference. Serve its extracted static artifact at port 4318 and run `node prototypes/educational-core/compare-orbita.mjs` to capture matching PL/light home, collapsed editing and failed-case frames at desktop and phone sizes in `.qa/`. Set `ORBITA_CATALOG_URL` to use another catalog root, including its trailing slash. The reviewed prototype uses its own task wording, original F1 cases and the live demonstration's session data.
 
-The planned synthetic panel uses the [gray artifact and two-run protocol](screen-map.md#delivery-and-research-sequence-after-approval). The [family observation](#planned-family-observation) records comprehension and independence after owner review.
+The two synthetic panels followed the [gray artifact protocol](screen-map.md#delivery-and-research-sequence-after-approval). The [family observation](#planned-family-observation) records comprehension and independence after owner review.
 
 ## Historical verification · 2026-12-07 · 75ad946
 

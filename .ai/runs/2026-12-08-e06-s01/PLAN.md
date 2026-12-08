@@ -10,7 +10,7 @@ Branch: review/e06-s01-phase-1
 |---|---|---|---|---|---|
 | Guest | 1.1 | Freeze both production guest journeys under the exact deployment prefix | dispatch | done | e9b7ea0 |
 | Service | 2.1 | Wire typed settings, lifecycle, pool and HTTP probes through explicit constructors | dispatch | done | 1dcfbdd |
-| Service | 2.2 | Pin the development database and verify outage, recovery and shutdown | dispatch | todo | — |
+| Service | 2.2 | Pin the development database and verify outage, recovery and shutdown | dispatch | done | ec7ea66 |
 | Verification | 3.1 | Enforce pinned Go checks, unit coverage and separate Docker CI | dispatch | todo | — |
 | Verification | 3.2 | Integrate checkout-owned startup, reuse, partial failure and teardown with native QA | dispatch | todo | — |
 | Rehearsal | 4.1 | Document the supported workflow and rehearse it from a second clean worktree | dispatch | todo | — |
@@ -33,3 +33,5 @@ Owner approval of the reviewed blobs and this plan gates all implementation. Off
 Step 1.1 selects only the two guest deployment cases for the expanded browser matrix. Retain the app licence and catalog checks while serving the exact guest prefix. Obtain matched asset HTTP results for each engine.
 
 2.1 verification: gofmt, vet, race unit tests, Go build, module verification, frontend check and build passed. Native statement counts were 15/15 in health.go, 55/55 in run.go and 33/33 in settings.go. Next integrate the process fixture and review both tasks as phase 2.
+
+2.2 verification: three native Docker rehearsals plus an independent integrated Testcontainers run passed. Vet with the integration tag, unit race, Go build, frontend check and build passed. Next reconcile the phase 2 Opus verdict.

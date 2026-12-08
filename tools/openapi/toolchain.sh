@@ -58,7 +58,10 @@ case "${1:-}" in
     npm audit --include=dev --package-lock-only --prefix tools/openapi-typescript || status=1
     exit "$status"
     ;;
-  test-http)
+  test-http|test-browser)
+    if [[ "$1" == test-browser ]]; then
+      node tools/browser-preflight.mjs
+    fi
     scratch=$(mktemp -d)
     trap 'rm -rf "$scratch"' EXIT
     fixture_binary="$scratch/contractfixture.test"
@@ -66,15 +69,35 @@ case "${1:-}" in
       cd backend
       export GOTOOLCHAIN="$go_version"
       go test -c -o "$fixture_binary" ./internal/contractfixture
+      if [[ "$1" == test-browser ]]; then
+        exit
+      fi
       go version
       go env -json GOEXPERIMENT GOFLAGS
       go version -m "$fixture_binary"
       decoder=$(go list -f '{{range .GoFiles}}{{println .}}{{end}}' github.com/getkin/kin-openapi/openapi3filter |
         grep -E '^req_resp_decoder_jsonv[12]\.go$')
       PUDELKOWO_FIXTURE_JSON_DECODER="$decoder" PUDELKOWO_FIXTURE_SPEC="$root/$fixture/openapi.yaml" \
-        "$fixture_binary" -test.v -test.run='^TestRawWireMatrix$'
+        "$fixture_binary" -test.v -test.timeout=30s -test.run='^Test(RawWireMatrix|FixtureTransport)$'
     )
-    PUDELKOWO_FIXTURE_BINARY="$fixture_binary" node --test tests/fixtures/openapi/success.test.mjs
+    export PUDELKOWO_FIXTURE_BINARY="$fixture_binary"
+    if [[ "$1" == test-http ]]; then
+      node --test tests/fixtures/openapi/success.test.mjs
+    else
+      export PUDELKOWO_FIXTURE_STATIC="$scratch/browser"
+      export PUDELKOWO_FIXTURE_SPEC="$root/$fixture/openapi.yaml"
+      node_modules/.bin/vite build tests/fixtures/openapi/browser --base ./ --outDir "$PUDELKOWO_FIXTURE_STATIC" --emptyOutDir
+      # Ask the kernel for a run-specific port. Go still requires an exclusive bind.
+      port=$(node --input-type=module -e '
+        import { createServer } from "node:net"
+        const listener = createServer().listen(0, "127.0.0.1", () => {
+          process.stdout.write(String(listener.address().port))
+          listener.close()
+        })
+      ')
+      export PUDELKOWO_FIXTURE_ADDR="127.0.0.1:$port"
+      node_modules/.bin/playwright test --config playwright.openapi.config.ts --project chromium
+    fi
     ;;
   metadata)
     echo "oapi-codegen"
@@ -100,7 +123,7 @@ case "${1:-}" in
     fi
     ;;
   *)
-    echo "Usage: $0 {install|lint|generate-go|audit|test-http|metadata [absolute-fixture-binary]}" >&2
+    echo "Usage: $0 {install|lint|generate-go|audit|test-http|test-browser|metadata [absolute-fixture-binary]}" >&2
     exit 2
     ;;
 esac

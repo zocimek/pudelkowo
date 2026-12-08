@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -106,13 +107,32 @@ func TestServeFixture(t *testing.T) {
 	if err != nil || host != "127.0.0.1" {
 		t.Fatalf("fixture address must be an IPv4 loopback address with a port: %q", address)
 	}
-	router, err := New(os.Getenv("PUDELKOWO_FIXTURE_SPEC"), Probe{})
+	static := os.Getenv("PUDELKOWO_FIXTURE_STATIC")
+	var observations []bool
+	var observationsMu sync.Mutex
+	observeCookie := func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			_, err := c.Request().Cookie("fixture_credentials")
+			observationsMu.Lock()
+			observations = append(observations, err == nil)
+			observationsMu.Unlock()
+			return next(c)
+		}
+	}
+	router, err := New(os.Getenv("PUDELKOWO_FIXTURE_SPEC"), Probe{}, observeCookie)
 	if err != nil {
 		t.Fatal(err)
 	}
 	router.GET("/readyz", func(c *echo.Context) error { return c.NoContent(http.StatusOK) })
-	if static := os.Getenv("PUDELKOWO_FIXTURE_STATIC"); static != "" {
-		router.Static("/", static)
+	if static != "" {
+		// Avoid a root wildcard that would match GET /fixture/1.
+		router.GET("/", echo.StaticFileHandler("index.html", os.DirFS(static)))
+		router.StaticFS("/assets", os.DirFS(filepath.Join(static, "assets")))
+		router.GET("/cookie-observations", func(c *echo.Context) error {
+			observationsMu.Lock()
+			defer observationsMu.Unlock()
+			return c.JSON(http.StatusOK, observations)
+		})
 	}
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
@@ -120,11 +140,13 @@ func TestServeFixture(t *testing.T) {
 	}
 	t.Logf("Fixture listening at %s", listener.Addr())
 	server := &http.Server{Handler: router, ReadHeaderTimeout: 5 * time.Second}
-	go func() {
-		// The parent holds the pipe open until its HTTP checks finish.
-		_, _ = io.Copy(io.Discard, os.Stdin)
-		_ = server.Close()
-	}()
+	if static == "" {
+		go func() {
+			// The Node HTTP test holds the pipe open until its checks finish.
+			_, _ = io.Copy(io.Discard, os.Stdin)
+			_ = server.Close()
+		}()
+	}
 	if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
 		t.Fatal(err)
 	}

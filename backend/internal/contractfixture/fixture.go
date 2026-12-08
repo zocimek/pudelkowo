@@ -6,6 +6,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
 	echovalidator "github.com/oapi-codegen/echo-v5-middleware"
 
 	"github.com/zocimek/pudelkowo/backend/internal/contractfixture/generated"
@@ -21,9 +22,10 @@ func New(specPath string, handler generated.StrictServerInterface, afterValidati
 
 	router := echo.New()
 	router.HTTPErrorHandler = fixtureHTTPError
+	router.Use(middleware.Recover())
 	generated.RegisterHandlersWithOptions(router, generated.NewStrictHandler(handler, nil), generated.RegisterHandlersOptions{
 		OperationMiddlewares: map[string][]echo.MiddlewareFunc{
-			"probeFixture": append([]echo.MiddlewareFunc{echovalidator.OapiRequestValidator(spec)}, afterValidation...),
+			"probeFixture": append([]echo.MiddlewareFunc{middleware.BodyLimit(4096), echovalidator.OapiRequestValidator(spec)}, afterValidation...),
 		},
 	})
 	return router, nil

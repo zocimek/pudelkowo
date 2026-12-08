@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { postProbe } from './client.ts'
 
 test(
-  'typed HTTP preserves absence, null, zero and nonzero count',
+  'typed HTTP returns count states and a safe validation error',
   { timeout: 15_000 },
   async (t) => {
     const binary = process.env.PUDELKOWO_FIXTURE_BINARY
@@ -71,5 +71,22 @@ test(
       assert.deepEqual(data, expected)
       assert.equal(error, undefined)
     }
+
+    const { response, data, error } = await postProbe(baseUrl, 1, {
+      mode: 'sample',
+      labels: [],
+    })
+    assert.equal(response.status, 400)
+    assert.equal(
+      response.headers.get('content-type'),
+      'application/problem+json',
+    )
+    assert.equal(data, undefined)
+    assert.deepEqual(error, {
+      type: 'urn:pudelkowo:fixture:invalid-request',
+      title: 'Invalid request',
+      status: 400,
+      code: 'invalid_request',
+    })
   },
 )

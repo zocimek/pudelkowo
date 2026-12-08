@@ -32,7 +32,8 @@
     "lint:api": "bash tools/openapi/toolchain.sh lint",
     "generate:api:go": "bash tools/openapi/toolchain.sh generate-go",
     "metadata:api": "bash tools/openapi/toolchain.sh metadata",
-    "test:api:http": "bash tools/openapi/toolchain.sh test-http"
+    "test:api:http": "bash tools/openapi/toolchain.sh test-http",
+    "test:api:browser": "bash tools/openapi/toolchain.sh test-browser"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "1.2.1",

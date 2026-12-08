@@ -72,7 +72,7 @@ func TestRawWireMatrix(t *testing.T) {
 		{"count-string", "1", `{"mode":"sample","labels":["x"],"count":"0"}`, invalidRequest, "application/json", 400, 0, 0},
 		{"body-missing", "1", "", invalidRequest, "application/json", 400, 0, 0},
 		{"body-malformed", "1", `{"mode":"BROKEN_JSON_CANARY"`, invalidRequest, "application/json", 400, 0, 0},
-		{"body-unsupported-media", "1", `{"mode":"sample","labels":["x"]}`, invalidRequest, "text/plain", 400, 0, 0},
+		{"body-unsupported-media", "1", `{"mode":"sample","labels":["TEXT_BODY_CANARY"]}`, invalidRequest, "text/plain", 400, 0, 0},
 		{"labels-upper-bound", "1", `{"mode":"check","labels":["first","second"]}`, `{"probe":1,"mode":"check","labels":["first","second"],"countState":"absent"}`, "application/json", 200, 1, 1},
 		{"labels-below-minimum", "1", `{"mode":"sample","labels":[]}`, invalidRequest, "application/json", 400, 0, 0},
 		{"labels-above-maximum", "1", `{"mode":"sample","labels":["x","y","z"]}`, invalidRequest, "application/json", 400, 0, 0},
@@ -121,6 +121,9 @@ func TestRawWireMatrix(t *testing.T) {
 				t.Errorf("Content-Type = %q, want %q", got, contentType)
 			}
 			assertWireJSON(t, body, test.expected)
+			if test.status >= 400 && bytes.Contains(body, []byte("_CANARY")) {
+				t.Error("response contains a fixture canary")
+			}
 			if gotValidation, gotApplication := validation.Load()-beforeValidation, probe.calls.Load()-beforeApplication; response.StatusCode != test.status ||
 				gotValidation != test.validation || gotApplication != test.application {
 				t.Errorf("status/validation/application = %d/%d/%d, want %d/%d/%d; response: %s", response.StatusCode, gotValidation, gotApplication, test.status, test.validation, test.application, body)

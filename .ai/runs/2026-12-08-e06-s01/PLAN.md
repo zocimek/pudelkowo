@@ -14,6 +14,7 @@ Branch: review/e06-s01-phase-1
 | Service | 2.2-review-fix | Verify refusal and shutdown evidence and report bind conflicts | dispatch | done | 52266fa |
 | Verification | 3.1 | Enforce pinned Go checks, unit coverage and separate Docker CI | dispatch | done | 5e92747 |
 | Verification | 3.2 | Integrate checkout-owned startup, reuse, partial failure and teardown with native QA | dispatch | done | d7181f5 |
+| Verification | 3.2-review-fix | Resolve lifecycle findings and verify cleanup failures | dispatch | todo | — |
 | Rehearsal | 4.1 | Document the supported workflow and rehearse it from a second clean worktree | dispatch | todo | — |
 | Archive | 5.1 | Apply the verified development-environment Delta and complete final acceptance | dispatch | todo | — |
 

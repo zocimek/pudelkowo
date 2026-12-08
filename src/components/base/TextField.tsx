@@ -9,6 +9,8 @@ export type TextFieldProps = {
   error?: string
   type?: 'text' | 'email' | 'password'
   inputMode?: InputHTMLAttributes<HTMLInputElement>['inputMode']
+  name?: string
+  placeholder?: string
   required?: boolean
   autoComplete?: string
   onChange: (value: string) => void
@@ -22,6 +24,8 @@ export function TextField({
   hint,
   error,
   type,
+  name,
+  placeholder,
   required,
   inputMode,
   autoComplete,
@@ -38,6 +42,8 @@ export function TextField({
       data-control-input=""
       data-density={density}
       id={id}
+      name={name}
+      placeholder={placeholder}
       type={type}
       required={required}
       inputMode={inputMode}

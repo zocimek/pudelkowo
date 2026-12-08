@@ -1,5 +1,7 @@
 # Lessons
 
+For prototype account forms, try typing an unfamiliar fictional address from a blank form. Follow it through activation and explicit sign-in. Sample identities should help the reviewer fill the same editable fields.
+
 For release compatibility specs, exercise the transition binary before and after the contraction it ships. Trace the pinned migrator's no-op, reconnect and history paths before claiming that one lock covers validation and execution.
 
 For HTTP interoperability fixtures, test the validator-to-binder boundary with literal wire bytes and verify body-limit errors under both known and unknown lengths. Re-encoding a JavaScript value loses duplicate keys and numeric spelling before the server sees them.
@@ -18,6 +20,9 @@ For a domain-specific story, compare the rendered final effect with a hand-deriv
 
 When a content spec precedes its first public release, trace the populated browser acceptance build and the empty production build separately. Assign cross-release checks to the story that first consumes historical revisions.
 
+For a learning prototype, check an authored change through the actual editor in addition to preset playback. For a prediction task, verify that the displayed objects change before the question appears and that the prompt has one visible instance. Record owner feedback separately from learner observations.
+
+For owner-review Storybook stories, keep the play function to a scan of the opening state and put clicks in separate check stories; otherwise the reviewer opens a later state. Under the zero-incomplete axe gate, avoid pseudo-element backgrounds behind text, glyphs as text, sticky regions over content and one-character text on its own background.
 For a Lab preview at step zero, compare the localized explanation with all four displayed box values and the exact output. Each box contains the integer zero while the output string is empty. Verify them together before advancing the first instruction.
 
 When macOS repeatedly displays Playwright/Firefox crash dialogs before a page opens, inspect the process name and faulting stack in DiagnosticReports. A test binary aborting at RegisterApplication or Chromium Mach bootstrap under the Codex seatbelt needs native launch approval. Exercise the preflight failure inside the sandbox and the normal browser entry point outside it; keep CI coverage intact.
@@ -27,3 +32,7 @@ When a native macOS Firefox content process crashes after a page is already open
 When a drag preview is narrower than its source, inspect its bounding rectangle during a real gesture from the far grip of a wide tablet palette. Release inside the visible marker and verify the resulting row and keyboard focus after React commits. A successful drop alone misses an off-screen preview and an early focus attempt.
 
 When a language toolbar can change during an edited or replayed program, switch it after an observable action. Check the original draft and row IDs, the translated visible observation, and whether the live region announced another event. Also test the next real action in the new language.
+
+When a prototype reuses a catalog layout with live material, inspect the populated list, an expanded disclosure, a failed answer and the next keyboard action on the actual route. An overflow check and a passing happy path can miss adjoining labels, missing card insets and a retry styled as success.
+
+For a sign-in prototype, enter from guest work and a protected link before evaluating the form. Verify the origin after cancellation, the identity used to route a successful sign-in, and what happens to device trust if the address changes. Move simulator failure controls to the facilitator toolbar.

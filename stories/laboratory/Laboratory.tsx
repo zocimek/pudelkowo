@@ -1,56 +1,18 @@
-import {
-  Fragment,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
-import * as Tabs from '@radix-ui/react-tabs'
-import {
-  ArrowLeft,
-  FastForward,
-  Pause,
-  Play,
-  RotateCcw,
-  Square,
-  StepForward,
-} from 'lucide-react'
 import type { Locale } from '../../src/locales'
-import { letters, formatStep } from '../../src/components/product/step'
-import { Button } from '../../src/components/base/Button'
-import { TextField } from '../../src/components/base/TextField'
-import { Select } from '../../src/components/base/Select'
-import { ExecutionControls } from '../../src/components/product/ExecutionControls'
-import { Confirmation } from '../../src/components/base/Confirmation'
-import { ProgramDrag } from '../../src/components/product/ProgramDrag'
-import { reorderAtGap } from '../../src/components/product/programOrder'
-import { InstructionRow } from '../../src/components/product/InstructionRow'
-import { MemoryBox } from '../../src/components/product/MemoryBox'
-import { ProgramOutput } from '../../src/components/product/ProgramOutput'
-import { TaskInstructions } from '../../src/components/product/TaskInstructions'
-import { taskMaterial, type MaterialVariant } from './taskMaterial'
+import { Workspace } from './Workspace'
 import { labText } from './copy'
-import { Editor, Palette } from './Editor'
-import { DraftStatus, Results } from './Results'
+import { taskMaterial, type MaterialVariant } from './taskMaterial'
 import {
   initialRows,
-  matches,
+  recordedTrace,
   recordedCases,
   recordedInputExamples,
-  recordedTrace,
-  row,
-  rowProblem,
-  sentence,
-  zero,
-  type Case,
-  type Op,
-  type Preset,
+  matches,
   type Row,
-  type SaveState,
   type View,
+  type Preset,
+  type SaveState,
 } from './fixtures'
-import './laboratory.css'
 
 export type LaboratoryProps = {
   locale: Locale
@@ -60,674 +22,92 @@ export type LaboratoryProps = {
   material?: MaterialVariant
   initialTaskOpen?: boolean
 }
+function observe(rows: Row[], input: string) {
+  const frames = recordedTrace(rows, input)
+  return {
+    frames,
+    error: matches(rows, 'error') && frames?.at(-1)?.next === 2,
+    limit: matches(rows, 'limit'),
+  }
+}
 export function Laboratory({
   locale,
   initialView,
   preset,
-  saveState,
   material,
-  initialTaskOpen = true,
+  saveState,
+  initialTaskOpen,
 }: LaboratoryProps) {
   const t = labText[locale]
-  const [paletteLayout, setPaletteLayout] = useState<{
-    compact: boolean
-    focusedInstruction: string | null
-  }>({ compact: false, focusedInstruction: null })
-  const compactPalette = paletteLayout.compact
-  const [rows, setRows] = useState(() => initialRows(preset))
   const task = taskMaterial(preset, locale, material)
-  const scratch = task === null
-  const [view, setView] = useState(
-    initialView === 'check' && scratch ? 'build' : initialView,
-  )
-  const [selected, setSelected] = useState<string | undefined>(
-    rows[Math.min(2, rows.length - 1)]?.id,
-  )
-  const [manual, setManual] = useState(
-    preset === 'beforeRepair' || preset === 'historical'
-      ? '9'
-      : preset === 'branchTrue'
-        ? '2'
-        : rows.some((item) => item.op === 'read')
-          ? '4'
-          : '',
-  )
-  const [testInput, setTestInput] = useState<string | null>(
-    preset === 'historical' ? '2' : null,
-  )
-  const [step, setStep] = useState(
-    initialView === 'execution' || preset === 'historical'
+  const rows = initialRows(preset)
+  const branch = preset === 'branchTrue' || preset === 'branchFalse'
+  const historical = preset === 'historical'
+  const initialStep =
+    initialView === 'execution' || historical
       ? preset === 'repaired'
         ? 3
-        : preset === 'branchTrue' || preset === 'branchFalse'
+        : branch || historical || preset === 'stopped'
           ? 2
-          : preset === 'historical' || preset === 'stopped'
-            ? 2
-            : preset === 'limit' || preset === 'error' || preset === 'longValue'
-              ? 1
-              : 0
-      : 0,
-  )
-  const [signal, setSignal] = useState<
-    'ready' | 'stopped' | 'historical' | 'limit' | 'error'
-  >(
-    preset === 'historical'
-      ? 'historical'
-      : preset === 'stopped'
-        ? 'stopped'
-        : preset === 'limit'
-          ? 'limit'
-          : preset === 'error'
-            ? 'error'
-            : 'ready',
-  )
-  const [playback, setPlayback] = useState<'paused' | 'playing' | 'running'>(
-    'paused',
-  )
-  const [speed, setSpeed] = useState('medium')
-  const [save, setSave] = useState(saveState)
-  const [cases, setCases] = useState<Case[] | null>(() =>
-    initialView === 'check' || preset === 'historical'
-      ? recordedCases(rows, preset === 'historical')
-      : null,
-  )
-  const [stale, setStale] = useState(false)
-  const [edited, setEdited] = useState(false)
-  const host = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const workspace = host.current!
-    const heading = workspace.querySelector('h1')!
-    function measure() {
-      const em = parseFloat(getComputedStyle(workspace).fontSize)
-      const compact = workspace.clientWidth <= 49 * em
-      const active = workspace.ownerDocument.activeElement
-      const choice = active?.matches('[data-labor-palette] > summary')
-        ? active.parentElement?.querySelector('[data-palette-group] button')
-        : active?.closest('[data-palette-group] button')
-      const focusedInstruction =
-        choice && workspace.contains(choice)
-          ? choice.getAttribute('data-instruction')
-          : null
-      setPaletteLayout((previous) =>
-        previous.compact === compact
-          ? previous
-          : { compact, focusedInstruction },
-      )
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(workspace)
-    // The title also resizes when text is enlarged without resizing the viewport.
-    observer.observe(heading)
-    return () => observer.disconnect()
-  }, [])
-  useLayoutEffect(() => {
-    const workspace = host.current!
-    if (
-      paletteLayout.focusedInstruction === null ||
-      workspace.ownerDocument.activeElement !== workspace.ownerDocument.body
-    )
-      return
-    const target = Array.from(
-      workspace.querySelectorAll<HTMLButtonElement>(
-        '[data-palette-group] button',
-      ),
-    ).find(
-      (button) =>
-        button.dataset.instruction === paletteLayout.focusedInstruction,
-    )
-    if (target) {
-      const disclosure = target.closest('details')
-      if (disclosure) disclosure.open = true
-      target.focus()
-    }
-  }, [paletteLayout])
-  const nextId = useRef(0)
-  const focusAfterBuildChange = useRef(false)
-  const input = testInput ?? manual
-  const trace = recordedTrace(rows, input)
-  const snapshot = trace?.[step] ?? zero
-  const previous = step > 0 ? trace?.[step - 1] : undefined
-  const executed = previous?.next
-  const names = rows.map((r) => sentence(r, rows, locale))
-  const effect =
-    previous && executed && names[executed - 1]
-      ? formatStep(
-          {
-            previous,
-            current: snapshot,
-            executed: { line: executed, name: names[executed - 1]! },
-            program: names,
-          },
-          locale,
-        )
-      : null
-  const nextName = snapshot.next === null ? undefined : names[snapshot.next - 1]
-  const last = trace ? trace.length - 1 : 0
-  const exhausted = matches(rows, 'error') && trace?.at(-1)?.next === 2
-  const loop = matches(rows, 'limit')
-  const isText = preset === 'whitespace'
-  const isBranch = preset === 'branchTrue' || preset === 'branchFalse'
-  const modes: View[] = scratch
-    ? ['build', 'execution']
-    : ['build', 'execution', 'check']
-  const title = scratch
-    ? t.playground
-    : isText
-      ? t.spaceTask
-      : isBranch
-        ? t.branchTask
-        : t.taskTitle
-  const valid =
-    rows.length > 0 && rows.every((r) => !rowProblem(r, rows, locale))
-  const checkable = !scratch && recordedCases(rows) !== null
-  const readsInput = rows.some((item) => item.op === 'read')
-  const validInput =
-    !readsInput ||
-    manual.trim() === '' ||
-    /^-?\d+(?:\s+-?\d+)*$/.test(manual.trim())
-  const inputExamples = useMemo(() => recordedInputExamples(rows), [rows])
-  const canStep = !!trace && valid && step < last && signal === 'ready'
-  // Each tick displays one hand-authored committed snapshot. No worker starts.
-  useEffect(() => {
-    if (playback === 'paused' || last === 0) return
-    const delay =
-      playback === 'running'
-        ? 200
-        : speed === 'slow'
-          ? 1800
-          : speed === 'fast'
-            ? 450
-            : 900
-    const timer = window.setTimeout(() => {
-      const index = playback === 'running' ? last : Math.min(step + 1, last)
-      setStep(index)
-      if (index === last) {
-        setPlayback('paused')
-        if (exhausted) setSignal('error')
-        else if (loop) setSignal('limit')
-      }
-    }, delay)
-    return () => window.clearTimeout(timer)
-  }, [playback, speed, step, last, exhausted, loop])
-  function focus(selector: string) {
-    requestAnimationFrame(() =>
-      host.current?.querySelector<HTMLElement>(selector)?.focus(),
-    )
-  }
-  useLayoutEffect(() => {
-    if (view !== 'build' || !focusAfterBuildChange.current) return
-    focusAfterBuildChange.current = false
-    const target = selected
-      ? host.current?.querySelector<HTMLButtonElement>(
-          '[data-row-selector="' + selected + '"]',
-        )
-      : firstPaletteChoice()
-    target?.focus()
-  }, [rows, selected, view])
-  function firstPaletteChoice() {
-    const disclosure = host.current?.querySelector<HTMLDetailsElement>(
-      '[data-labor-palette]',
-    )
-    if (disclosure) disclosure.open = true
-    return (
-      host.current?.querySelector<HTMLButtonElement>(
-        '[data-palette-group] button',
-      ) ?? null
-    )
-  }
-  function go(dest: View) {
-    setPlayback('paused')
-    setView(dest)
-    if (dest === 'build') focusAfterBuildChange.current = true
-    else focus('[data-view-heading]')
-  }
-  function rewind() {
-    setPlayback('paused')
-    setStep(0)
-    setSignal('ready')
-  }
-  function change(next: Row[], id: string | undefined, restoreFocus = false) {
-    focusAfterBuildChange.current = restoreFocus
-    setRows(next)
-    setEdited(true)
-    setSelected(id)
-    rewind()
-    setSave('memory')
-    if (cases) setStale(true)
-  }
-  function restore() {
-    const next = initialRows(
-      preset === 'empty' || preset === 'longProgram'
-        ? 'scratch'
-        : preset === 'incomplete' || preset === 'invalid'
-          ? 'repaired'
-          : preset,
-    )
-    change(next, next[0]?.id, view === 'build')
-  }
-  function add(op: Op, index = rows.length) {
-    const newRow = row(op, 'new' + ++nextId.current)
-    change(
-      [...rows.slice(0, index), newRow, ...rows.slice(index)],
-      newRow.id,
-      true,
-    )
-  }
-  function advance() {
-    if (!canStep) return
-    setPlayback('paused')
-    setView('execution')
-    setStep(step + 1)
-    if (step + 1 === last) {
-      if (exhausted) setSignal('error')
-      else if (loop) setSignal('limit')
-    }
-    if (view === 'build') focus('[data-view-heading]')
-  }
-  function check() {
-    setPlayback('paused')
-    setCases(recordedCases(rows))
-    setStale(false)
-    setView('check')
-    focus('[data-view-heading]')
-  }
-  function replay(value: string) {
-    setTestInput(value)
-    rewind()
-    setView('execution')
-    focus('[data-view-heading]')
-  }
-  function draftStatus() {
-    return (
-      <DraftStatus
-        locale={locale}
-        state={save}
-        onState={setSave}
-        onVersion={(remote) => {
-          if (remote) {
-            const next = initialRows('beforeRepair')
-            change(next, next[0]?.id)
-          }
-          setSave('syncing')
-        }}
-      />
-    )
-  }
-  function changeManual(value: string) {
-    if (value === manual) return
-    setManual(value)
-    rewind()
-  }
-  function inputControls() {
-    return (
-      <div data-labor-input="">
-        {testInput === null ? (
-          <>
-            <TextField
-              label={t.manual}
-              hint={readsInput ? t.inputFormat : t.noReads}
-              sizing="content"
-              value={manual}
-              error={validInput ? undefined : t.invalidInput}
-              onChange={changeManual}
-            />
-            {inputExamples.length > 0 && (
-              <fieldset data-input-examples="">
-                <legend>{t.sampleInput}</legend>
-                <div>
-                  {inputExamples.map((value) => (
-                    <Button
-                      key={value}
-                      label={value}
-                      variant="secondary"
-                      onClick={() => changeManual(value)}
-                    />
-                  ))}
-                </div>
-              </fieldset>
-            )}
-          </>
-        ) : (
-          <>
-            <p>
-              {t.caseInput} ·{' '}
-              <code>
-                {testInput === '' ? t.emptyInput : JSON.stringify(testInput)}
-              </code>
-            </p>
-            <Button
-              variant="outline"
-              label={t.backInput}
-              onClick={() => {
-                setTestInput(null)
-                rewind()
-                focus('[data-labor-input] input')
-              }}
-            />
-          </>
-        )}
-      </div>
-    )
-  }
-  function recovery() {
-    return !trace && valid && (testInput !== null || validInput) ? (
-      <div>
-        <p>{inputExamples.length ? t.inputUnavailable : t.noTrace}</p>
-        {!inputExamples.length && (
-          <Button variant="outline" onClick={restore} label={t.restore} />
-        )}
-      </div>
-    ) : null
-  }
+          : ['limit', 'error', 'longValue'].includes(preset)
+            ? 1
+            : 0
+      : 0
   return (
-    <div data-laboratory="" ref={host}>
-      <p data-labor-crumb="">{t.lab}</p>
-      <h1>{title}</h1>
-      {save === 'reauth' ? (
-        <section data-labor-anatomy="results">
-          <h2>{t.reauth}</h2>
-          <p>{t.hidden}</p>
-          <Button
-            variant="outline"
-            onClick={() => setSave('memory')}
-            label={t.sameProfile}
-          />
-        </section>
-      ) : (
-        <Tabs.Root
-          value={view}
-          onValueChange={(value) => {
-            setPlayback('paused')
-            setView(value as View)
-          }}
-          data-labor-tabs=""
-        >
-          <Tabs.List data-labor-modes="" aria-label={t.lab}>
-            {modes.map((mode) => (
-              <Tabs.Trigger key={mode} value={mode}>
-                {mode === 'check' ? t.results : t[mode]}
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
-          <Tabs.Content value={view} data-labor-workspace="">
-            {task && (
-              <TaskInstructions
-                locale={locale}
-                label={t.task}
-                summary={task.summary}
-                illustration={task.illustration}
-                initialOpen={initialTaskOpen}
-              >
-                {task.body}
-              </TaskInstructions>
-            )}
-            {view === 'build' && (
-              <ProgramDrag
-                locale={locale}
-                onInsert={(op, gap) => add(op as Op, gap)}
-                onMove={(id, gap) => {
-                  const next = reorderAtGap(rows, id, gap)
-                  if (next !== rows) change(next, id, true)
-                  return next !== rows
-                }}
-              >
-                <div data-labor-grid="build">
-                  {compactPalette && (
-                    <details data-labor-palette="">
-                      <summary>{t.add}</summary>
-                      <Palette locale={locale} onAdd={add} />
-                    </details>
-                  )}
-                  <section data-labor-anatomy="editor">
-                    <header>
-                      <h2>{t.program}</h2>
-                      {draftStatus()}
-                    </header>
-                    <div data-labor-actions="">
-                      <Button
-                        label={t.step}
-                        icon={<StepForward />}
-                        disabled={!canStep}
-                        onClick={advance}
-                      />
-                      {!scratch && (
-                        <Button
-                          label={t.check}
-                          variant="outline"
-                          disabled={!checkable}
-                          onClick={check}
-                        />
-                      )}
-                      {scratch && (
-                        <Confirmation
-                          destructive
-                          title={t.confirm}
-                          description={t.clearDescription}
-                          action={t.clear}
-                          cancel={t.cancel}
-                          onConfirm={() => change([], undefined)}
-                          focusAfterConfirm={firstPaletteChoice}
-                        />
-                      )}
-                    </div>
-                    <Editor
-                      rows={rows}
-                      locale={locale}
-                      selected={selected}
-                      onSelect={setSelected}
-                      onChange={change}
-                    />
-                    <div key={locale} role="status">
-                      {edited ? t.edited : ''}
-                    </div>
-                    {recovery()}
-                    {inputControls()}
-                  </section>
-                  {!compactPalette && <Palette locale={locale} onAdd={add} />}
-                </div>
-              </ProgramDrag>
-            )}
-            {view === 'execution' && (
-              <div data-labor-grid="execution">
-                <section data-labor-anatomy="observation">
-                  <h2 data-view-heading="" tabIndex={-1}>
-                    {t.effect}
-                  </h2>
-                  {signal !== 'ready' && (
-                    <p key={'signal-' + locale} data-caution="" role="status">
-                      {t[signal]}
-                    </p>
-                  )}
-                  <div
-                    key={'effect-' + locale}
-                    data-step-effect=""
-                    aria-live="polite"
-                  >
-                    {effect ? (
-                      <>
-                        <small>
-                          {t.executed} · {t.line} {executed}
-                        </small>
-                        <h3 lang={locale}>{names[executed! - 1]}</h3>
-                        <strong>
-                          {effect.effects.map((message, i) => (
-                            <Fragment key={message}>
-                              {i > 0 && ' · '}
-                              {snapshot.branch !== null &&
-                              nextName &&
-                              message.endsWith(nextName) ? (
-                                <>
-                                  {message.slice(0, -nextName.length)}
-                                  <span lang={locale}>{nextName}</span>
-                                </>
-                              ) : (
-                                message
-                              )}
-                            </Fragment>
-                          ))}
-                        </strong>
-                      </>
-                    ) : (
-                      <p>{t.initial}</p>
-                    )}
-                  </div>
-                  <div data-labor-next="">
-                    <small>{t.next}</small>
-                    <p>
-                      {snapshot.next === null ? (
-                        t.complete
-                      ) : nextName ? (
-                        <>
-                          {t.line} {snapshot.next} ·{' '}
-                          <span lang={locale}>{nextName}</span>
-                        </>
-                      ) : (
-                        t.empty
-                      )}
-                    </p>
-                  </div>
-                  {recovery()}
-                </section>
-                <ExecutionControls
-                  label={t.controls}
-                  playback={
-                    signal === 'historical' ? (
-                      <Button label={t.restart} onClick={rewind} />
-                    ) : (
-                      <>
-                        <Button
-                          label={t.step}
-                          icon={<StepForward />}
-                          onClick={advance}
-                          disabled={!canStep || playback !== 'paused'}
-                        />
-                        <Button
-                          variant="secondary"
-                          label={playback === 'playing' ? t.pause : t.play}
-                          icon={playback === 'playing' ? <Pause /> : <Play />}
-                          disabled={
-                            (!canStep && playback !== 'playing') ||
-                            playback === 'running'
-                          }
-                          onClick={() =>
-                            setPlayback(
-                              playback === 'playing' ? 'paused' : 'playing',
-                            )
-                          }
-                        />
-                        <Select
-                          label={t.pace}
-                          value={speed}
-                          onChange={setSpeed}
-                          options={(['slow', 'medium', 'fast'] as const).map(
-                            (value) => ({ value, label: t[value] }),
-                          )}
-                        />
-                      </>
-                    )
-                  }
-                  run={
-                    signal !== 'historical' && (
-                      <>
-                        <Button
-                          label={t.run}
-                          variant="outline"
-                          icon={<FastForward />}
-                          disabled={!canStep || playback !== 'paused'}
-                          onClick={() => setPlayback('running')}
-                        />
-                        <Button
-                          label={t.stop}
-                          variant="ghost"
-                          icon={<Square />}
-                          disabled={playback === 'paused'}
-                          onClick={() => {
-                            setPlayback('paused')
-                            setSignal('stopped')
-                          }}
-                        />
-                        <Button
-                          label={t.reset}
-                          variant="ghost"
-                          icon={<RotateCcw />}
-                          onClick={rewind}
-                        />
-                      </>
-                    )
-                  }
-                  navigation={
-                    <Button
-                      label={t.edit}
-                      variant="ghost"
-                      icon={<ArrowLeft />}
-                      onClick={() => go('build')}
-                    />
-                  }
-                />
-                <section data-labor-anatomy="memory">
-                  <h2>{t.boxes}</h2>
-                  <dl data-memory-grid="">
-                    {letters.map((letter) => (
-                      <MemoryBox
-                        key={letter}
-                        locale={locale}
-                        letter={letter}
-                        value={snapshot.boxes[letter]}
-                        previous={previous?.boxes[letter]}
-                      />
-                    ))}
-                  </dl>
-                </section>
-                <section data-labor-anatomy="io" data-labor-io="">
-                  <div>
-                    <h2>{t.input}</h2>
-                    <p>
-                      {t.consumedCount}: <code>{snapshot.consumed}</code>
-                    </p>
-                    {inputControls()}
-                  </div>
-                  <ProgramOutput locale={locale} value={snapshot.output} />
-                </section>
-                <section data-labor-anatomy="trace">
-                  <h2>{t.trace}</h2>
-                  <ol>
-                    {names.map((name, i) => (
-                      <InstructionRow
-                        key={rows[i]!.id}
-                        line={i + 1}
-                        locale={locale}
-                        executed={executed === i + 1}
-                        next={snapshot.next === i + 1}
-                      >
-                        <span lang={locale}>{name}</span>
-                      </InstructionRow>
-                    ))}
-                  </ol>
-                </section>
-              </div>
-            )}
-            {view === 'check' && (
-              <Results
-                locale={locale}
-                cases={cases}
-                stale={stale}
-                available={checkable}
-                onCheck={check}
-                onReplay={replay}
-                onEdit={() => go('build')}
-                onRestore={restore}
-              />
-            )}
-          </Tabs.Content>
-          {modes
-            .filter((mode) => mode !== view)
-            .map((mode) => (
-              <Tabs.Content key={mode} value={mode} />
-            ))}
-        </Tabs.Root>
-      )}
-      <footer>{t.demo}</footer>
-    </div>
+    <Workspace
+      saveState={saveState}
+      initialTaskOpen={initialTaskOpen}
+      locale={locale}
+      initialView={initialView}
+      task={task}
+      title={
+        !task
+          ? t.playground
+          : preset === 'whitespace'
+            ? t.spaceTask
+            : branch
+              ? t.branchTask
+              : t.taskTitle
+      }
+      initialRows={rows}
+      manualInput={
+        preset === 'beforeRepair' || historical
+          ? '9'
+          : preset === 'branchTrue'
+            ? '2'
+            : rows.some((r) => r.op === 'read')
+              ? '4'
+              : ''
+      }
+      initialCaseInput={historical ? '2' : undefined}
+      initialStep={initialStep}
+      initialSignal={
+        preset === 'historical' ||
+        preset === 'stopped' ||
+        preset === 'limit' ||
+        preset === 'error'
+          ? preset
+          : 'ready'
+      }
+      initialCases={
+        initialView === 'check' || historical
+          ? recordedCases(rows, historical)
+          : null
+      }
+      observe={observe}
+      verdict={recordedCases}
+      examples={recordedInputExamples}
+      footer={t.demo}
+      restoreRows={() =>
+        initialRows(
+          preset === 'empty' || preset === 'longProgram'
+            ? 'scratch'
+            : preset === 'incomplete' || preset === 'invalid'
+              ? 'repaired'
+              : preset,
+        )
+      }
+      previousVersion={() => initialRows('beforeRepair')}
+    />
   )
 }

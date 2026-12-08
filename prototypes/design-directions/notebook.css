@@ -1,0 +1,322 @@
+/* Direction B · Zeszyt programisty (Programmer's notebook).
+   The program is the page. Plum ink for text and the main action, a blue pen
+   for everything editable, a yellow highlighter for a value that just
+   changed. Ruled lines and a margin are borders and inset shadows, so text
+   always sits on a flat paper colour. */
+.dd[data-direction='notebook'] {
+  --dd-canvas: #f3efe6;
+  --dd-surface: #fffefa;
+  --dd-ink: #36173f;
+  --dd-ink-2: #654f70;
+  --dd-line: #85728f;
+  --dd-rule: #e2dae8;
+  --dd-margin: #d8a7c4;
+  --dd-action: #36173f;
+  --dd-on-action: #ffffff;
+  --dd-edit: #1452cc;
+  --dd-select-bg: #e5edff;
+  --dd-next: #36173f;
+  --dd-executed: #36173f;
+  --dd-changed: #fff09a;
+  --dd-changed-ink: #36173f;
+  --dd-success: #1a6638;
+  --dd-error: #a0153a;
+  --dd-focus: #c54400;
+  --dd-dock: #fffefa;
+  --dd-dock-ink: #36173f;
+  --dd-font-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --dd-font-head: ui-serif, 'Iowan Old Style', Charter, Georgia, serif;
+  --dd-font-program: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --dd-font-value: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --dd-h1: 700 1.75rem/1.2 var(--dd-font-head);
+  --dd-h2: 700 1.0625rem/1.3 var(--dd-font-head);
+  --dd-program-size: 1.0625rem;
+  --dd-radius-action: 6px;
+  --dd-box-gap: 0;
+  --dd-block-gap: 0;
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+:root[data-shell-theme='dark'] .dd[data-direction='notebook'] {
+  --dd-canvas: #130e17;
+  --dd-surface: #1e1625;
+  --dd-ink: #f4eaf7;
+  --dd-ink-2: #c9b7d3;
+  --dd-line: #9d89a9;
+  --dd-rule: #3a2e44;
+  --dd-margin: #74405f;
+  --dd-action: #ecd5f6;
+  --dd-on-action: #2a1035;
+  --dd-edit: #8fb6ff;
+  --dd-select-bg: #1d2a4c;
+  --dd-next: #ecd5f6;
+  --dd-executed: #f4eaf7;
+  --dd-changed: #5d5214;
+  --dd-changed-ink: #fff7c4;
+  --dd-success: #8fe2b0;
+  --dd-error: #ff9db2;
+  --dd-focus: #ffa261;
+  --dd-dock: #1e1625;
+  --dd-dock-ink: #f4eaf7;
+}
+
+/* The page: paper, a margin line and ruled lines under every block. */
+.dd[data-direction='notebook'] .dd-program,
+.dd-home[data-direction='notebook'] .dd-try {
+  --dd-page-start: 2rem;
+  --dd-page-end: 0.75rem;
+  position: relative;
+  padding: 0.75rem var(--dd-page-end) 1rem var(--dd-page-start);
+  background: var(--dd-surface);
+  box-shadow:
+    inset 1.5rem 0 0 0 var(--dd-surface),
+    inset calc(1.5rem + 2px) 0 0 0 var(--dd-margin),
+    0 1px 0 var(--dd-rule);
+}
+.dd[data-direction='notebook'] .dd-program h2 {
+  padding-block-end: 0.25rem;
+}
+.dd[data-direction='notebook'] .dd-block {
+  border-bottom: 1px solid var(--dd-rule);
+}
+.dd[data-direction='notebook'] .dd-block[data-selected='true'] {
+  background: var(--dd-select-bg);
+  box-shadow: inset 4px 0 0 var(--dd-edit);
+}
+/* Margin marks: ▶ for the next line, ✓ for the executed one. */
+.dd[data-direction='notebook'] .dd-block[aria-current='step']::before,
+.dd[data-direction='notebook'] .dd-block[data-executed='true']::before {
+  position: absolute;
+  inset-inline-start: -1.85rem;
+  top: 0.7rem;
+  width: 1.25rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--dd-ink);
+}
+.dd[data-direction='notebook'] .dd-block[aria-current='step']::before {
+  content: '▶' / '';
+}
+.dd[data-direction='notebook'] .dd-block[data-executed='true']::before {
+  content: '✓' / '';
+}
+.dd[data-direction='notebook'] .dd-block[aria-current='step'] .dd-sentence {
+  font-weight: 700;
+}
+.dd[data-direction='notebook'] .dd-next {
+  font-family: var(--dd-font-head);
+  font-style: italic;
+}
+.dd[data-direction='notebook'] .dd-effect {
+  justify-self: start;
+  font-family: var(--dd-font-value);
+}
+.dd[data-direction='notebook'] .dd-effect,
+.dd[data-direction='notebook'] .dd-summary-effect {
+  padding-inline: 0.25rem;
+  background: var(--dd-changed);
+  color: var(--dd-changed-ink);
+}
+
+/* Blue pen: editable parts look like filled-in blanks. */
+.dd[data-direction='notebook'] .dd-fragment {
+  padding-inline: 0.1em;
+  border-bottom: 2px solid var(--dd-edit);
+  border-radius: 0;
+  color: var(--dd-edit);
+  font-weight: 700;
+}
+.dd[data-direction='notebook'] .dd-fragment[data-kind='number'] {
+  border-bottom-style: dashed;
+}
+.dd[data-direction='notebook'] .dd-number {
+  border: 0;
+  background: transparent;
+  color: var(--dd-ink-2);
+}
+.dd[data-direction='notebook'] .dd-moves button,
+.dd[data-direction='notebook'] .dd-remove button {
+  border-color: var(--dd-edit);
+  color: var(--dd-edit);
+}
+
+/* Boxes: one ruled table row of cells. */
+.dd[data-direction='notebook'] .dd-table {
+  background: var(--dd-surface);
+}
+.dd[data-direction='notebook'] [data-box] {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--dd-line);
+  margin-inline-start: -1px;
+  background: var(--dd-surface);
+}
+.dd[data-direction='notebook'] [data-box] dt {
+  font-family: var(--dd-font-head);
+}
+.dd[data-direction='notebook'] [data-box]:has(dd span),
+.dd[data-direction='notebook'] [data-box]:has(dd span) dt {
+  background: var(--dd-changed);
+  color: var(--dd-changed-ink);
+}
+.dd[data-direction='notebook'] .dd-boxes[data-pointed='A'] [data-box='A'],
+.dd[data-direction='notebook'] .dd-boxes[data-pointed='B'] [data-box='B'],
+.dd[data-direction='notebook'] .dd-boxes[data-pointed='C'] [data-box='C'],
+.dd[data-direction='notebook'] .dd-boxes[data-pointed='D'] [data-box='D'] {
+  z-index: 1;
+  outline: 2px solid var(--dd-ink);
+  outline-offset: -1px;
+}
+.dd-workshop[data-direction='notebook']
+  .dd-boxes[data-pointed='A']
+  [data-box='A']
+  dt::after,
+.dd-workshop[data-direction='notebook']
+  .dd-boxes[data-pointed='B']
+  [data-box='B']
+  dt::after,
+.dd-workshop[data-direction='notebook']
+  .dd-boxes[data-pointed='C']
+  [data-box='C']
+  dt::after,
+.dd-workshop[data-direction='notebook']
+  .dd-boxes[data-pointed='D']
+  [data-box='D']
+  dt::after {
+  content: var(--dd-pointer);
+  display: block;
+  font-family: var(--dd-font-body);
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--dd-ink);
+}
+
+.dd[data-direction='notebook'] .dd-console {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--dd-line);
+  background: var(--dd-surface);
+}
+.dd[data-direction='notebook'] .dd-palette-list {
+  padding: 0.5rem 0.75rem 0.75rem;
+  border: 1px solid var(--dd-line);
+  background: var(--dd-surface);
+}
+.dd[data-direction='notebook'] .dd-palette-list button {
+  border-color: var(--dd-rule);
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+.dd[data-direction='notebook'] .dd-dock {
+  margin: 0.75rem calc(-1 * var(--dd-page-end)) -1rem
+    calc(-1 * var(--dd-page-start));
+  border-top: 3px double var(--dd-ink);
+}
+.dd[data-direction='notebook'] .dd-solo code {
+  font-family: var(--dd-font-program);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+.dd-home[data-direction='notebook'] .dd-try {
+  display: grid;
+  gap: 1rem;
+}
+.dd-home[data-direction='notebook'] .dd-solo .dd-block {
+  border-top: 1px solid var(--dd-rule);
+}
+.dd-home[data-direction='notebook'] .dd-boxes {
+  grid-template-columns: minmax(0, 7rem);
+}
+.dd-home[data-direction='notebook'] [data-box] strong {
+  font-size: 2.25rem;
+}
+
+@media (max-width: 24rem) {
+  .dd[data-direction='notebook'] {
+    --dd-program-size: 0.9375rem;
+  }
+  .dd[data-direction='notebook'] .dd-program {
+    --dd-page-start: 1.375rem;
+    --dd-page-end: 0.25rem;
+    box-shadow:
+      inset 1rem 0 0 0 var(--dd-surface),
+      inset calc(1rem + 2px) 0 0 0 var(--dd-margin),
+      0 1px 0 var(--dd-rule);
+  }
+  .dd[data-direction='notebook'] .dd-block[aria-current='step']::before,
+  .dd[data-direction='notebook'] .dd-block[data-executed='true']::before {
+    inset-inline-start: -1.3rem;
+    width: 1rem;
+  }
+  .dd[data-direction='notebook'] .dd-number {
+    min-width: 1.25rem;
+    padding: 0;
+  }
+  .dd[data-direction='notebook'] [data-box] {
+    padding: 0.25rem 0.3rem;
+  }
+  .dd[data-direction='notebook'] .dd-fragment {
+    padding-inline: 0;
+  }
+}
+
+/* Wide screens: the page on the left, boxes, output and palette in the
+   right margin; each executed line carries its result on the same row. */
+@media (min-width: 60rem) {
+  .dd-workshop[data-direction='notebook'] {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'bar bar'
+      'program table'
+      'program console'
+      'program palette';
+    column-gap: 1.5rem;
+    padding-inline: max(2rem, calc((100% - 72rem) / 2));
+  }
+  .dd-workshop[data-direction='notebook'] .dd-bar {
+    grid-area: bar;
+  }
+  .dd-workshop[data-direction='notebook'] .dd-program {
+    grid-area: program;
+    align-self: start;
+  }
+  .dd-workshop[data-direction='notebook'] .dd-table {
+    grid-area: table;
+  }
+  .dd-workshop[data-direction='notebook'] .dd-boxes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dd-workshop[data-direction='notebook'] [data-box] {
+    margin-block-start: -1px;
+  }
+  .dd-workshop[data-direction='notebook'] .dd-console {
+    grid-area: console;
+  }
+  .dd-workshop[data-direction='notebook'] .dd-palette {
+    grid-area: palette;
+  }
+  .dd-workshop[data-direction='notebook'] .dd-add {
+    display: none;
+  }
+  .dd-workshop[data-direction='notebook'] .dd-palette-list {
+    display: block;
+  }
+  .dd-workshop[data-direction='notebook'] .dd-block {
+    grid-template-columns: 1.125rem 1.5rem auto minmax(0, 1fr) 1.5rem 15rem;
+  }
+  .dd-workshop[data-direction='notebook'] .dd-next,
+  .dd-workshop[data-direction='notebook'] .dd-effect {
+    grid-column: 6;
+    grid-row: 1;
+    align-self: center;
+    padding-block: 0;
+  }
+  .dd-workshop[data-direction='notebook'] .dd-dock {
+    margin-inline: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .dd-home[data-direction='notebook'] {
+    padding-inline: max(1rem, calc((100% - 40rem) / 2));
+  }
+}

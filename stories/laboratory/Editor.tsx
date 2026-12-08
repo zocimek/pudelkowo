@@ -13,7 +13,7 @@ import {
   ProgramList,
   ProgramLine,
 } from '../../src/components/product/ProgramDrag'
-import { rowProblem, sentence, type Op, type Row } from './fixtures'
+import { rowProblem, sentence, type Op, type Row } from './rowModel'
 
 export function Palette({
   locale,

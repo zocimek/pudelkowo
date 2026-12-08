@@ -24,7 +24,7 @@ import {
   rowProblem,
   type Op,
   type Row,
-} from '../laboratory/fixtures'
+} from '../laboratory/rowModel'
 
 const recipes: Omit<InstructionChoice<Op>, 'label'>[] = [
   {

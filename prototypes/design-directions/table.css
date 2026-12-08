@@ -1,0 +1,271 @@
+/* Direction A · Stół z pudełkami (Box table).
+   The boxes are objects on a cool table. Cobalt carries the main action and
+   the next step, ink rings the selection, warm amber marks a value that just
+   changed. Heavy outlines keep the objects legible in greyscale. */
+.dd[data-direction='table'] {
+  --dd-canvas: #e4eaf3;
+  --dd-surface: #ffffff;
+  --dd-ink: #121c33;
+  --dd-ink-2: #45526a;
+  --dd-line: #5f6c86;
+  --dd-action: #1b42c4;
+  --dd-on-action: #ffffff;
+  --dd-edit: #1b42c4;
+  --dd-edit-bg: #edf1ff;
+  --dd-select: #121c33;
+  --dd-next: #1b42c4;
+  --dd-executed: #8a4500;
+  --dd-changed: #ffd49a;
+  --dd-changed-ink: #121c33;
+  --dd-lid: #c3cee0;
+  --dd-success: #146238;
+  --dd-error: #a3112d;
+  --dd-focus: #b0168a;
+  --dd-dock: #ffffff;
+  --dd-dock-ink: #121c33;
+  --dd-font-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --dd-font-program: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --dd-font-value: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --dd-h1: 800 1.75rem/1.15 var(--dd-font-body);
+  --dd-h2: 800 1rem/1.3 var(--dd-font-body);
+  --dd-program-size: 1.125rem;
+  --dd-radius-action: 12px;
+  --dd-box-gap: 0.5rem;
+  --dd-block-gap: 0.5rem;
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+:root[data-shell-theme='dark'] .dd[data-direction='table'] {
+  --dd-canvas: #0d1424;
+  --dd-surface: #172138;
+  --dd-ink: #e9eef8;
+  --dd-ink-2: #adb8cc;
+  --dd-line: #8592ab;
+  --dd-action: #93b1ff;
+  --dd-on-action: #0a1330;
+  --dd-edit: #93b1ff;
+  --dd-edit-bg: #1d2a4b;
+  --dd-select: #e9eef8;
+  --dd-next: #93b1ff;
+  --dd-executed: #ffc47e;
+  --dd-changed: #ffc47e;
+  --dd-changed-ink: #1a1203;
+  --dd-lid: #33415f;
+  --dd-success: #80dea6;
+  --dd-error: #ff9db0;
+  --dd-focus: #f58fe1;
+  --dd-dock: #172138;
+  --dd-dock-ink: #e9eef8;
+}
+
+/* The table: boxes are objects with a lid, a front and a letter tag. */
+.dd[data-direction='table'] .dd-table {
+  padding: 1.75rem 0.5rem 0.5rem;
+  border-radius: 16px;
+  background: var(--dd-lid);
+}
+.dd[data-direction='table'] [data-box] {
+  /* A heavy lid on top and a deep front edge make each box an object. */
+  padding: 0.4rem 0.35rem 0.5rem;
+  border: 2px solid var(--dd-ink);
+  border-block-start-width: 0.6rem;
+  border-block-end-width: 5px;
+  border-radius: 6px 6px 12px 12px;
+  background: var(--dd-surface);
+  text-align: center;
+}
+.dd[data-direction='table'] [data-box] strong {
+  font-size: 2rem;
+}
+.dd[data-direction='table'] [data-box]:has(dd span) {
+  background: var(--dd-changed);
+  color: var(--dd-changed-ink);
+}
+.dd[data-direction='table'] [data-box]:has(dd span) dt {
+  color: var(--dd-changed-ink);
+}
+.dd[data-direction='table'] [data-box]:has(dd span) dd span {
+  color: var(--dd-changed-ink);
+}
+.dd[data-direction='table'] [data-box]:has(dd span) {
+  border-block-start-color: var(--dd-executed);
+}
+/* The box used by the selected or next line wears a cobalt tag. */
+.dd[data-direction='table'] .dd-boxes[data-pointed='A'] [data-box='A'],
+.dd[data-direction='table'] .dd-boxes[data-pointed='B'] [data-box='B'],
+.dd[data-direction='table'] .dd-boxes[data-pointed='C'] [data-box='C'],
+.dd[data-direction='table'] .dd-boxes[data-pointed='D'] [data-box='D'] {
+  border-color: var(--dd-next);
+  box-shadow: 0 0 0 2px var(--dd-next);
+}
+.dd-workshop[data-direction='table']
+  .dd-boxes[data-pointed='A']
+  [data-box='A']
+  dt::after,
+.dd-workshop[data-direction='table']
+  .dd-boxes[data-pointed='B']
+  [data-box='B']
+  dt::after,
+.dd-workshop[data-direction='table']
+  .dd-boxes[data-pointed='C']
+  [data-box='C']
+  dt::after,
+.dd-workshop[data-direction='table']
+  .dd-boxes[data-pointed='D']
+  [data-box='D']
+  dt::after {
+  /* A tag above the lid names the line that uses this box. */
+  content: var(--dd-pointer);
+  position: absolute;
+  inset-inline: -0.5rem;
+  top: -2.1rem;
+  white-space: nowrap;
+  color: var(--dd-next);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+/* Program blocks are cards on the table. */
+.dd[data-direction='table'] .dd-block {
+  border: 2px solid var(--dd-line);
+  border-radius: 12px;
+  background: var(--dd-surface);
+}
+.dd[data-direction='table'] .dd-block[data-selected='true'] {
+  border-color: var(--dd-select);
+  box-shadow:
+    inset 6px 0 0 var(--dd-select),
+    0 0 0 2px var(--dd-select);
+}
+.dd[data-direction='table'] .dd-block[aria-current='step'] {
+  border-color: var(--dd-next);
+  border-style: solid;
+}
+.dd[data-direction='table'] .dd-block[aria-current='step']::before {
+  /* An arrow outside the card points at the next line. */
+  content: '▶' / '';
+  position: absolute;
+  inset-inline-start: -0.95rem;
+  top: 0.75rem;
+  color: var(--dd-next);
+  font-size: 0.9rem;
+}
+.dd[data-direction='table'] .dd-block[data-executed='true'] {
+  border-style: dashed;
+  border-color: var(--dd-executed);
+}
+.dd[data-direction='table'] .dd-fragment {
+  margin-block: 0.1rem;
+  border: 2px solid var(--dd-edit);
+  border-radius: 8px;
+  background: var(--dd-edit-bg);
+  color: var(--dd-ink);
+  font-weight: 650;
+}
+.dd[data-direction='table'] .dd-fragment[data-kind='number'] {
+  border-style: dashed;
+}
+.dd[data-direction='table'] .dd-fragment::after {
+  color: var(--dd-edit);
+}
+.dd[data-direction='table'] .dd-solo code {
+  font-family: var(--dd-font-program);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.dd[data-direction='table'] .dd-add,
+.dd[data-direction='table'] .dd-palette-list button {
+  border-color: var(--dd-line);
+}
+.dd[data-direction='table'] .dd-palette-list {
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: var(--dd-lid);
+}
+.dd[data-direction='table'] .dd-console {
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--dd-ink);
+  border-radius: 4px;
+  background: var(--dd-surface);
+}
+.dd[data-direction='table'] .dd-dock {
+  border: 2px solid var(--dd-ink);
+  border-radius: 16px;
+}
+.dd[data-direction='table'] .dd-summary-effect {
+  padding-inline: 0.3rem;
+  border-radius: 6px;
+  background: var(--dd-changed);
+  color: var(--dd-changed-ink);
+}
+
+/* Home: one box, its instruction and one main action. */
+.dd-home[data-direction='table'] .dd-try {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  border-radius: 16px;
+  background: var(--dd-lid);
+}
+.dd-home[data-direction='table'] .dd-boxes {
+  grid-template-columns: minmax(0, 10rem);
+  justify-content: center;
+}
+.dd-home[data-direction='table'] [data-box] strong {
+  font-size: 3rem;
+}
+.dd-home[data-direction='table'] .dd-block[aria-current='step'] {
+  border-color: var(--dd-next);
+}
+
+/* Wide screens: the table across the top, program and palette below. */
+@media (min-width: 60rem) {
+  .dd-workshop[data-direction='table'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem) 17rem;
+    grid-template-areas:
+      'bar bar bar'
+      'table table console'
+      'dock dock palette'
+      'program program palette';
+    column-gap: 1.5rem;
+    padding-inline: max(2rem, calc((100% - 72rem) / 2));
+  }
+  .dd-workshop[data-direction='table'] .dd-bar {
+    grid-area: bar;
+  }
+  .dd-workshop[data-direction='table'] .dd-table {
+    grid-area: table;
+  }
+  .dd-workshop[data-direction='table'] .dd-console {
+    grid-area: console;
+    align-self: start;
+  }
+  .dd-workshop[data-direction='table'] .dd-program {
+    grid-area: program;
+  }
+  .dd-workshop[data-direction='table'] .dd-palette {
+    grid-area: palette;
+    align-self: start;
+  }
+  .dd-workshop[data-direction='table'] .dd-add {
+    display: none;
+  }
+  .dd-workshop[data-direction='table'] .dd-palette-list {
+    display: block;
+  }
+  .dd-workshop[data-direction='table'] .dd-dock {
+    grid-area: dock;
+    margin-inline: 0;
+    border-radius: 16px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .dd-workshop[data-direction='table'] [data-box] strong {
+    font-size: 2.5rem;
+  }
+  .dd-home[data-direction='table'] {
+    padding-inline: max(1rem, calc((100% - 40rem) / 2));
+  }
+}

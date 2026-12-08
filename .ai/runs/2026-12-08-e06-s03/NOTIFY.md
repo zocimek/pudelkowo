@@ -35,3 +35,7 @@ Independent claude-opus-5-5 approved phase 2 at 5d18306. API-3.1 will fail close
 ## API-3.1 checkpoint
 
 Completed API-3.1 at 233a28fc0b7cd9e7899c094a2b7542e0af1a5f1a2e5d093a5912d262c1d363db. Checks: Conductor reran complete check:api. Both clean absolute paths, six generated drift controls, WARN/ERR/INFO comparisons, missing baseline 102, equality with existing fixture, HTTP matrix and Chromium passed. Forced aggregate failure detected missing/skipped tests, ignored output, missing ref and preserved browser failure evidence. Prior Opus findings resolved. check/build/check:go green. Review: phase 3 review follows API-3.2. Open items: Linux CI and fallback rehearsal/decision pending. Next: API-3.2.
+
+## API-3.2 checkpoint
+
+Completed API-3.2 at 7ef1adbabcfce4d2bff592828fe2a2e7158f53255628c6548cdac871ce6ffe99. Checks: Selected 3.1.0 from actual green end-to-end gate on macOS and Linux. Synthetic stale-TS control failed on drift; equivalent 3.0.3 scratch commit passed entire gate with identical generated outputs. Bidirectional unfiltered changelogs retained; no exception applied. Published only contributor capability, dated reviewed spec unchanged. See checkpoint-api-3.2-decision.md. Review: final independent Opus review, exact-head CI and QA pending. Open items: PR acceptance gates remaining; separate owner merge instruction required. Next: final Opus review, CI and QA.

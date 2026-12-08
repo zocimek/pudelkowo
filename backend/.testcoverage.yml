@@ -1,0 +1,7 @@
+profile: coverage/unit.out
+threshold:
+  file: 100
+exclude:
+  paths:
+    # The mechanical entry point delegates directly to the covered service.Run.
+    - '^cmd/service/main\.go$'

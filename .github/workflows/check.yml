@@ -61,3 +61,55 @@ jobs:
         with:
           name: storybook-qa
           path: test-results/
+  go:
+    name: Go checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CGO_ENABLED: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: npm run check:go
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('backend/coverage/unit.out') != '' }}
+        with:
+          name: go-unit-coverage
+          path: backend/coverage/
+  go-integration:
+    name: Go PostgreSQL integration (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Verify the pinned PostgreSQL image
+        env:
+          PUDELKOWO_POSTGRES_PASSWORD: version-check
+        run: |
+          image=$(docker compose config --images)
+          [[ "$image" == postgres:*@sha256:* ]]
+          docker compose version
+          docker buildx imagetools inspect --raw "$image" | jq -e '
+            .mediaType == "application/vnd.oci.image.index.v1+json" and
+            any(.manifests[]; .platform.os == "linux" and .platform.architecture == "amd64") and
+            any(.manifests[]; .platform.os == "linux" and .platform.architecture == "arm64")
+          '
+          version=$(docker run --rm "$image" postgres --version)
+          echo "$version"
+          expected=${image#postgres:}
+          expected=${expected%@*}
+          [[ "$version" == "postgres (PostgreSQL) $expected" || "$version" == "postgres (PostgreSQL) $expected "* ]]
+      - run: npm run test:go:integration

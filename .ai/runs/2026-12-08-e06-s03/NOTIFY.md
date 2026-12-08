@@ -27,3 +27,7 @@ Completed API-2.1 at 52e7140cf49bf0ad5f6b1f8904dd83782d6bde8c2d07495956eafc14f90
 ## API-2.2 checkpoint
 
 Completed API-2.2 at 5d1830640740af447d13c726d8af3e6bf7ca06513480aafb5d0516c519509283. Checks: 28 raw cases, 8 transport cases, typed error, paired 4096/4097 known and unknown lengths, exact RFC 9457 mappings, Allow and invocation counts passed. Chromium observed include/omit true/false, occupied-port refusal and teardown passed. Conductor independently reran HTTP and Chromium with GOROOT unset to select pinned Go. check:go passed 149/149, race and vulnerability check passed; frontend checks green. Review: independent phase 2 review running. Open items: drift, compatibility gates and decision pending. Next: phase 2 review.
+
+## Phase 2 approved
+
+Independent claude-opus-5-5 approved phase 2 at 5d18306. API-3.1 will fail closed for absent/skipped required tests, capture browser-binary metadata, and retain failure artifacts. The transport evidence checkpoint is already in 0c5a092. Next: API-3.1, dispatched to GPT-6.2 Sol.

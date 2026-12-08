@@ -130,3 +130,11 @@ Claude Code session `ecd831fc-df9e-4b05-9538-a6a7e9005c99` completed one indepen
 | B3 · Low · optional | The reviewer suggested documenting the startup outcome for failed module/tool downloads or image pulls. Proposed outcome: identify the unavailable prerequisite, exit nonzero and leave no running descriptor. |
 
 The companion foundations received **approve**. B1 prevents phase 1 from starting under the owner's decision. A revised baseline needs its own review and owner decision. The reviewer inspected code, tracker records and both handoffs. It relied on SDLC and the prior review for the native environment descriptor contract. No runtime tests or upstream version checks were performed in this review.
+
+## Revised baseline for the full issue #2 decision
+
+At commit `eacc329`, the revised baseline has Git blob SHA-1 `7b9237d69330d32a55489afb9c376af71c2b5aed` and SHA-256 `66bc7eff579e5983102783a06862a7282a9d325f91b6751b75137ab24c41fd21`. Revision author model `gpt-6.2-sol` is confirmed by its turn metadata. Historical author attribution above still applies to the earlier revisions.
+
+**Incremental review verdict: approve.** Independent reviewer `claude-opus-5-5` (confirmed by Claude Code model usage) examined the revised specification, affected repository contracts and the issue execution plan. B1 is closed by extending the existing deployment setup with the exact prefix, both storage journeys and direct matched asset requests in every engine. This supersedes the earlier dedicated-CI-project disposition. B2 is closed by retaining all three frontend commands in order before the Go gate. B3 is closed by naming download/pull failures, nonzero exit and descriptor cleanup. No material findings remain. The runner verified the blob identity. Browser results and dependency pins require implementation evidence.
+
+The two minor implementation notes are assigned to step 1.1: select only the guest deployment cases for the expanded browser matrix and retain the app licence checks when changing the preview base. This entry resolves the handoff freshness finding. The owner decision on this blob and the full plan is pending. The unchanged foundations blob retains its previous approval and scoped historical-author exception.

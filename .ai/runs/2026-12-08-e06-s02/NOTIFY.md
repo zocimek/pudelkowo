@@ -49,3 +49,7 @@ Completed DB-3.2 at fac14c4e94ed2722174fed7a8aca7d2b4f061634e928a8ce3ba179b26b2f
 ## Phase 3 approved
 
 Independent claude-opus-5-5 approved phase 3 at fac14c4. The original Frozen by path is explicitly planned. Preserve the owner-approved blob and use backend/integration/service_test.go and schema_readiness_test.go in the delivered capability under DB-5.1. DB-4.1 updates the README to describe the full readiness deadline and SELECT access. Retain the Goose-provider source inventory oracle; it matches the actual embedded release interpretation. Next: DB-4.1, dispatched to GPT-6.2 Sol.
+
+## DB-4.1 checkpoint
+
+Completed DB-4.1 at b0f3dcee81d5c2849bceefdbd3d5414eea510371092be946024ecd3c22b48371. Checks: Pinned PostgreSQL 18.7 and the same three actual service processes. At A readiness was 200/503/503, at B 200/200/503, at C 503/200/200. Original reader at expanded B and transition/successor typed sqlc reads returned fixed expected values. Conductor independently repeated the actual test (5.42 s). B/A/B and C/B/C, stale operator, injected transactional fault P0041 and irreversible Down P0001 preserved expected history, inventory and original rows. Clean generation and rejected incompatible successor query verified. check:go 280/280; full integration passed. Review: phase 4 independent review follows DB-4.2. Open items: isolated pre-upgrade restore and failed target controls next. Next: DB-4.2.

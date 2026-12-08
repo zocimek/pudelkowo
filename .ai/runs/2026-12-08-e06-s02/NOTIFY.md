@@ -37,3 +37,7 @@ Step DB-2.3-review-fix: e49433dd9b2b142d68bbe490f3925eafdbb9ee3bf910c0840aa404c4
 ## Phase 2 approved
 
 Independent claude-opus-5-5 approved phase 2 at d584096. On the exact head, the conductor ran npm run test:go:integration (37.85 s), full native node .ai/scripts/test-env-check.mjs and an explicit tagged dev Down go build. The optional isolated packet-loss run on identical code at e49433d also passed with 20 dropped packets and lock release in 12.002 s. Remove the redundant Vitest include in DB-3.1. Next: DB-3.1, dispatched to GPT-6.2 Sol.
+
+## DB-3.1 checkpoint
+
+Completed DB-3.1 at e76a8e63c2663ee9257c29b1708d2ef4fa810af72d16d46a671284dc062a9bf6. Checks: Unchanged production code. Exact normal real PostgreSQL service transitions: startup 503/200, first recovery 200 with independently verified absent schema, database stop/start then pause/unpause recovered without restart, paused readiness 503 in 504 ms; SIGTERM in flight withdrew readiness and drained, frozen case hit shutdown deadline. Integration 42.682 s, Go 268/268, 178 Vitest at four 100% measures, 11 React integrations and build passed. Removed redundant Vitest discovery pattern; same case set. Review: phase 3 review follows DB-3.2. Open items: next change deliberately replaces connectivity-only readiness. Next: DB-3.2.

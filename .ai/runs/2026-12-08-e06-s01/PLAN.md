@@ -8,7 +8,7 @@ Branch: review/e06-s01-phase-1
 
 | Phase | Step | Title | Exec | Status | Commit |
 |---|---|---|---|---|---|
-| Guest | 1.1 | Freeze both production guest journeys under the exact deployment prefix | dispatch | todo | — |
+| Guest | 1.1 | Freeze both production guest journeys under the exact deployment prefix | dispatch | done | e9b7ea0 |
 | Service | 2.1 | Wire typed settings, lifecycle, pool and HTTP probes through explicit constructors | dispatch | todo | — |
 | Service | 2.2 | Pin the development database and verify outage, recovery and shutdown | dispatch | todo | — |
 | Verification | 3.1 | Enforce pinned Go checks, unit coverage and separate Docker CI | dispatch | todo | — |

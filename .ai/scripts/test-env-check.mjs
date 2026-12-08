@@ -601,7 +601,7 @@ exec "$QA_TEST_DOCKER" "$@"
       { mode: 0o700 },
     )
     await assert.rejects(
-      up(updatedEnvironment),
+      up(environment),
       /validate existing history for revision 20261208000000: injected failure/,
     )
     await assertStopped()

@@ -4,6 +4,8 @@ For prototype account forms, try typing an unfamiliar fictional address from a b
 
 For release compatibility specs, exercise the transition binary before and after the contraction it ships. Trace the pinned migrator's no-op, reconnect and history paths before claiming that one lock covers validation and execution.
 
+For versioned Go migration tools, verify the downloaded module checksum against the committed pin before invoking `go run ...@version`. Run validation and generation from a clean commit and check the full porcelain status before recording deterministic output.
+
 For HTTP interoperability fixtures, test the validator-to-binder boundary with literal wire bytes and verify body-limit errors under both known and unknown lengths. Re-encoding a JavaScript value loses duplicate keys and numeric spelling before the server sees them.
 
 - When CSS reorders regions on mobile, trace Tab to the requested learner action in PL and EN at a short viewport height. Record document rectangles and actual rendered fonts before drawing conclusions about what fits. [UI audit review](design/audit-review.md)

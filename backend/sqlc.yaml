@@ -2,7 +2,7 @@ version: '2'
 sql:
   - engine: postgresql
     schema:
-      # Goose initializes its history in this pre-provisioned schema.
+      # sqlc needs the bootstrap declaration to resolve the qualified objects in migrations.
       - db/bootstrap/schema.sql
       - db/migrations
     queries: internal/dbmeta/queries.sql

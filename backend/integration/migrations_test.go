@@ -4,6 +4,7 @@ package integration_test
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"io/fs"
 	"os"
@@ -19,6 +20,8 @@ import (
 	"github.com/zocimek/pudelkowo/backend/db"
 	"github.com/zocimek/pudelkowo/backend/internal/dbmeta/metaqueries"
 )
+
+const migrationHistory = "pudelkowo.goose_db_version"
 
 func TestFreshProductionSchema(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
@@ -67,7 +70,7 @@ func TestFreshProductionSchema(t *testing.T) {
 	files, err := fs.Sub(db.Files, "migrations")
 	requireOK(t, "open embedded production schema stream", err)
 	provider, err := goose.NewProvider(goose.DialectPostgres, migrator, files,
-		goose.WithTableName("pudelkowo.goose_db_version"),
+		goose.WithTableName(migrationHistory),
 	)
 	requireOK(t, "load embedded production schema", err)
 	// The production release contains exactly one migration, independent of the rehearsal files.
@@ -94,5 +97,50 @@ func TestFreshProductionSchema(t *testing.T) {
 	requireOK(t, "read singleton through generated pgx binding", err)
 	if generation != 1 {
 		t.Fatalf("initial schema generation = %d, want 1", generation)
+	}
+	t.Run("rehearsal fixtures", func(t *testing.T) {
+		checkFixtureMigrations(t, ctx, bootstrap, migrator, reader, files)
+	})
+}
+
+func checkFixtureMigrations(t *testing.T, ctx context.Context, bootstrap *pgx.Conn, migrator *sql.DB, reader *pgx.Conn, production fs.FS) {
+	t.Helper()
+
+	schema, err := os.ReadFile("../db/testdata/bootstrap/schema.sql")
+	requireOK(t, "read the rehearsal schema bootstrap", err)
+	_, err = bootstrap.Exec(ctx, string(schema))
+	requireOK(t, "provision the isolated schema as the bootstrap login", err)
+
+	var canCreateSchema bool
+	requireOK(t, "check the migrator's database CREATE privilege", migrator.QueryRowContext(ctx,
+		"SELECT has_database_privilege(current_user, current_database(), 'CREATE')").Scan(&canCreateSchema))
+	if canCreateSchema {
+		t.Fatal("migrator unexpectedly has database CREATE")
+	}
+
+	bundle := t.TempDir()
+	requireOK(t, "copy the exact embedded production stream", os.CopyFS(bundle, production))
+	requireOK(t, "append the test-only migrations", os.CopyFS(bundle, os.DirFS("../db/testdata/migrations")))
+	provider, err := goose.NewProvider(goose.DialectPostgres, migrator, os.DirFS(bundle),
+		goose.WithTableName(migrationHistory),
+	)
+	requireOK(t, "load the disposable rehearsal bundle", err)
+
+	const fixtureRevision int64 = 20261208000100
+	const expansionRevision int64 = 20261208000200
+	const sentinel = "synthetic fixture value"
+	_, err = provider.UpTo(ctx, fixtureRevision)
+	requireOK(t, "apply the sentinel fixture as the migrator", err)
+	_, err = migrator.ExecContext(ctx, "INSERT INTO rehearsal.sentinel (id, value) VALUES ($1, $2)", 7, sentinel)
+	requireOK(t, "seed the fixture row", err)
+
+	_, err = provider.UpTo(ctx, expansionRevision)
+	requireOK(t, "apply the additive fixture migration as the migrator", err)
+	var value string
+	var annotationNull bool
+	requireOK(t, "read the preserved value and nullable column as the runtime login", reader.QueryRow(ctx,
+		"SELECT value, annotation IS NULL FROM rehearsal.sentinel WHERE id = $1", 7).Scan(&value, &annotationNull))
+	if value != sentinel || !annotationNull {
+		t.Fatalf("expanded fixture = (%q, annotation is null: %t), want (%q, true)", value, annotationNull, sentinel)
 	}
 }

@@ -219,9 +219,9 @@ async function withLock(operation) {
             throw new Error(
               'QA lock has no usable owner record at ' +
                 lockOwner +
-                '. After confirming all QA startup and stop commands in this checkout have exited, use rmdir ' +
+                '. Confirm all QA startup and stop commands in this checkout have exited. Inspect any leftover files and remove them only after verifying no other caller owns the lock. Use rmdir ' +
                 lock +
-                ' to clear an empty lock and retry.',
+                ' to clear the empty directory and retry.',
             )
           }
           throw new Error(
@@ -466,11 +466,13 @@ async function prepare(force) {
           await cp(path, resolve(frontend, path), { recursive: true })
       }
       if (installNeeded) {
+        // npm keeps its diagnostic logs locally. Keep registry output out of
+        // the launcher log without buffering it in the parent process.
         command(
           'npm',
           ['ci', '--include=dev'],
-          'npm ci failed. Check npm registry access and the locked dependencies.',
-          { cwd: frontend },
+          'npm ci failed. Check npm registry access and the locked dependencies. See _logs in the local npm cache shown by npm config get cache.',
+          { cwd: frontend, stdio: 'ignore' },
         )
         await save(cache, { install })
       }

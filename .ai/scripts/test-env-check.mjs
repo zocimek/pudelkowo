@@ -241,7 +241,7 @@ try {
       },
       ['--force-rebuild'],
     ),
-    /npm ci failed.*npm registry access/,
+    /npm ci failed.*npm registry access.*_logs.*npm config get cache/,
   )
   await assertStopped()
   assert.deepEqual(await checkoutResources(ownedContainer), [])

@@ -4,7 +4,6 @@ export default defineConfig({
   test: {
     include: [
       'src/**/*.test.{mjs,ts,tsx}',
-      'src/test-support/*.test.mjs',
       'tests/integration/**/*.test.{ts,tsx}',
     ],
     restoreMocks: true,

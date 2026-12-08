@@ -91,6 +91,8 @@ func TestServiceOutageRecoveryAndShutdown(t *testing.T) {
 	smoke.expectStatus(t, ctx, "/readyz", http.StatusServiceUnavailable)
 	requireOK(t, "release PostgreSQL startup", db.CopyToContainer(ctx, []byte("start\n"), postgresStart, 0o600))
 	smoke.recover(t, ctx, db)
+	assertApplicationSchemaAbsent(t, ctx, db)
+	t.Log("the same service became ready before the application schema was initialized")
 
 	stopBudget := 5 * time.Second
 	requireOK(t, "stop PostgreSQL", db.Stop(ctx, &stopBudget))
@@ -241,6 +243,28 @@ func (s *serviceProbe) shutdownDuringProbe(
 		t.Fatalf("service did not exit within %s", exitDeadline)
 	}
 	return -1
+}
+
+func assertApplicationSchemaAbsent(t *testing.T, ctx context.Context, db *postgres.PostgresContainer) {
+	t.Helper()
+	dsn, err := db.ConnectionString(ctx, "sslmode=disable")
+	requireOK(t, "resolve independent PostgreSQL endpoint", err)
+	queryCtx, cancel := context.WithTimeout(ctx, pingDeadline)
+	defer cancel()
+	conn, err := pgx.Connect(queryCtx, dsn)
+	requireOK(t, "connect to verify the uninitialized database", err)
+	defer func() {
+		if err := conn.Close(queryCtx); err != nil {
+			t.Errorf("close the independent PostgreSQL connection: %v", err)
+		}
+	}()
+
+	var absent bool
+	requireOK(t, "check the PostgreSQL catalog for the application schema",
+		conn.QueryRow(queryCtx, "select to_regnamespace('pudelkowo') is null").Scan(&absent))
+	if !absent {
+		t.Fatal("expected readiness to recover with the application schema absent")
+	}
 }
 
 func assertPostgresRefusesConnections(t *testing.T, ctx context.Context, db *postgres.PostgresContainer) {

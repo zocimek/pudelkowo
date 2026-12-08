@@ -11,6 +11,7 @@ Branch: review/e06-s01-phase-1
 | Guest | 1.1 | Freeze both production guest journeys under the exact deployment prefix | dispatch | done | e9b7ea0 |
 | Service | 2.1 | Wire typed settings, lifecycle, pool and HTTP probes through explicit constructors | dispatch | done | 1dcfbdd |
 | Service | 2.2 | Pin the development database and verify outage, recovery and shutdown | dispatch | done | ec7ea66 |
+| Service | 2.2-review-fix | Verify refusal and shutdown evidence and report bind conflicts | dispatch | todo | — |
 | Verification | 3.1 | Enforce pinned Go checks, unit coverage and separate Docker CI | dispatch | todo | — |
 | Verification | 3.2 | Integrate checkout-owned startup, reuse, partial failure and teardown with native QA | dispatch | todo | — |
 | Rehearsal | 4.1 | Document the supported workflow and rehearse it from a second clean worktree | dispatch | todo | — |

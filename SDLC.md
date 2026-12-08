@@ -47,12 +47,15 @@ Verify the evidence before implementation and when reviewing spec-only or mixed 
 
 ## Validation
 
-Run the commands in [the pipeline configuration](.ai/agentic.config.json) in order after installing dependencies and the Playwright browsers.
+Run the commands in [the pipeline configuration](.ai/agentic.config.json) in order after following the [clean-checkout setup](README.md#prepare-a-clean-checkout-for-validation).
 
 1. `npm run check`
 2. `npm run test:e2e`
 3. `npm run test:storybook`
 4. `npm run check:go`
+5. `npm run check:api`
+
+CI runs the same OpenAPI gate in the application verification job after preparing the pinned tools and Playwright browsers. The gate reports generated-code drift and compatibility separately and blocks WARN or ERR changes against an available PR-base fixture. Use the [backward compatibility policy](BACKWARD_COMPATIBILITY.md) for published contracts.
 
 Run `npm run build` for application changes. For service or QA lifecycle changes also run `npm run test:go:integration` and `node .ai/scripts/test-env-check.mjs` with Docker available. CI runs both in [the separate service process job](.github/workflows/check.yml). The Go gate needs a native C compiler with cgo enabled for race tests and HTTPS access to `vuln.go.dev` for the vulnerability check. It also needs access to the configured Go module proxy when downloading the pinned tools.
 

@@ -85,3 +85,39 @@ export function canReuseTestEnvironment(owner, descriptor, expected) {
     postgres.container === owner.project + '-postgres-1'
   )
 }
+
+export function readLockWaitSeconds(environment) {
+  return integer(environment, 'TEST_ENV_LOCK_WAIT_SECONDS', 300, 3600)
+}
+
+export function readTestEnvironmentAction([action, ...flags]) {
+  if (
+    (action === 'down' && flags.length === 0) ||
+    (action === 'up' &&
+      flags.length === 1 &&
+      ['--down', '--stop'].includes(flags[0]))
+  )
+    return 'down'
+  if (
+    action === 'up' &&
+    flags.every((flag) => ['--force', '--force-rebuild'].includes(flag))
+  )
+    return 'up'
+  throw new Error(
+    'Usage: test-env-up.sh [--force] [--force-rebuild] or test-env-down.sh',
+  )
+}
+
+export function isStaleCheckoutLock(owner, checkout, processAlive, started) {
+  return Boolean(
+    owner &&
+    owner.lease === 'pudelkowo-sqlite' &&
+    owner.source === checkout &&
+    (!processAlive ||
+      (owner.started && started !== null && owner.started !== started)),
+  )
+}
+
+export function fingerprintFileList(nulSeparatedPaths) {
+  return [...new Set(nulSeparatedPaths.split('\0').filter(Boolean))].sort()
+}

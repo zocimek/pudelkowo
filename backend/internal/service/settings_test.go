@@ -95,3 +95,23 @@ func TestReadSettingsRejectsInvalidInput(t *testing.T) {
 		})
 	}
 }
+
+func TestSupervisedServiceAllowsKernelAssignedIPv4LoopbackPort(t *testing.T) {
+	values := map[string]string{
+		"PUDELKOWO_QA_LIFELINE": "1",
+		"HTTP_ADDR":             "127.0.0.1:0",
+		"DATABASE_URL":          "postgresql://test:test@127.0.0.1:5432/test",
+	}
+	lookup := func(key string) (string, bool) {
+		value, ok := values[key]
+		return value, ok
+	}
+	config, err := readSettings(lookup)
+	if err != nil || config.address != "127.0.0.1:0" {
+		t.Fatalf("readSettings() = %v, %v", config.address, err)
+	}
+	values["HTTP_ADDR"] = "0.0.0.0:0"
+	if _, err := readSettings(lookup); err == nil {
+		t.Fatal("readSettings() accepted an ephemeral non-loopback listener")
+	}
+}

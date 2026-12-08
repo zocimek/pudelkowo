@@ -339,3 +339,35 @@ func await[T any](t *testing.T, value <-chan T) T {
 		return zero
 	}
 }
+
+func TestParentPipeCancelsOnlyUnderQASupervision(t *testing.T) {
+	unconfigured := func(string) (string, bool) { return "", false }
+	unexpectedRead := readerFunc(func([]byte) (int, error) {
+		t.Error("unsupervised service read stdin")
+		return 0, io.EOF
+	})
+	watchParent(unconfigured, unexpectedRead, func() {})
+	configured := func(name string) (string, bool) { return "1", name == "PUDELKOWO_QA_LIFELINE" }
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	reader, writer := io.Pipe()
+	defer reader.Close()
+	watchParent(configured, reader, cancel)
+	select {
+	case <-ctx.Done():
+		t.Fatal("service stopped while the supervisor held the pipe open")
+	default:
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-ctx.Done():
+	case <-time.After(time.Second):
+		t.Fatal("closing the supervisor pipe did not cancel the service")
+	}
+}
+
+type readerFunc func([]byte) (int, error)
+
+func (read readerFunc) Read(buffer []byte) (int, error) { return read(buffer) }

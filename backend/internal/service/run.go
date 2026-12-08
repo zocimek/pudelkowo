@@ -19,7 +19,19 @@ import (
 func Run() int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	watchParent(os.LookupEnv, os.Stdin, stop)
 	return run(ctx, os.LookupEnv, net.Listen, pgxpool.NewWithConfig, slog.New(slog.NewJSONHandler(os.Stderr, nil)))
+}
+
+// The QA supervisor owns the only writer to the child's input pipe.
+func watchParent(lookup environment, pipe io.Reader, stop context.CancelFunc) {
+	if value, _ := lookup("PUDELKOWO_QA_LIFELINE"); value == "1" {
+		go func() {
+			var signal [1]byte
+			_, _ = pipe.Read(signal[:])
+			stop()
+		}()
+	}
 }
 
 func run(
@@ -53,7 +65,7 @@ func run(
 		return 1
 	}
 
-	logger.Info("service listener ready")
+	logger.Info("service listener ready", "address", listener.Addr().String())
 	probes := newHealth(pool.Ping, config.pingTimeout)
 	if err := serve(ctx, listener, probes, pool.Close, config.shutdownTimeout); err != nil {
 		logger.Error("service stopped with an error", "reason", err.Error())

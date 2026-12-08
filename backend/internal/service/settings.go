@@ -22,7 +22,9 @@ type settings struct {
 func readSettings(lookup environment) (settings, error) {
 	address := valueOrDefault(lookup, "HTTP_ADDR", "127.0.0.1:8080")
 	socket, err := netip.ParseAddrPort(address)
-	if err != nil || socket.Port() == 0 {
+	qaLifeline, _ := lookup("PUDELKOWO_QA_LIFELINE")
+	allowEphemeral := qaLifeline == "1" && address == "127.0.0.1:0"
+	if err != nil || (socket.Port() == 0 && !allowEphemeral) {
 		return settings{}, errors.New("HTTP_ADDR must be an IP address with a nonzero port")
 	}
 

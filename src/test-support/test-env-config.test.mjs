@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   canReuseTestEnvironment,
+  fingerprintFileList,
+  isStaleCheckoutLock,
   ownsTestEnvironment,
+  readLockWaitSeconds,
+  readTestEnvironmentAction,
   readTestEnvironmentSettings,
 } from '../../.ai/scripts/test-env-config.mjs'
 
@@ -196,5 +200,59 @@ describe('QA runtime reuse', () => {
     expect(
       canReuseTestEnvironment({ ...owner, endpoints }, descriptor, expected),
     ).toBe(false)
+  })
+})
+
+describe('QA lifecycle input decisions', () => {
+  it.each([
+    [['up'], 'up'],
+    [['up', '--force'], 'up'],
+    [['up', '--force-rebuild', '--force'], 'up'],
+    [['up', '--stop'], 'down'],
+    [['up', '--down'], 'down'],
+    [['down'], 'down'],
+  ])('normalizes %j', (args, action) => {
+    expect(readTestEnvironmentAction(args)).toBe(action)
+  })
+
+  it.each([
+    [[]],
+    [['unknown']],
+    [['up', '--unexpected']],
+    [['down', '--force']],
+    [['up', '--down', '--force']],
+  ])('reports usage for %j', (args) => {
+    expect(() => readTestEnvironmentAction(args)).toThrow('Usage:')
+  })
+
+  it('lets operators extend lock wait for a slow cold build', () => {
+    expect(readLockWaitSeconds({})).toBe(300)
+    expect(readLockWaitSeconds({ TEST_ENV_LOCK_WAIT_SECONDS: '900' })).toBe(900)
+    expect(() =>
+      readLockWaitSeconds({ TEST_ENV_LOCK_WAIT_SECONDS: '3601' }),
+    ).toThrow('TEST_ENV_LOCK_WAIT_SECONDS must be an integer from 0 to 3600.')
+  })
+
+  it('only recovers a dead or replaced owner within this checkout’s serialized lock protocol', () => {
+    const owner = { lease: 'pudelkowo-sqlite', source: '/qa', started: 'first' }
+    expect(isStaleCheckoutLock(null, '/qa', false, null)).toBe(false)
+    expect(isStaleCheckoutLock({ source: '/qa' }, '/qa', false, null)).toBe(
+      false,
+    )
+    expect(isStaleCheckoutLock(owner, '/foreign', false, null)).toBe(false)
+    expect(isStaleCheckoutLock(owner, '/qa', false, null)).toBe(true)
+    expect(
+      isStaleCheckoutLock({ ...owner, started: null }, '/qa', true, null),
+    ).toBe(false)
+    expect(isStaleCheckoutLock(owner, '/qa', true, null)).toBe(false)
+    expect(isStaleCheckoutLock(owner, '/qa', true, 'first')).toBe(false)
+    expect(isStaleCheckoutLock(owner, '/qa', true, 'second')).toBe(true)
+  })
+
+  it('sorts duplicate Git input files and preserves spaces in names', () => {
+    expect(fingerprintFileList('src/z\0src/file with spaces\0src/z\0')).toEqual(
+      ['src/file with spaces', 'src/z'],
+    )
+    expect(fingerprintFileList('')).toEqual([])
   })
 })

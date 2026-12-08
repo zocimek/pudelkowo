@@ -25,12 +25,19 @@
     "storybook": "storybook dev --disable-telemetry -p 6006",
     "build-storybook": "storybook build --disable-telemetry -o storybook-static",
     "test:storybook": "node tools/browser-preflight.mjs && npm run build-storybook && node .storybook/test-themes.mjs && npm run build && playwright test -c playwright.storybook.config.ts",
-    "check:tokens": "node --test tools/token-guard/scan.test.mjs && node tools/token-guard/check.mjs"
+    "check:tokens": "node --test tools/token-guard/scan.test.mjs && node tools/token-guard/check.mjs",
+    "generate:api:ts": "node tools/openapi-typescript/node_modules/openapi-typescript/bin/cli.js --redocly contracts/fixtures/interop/redocly.yaml",
+    "audit:dependencies": "bash tools/openapi/toolchain.sh audit",
+    "install:api:tools": "bash tools/openapi/toolchain.sh install",
+    "lint:api": "bash tools/openapi/toolchain.sh lint",
+    "generate:api:go": "bash tools/openapi/toolchain.sh generate-go",
+    "metadata:api": "bash tools/openapi/toolchain.sh metadata"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "1.2.1",
     "@radix-ui/react-dropdown-menu": "2.2.1",
     "@radix-ui/react-select": "2.4.1",
+    "openapi-fetch": "0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

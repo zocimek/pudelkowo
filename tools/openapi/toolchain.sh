@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+root=$PWD
+bin="$root/tools/openapi/.bin"
+fixture=contracts/fixtures/interop
+go_version=go1.27.4
+generator_version=v2.9.0
+oasdiff_version=1.42.0
+
+case "${1:-}" in
+  install)
+    case "$(uname -s)/$(uname -m)" in
+      Darwin/*)
+        platform=darwin_all
+        checksum=3c07a587a766a391bbf13cae77458ae41d139280f226ea9df02ec49138e644f8
+        ;;
+      Linux/x86_64)
+        platform=linux_amd64
+        checksum=38e86350eac8a1cb6e0dfe2e87b0fee04ebb44f552e2db693ce7284cbaed9462
+        ;;
+      Linux/aarch64|Linux/arm64)
+        platform=linux_arm64
+        checksum=6a61b7ae41de86fd9b2dcf3ef082ac8394fc1a34e26e6ad9f047578f944d0987
+        ;;
+      *)
+        echo "No pinned oasdiff archive for $(uname -s)/$(uname -m)" >&2
+        exit 1
+        ;;
+    esac
+    scratch=$(mktemp -d)
+    trap 'rm -rf "$scratch"' EXIT
+    archive="oasdiff_${oasdiff_version}_${platform}.tar.gz"
+    curl --fail --silent --show-error --location \
+      "https://github.com/oasdiff/oasdiff/releases/download/v${oasdiff_version}/$archive" \
+      --output "$scratch/$archive"
+    (
+      cd "$scratch"
+      printf '%s  %s\n' "$checksum" "$archive" | shasum -a 256 --check
+      tar -xzf "$archive" oasdiff
+    )
+    mkdir -p "$bin"
+    GOTOOLCHAIN="$go_version" GOBIN="$scratch" go install "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@$generator_version"
+    mv "$scratch/oasdiff" "$scratch/oapi-codegen" "$bin/"
+    ;;
+  lint)
+    "$bin/oasdiff" validate "$fixture/openapi.yaml" --fail-on WARN
+    ;;
+  generate-go)
+    mkdir -p backend/internal/contractfixture/generated
+    "$bin/oapi-codegen" --config "$fixture/oapi-codegen.yaml" "$fixture/openapi.yaml"
+    ;;
+  audit)
+    status=0
+    npm audit --include=dev --package-lock-only || status=1
+    npm audit --include=dev --package-lock-only --prefix tools/openapi-typescript || status=1
+    exit "$status"
+    ;;
+  metadata)
+    echo "oapi-codegen"
+    "$bin/oapi-codegen" --version
+    echo "oasdiff"
+    "$bin/oasdiff" --version
+    echo "openapi-typescript"
+    node tools/openapi-typescript/node_modules/openapi-typescript/bin/cli.js --version
+    echo "TypeScript (generator tool)"
+    node tools/openapi-typescript/node_modules/typescript/bin/tsc --version
+    echo "TypeScript (web application)"
+    node node_modules/typescript/bin/tsc --version
+    npm ls --depth=0 openapi-fetch
+    cd backend
+    go version
+    go env -json GOEXPERIMENT GOFLAGS
+    go list -m all
+    go version -m "$bin/oapi-codegen"
+    if [[ -n "${2:-}" ]]; then
+      go list -f '{{range .GoFiles}}{{println .}}{{end}}' github.com/getkin/kin-openapi/openapi3filter
+      go version -m "$2"
+    fi
+    ;;
+  *)
+    echo "Usage: $0 {install|lint|generate-go|audit|metadata [absolute-fixture-binary]}" >&2
+    exit 2
+    ;;
+esac

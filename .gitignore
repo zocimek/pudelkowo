@@ -9,3 +9,4 @@ coverage/
 .ai/qa/*
 !.ai/qa/.gitkeep
 storybook-static/
+/tools/openapi/.bin/

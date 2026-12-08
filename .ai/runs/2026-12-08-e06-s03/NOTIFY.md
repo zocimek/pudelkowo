@@ -7,3 +7,7 @@ Verified the issue claim, isolated worktree and starting commit. Dispatched API-
 ## API-1.1 checkpoint
 
 Completed API-1.1 at f02e7628afcaa352acbdc58e0cc37d389f821baf63bb37bba3ec50080daecd1e. Checks: clean installs, generation probes, frontend check/build, oasdiff lint and both dependency audits passed; conductor repeated lint and audits. Review: phase review follows API-1.2. Open items: confirm effective decoder on built fixture. Next: API-1.2.
+
+## API-1.2 checkpoint
+
+Completed API-1.2 at 3226ec9ba4f980796f6897d78fdf709cf503b59e0c2e8b91ccd726ea68c6355d. Checks: check, build, Go checks/race and unit coverage passed. Conductor independently compiled fixture and reproduced exact HTTP responses for absent, null, 0 and 7; production route isolation passed. Go 1.27.4, Echo 5.4.7, runtime kin-openapi 0.152.0 selected req_resp_decoder_jsonv2.go. Review: Opus phase 1 review queued for quota reset. Open items: wire/error matrix and dialect decision pending. Next: phase 1 review.

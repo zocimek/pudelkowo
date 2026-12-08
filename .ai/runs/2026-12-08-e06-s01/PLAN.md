@@ -47,3 +47,5 @@ Phase 3 passed incremental Opus review on 7bbf5c0. Checkpoint 675e9bf records th
 4.1 documentation landed at 4301bfc. The independent clean operator is following that README beside the first checkout. Phase 3 minor refinements integrated at 3f69e99 and passed full lifecycle, check and build.
 
 4.1 completed with a clean operator rehearsal, source rollback and independent Opus approval. 5.1 archived the two verified requirements at 4d6d74a. Documentation follow-ups fe7c500 and 96ecdf9 clarified credential recovery and all five public API settings. Final integrated gates, re-review and owner QA are tracked on PR #57.
+
+Integrated review follow-up 5837390 extends the Go static gate to tagged process fixtures. Sol verified the changed gate and Docker test; the conductor verifies the complete release candidate. See [final acceptance](final-gate-checks.md) and PR #57 for the exact-head outcome.

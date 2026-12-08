@@ -20,3 +20,6 @@ Independent claude-opus-5-5 approved 7bbf5c0 with no major or blocker. Phase 4 d
 
 ## Phase 4 rehearsal correction
 Both independent operators reproduced a changed PostgreSQL host port after Compose stop/start at 4301bfc. The documented pause/unpause recipe at 5ff2752 preserves the endpoint and explains how to recover a developer API after a port reassignment. The operator is repeating the entire clean-worktree rehearsal. Opus approved the phase 3 refinements at 3f69e99; final npm diagnostic cleanup landed at 2783b7e.
+
+## Final candidate
+Both dated specs are intact. The clean and rollback rehearsals passed. All seven implementation tasks landed. Publish remaining checks and owner decisions directly on PR #57 to preserve the tested head.

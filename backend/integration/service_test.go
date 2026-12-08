@@ -4,6 +4,7 @@ package integration_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -155,9 +156,8 @@ func TestServiceOutageRecoveryAndShutdown(t *testing.T) {
 
 	logs, err := service.Logs(ctx)
 	requireOK(t, "read service shutdown logs", err)
-	defer logs.Close()
 	output, err := io.ReadAll(io.LimitReader(logs, 32<<10))
-	requireOK(t, "collect service shutdown logs", err)
+	requireOK(t, "collect service shutdown logs", errors.Join(err, logs.Close()))
 	if exitCode == 1 && !strings.Contains(string(output), `"reason":"shutdown deadline exceeded"`) {
 		t.Fatal("service logs did not identify the exceeded shutdown deadline")
 	}
@@ -290,9 +290,8 @@ func (s *serviceProbe) get(ctx context.Context, route string) probeResponse {
 	if err != nil {
 		return probeResponse{err: err}
 	}
-	defer response.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(response.Body, 256))
-	return probeResponse{status: response.StatusCode, body: string(body), err: err}
+	return probeResponse{status: response.StatusCode, body: string(body), err: errors.Join(err, response.Body.Close())}
 }
 
 func (s *serviceProbe) expectStatus(t *testing.T, ctx context.Context, route string, status int) time.Duration {

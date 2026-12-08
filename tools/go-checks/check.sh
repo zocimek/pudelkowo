@@ -66,6 +66,8 @@ case "${1:-check}" in
     fi
     go vet "$unit_scope"
     go run "$lint_tool" run --no-config "$unit_scope"
+    go vet -tags=integration ./integration
+    go run "$lint_tool" run --no-config --build-tags=integration ./integration
     unit_coverage
     if [[ $(go env CGO_ENABLED) != 1 ]]; then
       echo "Go race tests require CGO_ENABLED=1 and a native C compiler." >&2

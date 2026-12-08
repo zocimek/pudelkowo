@@ -14,7 +14,7 @@ npm run metadata:api -- "$fixture_metadata/fixture.test"
 npx playwright --version
 ```
 
-Local native macOS arm64 runs unset `GOROOT` and reused isolated caches with `GOPATH=/private/tmp/pudelkowo-go`, `GOMODCACHE=/private/tmp/pudelkowo-go-mod` and `GOCACHE=/private/tmp/pudelkowo-go-build`. Metadata recorded Node 26.13.1, npm 11.20.0, Go 1.27.4, oapi-codegen 2.9.0 with kin-openapi 0.153.0 in the generator, oasdiff 1.42.0, openapi-typescript 7.13.0 with TypeScript 5.9.3, root TypeScript 7.0.2, openapi-fetch 0.17.0, Playwright 1.65.1 and Chromium 159.0.8154.6. The fixture binary resolved Echo 5.4.7, echo-v5-middleware 0.3.0, kin-openapi 0.152.0, runtime 1.9.1 and nullable 1.2.0. `GOEXPERIMENT` and `GOFLAGS` were empty. The resolved Go filter selected `req_resp_decoder_jsonv2.go`.
+Local native macOS arm64 runs unset `GOROOT` and used isolated caches. Metadata recorded Node 26.13.1, npm 11.20.0, Go 1.27.4, oapi-codegen 2.9.0 with kin-openapi 0.153.0 in the generator, oasdiff 1.42.0, openapi-typescript 7.13.0 with TypeScript 5.9.3, root TypeScript 7.0.2, openapi-fetch 0.17.0, Playwright 1.65.1 and Chromium 159.0.8154.6. The fixture binary resolved Echo 5.4.7, echo-v5-middleware 0.3.0, kin-openapi 0.152.0, runtime 1.9.1 and nullable 1.2.0. `GOEXPERIMENT` and `GOFLAGS` were empty. The resolved Go filter selected `req_resp_decoder_jsonv2.go`.
 
 | Gate | Observed result |
 | --- | --- |

@@ -169,13 +169,15 @@ The audit checks both npm lockfiles including development dependencies. The [too
 
 ### Verify the OpenAPI fixture
 
-Run `npm run check:api` from a committed candidate with the PR base available locally. The check regenerates both outputs in detached worktrees and compares them with the current commit. Set `API_BASE_REF` to compare with a fetched PR base other than the default `origin/main`.
+After editing the fixture, run `npm run generate:api:go` and `npm run generate:api:ts`. Remove any obsolete files reported in the generated directories, then commit the fixture and generated changes.
+
+Run the gate from a clean working tree with the PR base available locally. It regenerates both outputs in detached worktrees and compares them with the current commit. Set `API_BASE_REF` to compare with a fetched PR base other than the default `origin/main`.
 
 ```sh
 npm run check:api
 ```
 
-Run `npm run test:api:http` to repeat the Go wire matrix and typed HTTP client checks. Run `npm run test:api:browser` to repeat the same-origin credential check on an isolated loopback port. These commands start their own fixture and require no database or shared QA preview. Run `npm run metadata:api` to inspect installed tool versions. See the [contributor capability](.ai/specs/capabilities/openapi-contract-verification.md) for compatibility controls and coverage scope.
+Run `npm run test:api:http` to repeat the Go wire matrix and typed HTTP client checks. Run `npm run test:api:browser` to repeat the same-origin credential check on an isolated loopback port. These commands start their own fixture and require no database or shared QA preview. Run `npm run metadata:api` to inspect installed tool versions. Pass the built fixture binary as shown in the [metadata recipe](.ai/runs/2026-12-08-e06-s03/checkpoint-api-3.2-decision.md#actual-candidate) to report its build metadata and the selected decoder. See the [contributor capability](.ai/specs/capabilities/openapi-contract-verification.md) for compatibility controls and coverage scope.
 
 ### Explore the app with agent-browser
 

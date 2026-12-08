@@ -1,20 +1,22 @@
-import { createInterface } from 'node:readline'
+export async function assertWireTests(lines, { write, error }) {
+  const required = new Set(['TestRawWireMatrix', 'TestFixtureTransport'])
+  let skipped = false
+  let failed = false
 
-const required = new Set(['TestRawWireMatrix', 'TestFixtureTransport'])
-let failed = false
+  for await (const line of lines) {
+    const { Action, Output, Test } = JSON.parse(line)
+    if (Output) write(Output)
+    if (Action === 'pass') required.delete(Test)
+    if (Action === 'skip') skipped = true
+    if (Action === 'fail') failed = true
+  }
 
-for await (const line of createInterface({ input: process.stdin })) {
-  const { Action, Output, Test } = JSON.parse(line)
-  if (Output) process.stdout.write(Output)
-  if (Action === 'pass') required.delete(Test)
-  if (Action === 'skip') failed = true
+  if (required.size) {
+    error(
+      `Required HTTP interoperability tests did not pass: ${[...required].join(', ')}`,
+    )
+  }
+  if (skipped) error('The HTTP interoperability suite reported a skipped test')
+  if (failed) error('The HTTP interoperability suite reported a failure')
+  return required.size || skipped || failed ? 1 : 0
 }
-
-if (required.size) {
-  console.error(
-    `Required HTTP interoperability tests did not pass: ${[...required].join(', ')}`,
-  )
-}
-if (failed)
-  console.error('The HTTP interoperability suite reported a skipped test')
-if (required.size || failed) process.exitCode = 1

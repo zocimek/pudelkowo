@@ -416,6 +416,17 @@ function checkCompatibility() {
   }
 }
 
+stage('committed candidate', () => {
+  const status = command('git', [
+    'status',
+    '--porcelain=v1',
+    '--untracked-files=all',
+  ])
+  if (status)
+    throw new Error(
+      `Commit the candidate first, then rerun the gate.\n${status}`,
+    )
+})
 stage('contract lint', () =>
   command('npm', ['run', 'lint:api'], { stdio: 'inherit' }),
 )

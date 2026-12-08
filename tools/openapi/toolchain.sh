@@ -87,7 +87,7 @@ case "${1:-}" in
         grep -E '^req_resp_decoder_jsonv[12]\.go$')
       PUDELKOWO_FIXTURE_JSON_DECODER="$decoder" PUDELKOWO_FIXTURE_SPEC="$root/$fixture/openapi.yaml" \
         go tool test2json "$fixture_binary" -test.v=test2json -test.timeout=30s \
-          -test.run='^Test(RawWireMatrix|FixtureTransport)$' | node "$root/tools/openapi/assert-wire.mjs"
+          -test.run='^Test(RawWireMatrix|FixtureTransport)$' | node "$root/tools/openapi/wire-report.mjs"
     )
     export PUDELKOWO_FIXTURE_BINARY="$fixture_binary"
     if [[ "$1" == test-http ]]; then

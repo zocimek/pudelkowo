@@ -113,3 +113,5 @@ jobs:
           expected=${expected%@*}
           [[ "$version" == "postgres (PostgreSQL) $expected" || "$version" == "postgres (PostgreSQL) $expected "* ]]
       - run: npm run test:go:integration
+      - name: Verify the checkout-owned QA lifecycle
+        run: node .ai/scripts/test-env-check.mjs

@@ -22,5 +22,6 @@ The Product Owner approved the full issue #3 implementation plan and execution s
 | Release | DB-4.2 | Restore pre-upgrade data, privileges, old reader and readiness on an isolated cluster. Exercise failed and unsafe targets. | dispatch | done | e99f8fa6 |
 | Review | DB-4.2-review-fix | Verify accepted phase review findings. | dispatch | done | 3405b6ee |
 | Delivery | DB-5.1 | Prove trusted-baseline immutability and generator controls, integrate CI/OM, verify documentation and apply both capability Deltas. | dispatch | done | 5a07b53e |
+| Review | DB-5.1-review-fix | Verify accepted phase review findings. | dispatch | done | f6b12e41 |
 
 Astra verifies each integrated commit. Claude Opus reviews each completed phase. Refresh affected gates and review after integration with main. The linked execution specification defines the full test matrix.

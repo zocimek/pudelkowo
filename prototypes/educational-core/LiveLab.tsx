@@ -29,7 +29,7 @@ export function LiveLab({
   draft: Draft
   scratch?: boolean
   active: boolean
-  onDraft: (d: Draft) => void
+  onDraft: (d: Draft, change: 'program' | 'input') => void
   onStart: () => void
   onCheck: (passed: number, total: number) => void
 }) {
@@ -91,7 +91,9 @@ export function LiveLab({
           reason: fault ? t(fault) : undefined,
         }
       }}
-      onDraft={(rows, input) => onDraft({ rows: learnerProgram(rows), input })}
+      onDraft={(rows, input, change) =>
+        onDraft({ rows: learnerProgram(rows), input }, change)
+      }
       onStart={onStart}
       onChecked={(cases) =>
         onCheck(cases.filter((c) => c.result === 'passed').length, cases.length)

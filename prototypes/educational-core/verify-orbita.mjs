@@ -54,6 +54,39 @@ try {
     await button('Sprawdź wszystkie przypadki').click()
     await expect(s.getByRole('heading', { name: /3\/3/ })).toBeVisible()
     await expect(s.locator('[data-case-state=passed]')).toHaveCount(3)
+    await s.getByRole('tab', { name: 'Budowanie' }).click()
+    const manual = s.getByRole('textbox', { name: 'Dane wejściowe' })
+    if (!(await manual.isVisible()))
+      await button('Wróć do mojego wejścia').click()
+    await manual.fill('17')
+    await s.getByRole('tab', { name: 'Wykonanie' }).click()
+    await button('Odtwarzaj').click()
+    await button('Zatrzymaj').click()
+    await expect(
+      s.getByText('Zatrzymano po ostatniej ukończonej instrukcji.'),
+    ).toBeVisible()
+    await button('Krok').click()
+    await expect(
+      s.getByText('Zatrzymano po ostatniej ukończonej instrukcji.'),
+    ).toHaveCount(0)
+    await button('Uruchom').click()
+    await expect(s.locator('pre[data-output]')).toHaveText('51')
+    await s.getByRole('link', { name: 'Moje zadania' }).click()
+    await expect(
+      page
+        .locator('.screen.is-current')
+        .getByRole('link', { name: /Program do liczenia.*Gotowe/ }),
+    ).toBeVisible()
+    await page.goto('http://127.0.0.1:4177/#s05')
+    const lab = page.locator('#s05')
+    await lab.getByRole('tab', { name: 'Wykonanie' }).click()
+    await lab.getByRole('button', { name: 'Odtwarzaj', exact: true }).click()
+    await lab.getByRole('link', { name: 'Moje zadania' }).click()
+    await expect(
+      page
+        .locator('.screen.is-current')
+        .getByRole('link', { name: /Program do liczenia.*Rozpoczęte/ }),
+    ).toBeVisible()
     await page.close()
     console.log('Guest repair verified', width)
   }

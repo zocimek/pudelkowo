@@ -1,5 +1,13 @@
 import { expect, it } from 'vitest'
-import { check, destination, question, type Item } from './simulation'
+import {
+  check,
+  destination,
+  question,
+  materialIdentity,
+  transferGuestState,
+  onlyGuestAttempts,
+  type Item,
+} from './simulation'
 it.each([
   ['exercises', 's01'],
   ['scenario/demo-trays', 's02'],
@@ -67,4 +75,32 @@ it.each([
 it('resolves both practice prompts', () => {
   expect(question('practice/total')).toBe('total')
   expect(question('practice/lock')).toBe('lock')
+})
+
+it('keeps one work identity for both links to the inverse question', () => {
+  expect(
+    materialIdentity('scenario/demo-trays/exercise/demo-trays-needed'),
+  ).toBe('exercise/demo-trays-needed')
+  expect(materialIdentity('exercise/demo-lock')).toBe('exercise/demo-lock')
+})
+it('moves the exact saved state once and preserves the other learner', () => {
+  const guest = { submitted: ['12', null], stage: 'finished' }
+  const moved = transferGuestState<'circle' | 'triangle', typeof guest>(
+    { guest, triangle: { stage: 'active', submitted: ['', ''] } },
+    'circle',
+  )
+  expect(moved).toEqual({
+    circle: guest,
+    triangle: { stage: 'active', submitted: ['', ''] },
+  })
+  expect(transferGuestState(moved, 'circle')).toEqual(moved)
+})
+it('clears private attempts from memory on exit and keeps guest answers', () => {
+  expect(
+    onlyGuestAttempts({
+      'guest-0-lock@1': '007',
+      'circle-0-lock@1': '012',
+      'learner:a@example.test-1-total@1': '9',
+    }),
+  ).toEqual({ 'guest-0-lock@1': '007' })
 })

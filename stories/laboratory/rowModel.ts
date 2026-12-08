@@ -79,7 +79,11 @@ export function sentence(row: Row, rows: Row[], locale: Locale) {
   }
 }
 export function validOperand(operand: OperandDraft) {
-  return operand.kind === 'box' || /^-?\d+$/.test(operand.value)
+  return (
+    operand.kind === 'box' ||
+    (/^[+-]?\d+$/.test(operand.value) &&
+      Number.isSafeInteger(Number(operand.value)))
+  )
 }
 
 export function operandProblem(operand: OperandDraft, locale: Locale) {

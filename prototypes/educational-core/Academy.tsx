@@ -1,5 +1,5 @@
 import { LayerFigure } from './LayerFigure'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { Locale } from '../../src/locales'
 import { Learning } from '../../src/components/patterns/Learning'
 import { TextField } from '../../src/components/base/TextField'
@@ -9,21 +9,33 @@ import { Feedback } from '../../src/components/product/Feedback'
 import { copy } from './journey-copy'
 import { pl, en } from './messages'
 import { paths } from './simulation'
+export const initialLesson = {
+  stage: 0,
+  movedAgain: false,
+  hints: 0,
+  value: '',
+  result: null as boolean | null,
+}
+export type Lesson = typeof initialLesson
+
 export function Academy({
   locale,
   go,
   record,
+  lesson,
+  onChange,
 }: {
   locale: Locale
   go: (p: string) => void
+  lesson: Lesson
+  onChange: (lesson: Lesson) => void
   record: (done: boolean) => void
 }) {
-  const t = copy(locale),
-    [stage, setStage] = useState(0),
-    [movedAgain, setMovedAgain] = useState(false),
-    [hints, setHints] = useState(0),
-    [value, setValue] = useState(''),
-    [result, setResult] = useState<boolean | null>(null)
+  const t = copy(locale)
+  const { stage, movedAgain, hints, value, result } = lesson
+  function edit(value: string) {
+    onChange({ ...lesson, value, result: null })
+  }
   const mission = useRef<HTMLDivElement>(null)
   const nextControl = useRef(false)
   const finalHint = useRef<HTMLParagraphElement>(null)
@@ -39,9 +51,7 @@ export function Academy({
   }, [hints])
   function next() {
     nextControl.current = true
-    setStage(stage + 1)
-    setResult(null)
-    setValue('')
+    onChange({ ...lesson, stage: stage + 1, result: null, value: '' })
     record(false)
   }
   const rounds = stage === 3 ? 3 : movedAgain ? 2 : stage === 0 ? 0 : 1
@@ -89,19 +99,13 @@ export function Academy({
                   <TextField
                     label={t('countNow')}
                     value={value}
-                    onChange={(v) => {
-                      setValue(v)
-                      setResult(null)
-                    }}
+                    onChange={edit}
                   />
                 ) : (
                   <Select
                     label={t('chooseOp')}
                     value={value}
-                    onChange={(v) => {
-                      setValue(v)
-                      setResult(null)
-                    }}
+                    onChange={edit}
                     options={[
                       { value: '', label: t('choose') },
                       { value: 'Wypisz pudełko A', label: t('printA') },
@@ -117,15 +121,17 @@ export function Academy({
                       : (locale === 'pl' ? pl : en).check
                   }
                   onClick={() => {
-                    if (stage === 1) setMovedAgain(true)
                     const correct =
                       value === (stage === 1 ? '8' : 'Zwiększ B o A')
                     nextControl.current = correct
-                    setResult(correct)
-                    if (correct && stage === 2) {
-                      record(true)
-                      setStage(3)
-                    }
+                    const finished = correct && stage === 2
+                    onChange({
+                      ...lesson,
+                      movedAgain: stage === 1 || movedAgain,
+                      result: correct,
+                      stage: finished ? 3 : stage,
+                    })
+                    if (finished) record(true)
                   }}
                 />
                 {stage === 1 && (
@@ -134,7 +140,9 @@ export function Academy({
                       <Button
                         variant="outline"
                         label={t('hint')}
-                        onClick={() => setHints(hints + 1)}
+                        onClick={() =>
+                          onChange({ ...lesson, hints: hints + 1 })
+                        }
                       />
                     )}
                     {hints > 0 && <p>{t('hint1')}</p>}

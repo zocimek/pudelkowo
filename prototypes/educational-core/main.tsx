@@ -18,7 +18,13 @@ import { Disclosure } from '../../src/components/base/Disclosure'
 import { TextField } from '../../src/components/base/TextField'
 import { Feedback } from '../../src/components/product/Feedback'
 import { pl, en, inversePrompt, inverseHint } from './messages'
-import { paths, destination, question, check } from './simulation'
+import {
+  onlyGuestAttempts,
+  paths,
+  destination,
+  question,
+  check,
+} from './simulation'
 import { useJourney } from './journey'
 import { copy } from './journey-copy'
 import type { Layout } from './Workbench'
@@ -123,6 +129,7 @@ function App() {
         ...old,
         [keyFor(j.owner, 'inverse')]: { raw: '' },
       })),
+    () => setAttempts(onlyGuestAttempts),
     (moved, recipient) =>
       setAttempts((old) => {
         const item = question(moved)

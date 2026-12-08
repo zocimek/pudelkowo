@@ -268,3 +268,20 @@ it('uses fresh compatible defaults when switching to or from literal output', ()
   ] as const)
     expect(replaceOperation(prior, op)).toEqual(next)
 })
+
+it('accepts the same signed and safe integers in the editor and executor', async () => {
+  const { validOperand } = await import('../../stories/laboratory/rowModel')
+  const { simulate } = await import('./program')
+  for (const [value, valid] of [
+    ['+2', true],
+    ['-2', true],
+    ['9007199254740991', true],
+    ['9007199254740992', false],
+    ['2.0', false],
+  ] as const) {
+    expect(validOperand({ kind: 'number', value })).toBe(valid)
+    expect(simulate([['Ustaw', 'A', value]], 0).fault).toBe(
+      valid ? null : 'numberError',
+    )
+  }
+})

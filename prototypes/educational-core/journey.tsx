@@ -24,11 +24,17 @@ import { LiveLab } from './LiveLab'
 import { LearnerHome } from '../../src/design-system/learner/LearnerHome'
 import { LayerFigure } from './LayerFigure'
 import { assemblyCopy } from '../../src/locales/assembly'
-import { Academy } from './Academy'
+import { Academy, initialLesson, type Lesson } from './Academy'
 import { Workbench, type Layout, type Draft } from './Workbench'
 import { copy } from './journey-copy'
 import { en, pl } from './messages'
-import { paths, check, destination } from './simulation'
+import {
+  paths,
+  check,
+  destination,
+  materialIdentity,
+  transferGuestState,
+} from './simulation'
 import { programs, type Card } from './program'
 
 type Owner =
@@ -40,6 +46,7 @@ type Owner =
   | `child:${string}`
   | `learner:${string}`
 type Work = { path: string; done: boolean }
+type Score = { material: string; value: string }
 type Receipt = 'local' | 'pending' | 'confirmed' | 'failure'
 const privatePaths: string[] = [
   paths.privateProgress,
@@ -77,6 +84,7 @@ export function useJourney(
   show: (p: string, v?: string) => void,
   link: (p: string, label: ReactNode) => ReactNode,
   clearDamagedAnswer: () => void,
+  clearPrivateAttempts: () => void,
   transferAnswer: (path: string, recipient: Owner) => void,
 ) {
   const t = copy(locale),
@@ -111,14 +119,18 @@ export function useJourney(
   const practice = practiceByOwner[owner] ?? newPractice()
   const [epoch, setEpoch] = useState(0),
     [signedOut, setSignedOut] = useState(false)
-  const [results, setResults] = useState<Partial<Record<Owner, string>>>({})
-  function recordScore(value: string) {
-    setResults((old) => ({ ...old, [owner]: value }))
+  const [results, setResults] = useState<Partial<Record<Owner, Score>>>({})
+  function recordScore(value: string, material = path) {
+    setResults((old) => ({
+      ...old,
+      [owner]: { material: materialIdentity(material), value },
+    }))
     setReceipt('local')
   }
   const [savedTrace, setSavedTrace] = useState(false)
   const receipt = receipts[owner] ?? 'local'
   const [scratch, setScratch] = useState<Partial<Record<Owner, Draft>>>({})
+  const [lessons, setLessons] = useState<Partial<Record<Owner, Lesson>>>({})
   const [lessonVersion, setLessonVersion] = useState(0)
   const ownerWork = works[owner] ?? []
   const resumable = ownerWork.find((work) => !work.done)
@@ -246,7 +258,9 @@ export function useJourney(
       ...old,
       [owner]: [
         { path: next, done },
-        ...(old[owner] ?? []).filter((w) => w.path !== next),
+        ...(old[owner] ?? []).filter(
+          (w) => materialIdentity(w.path) !== materialIdentity(next),
+        ),
       ],
     }))
   }
@@ -258,9 +272,10 @@ export function useJourney(
     if (next === paths.practice) return t('practice')
     return t('program')
   }
-  function changeDraft(d: Draft) {
+  function changeDraft(d: Draft, change: 'program' | 'input') {
     setDrafts((old) => ({ ...old, [owner]: d }))
-    record(paths.lab)
+    if (change === 'program' || !ownerWork.some((w) => w.path === paths.lab))
+      record(paths.lab)
   }
   function loadCard(card: Card) {
     setDrafts((old) => ({
@@ -283,7 +298,7 @@ export function useJourney(
       seconds: expired ? 0 : practice.seconds,
     })
     record(paths.practice, true)
-    recordScore(String(score[0]! + score[1]!) + '/2')
+    recordScore(String(score[0]! + score[1]!) + '/2', paths.practice)
   }
   const practiceIndex = path === paths.practiceLock ? 1 : 0
   const isPractice = path === paths.practiceLock || path === paths.practiceTotal
@@ -304,6 +319,8 @@ export function useJourney(
     setSelected([])
   }
   function logout() {
+    clearPrivateAttempts()
+    setLessons((old) => ({ guest: old.guest }))
     auth.current = false
     manager.current = false
     setTrust(false)
@@ -326,6 +343,7 @@ export function useJourney(
     show(paths.home, 'full')
   }
   function reset() {
+    setLessons({})
     setScratch({})
     setOffline(false)
     setPendingExit(false)
@@ -361,14 +379,17 @@ export function useJourney(
     setLayout('orbita')
   }
   function move(partial: boolean) {
+    if (owner === 'guest') return
     const outstanding = works.guest.filter((w) => selected.includes(w.path))
     const moving = partial ? outstanding.slice(0, 1) : outstanding
-    const moved = new Set(moving.map((w) => w.path))
+    const moved = new Set(moving.map((w) => materialIdentity(w.path)))
     setWorks((old) => ({
       ...old,
-      guest: old.guest.filter((w) => !moved.has(w.path)),
+      guest: old.guest.filter((w) => !moved.has(materialIdentity(w.path))),
       [owner]: [
-        ...(old[owner] ?? []).filter((w) => !moved.has(w.path)),
+        ...(old[owner] ?? []).filter(
+          (w) => !moved.has(materialIdentity(w.path)),
+        ),
         ...moving,
       ],
     }))
@@ -380,13 +401,28 @@ export function useJourney(
       )
         transferAnswer(w.path, owner)
     }
+    if (moved.has(paths.academy))
+      setLessons((old) => transferGuestState(old, owner))
+    if (moved.has(paths.practice))
+      setPracticeByOwner((old) => transferGuestState(old, owner))
     if (moving.length) setReceipt('local')
-    if (
-      moved.has(paths.total) &&
-      moving.some((w) => w.path === paths.total && w.done)
-    ) {
-      setResults((old) => ({ ...old, [owner]: '1/1' }))
-    }
+    setResults((old) => {
+      if (old.guest && moved.has(old.guest.material))
+        return transferGuestState(old, owner)
+      const completed = moving.find((w) => w.done)
+      if (!completed) return old
+      const material = materialIdentity(completed.path)
+      if (material === paths.practice && practiceByOwner.guest) {
+        const points = practiceScore(practiceByOwner.guest.submitted)
+        return {
+          ...old,
+          [owner]: { material, value: points[0]! + points[1]! + '/2' },
+        }
+      }
+      if ([paths.total, paths.shared, paths.lock].some((p) => p === material))
+        return { ...old, [owner]: { material, value: '1/1' } }
+      return old
+    })
     if (moved.has(paths.lab)) {
       setDrafts((old) => ({
         ...old,
@@ -431,7 +467,10 @@ export function useJourney(
       setTrust(false)
     }
     if (mode === 'firstVisit') reset()
-    if (mode === 'lesson') setLessonVersion((n) => n + 1)
+    if (mode === 'lesson') {
+      setLessons((old) => ({ ...old, [owner]: initialLesson }))
+      setLessonVersion((n) => n + 1)
+    }
     if (mode === 'return') {
       auth.current = false
       setOwner('guest')
@@ -487,11 +526,17 @@ export function useJourney(
             ...old.circle.filter((w) => w.path !== paths.lab),
           ],
         }))
-        setResults((old) => ({ ...old, circle: '1/3' }))
+        setResults((old) => ({
+          ...old,
+          circle: { material: paths.lab, value: '1/3' },
+        }))
         setLabVersion((n) => n + 1)
       }
       if (mode === 'submissionError') {
-        setResults((old) => ({ ...old, circle: '0/1' }))
+        setResults((old) => ({
+          ...old,
+          circle: { material: paths.total, value: '0/1' },
+        }))
         setSubmitFails(true)
         setReceipts((old) => ({ ...old, circle: 'local' }))
       }
@@ -549,11 +594,14 @@ export function useJourney(
   }
   const goLogin = link(paths.access, t('backLogin'))
   const passFor = (address: string) => passwords[address] ?? examplePassword
-  const score = practice.submitted.map((raw, i) =>
-    raw !== null && check(i === 0 ? 'total' : 'lock', raw) === 'success'
-      ? 1
-      : 0,
-  )
+  const score = practiceScore(practice.submitted)
+  function practiceScore(submitted: (string | null)[]) {
+    return submitted.map((raw, i) =>
+      raw !== null && check(i === 0 ? 'total' : 'lock', raw) === 'success'
+        ? 1
+        : 0,
+    )
+  }
   const pages = [
     <>
       {layout === 'orbita' ? (
@@ -570,7 +618,7 @@ export function useJourney(
             }}
             onCheck={(n, total) => {
               record(paths.lab, n === total)
-              recordScore(n + '/' + total)
+              recordScore(n + '/' + total, paths.lab)
             }}
           />
         ) : (
@@ -596,7 +644,7 @@ export function useJourney(
             }}
             onCheck={(passing, total) => {
               record(paths.lab, passing === total)
-              recordScore(passing + '/' + total)
+              recordScore(passing + '/' + total, paths.lab)
             }}
             active={[paths.lab, paths.memberLab].some((p) => p === path)}
             help={link(paths.guide, t('blocksHelp'))}
@@ -660,6 +708,8 @@ export function useJourney(
       key={owner + '-' + epoch + '-' + lessonVersion}
       locale={locale}
       go={show}
+      lesson={lessons[owner] ?? initialLesson}
+      onChange={(lesson) => setLessons((old) => ({ ...old, [owner]: lesson }))}
       record={(done) => record(paths.academy, done)}
     />,
     <div data-learning-scene="">
@@ -737,7 +787,7 @@ export function useJourney(
         <h2>{t('sendTitle')}</h2>
         {results[owner] && (
           <p>
-            {t('score')}: {results[owner]}
+            {t('score')}: {results[owner].value}
           </p>
         )}
         <p role="status">{t(receipt)}</p>

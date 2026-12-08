@@ -54,7 +54,7 @@ export function Workbench({
   layout: Layout
   draft: Draft
   onStart: () => void
-  onDraft: (d: Draft) => void
+  onDraft: (d: Draft, change: 'program' | 'input') => void
   onCheck: (passing: number, total: number) => void
   active: boolean
   availability: string
@@ -137,7 +137,7 @@ export function Workbench({
   }, [inTrace, selected])
   function writeProgram(rows: readonly Row[], input: string) {
     setResults((previous) => previous && { ...previous, stale: true })
-    onDraft({ rows, input })
+    onDraft({ rows, input }, 'program')
   }
   function change(next: readonly Row[]) {
     rewind()
@@ -265,6 +265,14 @@ export function Workbench({
     if (op === 'Jeżeli')
       return t(frame.branch ? 'conditionTrue' : 'conditionFalse') + ' ' + dest
     if (op === 'Skocz do') return dest
+    if (op === 'Przejdź do nowej linii') return t('printedNewline')
+    if (op === 'Wypisz napis')
+      return (
+        t('printed') +
+        ' ' +
+        JSON.stringify(frame.output.slice(previous.output.length)) +
+        '.'
+      )
     if (op === 'Wypisz pudełko')
       return t('printed') + ' ' + frame.boxes[box] + '.'
     const amount = previous.boxes[source as Box] ?? source
@@ -560,7 +568,7 @@ export function Workbench({
         onChange={(e) => {
           rewind()
           setCaseInput(null)
-          onDraft({ rows, input: e.target.value })
+          onDraft({ rows, input: e.target.value }, 'input')
         }}
       >
         {['0', '2', '4'].map((v) => (

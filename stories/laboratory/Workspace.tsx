@@ -74,7 +74,7 @@ export type WorkspaceProps = {
   examples: (rows: Row[]) => string[]
   restoreRows: () => Row[]
   previousVersion?: () => Row[]
-  onDraft?: (rows: Row[], input: string) => void
+  onDraft?: (rows: Row[], input: string, change: 'program' | 'input') => void
   onStart?: () => void
   onChecked?: (cases: Case[]) => void
   active?: boolean
@@ -295,7 +295,7 @@ export function Workspace({
   function change(next: Row[], id: string | undefined, restoreFocus = false) {
     focusAfterBuildChange.current = restoreFocus
     setRows(next)
-    onDraft?.(next, manual)
+    onDraft?.(next, manual, 'program')
     setEdited(true)
     setSelected(id)
     rewind()
@@ -318,10 +318,14 @@ export function Workspace({
       true,
     )
   }
+  function resume(mode: 'running' | 'playing' | 'paused') {
+    onStart?.()
+    setSignal('ready')
+    setPlayback(mode)
+  }
   function advance() {
     if (!canStep) return
-    onStart?.()
-    setPlayback('paused')
+    resume('paused')
     setView('execution')
     setStep(step + 1)
     if (step + 1 === last) {
@@ -364,7 +368,7 @@ export function Workspace({
   function changeManual(value: string) {
     if (value === manual) return
     setManual(value)
-    onDraft?.(rows, value)
+    onDraft?.(rows, value, 'input')
     rewind()
   }
   function inputControls() {
@@ -622,9 +626,9 @@ export function Workspace({
                             playback === 'running'
                           }
                           onClick={() =>
-                            setPlayback(
-                              playback === 'playing' ? 'paused' : 'playing',
-                            )
+                            playback === 'playing'
+                              ? setPlayback('paused')
+                              : resume('playing')
                           }
                         />
                         <Select
@@ -646,10 +650,7 @@ export function Workspace({
                           variant="outline"
                           icon={<FastForward />}
                           disabled={!canStep || playback !== 'paused'}
-                          onClick={() => {
-                            onStart?.()
-                            setPlayback('running')
-                          }}
+                          onClick={() => resume('running')}
                         />
                         <Button
                           label={t.stop}

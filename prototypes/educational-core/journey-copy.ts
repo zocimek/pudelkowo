@@ -242,6 +242,7 @@ const labels = {
   conditionTrue: ['Warunek spełniony.', 'Condition true.'],
   conditionFalse: ['Warunek niespełniony.', 'Condition false.'],
   printed: ['Wypisano', 'Printed'],
+  printedNewline: ['Wypisano znak nowej linii.', 'Printed a newline.'],
   added: ['Do {b} dodaliśmy {n}', 'Added {n} to {b}'],
   subtracted: ['Od {b} odjęliśmy {n}', 'Subtracted {n} from {b}'],
   assigned: ['Ustawiliśmy {b}', 'Set {b}'],

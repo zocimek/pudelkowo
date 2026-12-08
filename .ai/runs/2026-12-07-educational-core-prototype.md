@@ -122,3 +122,9 @@ Remaining: owner acceptance of the published HEAD before research or merge.
 Replaced the sign-in selector and static registration address with labelled email inputs, a single submit action, and optional sample credentials. Requests, activation, isolation and reset now follow the submitted fictional address.
 Reviewed 18 checkpoints at two widths, both themes and both locales. Browser regressions cover address validation, guest cancellation, explicit activation, sign-in after reset, and focus on the recovery receipt. The independent map review confirmed both corrections and the revised state count.
 Remaining: owner acceptance of the published HEAD before research or merge.
+
+### 2026-12-08 · Resolve final review findings
+
+The owner accepted the UX on f895c0c. Final review found an acknowledged practice missing its answers on the recipient profile. Moved practice and lesson state with the acknowledgement, unified the two EX03 entry identities, retained unselected guest scores and cleared private numeric attempts on exit.
+Separated program edits from manual input, reconciled playback status and start tracking, and verified text/newline effects and signed-safe operands. Browser regressions and independent re-review cover the reported failures.
+Remaining: separate merge authorization for the verified replacement head.

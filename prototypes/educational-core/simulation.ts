@@ -102,3 +102,22 @@ export function check(item: Item, raw: string) {
   if (!integer.test(value)) return 'integer'
   return BigInt(value) === (item === 'total' ? 12n : 7n) ? 'success' : 'wrong'
 }
+
+// Scenario membership changes the return link, but both links open the same answer.
+export const materialIdentity = (path: string) =>
+  path === paths.inverse ? paths.shared : path
+
+export function transferGuestState<K extends string, T>(
+  records: Partial<Record<K | 'guest', T>>,
+  recipient: K,
+) {
+  if (records.guest === undefined) return records
+  const { guest, ...remaining } = records
+  return { ...remaining, [recipient]: guest } as Partial<Record<K | 'guest', T>>
+}
+
+export function onlyGuestAttempts<T>(attempts: Record<string, T>) {
+  return Object.fromEntries(
+    Object.entries(attempts).filter(([key]) => key.startsWith('guest-0-')),
+  )
+}

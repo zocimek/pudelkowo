@@ -51,6 +51,27 @@ try {
     await review.locator('summary').click()
   }
   await page.goto(url)
+  for (const layout of ['sentence', 'listing', 'blocks']) {
+    await review.locator('summary').click()
+    await toolbar.getByLabel('Editor layout').selectOption(layout)
+    await review.locator('summary').click()
+    await choose(1, 'Instrukcja', 'Wypisz napis')
+    await value(1, 'A B')
+    await choose(2, 'Instrukcja', 'Przejdź do nowej linii')
+    await press('Krok')
+    await expect(s.locator('.trace-panel [role=status]')).toHaveText(
+      'Wypisano "A B".',
+    )
+    await press('Krok')
+    await expect(s.locator('.trace-panel [role=status]')).toHaveText(
+      'Wypisano znak nowej linii.',
+    )
+    await expect(s.locator('.trace-panel [data-output]')).toHaveJSProperty(
+      'textContent',
+      'A B\n',
+    )
+    await page.goto(url)
+  }
   await expect(editor).toHaveClass(/blocks/)
   await expect(palette.getByRole('button')).toHaveCount(7)
   const programX = (await line(1).boundingBox()).x,

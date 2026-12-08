@@ -13,7 +13,7 @@ The Product Owner approved the full issue #3 implementation plan and execution s
 | Review | DB-1.1-review-fix | Verify accepted phase review findings. | dispatch | done | 3c07c9ac |
 | Operator | DB-2.1 | Prove separate roles and one-session serialization through exact-prefix pre/post checks, no-op, gaps and stale-runner races. | dispatch | done | f1289da5 |
 | Operator | DB-2.2 | Prove transactional failure recovery, identical retry, holder loss and half-open detection within the deadline. | dispatch | done | b5787678 |
-| Operator | DB-2.3 | Initialize owned environments and rehearse persisted branch divergence and both documented recovery paths with a protected second checkout. | dispatch | in-progress | |
+| Operator | DB-2.3 | Initialize owned environments and rehearse persisted branch divergence and both documented recovery paths with a protected second checkout. | dispatch | done | bac05df7 |
 | Readiness | DB-3.1 | Freeze connectivity-only readiness, recovery and draining on unchanged service code. | dispatch | pending | |
 | Readiness | DB-3.2 | Verify generation/floor and permissions with the real application process, including recovery without restart. | dispatch | pending | |
 | Release | DB-4.1 | Verify the A/B/C matrix, transition binary at B and C, both reversible cycles and refusal of irreversible Down. | dispatch | pending | |

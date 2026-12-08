@@ -1,0 +1,123 @@
+function integer(environment, name, fallback, max) {
+  const raw = environment[name] ?? String(fallback)
+  const value = Number(raw)
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value > max) {
+    throw new Error(name + ' must be an integer from 0 to ' + max + '.')
+  }
+  return value
+}
+
+export function readTestEnvironmentSettings(environment) {
+  return {
+    web: integer(environment, 'PUDELKOWO_QA_WEB_PORT', 0, 65535),
+    api: integer(environment, 'PUDELKOWO_QA_API_PORT', 0, 65535),
+    postgres: integer(environment, 'PUDELKOWO_QA_POSTGRES_PORT', 0, 65535),
+    ttl: integer(
+      environment,
+      'TEST_ENV_CACHE_TTL_SECONDS',
+      600,
+      Number.MAX_SAFE_INTEGER,
+    ),
+    backend: ['DB_MAX_CONNS', 'DB_PING_TIMEOUT', 'SHUTDOWN_TIMEOUT'].map(
+      (name) => [name, environment[name] ?? null],
+    ),
+  }
+}
+
+const runId = (value) =>
+  typeof value === 'string' && /^[a-f0-9]{32}$/.test(value)
+
+export function ownsTestEnvironment(owner, checkout) {
+  return Boolean(
+    owner &&
+    owner.checkout === checkout &&
+    runId(owner.id) &&
+    runId(owner.token) &&
+    owner.project === 'pudelkowo-qa-' + checkout + '-' + owner.id,
+  )
+}
+
+function healthyPort(port) {
+  return Number.isInteger(port) && port > 0 && port <= 65535
+}
+
+export function canReuseTestEnvironment(owner, descriptor, expected) {
+  if (
+    expected.force ||
+    !ownsTestEnvironment(owner, expected.checkout) ||
+    owner.daemon !== expected.daemon ||
+    owner.build !== expected.build ||
+    owner.settings !== expected.settings ||
+    !descriptor ||
+    descriptor.status !== 'running' ||
+    descriptor.startedByThisRepo !== true ||
+    descriptor.runId !== owner.id ||
+    descriptor.browser?.provider !== 'agent-browser' ||
+    descriptor.browser.installed !== true
+  )
+    return false
+
+  const age = expected.now - Date.parse(descriptor.startedAt)
+  if (!(age >= 0 && age < expected.ttl * 1000)) return false
+
+  const endpoints = owner.endpoints
+  if (
+    !endpoints ||
+    ![endpoints.web, endpoints.api, endpoints.postgres].every(healthyPort)
+  )
+    return false
+
+  if (!Array.isArray(descriptor.services) || descriptor.services.length !== 2)
+    return false
+  const [api, postgres] = descriptor.services
+  const loopback = '127.0.0.1'
+  return (
+    descriptor.app?.port === endpoints.web &&
+    descriptor.baseUrl === 'http://' + loopback + ':' + endpoints.web &&
+    api?.type === 'api' &&
+    api.url === 'http://' + loopback + ':' + endpoints.api &&
+    api.port === endpoints.api &&
+    api.host === loopback &&
+    api.healthPath === '/readyz' &&
+    postgres?.type === 'postgres' &&
+    postgres.host === loopback &&
+    postgres.port === endpoints.postgres &&
+    postgres.container === owner.project + '-postgres-1'
+  )
+}
+
+export function readLockWaitSeconds(environment) {
+  return integer(environment, 'TEST_ENV_LOCK_WAIT_SECONDS', 300, 3600)
+}
+
+export function readTestEnvironmentAction([action, ...flags]) {
+  if (
+    (action === 'down' && flags.length === 0) ||
+    (action === 'up' &&
+      flags.length === 1 &&
+      ['--down', '--stop'].includes(flags[0]))
+  )
+    return 'down'
+  if (
+    action === 'up' &&
+    flags.every((flag) => ['--force', '--force-rebuild'].includes(flag))
+  )
+    return 'up'
+  throw new Error(
+    'Usage: test-env-up.sh [--force] [--force-rebuild] or test-env-down.sh',
+  )
+}
+
+export function isStaleCheckoutLock(owner, checkout, processAlive, started) {
+  return Boolean(
+    owner &&
+    owner.lease === 'pudelkowo-sqlite' &&
+    owner.source === checkout &&
+    (!processAlive ||
+      (owner.started && started !== null && owner.started !== started)),
+  )
+}
+
+export function fingerprintFileList(nulSeparatedPaths) {
+  return [...new Set(nulSeparatedPaths.split('\0').filter(Boolean))].sort()
+}

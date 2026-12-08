@@ -31,3 +31,17 @@ Candidate specification blob: `d7f10b1ffad0031970bf30fa69f5b4c3010dbad1`. Revisi
 The [coverage clarification in #2](https://github.com/zocimek/pudelkowo/issues/2) is reflected under **100% meaningful unit coverage**. The [Goose acceptance criteria in #3](https://github.com/zocimek/pudelkowo/issues/3) are reflected in [Data access and migrations](../2026-12-04-full-stack-foundations.md#data-access-and-migrations). These describe future checks. This revision changes documentation only.
 
 Fresh-context review of candidate blob `d7f10b1ffad0031970bf30fa69f5b4c3010dbad1`: **approve, no material findings**. The reviewer verified all four dispositions against the revised architecture. Reviewer model requested through the review runner: `gpt-6.1-sol`; the reviewer could not independently attest its serving model ID. The author's exact serving model ID is also unavailable. The content review is complete; the formal distinct-model gate in [SDLC](../../../SDLC.md#specification-review) and Product Owner approval remain pending before implementation.
+
+## Issue #2 implementation decision, 2026-12-08
+
+[Reviewed specification](../2026-12-04-full-stack-foundations.md) at main `ad6eff91842a7914922fb00ee1ba02fb0e874bef8cc87a3dbcf69ccc9bb20395`. Git blob SHA-1 `d7f10b1ffad0031970bf30fa69f5b4c3010dbad1`, Git blob SHA-256 `9d2648659389476d5191edb9d5b769417052304040e510bac186727819eddec2`. The historical author is recorded as Codex, GPT-6 family. The exact serving model ID is unknown.
+
+The Product Owner granted a one-time exception for the missing historical author model ID for this blob and the [companion blob](2026-12-04-full-stack-development-baseline-review.md#issue-2-implementation-decision-2026-12-08), solely for issue #2. The owner accepts these versions as the basis for #2 and authorizes phase 1 once a single independent Claude Opus review approves both verified blobs individually and leaves no open material findings. A change to either specification requires review of the new blob and a new owner decision. This authorization ends at phase 1 acceptance. Merge requires separate authorization for the current HEAD.
+
+Claude Code session `ecd831fc-df9e-4b05-9538-a6a7e9005c99` completed one independent, fresh-context OM design review of both documents. The reviewer identified itself as `claude-opus-5-5`, confirmed by the CLI model usage record. The reviewer inspected the clean checkout read-only. The runner verified its file bytes against both Git hash formats.
+
+**Verdict: approve.** The reviewer confirmed the logout cancellation and late-write contract, selective transfer and acknowledgement replay, the supersession annotations, and the per-capability Delta assignments. The per-file Go coverage wording matches the owner's clarification. Issue #3 owns the schema compatibility check. Later changes to Orbita, theme storage, Storybook and the allowed generator package produce no material conflict for #2. No material findings remain on this blob.
+
+The companion baseline received **request changes**. The joint phase 1 condition remains unsatisfied.
+
+The [subsequent Product Owner decision on PR #57](https://github.com/zocimek/pudelkowo/pull/57#issuecomment-7528121328) accepted Git blob SHA-1 `d7f10b1ffad0031970bf30fa69f5b4c3010dbad1` and the complete issue #2 plan at `a1cf688`. It closes the prior pending owner decision for this execution. Merge requires a separate decision on the final PR head.

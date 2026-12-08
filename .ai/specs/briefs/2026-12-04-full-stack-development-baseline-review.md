@@ -112,3 +112,31 @@ Fresh-context content review of corrected Git blob (SHA-1) `2125d40e33cd5d0ab2b3
 ### Final revision after the schema-readiness ownership decision
 
 Reviewed specification blob (Git SHA-1): `333c23c0dc8104b474862035329a61d4722b0849`. Fresh-context reviewer selected by the runner: `gpt-6.1-sol`. **Content verdict: approve, no material findings.** The reviewer checked the native QA contract, each cross-vendor finding, and the published acceptance criteria of issue #3 against this revision. The earlier catalog assignment was superseded by the Product Owner's direction to use #3. This read-only review supplies no implementation evidence. Formal distinct-model evidence and the applicable owner approvals remain pending.
+
+## Issue #2 implementation decision, 2026-12-08
+
+[Reviewed specification](../2026-12-04-full-stack-development-baseline.md) at main `ad6eff91842a7914922fb00ee1ba02fb0e874bef8cc87a3dbcf69ccc9bb20395`. Git blob SHA-1 `333c23c0dc8104b474862035329a61d4722b0849`, Git blob SHA-256 `8d6fbab94f0e93d5ee3f9b756f874e73eb87d4d77f99a0061d9d5d03c0ee026a`. The historical author is recorded as Codex, GPT-6 family. The exact serving model ID is unknown.
+
+The Product Owner granted a one-time exception for the missing historical author model ID for this blob and the [companion blob](2026-12-04-full-stack-foundations-review.md#issue-2-implementation-decision-2026-12-08), solely for issue #2. The owner accepts these versions as the basis for #2 and authorizes phase 1 once a single independent Claude Opus review approves both verified blobs individually and leaves no open material findings. A change to either specification requires review of the new blob and a new owner decision. This authorization ends at phase 1 acceptance. Merge requires separate authorization for the current HEAD.
+
+Claude Code session `ecd831fc-df9e-4b05-9538-a6a7e9005c99` completed one independent, fresh-context OM design review of both documents. The reviewer identified itself as `claude-opus-5-5`, confirmed by the CLI model usage record. The reviewer inspected the clean checkout read-only. The runner verified its file bytes against both Git hash formats.
+
+**Verdict: request changes.** Opus verified the eleven previous dispositions, including checkout-scoped QA ownership and reuse, Testcontainers, probe failure and recovery, readiness during drain, and schema readiness in #3. The current repository introduces one open material finding.
+
+| Finding | Evidence and disposition |
+|---|---|
+| B1 · Major · open | The guest compatibility criterion and plan step 1 prescribe adding a dedicated harness. The repository already serves the production build under a prefix and checks saved and denied storage for the legacy exercise. The deployment suite runs these scenarios in Chromium only. Revise the design to reuse those assertions and extend the existing deployment setup, or justify an independent static server with an isolated port. Preserve the owner's exact `/pudelkowo/` path, both guest journeys with the API stopped and all three engines. The existing helper aborts out-of-prefix requests in the browser. Directly request a loaded asset at both URLs to establish that the server returns 200 under the prefix and 404 under `/assets/`. [Deployment tests](../../../tests/storybook/deployment.spec.ts#L134) · [Request observer](../../../tests/storybook/deployment.ts#L7) · [Browser projects and servers](../../../playwright.storybook.config.ts#L7) |
+| B2 · Low · open | The current OM configuration runs three commands. Update the baseline description and keep `npm run check`, `npm run test:e2e`, `npm run test:storybook` in order when adding the future Go gate. CI already has separate verify and Storybook jobs. [OM configuration](../../agentic.config.json) · [CI](../../../.github/workflows/check.yml) |
+| B3 · Low · optional | The reviewer suggested documenting the startup outcome for failed module/tool downloads or image pulls. Proposed outcome: identify the unavailable prerequisite, exit nonzero and leave no running descriptor. |
+
+The companion foundations received **approve**. B1 prevents phase 1 from starting under the owner's decision. A revised baseline needs its own review and owner decision. The reviewer inspected code, tracker records and both handoffs. It relied on SDLC and the prior review for the native environment descriptor contract. No runtime tests or upstream version checks were performed in this review.
+
+## Revised baseline for the full issue #2 decision
+
+At commit `eacc329`, the revised baseline has Git blob SHA-1 `7b9237d69330d32a55489afb9c376af71c2b5aed` and SHA-256 `66bc7eff579e5983102783a06862a7282a9d325f91b6751b75137ab24c41fd21`. Revision author model `gpt-6.2-sol` is confirmed by its turn metadata. Historical author attribution above still applies to the earlier revisions.
+
+**Incremental review verdict: approve.** Independent reviewer `claude-opus-5-5` (confirmed by Claude Code model usage) examined the revised specification, affected repository contracts and the issue execution plan. B1 is closed by extending the existing deployment setup with the exact prefix, both storage journeys and direct matched asset requests in every engine. This supersedes the earlier dedicated-CI-project disposition. B2 is closed by retaining all three frontend commands in order before the Go gate. B3 is closed by naming download/pull failures, nonzero exit and descriptor cleanup. No material findings remain. The runner verified the blob identity. Browser results and dependency pins require implementation evidence.
+
+The two minor implementation notes are assigned to step 1.1: select only the guest deployment cases for the expanded browser matrix and retain the app licence checks when changing the preview base. This entry resolves the handoff freshness finding. The owner decision on this blob and the full plan is pending. The unchanged foundations blob retains its previous approval and scoped historical-author exception.
+
+The [subsequent Product Owner decision on PR #57](https://github.com/zocimek/pudelkowo/pull/57#issuecomment-7528121328) accepted Git blob SHA-1 `7b9237d69330d32a55489afb9c376af71c2b5aed` and the complete issue #2 plan at `a1cf688`. It closes the prior pending owner decision for this execution. Merge requires a separate decision on the final PR head.

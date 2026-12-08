@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { access, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { app, catalog, exercise, observeDeployment } from './deployment'
+import { app, catalog, observeDeployment } from './deployment'
 const fixture = 'PUDELKOWO_STORYBOOK_SYNTHETIC_INPUT'
 
 async function bundledFixtureFiles(directory: string, marker: string) {
@@ -130,54 +130,6 @@ for (const appearance of [
     expect(catalogFailures).toEqual([])
   })
 }
-
-test('a saved locale survives reloading a nested legacy exercise URL', async ({
-  page,
-}) => {
-  const failures = await observeDeployment(page, app)
-  await page.goto(exercise)
-  await page.evaluate(() => localStorage.setItem('pudelkowo-language', 'en'))
-  await page.reload()
-  await expect(
-    page.getByRole('heading', { name: 'Exercise', exact: true }),
-  ).toBeVisible()
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page).toHaveURL(exercise)
-  expect(failures).toEqual([])
-})
-
-test('a denied storage origin permits a session locale and direct reload', async ({
-  page,
-}) => {
-  const failures = await observeDeployment(page, app)
-  await page.addInitScript(() => {
-    Object.defineProperty(window, 'localStorage', {
-      get() {
-        throw new DOMException('Storage denied', 'SecurityError')
-      },
-    })
-  })
-  await page.goto(exercise)
-  await page.getByRole('button', { name: 'EN' }).click()
-  await expect(page.getByRole('status')).toContainText('only in this tab')
-  const theme = page.getByRole('combobox', { name: 'Theme' })
-  await theme.click()
-  await page.getByRole('option', { name: 'Dark', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('Your theme choice')
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
-  await expect(
-    page.getByRole('heading', { name: 'Exercise', exact: true }),
-  ).toBeVisible()
-  await page.reload()
-  await expect(page.getByRole('combobox', { name: 'Motyw' })).toHaveText(
-    'Systemowy',
-  )
-  await expect(
-    page.getByRole('heading', { name: 'Zadanie', exact: true }),
-  ).toBeVisible()
-  await expect(page).toHaveURL(exercise)
-  expect(failures).toEqual([])
-})
 
 test('both nested builds ship the font and component license notices', async ({
   request,

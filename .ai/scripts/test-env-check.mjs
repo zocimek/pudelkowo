@@ -1,0 +1,551 @@
+// Run from a dedicated checkout with its QA environment stopped.
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { delimiter, join, resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+
+const exec = promisify(execFile)
+const descriptor = '.ai/qa/test-env.json'
+const ownership = '.ai/qa/test-env-owner.json'
+const readDescriptor = async () =>
+  JSON.parse(await readFile(descriptor, 'utf8'))
+const exists = (path) =>
+  stat(path).then(
+    () => true,
+    (error) => {
+      if (error.code === 'ENOENT') return false
+      throw error
+    },
+  )
+const up = (environment = {}, flags = []) =>
+  exec('sh', ['.ai/scripts/test-env-up.sh', ...flags], {
+    env: { ...process.env, ...environment },
+  })
+const down = (environment = {}) =>
+  exec('sh', ['.ai/scripts/test-env-down.sh'], {
+    env: { ...process.env, ...environment },
+  })
+const docker = (...args) => exec('docker', args)
+const ownerLabel = 'local.pudelkowo.qa-run'
+const assertReleased = async (id) => {
+  for (const kind of ['container', 'volume', 'network']) {
+    const all = kind === 'container' ? ['--all'] : []
+    const { stdout } = await docker(
+      kind,
+      'ls',
+      ...all,
+      '--quiet',
+      '--filter',
+      'label=' + ownerLabel + '=' + id,
+    )
+    assert.equal(stdout.trim(), '', kind + ' remains for ' + id)
+  }
+}
+const checkoutResources = async (container) => {
+  const checkout = container.split('-').slice(0, 3).join('-') + '-'
+  const resources = await Promise.all(
+    ['container', 'volume', 'network'].map(async (kind) => {
+      const all = kind === 'container' ? ['--all'] : []
+      const { stdout } = await docker(
+        kind,
+        'ls',
+        ...all,
+        '--filter',
+        'label=' + ownerLabel,
+        '--format',
+        'json',
+      )
+      return stdout
+        .split('\n')
+        .filter((line) => line.includes(checkout))
+        .sort()
+    }),
+  )
+  return resources.flat()
+}
+
+const runtimePaths = [
+  resolve('.ai/scripts/test-env.mjs'),
+  resolve('.ai/qa/service'),
+]
+
+async function assertNoQaProcesses() {
+  let matches
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const { stdout } = await exec('ps', [
+      '-axww',
+      '-o',
+      'stat=',
+      '-o',
+      'command=',
+    ])
+    matches = stdout.split('\n').filter((line) => {
+      const match = /^\s*(\S+)\s+(.*)$/.exec(line)
+      return (
+        match &&
+        !match[1].includes('Z') &&
+        runtimePaths.some((path) => match[2].includes(path))
+      )
+    })
+    if (matches.length === 0) return
+    await sleep(100)
+  }
+  assert.equal(
+    matches.length,
+    0,
+    'QA worker or service survived startup failure',
+  )
+}
+
+async function assertStopped() {
+  assert.equal(await exists(ownership), false)
+  assert.equal(await exists('.ai/qa/test-env.env'), false)
+  assert.equal(
+    (await exists(descriptor)) && (await readDescriptor()).status === 'running',
+    false,
+  )
+  await assertNoQaProcesses()
+}
+
+assert.equal(
+  await exists(ownership),
+  false,
+  'Run in a dedicated checkout with QA stopped.',
+)
+let externalRequests = 0
+const external = createServer((_, response) => {
+  externalRequests++
+  response.end('external listener')
+})
+await new Promise((resolve) => external.listen(0, '127.0.0.1', resolve))
+const externalUrl = 'http://127.0.0.1:' + external.address().port
+const id = randomBytes(10).toString('hex')
+const developerProject = 'pudelkowo-dev-check-' + id
+const developerPassword = randomBytes(20).toString('hex')
+const dev = (...args) =>
+  exec('docker', ['compose', '--project-name', developerProject, ...args], {
+    env: {
+      ...process.env,
+      PUDELKOWO_POSTGRES_PASSWORD: developerPassword,
+      PUDELKOWO_POSTGRES_PORT: '0',
+    },
+  })
+const query = (sql) =>
+  dev(
+    'exec',
+    '-T',
+    'postgres',
+    'psql',
+    '-XAt',
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-U',
+    'pudelkowo',
+    '-d',
+    'pudelkowo',
+    '-c',
+    sql,
+  )
+const environment = {
+  TEST_ENV_CACHE_TTL_SECONDS: '600',
+  PUDELKOWO_QA_WEB_PORT: '0',
+  PUDELKOWO_QA_API_PORT: '0',
+  PUDELKOWO_QA_POSTGRES_PORT: '0',
+}
+
+const faultDirectory = await mkdtemp(join(tmpdir(), 'pudelkowo-qa-faults-'))
+const dependencySentinel = join('node_modules', '.qa-dependency-sentinel-' + id)
+
+try {
+  await mkdir('node_modules', { recursive: true })
+  await writeFile(dependencySentinel, id, { flag: 'wx' })
+  const unavailable = {
+    DOCKER_CONTEXT: '',
+    DOCKER_HOST: 'unix:///nonexistent-pudelkowo-qa-' + id + '.sock',
+  }
+  await assert.rejects(
+    up({ ...environment, ...unavailable }),
+    /Docker is unavailable/,
+  )
+  await assertStopped()
+  console.log('Missing Docker leaves no running descriptor or owned process.')
+
+  await dev('up', '--detach')
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await query(
+        "CREATE TABLE qa_sentinel (value text); INSERT INTO qa_sentinel VALUES ('" +
+          id +
+          "');",
+      )
+      break
+    } catch (error) {
+      if (attempt === 30) throw error
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    }
+  }
+
+  // An independent implementation can hold the native directory lock.
+  const lockOwner = '.ai/qa/test-env.lock/owner.json'
+  await mkdir('.ai/qa/test-env.lock')
+  await writeFile(
+    lockOwner,
+    JSON.stringify({
+      pid: process.pid,
+      acquiredAt: new Date().toISOString(),
+      source: process.cwd(),
+    }),
+  )
+  const waiting = up(environment)
+  const pending = Symbol('pending')
+  assert.equal(
+    await Promise.race([
+      waiting,
+      new Promise((resolve) => setTimeout(resolve, 750, pending)),
+    ]),
+    pending,
+  )
+  await rm('.ai/qa/test-env.lock', { recursive: true })
+  await waiting
+  await down()
+  console.log('Startup waits for an independent live native lock owner.')
+
+  const initial = await readDescriptor()
+  const ownedContainer = initial.services[1].container
+  assert.deepEqual(await checkoutResources(ownedContainer), [])
+  assert.equal(await readFile(dependencySentinel, 'utf8'), id)
+  await mkdir('.ai/qa/test-env.lock')
+  await assert.rejects(
+    up({ ...environment, TEST_ENV_LOCK_WAIT_SECONDS: '0' }),
+    /QA lock has no usable owner record.*rmdir \.ai\/qa\/test-env\.lock/,
+  )
+  assert.equal(await exists('.ai/qa/test-env.lock'), true)
+  await rm('.ai/qa/test-env.lock', { recursive: true })
+  await assertStopped()
+  console.log(
+    'An empty native lock remains untouched and reports manual recovery.',
+  )
+
+  await assert.rejects(
+    up(
+      {
+        ...environment,
+        npm_config_cache: join(faultDirectory, 'empty-npm-cache'),
+        npm_config_offline: 'true',
+      },
+      ['--force-rebuild'],
+    ),
+    /npm ci failed.*npm registry access.*_logs.*npm config get cache/,
+  )
+  await assertStopped()
+  assert.deepEqual(await checkoutResources(ownedContainer), [])
+  assert.equal(await readFile(dependencySentinel, 'utf8'), id)
+  console.log(
+    'An empty offline npm cache reports registry guidance and leaves the checkout stopped.',
+  )
+
+  const toolDirectory = join(faultDirectory, 'toolchain')
+  await mkdir(toolDirectory)
+  await writeFile(
+    join(toolDirectory, 'go'),
+    '#!/bin/sh\nprintf "toolchain download failed\\n" >&2\nexit 1\n',
+    { mode: 0o700 },
+  )
+  await assert.rejects(
+    up({
+      ...environment,
+      PATH: [toolDirectory, process.env.PATH].join(delimiter),
+    }),
+    /Go toolchain is unavailable.*toolchain access/,
+  )
+  await assertStopped()
+  assert.deepEqual(await checkoutResources(ownedContainer), [])
+  console.log('An unavailable Go toolchain leaves no owned runtime.')
+
+  const { stdout: goRoot } = await exec('go', ['env', 'GOROOT'], {
+    cwd: 'backend',
+  })
+  await assert.rejects(
+    up({
+      ...environment,
+      PATH: [join(goRoot.trim(), 'bin'), process.env.PATH].join(delimiter),
+      GOTOOLCHAIN: 'local',
+      GOMODCACHE: join(faultDirectory, 'empty-go-mod-cache'),
+      GOPROXY: 'off',
+    }),
+    /Go module download failed.*Check.*module/i,
+  )
+  await assertStopped()
+  assert.deepEqual(await checkoutResources(ownedContainer), [])
+  assert.equal(await readFile(dependencySentinel, 'utf8'), id)
+  console.log(
+    'Uncached Go modules with GOPROXY disabled fail with guidance and leave the checkout stopped.',
+  )
+
+  const { stdout: realDocker } = await exec('sh', ['-c', 'command -v docker'])
+  const hiddenOutput = 'qa-private-output-' + id
+  await writeFile(
+    join(faultDirectory, 'docker'),
+    `#!/bin/sh
+if [ "$1" = compose ]; then
+  for argument do
+    if [ "$argument" = pull ]; then
+      printf '%s\\n' "$QA_TEST_PRIVATE_OUTPUT" >&2
+      exit 1
+    fi
+  done
+fi
+exec "$QA_TEST_DOCKER" "$@"
+`,
+    { mode: 0o700 },
+  )
+  await assert.rejects(
+    up({
+      ...environment,
+      PATH: [faultDirectory, process.env.PATH].join(delimiter),
+      // A frontend install already succeeded before the failed Go build.
+      // Reusing its stamp lets this script reach Docker even with npm offline.
+      npm_config_cache: join(faultDirectory, 'empty-npm-cache'),
+      npm_config_offline: 'true',
+      QA_TEST_DOCKER: realDocker.trim(),
+      QA_TEST_PRIVATE_OUTPUT: hiddenOutput,
+    }),
+    (error) => {
+      assert.match(error.stderr, /QA PostgreSQL image pull failed.*registry/)
+      assert.equal((error.stdout + error.stderr).includes(hiddenOutput), false)
+      return true
+    },
+  )
+  assert.equal(
+    (await readFile('.ai/qa/test-env.log', 'utf8')).includes(hiddenOutput),
+    false,
+  )
+  await assertStopped()
+  assert.deepEqual(await checkoutResources(ownedContainer), [])
+  assert.equal(await readFile(dependencySentinel, 'utf8'), id)
+  console.log(
+    'A failed image pull identifies the registry prerequisite and leaves no QA resources or private child output.',
+  )
+
+  // A stopped repository lease can be recovered. The independent live lock
+  // above is deliberately left alone until that implementation releases it.
+  await mkdir('.ai/qa/test-env.lock')
+  await writeFile(
+    '.ai/qa/test-env.lock/owner.json',
+    JSON.stringify({
+      pid: 2147483647,
+      acquiredAt: '2021-01-01T00:00:00Z',
+      source: fileURLToPath(new URL('../..', import.meta.url)),
+      lease: 'pudelkowo-sqlite',
+    }),
+  )
+
+  const boots = await Promise.all([up(environment), up(environment)])
+  assert.deepEqual(
+    boots.map(({ stdout }) => stdout.match(/TEST_ENV_REUSED=(\d)/)[1]).sort(),
+    ['0', '1'],
+  )
+  const running = await readDescriptor()
+  const [api, postgres] = running.services
+  for (const url of [running.baseUrl, api.url, postgres.url]) {
+    assert.equal(
+      new URL(url.replace('${TEST_POSTGRES_PASSWORD}', 'reference')).hostname,
+      '127.0.0.1',
+    )
+  }
+  for (const url of [
+    running.baseUrl,
+    api.url + '/livez',
+    api.url + '/readyz',
+  ]) {
+    assert.equal((await fetch(url)).status, 200)
+  }
+  assert.equal((await stat(running.credentialsFile)).mode & 0o777, 0o600)
+  assert.equal((await stat(ownership)).mode & 0o777, 0o600)
+  const password = /^TEST_POSTGRES_PASSWORD=(.+)$/m.exec(
+    await readFile(running.credentialsFile, 'utf8'),
+  )[1]
+  assert.equal(postgres.passwordEnv, 'TEST_POSTGRES_PASSWORD')
+  assert.equal(JSON.stringify(running).includes(password), false)
+  assert.equal(running.credentials.length, 0)
+  assert.match((await up(environment)).stdout, /TEST_ENV_REUSED=1/)
+  assert.equal((await readDescriptor()).runId, running.runId)
+  console.log(
+    'Concurrent and repeated startup share one healthy, password-free descriptor.',
+  )
+
+  const firstBuild = JSON.parse(
+    await readFile('.ai/qa/test-env-build-cache.json', 'utf8'),
+  )
+  await up(environment, ['--force'])
+  const rebuilt = await readDescriptor()
+  assert.notEqual(rebuilt.runId, running.runId)
+  assert.equal(
+    JSON.parse(await readFile('.ai/qa/test-env-build-cache.json', 'utf8'))
+      .builtAt,
+    firstBuild.builtAt,
+  )
+  await assertReleased(running.runId)
+  console.log('Force restart replaces its runtime and reuses a current build.')
+  const updatedEnvironment = { ...environment, VITE_QA_FRESHNESS_CHECK: id }
+  assert.match((await up(updatedEnvironment)).stdout, /TEST_ENV_REUSED=0/)
+  const fresh = await readDescriptor()
+  assert.notEqual(fresh.runId, rebuilt.runId)
+  assert.notEqual(
+    JSON.parse(await readFile('.ai/qa/test-env-build-cache.json', 'utf8'))
+      .build,
+    firstBuild.build,
+  )
+  await assertReleased(rebuilt.runId)
+  console.log(
+    'Changed application build inputs invalidate the cached build and prior runtime.',
+  )
+
+  await assert.rejects(down(unavailable), /Docker is unavailable/)
+  assert.equal((await readDescriptor()).status, 'running')
+  assert.equal(await exists(ownership), true)
+  assert.equal((await fetch(fresh.services[0].url + '/readyz')).status, 200)
+  console.log(
+    'Teardown preserves the live descriptor when Docker is unavailable.',
+  )
+
+  // Process IDs in the presentation descriptor are informational. A forged
+  // record pointing at a live foreign process is never used for signaling.
+  fresh.app.pid = process.pid
+  fresh.services[0].pid = process.pid
+  await writeFile(descriptor, JSON.stringify(fresh))
+  await down()
+  await down()
+  assert.equal((await readDescriptor()).status, 'stopped')
+  await assertReleased(fresh.runId)
+  assert.equal(await exists(fresh.credentialsFile), false)
+  await assert.rejects(fetch(fresh.baseUrl))
+  await assert.rejects(fetch(fresh.services[0].url + '/livez'))
+  assert.equal(
+    (await query('SELECT value FROM qa_sentinel;')).stdout.trim(),
+    id,
+  )
+  console.log(
+    'Owned teardown stops loopback services and preserves the developer sentinel and foreign PID.',
+  )
+
+  assert.match((await up(environment)).stdout, /TEST_ENV_REUSED=0/)
+  const missingAsset = await readDescriptor()
+  const cached = JSON.parse(
+    await readFile('.ai/qa/test-env-build-cache.json', 'utf8'),
+  )
+  const asset = cached.artifactPaths.find(
+    (path) => path.includes('/assets/') && path.endsWith('.js'),
+  )
+  assert.ok(asset)
+  await rm(asset)
+  assert.match((await up(environment)).stdout, /TEST_ENV_REUSED=0/)
+  assert.equal(await exists(asset), true)
+  await assertReleased(missingAsset.runId)
+  console.log(
+    'A missing preview asset invalidates the build cache and replaces the affected runtime.',
+  )
+
+  const crashed = await readDescriptor()
+  process.kill(crashed.app.pid, 'SIGKILL')
+  await assertNoQaProcesses()
+  await down()
+  await assert.rejects(fetch(crashed.services[0].url + '/livez'))
+  await assert.rejects(fetch(crashed.baseUrl))
+  await assertReleased(crashed.runId)
+  assert.equal((await readDescriptor()).status, 'stopped')
+  assert.match((await up(environment)).stdout, /TEST_ENV_REUSED=0/)
+  await down()
+  console.log(
+    'The API exits after SIGKILL of its QA preview supervisor, and the checkout restarts safely.',
+  )
+
+  await up(environment)
+  const invalid = await readDescriptor()
+  invalid.baseUrl = externalUrl
+  invalid.services[0].url = externalUrl
+  await writeFile(descriptor, JSON.stringify(invalid))
+  assert.match((await up(environment)).stdout, /TEST_ENV_REUSED=0/)
+  assert.equal(externalRequests, 0)
+  await assertReleased(invalid.runId)
+  const damaged = await readDescriptor()
+  await writeFile(descriptor, '{')
+  assert.match((await up(environment)).stdout, /TEST_ENV_REUSED=0/)
+  assert.equal(externalRequests, 0)
+  await assertReleased(damaged.runId)
+  await down()
+  console.log(
+    'Malformed and mismatched descriptors recover without probing the foreign listener.',
+  )
+
+  await up(environment)
+  const damagedOwner = await readDescriptor()
+  const ownershipBackup = '.ai/qa/test-env-owner.backup.json'
+  assert.equal((await stat(ownershipBackup)).mode & 0o777, 0o600)
+  const backupRecord = await readFile(ownershipBackup)
+  await writeFile(ownership, '{')
+  await writeFile(ownershipBackup, '{')
+  try {
+    await assert.rejects(down(), (error) => {
+      assert.ok(error.stderr.includes(ownership))
+      assert.ok(error.stderr.includes(ownershipBackup))
+      assert.ok(error.stderr.includes(ownerLabel + '=<run-id>'))
+      return true
+    })
+    assert.equal((await readDescriptor()).status, 'running')
+  } finally {
+    await writeFile(ownershipBackup, backupRecord)
+  }
+  await down()
+  await assertStopped()
+  assert.equal((await readDescriptor()).status, 'stopped')
+  await assertReleased(damagedOwner.runId)
+  assert.equal(await exists(ownershipBackup), false)
+  console.log(
+    'Teardown recovers its private ownership record after primary corruption.',
+  )
+
+  const before = await checkoutResources(postgres.container)
+  assert.deepEqual(before, [])
+  const collisions = [
+    ['PUDELKOWO_QA_API_PORT', /QA API on port/],
+    ['PUDELKOWO_QA_WEB_PORT', /QA web preview on port/],
+    ['PUDELKOWO_QA_POSTGRES_PORT', /Could not start QA PostgreSQL on port/],
+  ]
+  for (const [setting, diagnostic] of collisions) {
+    await assert.rejects(
+      up({ ...environment, [setting]: String(external.address().port) }),
+      diagnostic,
+    )
+    await assertStopped()
+    assert.equal((await readDescriptor()).status, 'stopped')
+    assert.deepEqual(await checkoutResources(postgres.container), before)
+    assert.equal(await (await fetch(externalUrl)).text(), 'external listener')
+  }
+  assert.equal(
+    (await query('SELECT value FROM qa_sentinel;')).stdout.trim(),
+    id,
+  )
+  assert.equal(await readFile(dependencySentinel, 'utf8'), id)
+  console.log(
+    'API, web and PostgreSQL port collisions release partial resources and preserve the foreign listener and developer sentinel.',
+  )
+} finally {
+  try {
+    await down()
+  } finally {
+    try {
+      await dev('down', '--volumes')
+    } finally {
+      external.close()
+      await rm(dependencySentinel, { force: true })
+      await rm(faultDirectory, { recursive: true, force: true })
+    }
+  }
+}

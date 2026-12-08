@@ -49,9 +49,13 @@ Keep one root npm application package and committed lockfile for React, strict T
 
 Keep learner-facing strings in the typed Polish and English catalogs. Keep screen state local where possible. The planned Assembly execution core must be independent of React and shared by Step, Run, and Check through a dedicated worker. Preserve the mockups in `prototypes/` as design references.
 
+Keep the Go development service in the `backend/` module. Maintain explicit constructor wiring and validate settings at startup. Keep guest navigation and learning flows runnable from the static build. Use the [checkout-owned developer and QA recipes](README.md#run-the-development-api-and-database) and keep local credentials and ownership state in ignored paths.
+
 Run `npm run check` and `npm run build` for application changes. For interface changes also run `npm run test:e2e`. Use `npm run format` to apply the shared style. Keep learner data local, validate external values at their entry points, and preserve keyboard focus and accessible names when controls change. Report the affected journey and its verification in review. See the [engineering standards](.ai/specs/implemented/2026-12-04-engineering-standards.md) for detailed rules and [README.md](README.md) for setup.
 
-Every new feature with unit-testable logic must achieve **100% unit-test coverage** of statements, branches, functions and lines in each affected source file. Assert observable outcomes and failure recovery. Keep tests independent of implementation details and derive expected results independently of the code under test. Run `npm run test:coverage` and keep new logic inside its scope.
+Every new feature with unit-testable logic must achieve **100% unit-test coverage** of statements, branches, functions and lines in each affected source file. Assert observable outcomes and failure recovery. Keep tests independent of implementation details and derive expected results independently of the code under test. Run `npm run test:coverage` for logic covered by Vitest, including maintained JavaScript tooling, and keep new logic inside the applicable coverage gate.
+
+For backend changes run `npm run check:go`. The per-file target covers the same four measures. The Go gate measures statements. Assert error outcomes, short circuits, boundaries and recovery independently and record metrics the tool does not measure. Run the separate Docker checks for service lifecycle changes. See the [validation commands](SDLC.md#validation).
 
 On a macOS Codex session with `CODEX_SANDBOX=seatbelt`, request native browser approval before any browser launch, including one-off probes and fresh-worktree test runs. An existing approved CDP session can be used for checks that only attach. Keep independent suites from competing for the same preview ports. The repository test entry points fail early in this restricted environment.
 

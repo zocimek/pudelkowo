@@ -1,0 +1,900 @@
+import { execFileSync, fork, spawn } from 'node:child_process'
+import { createHash, randomBytes } from 'node:crypto'
+import { closeSync, createReadStream, openSync } from 'node:fs'
+import {
+  cp,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import { createInterface } from 'node:readline'
+import { DatabaseSync } from 'node:sqlite'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import {
+  canReuseTestEnvironment,
+  fingerprintFileList,
+  isStaleCheckoutLock,
+  ownsTestEnvironment,
+  readLockWaitSeconds,
+  readTestEnvironmentAction,
+  readTestEnvironmentSettings,
+} from './test-env-config.mjs'
+
+const root = fileURLToPath(new URL('../..', import.meta.url))
+const qa = '.ai/qa'
+const descriptor = qa + '/test-env.json'
+const credentials = qa + '/test-env.env'
+const ownership = qa + '/test-env-owner.json'
+const ownershipBackup = qa + '/test-env-owner.backup.json'
+const cache = qa + '/test-env-build-cache.json'
+const lock = qa + '/test-env.lock'
+const lockOwner = lock + '/owner.json'
+const appBinary = resolve(root, qa, 'service')
+const previewDirectory = qa + '/dist'
+const frontend = qa + '/frontend'
+const frontendFiles = [
+  'src',
+  'tests',
+  'stories',
+  '.storybook',
+  'public',
+  'index.html',
+  'tsconfig.json',
+  'package.json',
+  'package-lock.json',
+  '.npmrc',
+  '.nvmrc',
+]
+const composeOverride = qa + '/compose.qa.json'
+const ownerLabel = 'local.pudelkowo.qa-run'
+const host = '127.0.0.1'
+// Go settings cap the shutdown budget at one minute.
+const serviceDrainLimit = 60_000
+const processExitLimit = serviceDrainLimit + 1_000
+const stopRequestLimit = processExitLimit + 4_000
+const randomId = () => randomBytes(16).toString('hex')
+const digest = (value) => createHash('sha256').update(value).digest('hex')
+const checkout = digest(root).slice(0, 12)
+const args = process.argv.slice(2)
+process.chdir(root)
+process.umask(0o077)
+
+const json = async (path) => {
+  try {
+    return JSON.parse(await readFile(path, 'utf8'))
+  } catch (error) {
+    if (error.code === 'ENOENT') return null
+    throw error
+  }
+}
+
+async function publishedDescriptor() {
+  try {
+    return await json(descriptor)
+  } catch (error) {
+    if (error instanceof SyntaxError) return null
+    throw error
+  }
+}
+
+async function save(path, data) {
+  const temp = path + '.tmp'
+  await writeFile(temp, JSON.stringify(data, null, 2) + '\n')
+  await rename(temp, path)
+}
+
+async function readOwnership() {
+  let foundRecord = false
+  for (const path of [ownership, ownershipBackup]) {
+    try {
+      const owner = JSON.parse(await readFile(path, 'utf8'))
+      foundRecord = true
+      if (ownsTestEnvironment(owner, checkout)) return owner
+    } catch (error) {
+      if (error.code === 'ENOENT') continue
+      if (!(error instanceof SyntaxError)) throw error
+      foundRecord = true
+    }
+  }
+  if (foundRecord) {
+    throw new Error(
+      'QA ownership records are unreadable or foreign. Inspect ' +
+        ownership +
+        ' and ' +
+        ownershipBackup +
+        ' alongside Docker resources labelled ' +
+        ownerLabel +
+        '=<run-id>. Restore a matching ownership record before retrying teardown.',
+    )
+  }
+  return null
+}
+
+async function saveOwnership(owner) {
+  await save(ownershipBackup, owner)
+  await save(ownership, owner)
+}
+
+function command(
+  executable,
+  args,
+  message = executable + ' failed',
+  options = {},
+) {
+  try {
+    return execFileSync(executable, args, {
+      encoding: 'utf8',
+      stdio: 'pipe',
+      ...options,
+    })?.trim()
+  } catch {
+    // Child output may contain credentials supplied through runtime configuration.
+    throw new Error(message)
+  }
+}
+
+const docker = (args, message) =>
+  command('docker', args, message, { timeout: 15_000 })
+const dockerId = () =>
+  docker(
+    ['info', '--format', '{{.ID}}'],
+    'Docker is unavailable. Start the Docker daemon and check the active context.',
+  )
+
+function processExists(pid) {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error.code === 'EPERM'
+  }
+}
+
+function processStarted(pid) {
+  try {
+    const status = execFileSync(
+      'ps',
+      ['-o', 'stat=', '-o', 'lstart=', '-p', String(pid)],
+      { encoding: 'utf8' },
+    ).trim()
+    const [state, ...start] = status.split(/\s+/)
+    return state.includes('Z') ? '' : start.join(' ')
+  } catch {
+    return null
+  }
+}
+
+async function withLock(operation) {
+  await mkdir(qa, { recursive: true })
+  // The advisory lease serializes recovery of the interoperable directory
+  // lock. The kernel releases it if the bootstrap process exits abruptly.
+  const database = new DatabaseSync(lock + '.sqlite')
+  const deadline = Date.now() + readLockWaitSeconds(process.env) * 1000
+  try {
+    for (;;) {
+      try {
+        database.exec('BEGIN EXCLUSIVE')
+        break
+      } catch (error) {
+        if (error.errcode !== 5) throw error
+        if (Date.now() >= deadline)
+          throw new Error('Timed out waiting for the checkout QA lock.')
+        await sleep(200)
+      }
+    }
+    for (;;) {
+      try {
+        await mkdir(lock)
+        break
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error
+        const owner = await json(lockOwner).catch((error) => {
+          if (error instanceof SyntaxError) return null
+          throw error
+        })
+        const source =
+          typeof owner?.source === 'string' ? resolve(owner.source) : null
+        const localOwner = owner && { ...owner, source }
+        const alive = processExists(owner?.pid)
+        const started = owner?.started ? processStarted(owner.pid) : null
+        if (isStaleCheckoutLock(localOwner, resolve(root), alive, started)) {
+          // Other instances of this implementation cannot claim or reclaim
+          // this directory while the SQLite lease is held. Independent
+          // owners always manage their own locks.
+          await rm(lock, { recursive: true })
+          continue
+        }
+        if (Date.now() >= deadline) {
+          if (!owner) {
+            throw new Error(
+              'QA lock has no usable owner record at ' +
+                lockOwner +
+                '. Confirm all QA startup and stop commands in this checkout have exited. Inspect any leftover files and remove them only after verifying no other caller owns the lock. Use rmdir ' +
+                lock +
+                ' to clear the empty directory and retry.',
+            )
+          }
+          throw new Error(
+            'Timed out waiting for the checkout QA lock owner. Verify the owner of .ai/qa/test-env.lock before clearing it.',
+          )
+        }
+        await sleep(200)
+      }
+    }
+    try {
+      await save(lockOwner, {
+        pid: process.pid,
+        lease: 'pudelkowo-sqlite',
+        source: root,
+        acquiredAt: new Date().toISOString(),
+        started: processStarted(process.pid),
+      })
+      return await operation()
+    } finally {
+      await rm(lock, { recursive: true })
+    }
+  } finally {
+    database.close()
+  }
+}
+
+async function probe(url, token, method = 'GET') {
+  try {
+    const result = await fetch(url, {
+      method,
+      signal: AbortSignal.timeout(method === 'POST' ? stopRequestLimit : 3_000),
+      redirect: 'error',
+      headers: token ? { Authorization: 'Bearer ' + token } : {},
+    })
+    await result.body?.cancel()
+    return result.ok
+  } catch {
+    return false
+  }
+}
+
+function control(owner, method, path = '/') {
+  if (
+    !Number.isInteger(owner.controlPort) ||
+    owner.controlPort < 1 ||
+    owner.controlPort > 65535
+  )
+    return false
+  return probe(
+    'http://' + host + ':' + owner.controlPort + path,
+    owner.token,
+    method,
+  )
+}
+
+function ownedResources(owner, kind) {
+  const all = kind === 'container' ? ['--all'] : []
+  return docker([
+    kind,
+    'ls',
+    ...all,
+    '-q',
+    '--filter',
+    'label=' + ownerLabel + '=' + owner.id,
+    ...(kind === 'container' || kind === 'network' ? ['--no-trunc'] : []),
+  ])
+    .split('\n')
+    .filter(Boolean)
+}
+
+async function dispose(owner) {
+  if (!owner) return
+  if (!ownsTestEnvironment(owner, checkout)) {
+    throw new Error('QA ownership does not match this checkout.')
+  }
+  if (dockerId() !== owner.daemon)
+    throw new Error(
+      'Select the original Docker daemon to clean up this QA run.',
+    )
+  const prior = await publishedDescriptor()
+  if (
+    owner.controlPort &&
+    (await control(owner, 'GET')) &&
+    !(await control(owner, 'POST'))
+  ) {
+    throw new Error('Could not stop the owned QA web and API processes.')
+  }
+  const apiProcess = owner.apiProcess ?? owner.guardian
+  if (apiProcess?.started) {
+    const deadline = Date.now() + stopRequestLimit
+    while (processStarted(apiProcess.pid) === apiProcess.started) {
+      if (Date.now() >= deadline)
+        throw new Error('The owned QA API is still shutting down.')
+      await sleep(100)
+    }
+  }
+  for (const [kind, flags] of [
+    ['container', ['-f']],
+    ['volume', []],
+    ['network', []],
+  ]) {
+    const resources = ownedResources(owner, kind)
+    if (resources.length) docker([kind, 'rm', ...flags, ...resources])
+  }
+  if (prior?.startedByThisRepo && prior.runId === owner.id) {
+    await save(descriptor, { ...prior, status: 'stopped' })
+  }
+  await Promise.all(
+    [
+      ownership,
+      ownershipBackup,
+      credentials,
+      composeOverride,
+      ...(!prior ? [descriptor] : []),
+    ].map((path) => rm(path, { force: true })),
+  )
+}
+
+async function fingerprint(paths, parameters) {
+  const files = fingerprintFileList(
+    command('git', [
+      'ls-files',
+      '-z',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '--',
+      ...paths,
+    ]),
+  )
+  const hash = createHash('sha256').update(JSON.stringify([root, parameters]))
+  for (const path of files) {
+    hash.update(JSON.stringify(path))
+    try {
+      for await (const chunk of createReadStream(path)) hash.update(chunk)
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+      hash.update(' (deleted)')
+    }
+    hash.update('\0')
+  }
+  return hash.digest('hex')
+}
+
+function exists(path, minimumSize = 1) {
+  return stat(path).then(
+    (entry) => entry.isFile() && entry.size >= minimumSize,
+    (error) => {
+      if (error.code === 'ENOENT') return false
+      throw error
+    },
+  )
+}
+
+async function prepare(force) {
+  const npmVersion = command('npm', ['--version'], 'npm is unavailable.')
+  const goVersion = command(
+    'go',
+    ['version'],
+    'Go toolchain is unavailable. Check backend/go.mod and toolchain access.',
+    {
+      cwd: 'backend',
+    },
+  )
+  const install = await fingerprint(
+    ['package.json', 'package-lock.json', '.npmrc', '.nvmrc'],
+    [process.version, npmVersion],
+  )
+  const rootEntries = await readdir('.')
+  const localViteEnv = rootEntries.filter(
+    (name) => name === '.env' || name.startsWith('.env.'),
+  )
+  const configFiles = rootEntries.filter((name) => name.endsWith('.config.ts'))
+  const envFileHashes = await Promise.all(
+    localViteEnv
+      .sort()
+      .map(async (path) => [path, digest(await readFile(path))]),
+  )
+  const buildEnvironment = Object.entries(process.env)
+    .filter(
+      ([name]) =>
+        name.startsWith('VITE_') ||
+        name === 'NODE_ENV' ||
+        name.startsWith('GO') ||
+        name.startsWith('CGO_'),
+    )
+    .sort(([a], [b]) => a.localeCompare(b))
+  const build = await fingerprint(
+    [
+      'backend',
+      'compose.yaml',
+      ...frontendFiles,
+      ...configFiles,
+      '.ai/scripts/test-env.mjs',
+      '.ai/scripts/test-env-config.mjs',
+      '.ai/scripts/test-env-up.sh',
+      '.ai/scripts/test-env-down.sh',
+    ],
+    [install, goVersion, buildEnvironment, envFileHashes],
+  )
+  const prior = await json(cache)
+  const installNeeded =
+    force ||
+    prior?.install !== install ||
+    !(await exists(frontend + '/node_modules/.package-lock.json')) ||
+    !(await exists(frontend + '/node_modules/vite/package.json'))
+  const buildNeeded =
+    installNeeded ||
+    prior?.build !== build ||
+    !(await exists(previewDirectory + '/index.html')) ||
+    !(await exists(appBinary)) ||
+    !Array.isArray(prior?.artifactPaths) ||
+    !(
+      await Promise.all(prior.artifactPaths.map((path) => exists(path, 0)))
+    ).every(Boolean)
+  return {
+    fingerprint: build,
+    needed: buildNeeded,
+    run: async () => {
+      if (!buildNeeded) return
+      // Keep a known-good install stamp through build failures. An install
+      // attempt invalidates the stamp before npm can replace node_modules.
+      if (installNeeded) await rm(cache, { force: true })
+      else await save(cache, { install })
+      await mkdir(frontend, { recursive: true })
+      const checkoutSources = [
+        ...frontendFiles,
+        ...configFiles,
+        ...localViteEnv,
+      ]
+      const oldEnvironmentFiles = (await readdir(frontend)).filter(
+        (name) => name === '.env' || name.startsWith('.env.'),
+      )
+      // Refresh only the isolated source copy. A developer server can continue
+      // using its checkout and node_modules throughout QA preparation.
+      for (const path of new Set([
+        ...checkoutSources,
+        ...oldEnvironmentFiles,
+      ])) {
+        await rm(resolve(frontend, path), { recursive: true, force: true })
+        if (rootEntries.includes(path))
+          await cp(path, resolve(frontend, path), { recursive: true })
+      }
+      if (installNeeded) {
+        // npm keeps its diagnostic logs locally. Keep registry output out of
+        // the launcher log without buffering it in the parent process.
+        command(
+          'npm',
+          ['ci', '--include=dev'],
+          'npm ci failed. Check npm registry access and the locked dependencies. See _logs in the local npm cache shown by npm config get cache.',
+          { cwd: frontend, stdio: 'ignore' },
+        )
+        await save(cache, { install })
+      }
+      command(
+        'npm',
+        [
+          'run',
+          'build',
+          '--',
+          '--outDir',
+          resolve(previewDirectory),
+          '--emptyOutDir',
+        ],
+        'The frontend build failed.',
+        { cwd: frontend, stdio: 'inherit' },
+      )
+      command(
+        'go',
+        ['mod', 'download'],
+        'Go module download failed. Check module proxy access and backend/go.mod.',
+        { cwd: 'backend' },
+      )
+      command(
+        'go',
+        ['build', '-o', appBinary, './cmd/service'],
+        'Go build failed. Check module access and service compilation.',
+        { cwd: 'backend', stdio: 'inherit' },
+      )
+      const output = await readdir(previewDirectory, {
+        recursive: true,
+        withFileTypes: true,
+      })
+      const artifactPaths = output
+        .filter((entry) => entry.isFile())
+        .map((entry) => resolve(entry.parentPath, entry.name))
+        .sort()
+      await save(cache, {
+        projectRoot: root,
+        install,
+        build,
+        artifactPaths,
+        builtAt: new Date().toISOString(),
+      })
+    },
+  }
+}
+
+async function listen(server, port) {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(port, host, () => {
+      server.removeListener('error', reject)
+      resolve(server.address().port)
+    })
+  })
+}
+
+function startService(databaseUrl, port) {
+  const child = spawn(appBinary, [], {
+    env: {
+      ...process.env,
+      DATABASE_URL: databaseUrl,
+      HTTP_ADDR: host + ':' + port,
+      PUDELKOWO_QA_LIFELINE: '1',
+    },
+    stdio: ['pipe', 'ignore', 'pipe'],
+  })
+  // Closing this pipe also stops the API when the supervisor itself is killed.
+  child.stdin.on('error', () => {})
+  const exited = new Promise((resolve) => {
+    child.once('exit', resolve)
+    child.once('error', resolve)
+  })
+  const listening = new Promise((resolve) => {
+    const lines = createInterface({ input: child.stderr })
+    lines.on('line', (line) => {
+      if (!line.includes('"msg":"service listener ready"')) return
+      const address = JSON.parse(line).address
+      resolve(Number(/^127\.0\.0\.1:(\d+)$/.exec(address)?.[1]))
+    })
+    void exited.then(() => resolve(null))
+  })
+  return { child, exited, listening }
+}
+
+async function waitReady(run) {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    if (!run.childAlive()) break
+    if (await probe(run.apiUrl + '/readyz')) return
+    await sleep(500)
+  }
+  throw new Error(
+    'The QA API did not become ready with the QA PostgreSQL database.',
+  )
+}
+
+async function start(owner, config) {
+  let api
+  let web
+  let closed
+  const childAlive = () =>
+    api?.child.exitCode === null && api.child.signalCode === null
+  const shutdown = () =>
+    (closed ??= (async () => {
+      if (api) {
+        api.child.stdin.end()
+        const exited = await Promise.race([
+          api.exited.then(() => true),
+          sleep(processExitLimit, false, { ref: false }),
+        ])
+        if (!exited && childAlive()) api.child.kill('SIGKILL')
+        await api.exited
+      }
+      if (web) await web.close()
+    })())
+  const server = createServer(async (request, response) => {
+    if (request.headers.authorization !== 'Bearer ' + owner.token) {
+      response.writeHead(404).end()
+      return
+    }
+    if (request.method === 'POST') {
+      await shutdown()
+      response.writeHead(200).end()
+      server.close()
+      return
+    }
+    const healthy = childAlive() && web?.httpServer.listening
+    response.writeHead(request.url === '/healthy' && !healthy ? 503 : 200).end()
+  })
+  try {
+    owner.controlPort = await listen(server, 0)
+    await saveOwnership(owner)
+    const labels = { [ownerLabel]: owner.id }
+    await save(composeOverride, {
+      services: { postgres: { labels } },
+      volumes: { 'postgres-data': { labels } },
+      networks: { default: { labels } },
+    })
+    const password = randomId()
+    const pgEnvironment = {
+      ...process.env,
+      PUDELKOWO_POSTGRES_PASSWORD: password,
+      PUDELKOWO_POSTGRES_PORT: String(config.postgres),
+    }
+    const compose = [
+      'compose',
+      '-f',
+      'compose.yaml',
+      '-f',
+      composeOverride,
+      '--project-name',
+      owner.project,
+    ]
+    command(
+      'docker',
+      [...compose, 'pull', '--policy', 'missing', 'postgres'],
+      'QA PostgreSQL image pull failed. Check registry access and the pinned image.',
+      { env: pgEnvironment },
+    )
+    command(
+      'docker',
+      [...compose, 'up', '--detach', '--pull', 'never'],
+      'Could not start QA PostgreSQL on port ' +
+        config.postgres +
+        '. Check its loopback port and Compose configuration.',
+      {
+        env: pgEnvironment,
+      },
+    )
+    const postgresAddress = command(
+      'docker',
+      [...compose, 'port', 'postgres', '5432'],
+      'Could not resolve the QA PostgreSQL address.',
+      {
+        env: pgEnvironment,
+      },
+    )
+    const postgresPort = Number(
+      /^127\.0\.0\.1:(\d+)$/.exec(postgresAddress)?.[1],
+    )
+    if (!postgresPort)
+      throw new Error('QA PostgreSQL is missing an IPv4 loopback port.')
+    const databaseUrl =
+      'postgresql://pudelkowo:' +
+      password +
+      '@' +
+      postgresAddress +
+      '/pudelkowo?sslmode=disable'
+    await writeFile(
+      credentials,
+      'TEST_POSTGRES_PASSWORD=' +
+        password +
+        '\nDATABASE_URL=' +
+        databaseUrl +
+        '\n',
+    )
+
+    api = startService(databaseUrl, config.api)
+    owner.apiProcess = {
+      pid: api.child.pid,
+      started: processStarted(api.child.pid),
+    }
+    await saveOwnership(owner)
+    const apiPort = await Promise.race([
+      api.listening,
+      sleep(10_000, null, { ref: false }),
+    ])
+    if (!apiPort) {
+      throw new Error(
+        'Could not start the QA API on port ' +
+          config.api +
+          '. Check its loopback port and backend settings.',
+      )
+    }
+    const apiUrl = 'http://' + host + ':' + apiPort
+    await waitReady({ apiUrl, childAlive })
+
+    const requireFrontend = createRequire(resolve(frontend, 'package.json'))
+    const { preview } = await import(
+      pathToFileURL(requireFrontend.resolve('vite')).href
+    )
+    try {
+      web = await preview({
+        root: resolve(frontend),
+        build: { outDir: resolve(previewDirectory) },
+        preview: { host, port: config.web, strictPort: true, open: false },
+      })
+    } catch {
+      throw new Error(
+        'Could not start the QA web preview on port ' +
+          config.web +
+          '. Check its loopback port and Vite configuration.',
+      )
+    }
+    const webPort = web.httpServer.address().port
+    const baseUrl = 'http://' + host + ':' + webPort
+    if (!(await probe(baseUrl + '/')))
+      throw new Error('The QA web preview did not become ready.')
+    const browserCommand = frontend + '/node_modules/.bin/agent-browser'
+    const browserVersion = command(
+      browserCommand,
+      ['--version'],
+      'The agent-browser CLI is unavailable after npm ci.',
+    )
+    const postgresUrl =
+      'postgresql://pudelkowo:${TEST_POSTGRES_PASSWORD}@' +
+      postgresAddress +
+      '/pudelkowo?sslmode=disable'
+    return {
+      version: 1,
+      runId: owner.id,
+      status: 'running',
+      mode: 'discovered',
+      startedByThisRepo: true,
+      baseUrl,
+      startScript: '.ai/scripts/test-env-up.sh',
+      stopScript: '.ai/scripts/test-env-down.sh',
+      app: {
+        startCommand: 'vite preview',
+        port: webPort,
+        healthPath: '/',
+        pid: process.pid,
+      },
+      services: [
+        {
+          type: 'api',
+          url: apiUrl,
+          healthPath: '/readyz',
+          pid: api.child.pid,
+          host,
+          port: apiPort,
+        },
+        {
+          type: 'postgres',
+          host,
+          port: postgresPort,
+          container: owner.project + '-postgres-1',
+          url: postgresUrl,
+          env: { DATABASE_URL: postgresUrl },
+          passwordEnv: 'TEST_POSTGRES_PASSWORD',
+        },
+      ],
+      credentials: [],
+      credentialsFile: credentials,
+      browser: {
+        provider: 'agent-browser',
+        installed: true,
+        command: browserCommand,
+        version: browserVersion,
+        descriptor: '.ai/browsers/agent-browser.md',
+        notes:
+          'CLI verified. Browser launch follows the browser provider and platform approval.',
+      },
+      testRunner: { name: 'playwright', config: 'playwright.config.ts' },
+      platform: process.platform,
+      startedAt: new Date().toISOString(),
+      notes:
+        'Loopback Vite production preview and Go API. PostgreSQL credentials are disposable. Use test-env-down.sh to stop.',
+    }
+  } catch (error) {
+    await shutdown()
+    server.close()
+    throw error
+  }
+}
+
+function report(env, reused) {
+  for (const [key, value] of Object.entries({
+    TEST_ENV_STATUS: env.status,
+    TEST_ENV_BASE_URL: env.baseUrl,
+    TEST_ENV_DESCRIPTOR: descriptor,
+    TEST_ENV_REUSED: Number(reused),
+    BROWSER_PROVIDER: env.browser.provider,
+    BROWSER_INSTALLED: Number(env.browser.installed),
+  }))
+    console.log(key + '=' + value)
+}
+
+async function up() {
+  const config = readTestEnvironmentSettings(process.env)
+  const daemon = dockerId()
+  docker(['compose', 'version'], 'Docker Compose v2 is unavailable.')
+  const build = await prepare(args.includes('--force-rebuild'))
+  const priorOwner = await readOwnership()
+  const priorEnv = await publishedDescriptor()
+  if (
+    canReuseTestEnvironment(priorOwner, priorEnv, {
+      force: build.needed || args.includes('--force'),
+      checkout,
+      daemon,
+      build: build.fingerprint,
+      settings: JSON.stringify(config),
+      now: Date.now(),
+      ttl: config.ttl,
+    }) &&
+    (await control(priorOwner, 'GET', '/healthy')) &&
+    (await probe(priorEnv.baseUrl + '/')) &&
+    (await probe(priorEnv.services[0].url + '/readyz'))
+  ) {
+    return { env: priorEnv, reused: true }
+  }
+  await dispose(priorOwner)
+  await build.run()
+  const id = randomId()
+  const owner = {
+    id,
+    daemon,
+    checkout,
+    token: randomId(),
+    build: build.fingerprint,
+    settings: JSON.stringify(config),
+    project: 'pudelkowo-qa-' + checkout + '-' + id,
+  }
+  try {
+    const env = await start(owner, config)
+    owner.endpoints = {
+      web: env.app.port,
+      api: env.services[0].port,
+      postgres: env.services[1].port,
+    }
+    await saveOwnership(owner)
+    await save(descriptor, env)
+    const stopFromSignal = () => {
+      void withLock(async () => {
+        if ((await readOwnership())?.id === owner.id) await dispose(owner)
+      }).catch((error) => console.error(error.message))
+    }
+    process.once('SIGINT', stopFromSignal)
+    process.once('SIGTERM', stopFromSignal)
+    return { env, reused: false }
+  } catch (error) {
+    try {
+      await dispose(await readOwnership())
+    } catch (cleanupError) {
+      throw new AggregateError(
+        [error, cleanupError],
+        error.message + ' Cleanup also failed. ' + cleanupError.message,
+      )
+    }
+    throw error
+  }
+}
+
+try {
+  const action = readTestEnvironmentAction(args)
+  if (action === 'down') {
+    await withLock(async () => dispose(await readOwnership()))
+    console.log('TEST_ENV_STATUS=stopped')
+  } else if (process.send) {
+    const result = await withLock(up)
+    if (process.connected) process.send(result, () => process.disconnect())
+  } else {
+    await mkdir(qa, { recursive: true })
+    const logPath = qa + '/test-env.log'
+    const log = openSync(logPath, 'a', 0o600)
+    let worker
+    try {
+      worker = fork(fileURLToPath(import.meta.url), args, {
+        detached: true,
+        stdio: ['ignore', log, log, 'ipc'],
+      })
+    } finally {
+      closeSync(log)
+    }
+    const result = await new Promise((resolve, reject) => {
+      worker.once('message', resolve)
+      worker.once('error', reject)
+      worker.once('exit', () =>
+        reject(
+          new Error('The QA startup worker exited before reporting a result.'),
+        ),
+      )
+    })
+    worker.unref()
+    worker.channel?.unref()
+    if (result.error)
+      throw new Error(result.error + ' See ' + logPath + ' for build output.')
+    report(result.env, result.reused)
+  }
+} catch (error) {
+  if (process.connected)
+    process.send({ error: error.message }, () => process.disconnect())
+  else console.error(error.message)
+  process.exitCode = 1
+}

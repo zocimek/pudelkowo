@@ -45,6 +45,17 @@ Verify the evidence before implementation and when reviewing spec-only or mixed 
 4. Exercise user-facing changes with the [browser provider](.ai/browsers/agent-browser.md). Record scenario, environment, observations and `QA head: <sha>`. Publish screenshots through the [GitHub evidence operation](.ai/trackers/github.md#attach-image-evidence). Keep the native eligibility rules for self-QA, evidence, high-risk changes and human verdicts. Use `needs-qa` for required QA and `skip-qa` only for eligible changes. Active QA, failed QA and blocking labels prevent merge. Refresh stale approvals.
 5. The queue prepares a candidate. Merge requires an explicit human instruction naming the PR and its current head, passing required checks and all applicable reviews. A new head requires a new decision. This applies to every merge-capable command, flag and queue label. Record the decision on the existing PR before merging.
 
+## Validation
+
+Run the commands in [the pipeline configuration](.ai/agentic.config.json) in order after installing dependencies and the Playwright browsers.
+
+1. `npm run check`
+2. `npm run test:e2e`
+3. `npm run test:storybook`
+4. `npm run check:go`
+
+Run `npm run build` for application changes. For service or QA lifecycle changes also run `npm run test:go:integration` and `node .ai/scripts/test-env-check.mjs` with Docker available. CI runs both in [the separate service process job](.github/workflows/check.yml). The Go gate needs a native C compiler with cgo enabled for race tests and HTTPS access to `vuln.go.dev` for the vulnerability check. It also needs access to the configured Go module proxy when downloading the pinned tools.
+
 ## Shared browser QA
 
-CI runs Playwright on its own temporary production preview. For an OM live-app run, use `om-prepare-test-env` to validate or provision the environment and write its runtime descriptor. This static application needs a production build, loopback preview and HTTP readiness probe. It has no backing services or credentials. Let the native entrypoint own locking, freshness, reuse and teardown. Use a unique browser session per run. After validating the descriptor, pass its loopback preview URL as `PUDELKOWO_QA_URL` to `npx playwright test` to exercise the same build. Leave the variable unset in CI.
+CI runs Playwright on its own temporary production preview. For an OM live-app run, use `om-prepare-test-env` to validate or provision the environment. The [checkout-owned launchers](README.md#run-the-checkout-owned-qa-environment) manage the production preview, Go API and disposable PostgreSQL stack. They own startup, freshness, reuse and teardown. Validate the descriptor's running state, web URL and API readiness before use. Pass the loopback `baseUrl` as `PUDELKOWO_QA_URL` to `npx playwright test` to exercise the same web build. Leave the variable unset in CI. Use a unique browser session per run and stop the environment from its owning checkout.

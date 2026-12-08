@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
+import { app } from './tests/storybook/deployment'
+
 export default defineConfig({
   globalSetup: './tools/browser-preflight.mjs',
   testDir: './tests/storybook',
@@ -13,6 +15,7 @@ export default defineConfig({
         '**/appearance.spec.ts',
         '**/drag.spec.ts',
         '**/foundations.spec.ts',
+        '**/guest-deployment.spec.ts',
         '**/overlays.spec.ts',
         '**/operand.spec.ts',
         '**/laboratory-language.spec.ts',
@@ -24,9 +27,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command:
-        'vite preview --bypass-lock --outDir dist --base /pudelkowo/app/ --host 127.0.0.1 --port 4181 --strictPort',
-      url: 'http://127.0.0.1:4181/pudelkowo/app/',
+      command: `node tests/storybook/serve-production.mjs ${app}`,
+      url: app,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
     },
     {
       command:

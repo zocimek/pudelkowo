@@ -6,12 +6,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -30,10 +32,12 @@ func TestRunStartupFailures(t *testing.T) {
 	for _, test := range []struct {
 		name, message, key, value string
 		wantListen, wantPool      bool
+		bindError                 error
 	}{
-		{"settings", "invalid service settings", "reason", "DATABASE_URL must be a valid PostgreSQL URL with a host and database name", false, false},
-		{"listener", "could not bind service listener", "setting", "HTTP_ADDR", true, false},
-		{"pool", "could not initialize database pool", "setting", "DATABASE_URL", true, true},
+		{"settings", "invalid service settings", "reason", "DATABASE_URL must be a valid PostgreSQL URL with a host and database name", false, false, nil},
+		{"listener", "could not bind service listener", "setting", "HTTP_ADDR", true, false, startupError},
+		{"occupied address", "could not bind service listener", "reason", "address in use", true, false, fmt.Errorf("bind deliberate-secret: %w", syscall.EADDRINUSE)},
+		{"pool", "could not initialize database pool", "setting", "DATABASE_URL", true, true, nil},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var logOutput bytes.Buffer
@@ -49,7 +53,7 @@ func TestRunStartupFailures(t *testing.T) {
 					t.Fatalf("unexpected bind %s %s", network, address)
 				}
 				if !test.wantPool {
-					return nil, startupError
+					return nil, test.bindError
 				}
 				return listener, nil
 			}

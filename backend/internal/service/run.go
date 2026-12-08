@@ -37,7 +37,11 @@ func run(
 
 	listener, err := listen("tcp", config.address)
 	if err != nil {
-		logger.Error("could not bind service listener", "setting", "HTTP_ADDR")
+		if errors.Is(err, syscall.EADDRINUSE) {
+			logger.Error("could not bind service listener", "setting", "HTTP_ADDR", "reason", "address in use")
+		} else {
+			logger.Error("could not bind service listener", "setting", "HTTP_ADDR")
+		}
 		return 1
 	}
 

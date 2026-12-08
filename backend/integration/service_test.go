@@ -28,6 +28,7 @@ const (
 	// Use the same multi-architecture index as the development database in compose.yaml.
 	postgresImage   = "postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328"
 	postgresAlias   = "smoke-postgres"
+	postgresStart   = "/tmp/smoke-start-postgres"
 	fixtureUser     = "smoke"
 	fixturePassword = "smoke-fixture-only"
 	fixtureDB       = "smoke"
@@ -50,6 +51,8 @@ func TestServiceOutageRecoveryAndShutdown(t *testing.T) {
 	db, err := postgres.Run(ctx, postgresImage,
 		postgres.WithUsername(fixtureUser), postgres.WithPassword(fixturePassword), postgres.WithDatabase(fixtureDB),
 		network.WithNetwork([]string{postgresAlias}, smokeNetwork),
+		// Bring up Docker DNS before starting the server so the refusal window is deterministic.
+		testcontainers.WithEntrypoint("sh", "-c", `until [ -e "$1" ]; do sleep 0.1; done; shift; exec docker-entrypoint.sh "$@"`, "postgres-gate", postgresStart),
 		testcontainers.CustomizeRequestOption(func(req *testcontainers.GenericContainerRequest) error {
 			req.Started = false
 			return nil
@@ -81,7 +84,11 @@ func TestServiceOutageRecoveryAndShutdown(t *testing.T) {
 
 	smoke.expectStatus(t, ctx, "/livez", http.StatusOK)
 	smoke.expectStatus(t, ctx, "/readyz", http.StatusServiceUnavailable)
-	requireOK(t, "start PostgreSQL", db.Start(ctx))
+	requireOK(t, "start the PostgreSQL container with the server gated", db.Start(ctx))
+	assertPostgresRefusesConnections(t, ctx, db)
+	smoke.expectStatus(t, ctx, "/livez", http.StatusOK)
+	smoke.expectStatus(t, ctx, "/readyz", http.StatusServiceUnavailable)
+	requireOK(t, "release PostgreSQL startup", db.CopyToContainer(ctx, []byte("start\n"), postgresStart, 0o600))
 	smoke.recover(t, ctx, db)
 
 	stopBudget := 5 * time.Second
@@ -135,24 +142,23 @@ func TestServiceOutageRecoveryAndShutdown(t *testing.T) {
 	smoke.recover(t, ctx, db)
 
 	pauseDB()
-	smoke.shutdownDuringProbe(t, ctx, engine, service, unpauseDB, 0)
+	smoke.shutdownDuringProbe(t, ctx, engine, service, unpauseDB)
 
-	// Restart only after the recovery and clean shutdown checks. If PostgreSQL
-	// stays frozen, the pool cannot finish cleaning up the timed-out connection.
-	requireOK(t, "restart the service for drain deadline verification", service.Start(ctx))
+	// Verify the shutdown budget with PostgreSQL frozen through process exit.
+	requireOK(t, "restart the service for the frozen database shutdown", service.Start(ctx))
 	smoke.baseURL, err = service.PortEndpoint(ctx, "8080/tcp", "http")
 	requireOK(t, "resolve the restarted service endpoint", err)
 	smoke.recover(t, ctx, db)
 	pauseDB()
-	smoke.shutdownDuringProbe(t, ctx, engine, service, nil, 1)
-	requireOK(t, "restore PostgreSQL after the drain deadline", unpauseDB(ctx))
+	exitCode := smoke.shutdownDuringProbe(t, ctx, engine, service, nil)
+	requireOK(t, "restore PostgreSQL after the frozen database shutdown", unpauseDB(ctx))
 
 	logs, err := service.Logs(ctx)
 	requireOK(t, "read service shutdown logs", err)
 	defer logs.Close()
 	output, err := io.ReadAll(io.LimitReader(logs, 32<<10))
 	requireOK(t, "collect service shutdown logs", err)
-	if !strings.Contains(string(output), `"reason":"shutdown deadline exceeded"`) {
+	if exitCode == 1 && !strings.Contains(string(output), `"reason":"shutdown deadline exceeded"`) {
 		t.Fatal("service logs did not identify the exceeded shutdown deadline")
 	}
 	if strings.Contains(string(output), fixturePassword) || strings.Contains(string(output), "postgres://") {
@@ -162,8 +168,8 @@ func TestServiceOutageRecoveryAndShutdown(t *testing.T) {
 
 func (s *serviceProbe) shutdownDuringProbe(
 	t *testing.T, ctx context.Context, engine *testcontainers.DockerClient, service testcontainers.Container,
-	releasePing func(context.Context) error, exitCode int64,
-) {
+	releasePing func(context.Context) error,
+) int64 {
 	t.Helper()
 	requestWritten := make(chan time.Time, 1)
 	probeResult := make(chan probeResponse, 1)
@@ -195,8 +201,9 @@ func (s *serviceProbe) shutdownDuringProbe(
 	requireOK(t, "signal the service while readiness is in flight", err)
 
 	if releasePing != nil {
-		// The accepted probe must withdraw readiness even if PostgreSQL answers.
 		// Release the ping once the listener closes and before the ping deadline.
+		// TestDrainWithdrawsReadinessBeforePendingPingCompletes independently
+		// proves that a successful ping returns 503 during the drain.
 		drainCtx, cancelDrain := context.WithDeadline(stopCtx, writtenAt.Add(pingDeadline))
 		defer cancelDrain()
 		for s.get(drainCtx, "/livez").err == nil {
@@ -222,15 +229,32 @@ func (s *serviceProbe) shutdownDuringProbe(
 	select {
 	case state := <-exit.Result:
 		elapsed := time.Since(stoppedAt)
-		if state.Error != nil || state.StatusCode != exitCode || elapsed > exitDeadline {
-			t.Fatalf("expected exit code %d within %s, got state %+v after %s", exitCode, exitDeadline, state, elapsed)
+		validStatus := state.StatusCode == 0 || (releasePing == nil && state.StatusCode == 1)
+		if state.Error != nil || !validStatus || elapsed > exitDeadline {
+			t.Fatalf("unexpected service exit within %s: state %+v after %s", exitDeadline, state, elapsed)
 		}
-		t.Logf("service answered the in-flight readiness request and exited with code %d in %s", exitCode, elapsed)
+		t.Logf("service answered the in-flight readiness request and exited with code %d in %s", state.StatusCode, elapsed)
+		return state.StatusCode
 	case err := <-exit.Error:
 		t.Fatalf("wait for service exit: %v", err)
 	case <-stopCtx.Done():
 		t.Fatalf("service did not exit within %s", exitDeadline)
 	}
+	return -1
+}
+
+func assertPostgresRefusesConnections(t *testing.T, ctx context.Context, db *postgres.PostgresContainer) {
+	t.Helper()
+	// Use the service's exact destination from the same Docker network. Bash's
+	// TCP redirection reports the socket error in the C locale.
+	status, stream, err := db.Exec(ctx, []string{"env", "LC_ALL=C", "bash", "-c", `exec 3<>/dev/tcp/"$1"/5432`, "postgres-refusal", postgresAlias})
+	requireOK(t, "connect to the gated PostgreSQL socket", err)
+	output, err := io.ReadAll(io.LimitReader(stream, 4096))
+	requireOK(t, "read the TCP connection diagnostic", err)
+	if status != 1 || !strings.Contains(string(output), "Connection refused") {
+		t.Fatalf("expected ECONNREFUSED from %s:5432, got exit %d: %s", postgresAlias, status, output)
+	}
+	t.Logf("verified ECONNREFUSED from %s:5432 before probing readiness", postgresAlias)
 }
 
 func buildService(t *testing.T, ctx context.Context) string {

@@ -34,7 +34,7 @@ func TestReleaseInput(t *testing.T) {
 		{name: "nonnumeric", args: []string{"--target", "abc"}, expected: "positive revision"},
 		{name: "missing DSN", args: []string{"--target", "1"}, expected: "is required"},
 		{name: "invalid DSN", args: []string{"--target", "1"}, dsn: "postgres://name:sensitive-value@host:invalid/db", expected: "invalid MIGRATOR_DATABASE_URL"},
-		{name: "missing target", args: []string{"--target", "1"}, dsn: "postgres://localhost/example", expected: "absent from the bundled migrations"},
+		{name: "missing target", args: []string{"--target", "1"}, dsn: "postgres://localhost/example?sslmode=disable", expected: "absent from the bundled migrations"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			err := Release(t.Context(), test.args, test.dsn)
@@ -45,7 +45,7 @@ func TestReleaseInput(t *testing.T) {
 		})
 	}
 	// A generic FS can refuse to expose the embedded migrations directory.
-	assertError(t, release(t.Context(), []string{"--target", "1"}, "postgres://localhost/example", inaccessibleBundle{}), "load bundle for revision 1")
+	assertError(t, command(t.Context(), []string{"--target", "1"}, "postgres://localhost/example?sslmode=disable", inaccessibleBundle{}, false), "load bundle for revision 1")
 }
 
 type inaccessibleBundle struct{ fstest.MapFS }
@@ -61,7 +61,7 @@ func TestSessionAllowsOnlyOneConnectAttempt(t *testing.T) {
 }
 
 func TestRehearsalEntry(t *testing.T) {
-	config, err := pgx.ParseConfig("postgres://localhost/example")
+	config, err := pgx.ParseConfig("postgres://localhost/example?sslmode=disable")
 	if err != nil {
 		t.Fatal(err)
 	}

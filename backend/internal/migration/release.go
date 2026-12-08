@@ -13,12 +13,21 @@ import (
 
 // Release runs the production CLI against its embedded bundle.
 func Release(ctx context.Context, args []string, databaseURL string) error {
-	return release(ctx, args, databaseURL, db.Files)
+	return command(ctx, args, databaseURL, db.Files, false)
 }
 
-func release(ctx context.Context, args []string, databaseURL string, embedded fs.FS) error {
+// DeveloperDown runs the developer CLI against its embedded bundle.
+func DeveloperDown(ctx context.Context, args []string, databaseURL string) error {
+	return command(ctx, args, databaseURL, db.Files, true)
+}
+
+func command(ctx context.Context, args []string, databaseURL string, embedded fs.FS, down bool) error {
+	name := "migrate"
+	if down {
+		name = "dev-migrate-down"
+	}
 	if len(args) != 2 || args[0] != "--target" {
-		return fmt.Errorf("usage: migrate --target REVISION (set MIGRATOR_DATABASE_URL)")
+		return fmt.Errorf("usage: %s --target REVISION (set MIGRATOR_DATABASE_URL)", name)
 	}
 	target, err := strconv.ParseInt(args[1], 10, 64)
 	if err != nil || target <= 0 {
@@ -31,9 +40,15 @@ func release(ctx context.Context, args []string, databaseURL string, embedded fs
 	if err != nil {
 		return fmt.Errorf("configure session for revision %d: invalid MIGRATOR_DATABASE_URL", target)
 	}
+	if down && (config.Host != "127.0.0.1" || config.User != "pudelkowo_local_migrator" || config.Database != "pudelkowo") {
+		return fmt.Errorf("configure session for revision %d: developer Down requires the local migrator login and loopback database", target)
+	}
 	files, err := fs.Sub(embedded, "migrations")
 	if err != nil {
 		return fmt.Errorf("load bundle for revision %d: %w", target, err)
+	}
+	if down {
+		return RehearseDown(ctx, *config, files, Revision(target))
 	}
 	return Up(ctx, *config, files, Revision(target))
 }

@@ -51,10 +51,15 @@ func once() func(context.Context, *pgx.ConnConfig) error {
 }
 
 func run(ctx context.Context, config pgx.ConnConfig, files fs.FS, target Revision, down bool) error {
+	if len(config.Fallbacks) != 0 {
+		return &stageFailure{
+			stage: "configure session", target: target,
+			cause: diagnostic("use one PostgreSQL host and sslmode=disable, require, verify-ca, or verify-full; fallback connections are unsupported"),
+		}
+	}
 	ctx, cancel := context.WithTimeout(ctx, operatorTimeout)
 	defer cancel()
 	session := config.Copy()
-	session.Fallbacks = nil
 	session.RuntimeParams["search_path"] = "pg_catalog"
 	// Bound server-side cleanup when the operator loses its direct TCP session.
 	session.RuntimeParams["idle_in_transaction_session_timeout"] = "10s"

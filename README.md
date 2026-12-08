@@ -54,7 +54,7 @@ The [service settings](backend/internal/service/settings.go) are read at startup
 
 ### Recover a stalled schema migration
 
-Use this procedure when the migration operator reports a lost session or another operator cannot acquire the migration lock. Use the reviewed binary and target for the database, and connect over direct TCP without transaction pooling. Each invocation has a two-minute deadline and waits up to ten seconds to acquire the lock. Record the start time and use a distinct `application_name` in the operator connection URL so the database session can be matched to the invocation.
+Use this procedure when the migration operator reports a lost session or another operator cannot acquire the migration lock. Use the reviewed binary and target for the database. Connect over direct TCP to a single PostgreSQL host without transaction pooling. Set `sslmode` to `disable`, `require`, `verify-ca` or `verify-full` according to the host configuration. The operator rejects fallback connections, including the default `prefer` and `allow` modes on TCP. Each invocation has a two-minute deadline and waits up to ten seconds to acquire the lock. Record the start time and use a distinct `application_name` in the operator connection URL so the database session can be matched to the invocation.
 
 On PostgreSQL 18.7 on Linux the operator sets these parameters on its own session. The idle timeout covers a client that stops sending commands in an open transaction. While a statement is running, PostgreSQL checks for a socket failure reported by the kernel. TCP keepalives allow the kernel to detect an unresponsive peer. [PostgreSQL connection settings](https://www.postgresql.org/docs/18/runtime-config-connection.html#RUNTIME-CONFIG-CONNECTION-TCP) · [Client connection defaults](https://www.postgresql.org/docs/18/runtime-config-client.html#RUNTIME-CONFIG-CLIENT-STATEMENT)
 
@@ -95,10 +95,10 @@ On PostgreSQL 18.7 on Linux the operator sets these parameters on its own sessio
 
    Expect `t` or an empty result if that session has already gone away. Repeat the query from step 1 to confirm release. If termination times out and the lock remains, escalate to the database owner.
 
-3. Once the fault is resolved and the lock is free, run the same reviewed migration bundle and target with `MIGRATOR_DATABASE_URL` set in the operator's environment. From the checkout for that bundle, run the following with `reviewed_revision` set to the approved numeric target.
+3. Once the fault is resolved and the lock is free, set `MIGRATOR_DATABASE_URL` privately in the operator's environment and set `reviewed_revision` to the approved numeric target. Run the reviewed `migrate` binary from its artifact directory. If you need to build it, first check out the reviewed source revision.
 
    ```sh
-   (cd backend && go run ./cmd/migrate --target "$reviewed_revision")
+   ./migrate --target "$reviewed_revision"
    ```
 
    The operator validates history before applying any pending revisions and verifies it again before exiting. Expect exit status zero. In `psql`, compare the following results and the affected schema against the reviewed release.
@@ -118,7 +118,7 @@ FIXTURE_MIGRATION_PACKET_LOSS=1 npm run test:go:integration
 
 ### Recover a developer database after switching branches
 
-If startup reports `validate existing history` and lists unknown revisions, the checkout volume contains migrations absent from the current branch. Stop the foreground API before recovering.
+If startup reports `validate existing history` for unknown or unexpected revisions, or says that an applied revision exceeds the target, compare the checkout's migration bundle and selected target with the branch that last migrated the volume. Stop the foreground API before recovering.
 
 1. For a database whose data you want to keep, switch back to the branch that supplied the revisions. Review every applied migration above the last revision shared by both branches and confirm each Down is reversible for your local data. Back up any data you need before proceeding. In the originating branch, set `shared_revision` to that last shared revision and run the developer-only Down.
 

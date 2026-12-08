@@ -5,6 +5,14 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  ownsDeveloperContainer,
+  ownsDeveloperVolume,
+  readCheckoutPassword,
+  readDeveloperAction,
+  readDeveloperPostgresAddress,
+} from './dev-env-config.mjs'
+
+import {
   initializeLocalPostgres,
   localDatabaseUrl,
   migrateLocalPostgres,
@@ -28,14 +36,7 @@ async function localPassword(name) {
   } catch (error) {
     if (error.code !== 'EEXIST') throw error
   }
-  const password = (await readFile(path, 'utf8')).trim()
-  if (!/^[a-f0-9]{48}$/.test(password))
-    throw new Error(
-      'Invalid local password in ' +
-        path +
-        '. Restore the original checkout credentials.',
-    )
-  return password
+  return readCheckoutPassword(await readFile(path, 'utf8'), path)
 }
 
 function command(executable, args, options, message) {
@@ -67,10 +68,7 @@ function verifyOwnership() {
         dockerError,
       ),
     )
-    if (
-      labels?.['com.docker.compose.project'] !== project ||
-      labels['com.docker.compose.volume'] !== 'postgres-data'
-    )
+    if (!ownsDeveloperVolume(labels, project))
       throw new Error(
         'Developer volume ownership does not match this checkout: ' + volume,
       )
@@ -84,16 +82,7 @@ function verifyOwnership() {
     const [instance] = JSON.parse(
       docker(['container', 'inspect', container], dockerError),
     )
-    const labels = instance.Config.Labels
-    if (
-      labels?.['com.docker.compose.project'] !== project ||
-      labels['com.docker.compose.service'] !== 'postgres' ||
-      labels['com.docker.compose.project.working_dir'] !== process.cwd() ||
-      !instance.Mounts.some(
-        (mount) =>
-          mount.Name === volume && mount.Destination === '/var/lib/postgresql',
-      )
-    )
+    if (!ownsDeveloperContainer(instance, project, process.cwd(), volume))
       throw new Error(
         'Developer container ownership does not match this checkout: ' +
           container,
@@ -137,17 +126,8 @@ async function startService(executable, address, password) {
   }
 }
 
-async function main([action, target, ...extra]) {
-  if (
-    extra.length ||
-    (action === 'down-to' && !/^[1-9][0-9]*$/.test(target ?? '')) ||
-    (action === 'reset' && target !== '--discard-local-data') ||
-    (!['down-to', 'reset'].includes(action) &&
-      (target || !['up', 'migrate', 'stop'].includes(action)))
-  )
-    throw new Error(
-      'Usage: dev-env.mjs up | migrate | down-to REVISION | stop | reset --discard-local-data',
-    )
+async function main(args) {
+  const { action, value } = readDeveloperAction(args)
 
   verifyOwnership()
   const stopping = action === 'stop' || action === 'reset'
@@ -162,7 +142,16 @@ async function main([action, target, ...extra]) {
   ) =>
     command(
       'docker',
-      ['compose', '-f', 'compose.yaml', '--project-name', project, ...args],
+      [
+        'compose',
+        '--project-directory',
+        process.cwd(),
+        '-f',
+        'compose.yaml',
+        '--project-name',
+        project,
+        ...args,
+      ],
       {
         ...options,
         env: {
@@ -199,15 +188,15 @@ async function main([action, target, ...extra]) {
     'Could not start developer PostgreSQL. Verify Docker image access and the checkout Compose project.',
   )
   verifyOwnership()
-  const address = compose(['port', 'postgres', '5432'])
-  if (!/^127\.0\.0\.1:[1-9]\d{0,4}$/.test(address))
-    throw new Error('Developer PostgreSQL is missing an IPv4 loopback port.')
+  const address = readDeveloperPostgresAddress(
+    compose(['port', 'postgres', '5432']),
+  )
   await initializeLocalPostgres(compose, passwords)
   await migrateLocalPostgres(
     operator,
     address,
     passwords.migrator,
-    action === 'down-to' ? target : undefined,
+    action === 'down-to' ? value : undefined,
   )
   if (service) await startService(service, address, passwords.runtime)
 }

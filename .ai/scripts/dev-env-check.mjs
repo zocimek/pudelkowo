@@ -8,6 +8,7 @@ import {
   readFile,
   realpath,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises'
 import { createServer } from 'node:net'
@@ -104,7 +105,11 @@ const schema = () =>
 
 async function fixtureCheckout(root) {
   await mkdir(join(root, '.ai/scripts'), { recursive: true })
-  for (const file of ['local-postgres.mjs', 'dev-env.mjs']) {
+  for (const file of [
+    'local-postgres.mjs',
+    'dev-env-config.mjs',
+    'dev-env.mjs',
+  ]) {
     await cp('.ai/scripts/' + file, join(root, '.ai/scripts', file))
   }
   await cp('backend', join(root, 'backend'), { recursive: true })
@@ -173,7 +178,15 @@ async function verifyRuntime(root) {
 try {
   await fixtureCheckout(primary)
   await fixtureCheckout(protectedCheckout)
-  await dev(primary, 'migrate')
+  const linkedCheckout = join(temporary, 'symlinked-primary')
+  await symlink(primary, linkedCheckout)
+  await exec(process.execPath, ['.ai/scripts/dev-env.mjs', 'migrate'], {
+    cwd: linkedCheckout,
+    env: { ...env, PWD: linkedCheckout },
+  })
+  console.log(
+    'Developer Compose startup uses the physical checkout through a symlink.',
+  )
   await dev(protectedCheckout, 'migrate')
   for (const [root, value] of [
     [primary, 'retained'],

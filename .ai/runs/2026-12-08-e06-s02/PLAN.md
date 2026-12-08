@@ -9,7 +9,7 @@ The Product Owner approved the full issue #3 implementation plan and execution s
 
 | Phase | Step | Acceptance evidence | Exec | Status | Commit |
 |---|---|---|---|---|---|
-| Baseline | DB-1.1 | Pin Goose/sqlc, validate and apply the production stream to fresh PostgreSQL 18.7 and read the expected value with generated SQL. | dispatch | in-progress | |
+| Baseline | DB-1.1 | Pin Goose/sqlc, validate and apply the production stream to fresh PostgreSQL 18.7 and read the expected value with generated SQL. | dispatch | done | fb764cd4 |
 | Operator | DB-2.1 | Prove separate roles and one-session serialization through exact-prefix pre/post checks, no-op, gaps and stale-runner races. | dispatch | pending | |
 | Operator | DB-2.2 | Prove transactional failure recovery, identical retry, holder loss and half-open detection within the deadline. | dispatch | pending | |
 | Operator | DB-2.3 | Initialize owned environments and rehearse persisted branch divergence and both documented recovery paths with a protected second checkout. | dispatch | pending | |

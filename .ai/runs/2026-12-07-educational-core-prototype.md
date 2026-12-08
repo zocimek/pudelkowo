@@ -104,3 +104,9 @@ Chromium exercised the mapped walks, participant layouts, feedback export, liter
 
 All fourteen route walks, the three historical F1 trials, anonymous export, target movement, pointer insertion and computed repair passed. Root checks, production build, prototype typecheck and coverage, 18 app E2E and 253 catalog browser cases passed. Matched frames align the second failed case after focus settles.
 Remaining: none for implementation. The PR receipt identifies the reviewed commit and visual evidence. Owner acceptance precedes research and any separately authorized merge.
+
+### 2026-12-08 · Walk the rendered learner journeys
+
+Reviewed all 20 routes from the live preview, including 46 matched checkpoints and 28 additional interaction checkpoints at 390 and 1440 pixels in both themes. Compared the learning, account and Lab compositions with the Orbita catalog.
+Fixed material labels, answer-card insets, guide disclosures, Academy focus and feedback, material illustrations and action spacing. The six prototype browser checks passed, including the computed 3/3 repair and anonymous export.
+Remaining: owner acceptance of the published candidate before research or merge.

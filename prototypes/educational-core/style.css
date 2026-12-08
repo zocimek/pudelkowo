@@ -7,12 +7,27 @@ body {
   min-width: 0;
   position: relative;
 }
+.frame:has(> [data-learning-scene]) {
+  max-width: 68rem;
+  margin-inline: auto;
+}
+.frame:has(> [data-account-scene]) {
+  max-width: 46rem;
+  margin-inline: auto;
+}
 .frame > nav,
+[data-account-panel] nav,
 [data-journey-links] {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--layout-lab-group);
-  margin-block: var(--layout-learning);
+  gap: var(--layout-inline) var(--layout-lab-section);
+}
+.frame > nav {
+  margin-block-start: var(--layout-lab-section);
+}
+.frame > [role='status'],
+.frame > [data-account-panel] {
+  margin-block-start: var(--layout-lab-section);
 }
 .journey-link {
   color: var(--action-primary);
@@ -639,10 +654,35 @@ body.proto-focus:not(:has(.review[open])) .proto-back {
   background: var(--surface-subtle);
   color: var(--text-primary);
 }
-#s03 .frame,
-.frame form {
+[data-material-label] {
   display: grid;
-  gap: var(--layout-lab-group);
+  gap: var(--layout-inline);
+  min-width: 0;
+}
+[data-learning-list] a:has([data-material-label]) {
+  text-decoration: none;
+}
+[data-material-label] small {
+  color: var(--text-secondary);
+  font: var(--type-meta);
+}
+[data-material-label] strong {
+  font: var(--type-subheading);
+  text-decoration: underline;
+}
+.frame
+  :is([data-learning-panel], [data-account-panel])
+  [data-control='disclosure'][open]
+  > summary
+  ~ * {
+  margin-block-start: var(--layout-lab-group);
+}
+.frame [data-control='disclosure'] > code {
+  display: block;
+  padding: var(--inset-control) var(--inset-panel);
+  border-radius: var(--shape-control);
+  background: var(--surface-subtle);
+  font: var(--type-code);
 }
 .review,
 .doc-toolbar,

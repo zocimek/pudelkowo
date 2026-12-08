@@ -164,7 +164,10 @@ try {
   await screen.getByRole('textbox').fill('8')
   await button('Sprawdź')
   await button('Dalej')
-  await screen.getByRole('combobox').selectOption('Zwiększ B o A')
+  await screen.getByRole('combobox').press('Enter')
+  await page
+    .getByRole('option', { name: 'Zwiększ B o A', exact: true })
+    .press('Enter')
   await button('Sprawdź')
   await expect(screen.locator('.piece-box')).toContainText('B · 12')
   await button('Program do liczenia')

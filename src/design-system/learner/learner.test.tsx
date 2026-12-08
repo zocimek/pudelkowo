@@ -178,6 +178,7 @@ it('resumes the named session activity at its own material link', () => {
     />,
   )
   expect(screen.getByRole('heading', { name: 'Kod kłódki' })).toBeTruthy()
+  expect(screen.queryByRole('img')).toBeNull()
   expect(
     screen
       .getByRole('link', { name: 'Kontynuuj zadanie' })

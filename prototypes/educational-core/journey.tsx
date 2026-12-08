@@ -2,7 +2,7 @@ import { editorRows } from './workspaceProgram'
 import { sentence } from '../../stories/laboratory/rowModel'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Locale } from '../../src/locales'
-import { Button } from '../../src/components/base/Button'
+import { Button, type ButtonProps } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
 import { accountCopy } from '../../stories/account/copy'
 import { AccountPanel } from '../../stories/account/Scene'
@@ -10,7 +10,7 @@ import { TextField } from '../../src/components/base/TextField'
 import { learningCopy } from '../../stories/learning/copy'
 import { LiveLab } from './LiveLab'
 import { LearnerHome } from '../../src/design-system/learner/LearnerHome'
-import { TrayFigure } from '../../src/design-system/learner/TrayFigure'
+import { LayerFigure } from './LayerFigure'
 import { assemblyCopy } from '../../src/locales/assembly'
 import { Academy } from './Academy'
 import { Workbench, type Layout, type Draft } from './Workbench'
@@ -416,8 +416,12 @@ export function useJourney(
       finishPractice(true)
     }
   }
-  function button(label: string, action: () => void, disabled = false) {
-    return <Button label={label} onClick={action} disabled={disabled} />
+  function button(
+    label: string,
+    action: () => void,
+    options: Pick<ButtonProps, 'disabled' | 'variant'> = {},
+  ) {
+    return <Button label={label} onClick={action} {...options} />
   }
   function page(heading: string, body: ReactNode) {
     return (
@@ -497,6 +501,11 @@ export function useJourney(
           resumable
             ? {
                 title: title(resumable.path),
+                illustration:
+                  resumable.path !== paths.lock &&
+                  resumable.path !== paths.practice ? (
+                    <LayerFigure locale={locale} />
+                  ) : null,
                 href:
                   '?material=' +
                   encodeURIComponent(resumable.path) +
@@ -534,22 +543,24 @@ export function useJourney(
       go={show}
       record={(done) => record(paths.academy, done)}
     />,
-    page(
-      t('guide'),
-      <>
+    <div data-learning-scene="">
+      <header>
+        <h1>{t('guide')}</h1>
+      </header>
+      <section data-learning-panel="">
         <Disclosure label={assemblyCopy[locale].operations.add}>
-          <p>
+          <code>
             {assemblyCopy[locale].operations.add} B {assemblyCopy[locale].by} A
-          </p>
+          </code>
           <p>{t('addHelp')}</p>
         </Disclosure>
         <Disclosure label={assemblyCopy[locale].operations.condition}>
-          <p>{assemblyCopy[locale].operations.condition} A = 0</p>
+          <code>{assemblyCopy[locale].operations.condition} A = 0</code>
           <p>{t('branchHelp')}</p>
         </Disclosure>
-        {link(guideFrom, t('back'))}
-      </>,
-    ),
+      </section>
+      {link(guideFrom, t('back'))}
+    </div>,
     page(
       t('progress'),
       <>
@@ -617,7 +628,9 @@ export function useJourney(
           <>
             <div className="actions">
               {receipt === 'local' &&
-                button(t('send'), () => setReceipt('pending'), !results[owner])}
+                button(t('send'), () => setReceipt('pending'), {
+                  disabled: !results[owner],
+                })}
               {receipt === 'pending' &&
                 button(t('receipt'), () => {
                   setReceipt(submitFails ? 'failure' : 'confirmed')
@@ -695,7 +708,9 @@ export function useJourney(
                 }
               },
             )}
-            {button(account.cancel, () => setAccess('choice'))}
+            {button(account.cancel, () => setAccess('choice'), {
+              variant: 'secondary',
+            })}
           </>
         ) : (
           <div data-account-actions="">
@@ -703,7 +718,9 @@ export function useJourney(
               setTrust(false)
               setAccess('login')
             })}
-            {button(account.register, () => setAccess('register'))}
+            {button(account.register, () => setAccess('register'), {
+              variant: 'secondary',
+            })}
           </div>
         )}
         {link(paths.recover, account.recover)} {link(paths.home, account.guest)}
@@ -737,7 +754,9 @@ export function useJourney(
                 setFamily((old) => [...old, 'created'])
                 setCreating(false)
               })}
-              {button(account.cancel, () => setCreating(false))}
+              {button(account.cancel, () => setCreating(false), {
+                variant: 'secondary',
+              })}
             </>
           ) : (
             <>
@@ -800,7 +819,9 @@ export function useJourney(
                   {title(w.path)}
                 </label>
               ))}
-              {button(t('transfer'), () => move(true), !selected.length)}
+              {button(t('transfer'), () => move(true), {
+                disabled: !selected.length,
+              })}
             </>
           ) : (
             <>
@@ -932,10 +953,14 @@ export function useJourney(
                 setExitStage('cancelled')
                 show(returnPath)
               })}
-              {button(t('exit'), () => {
-                setPendingExit(offline)
-                logout()
-              })}
+              {button(
+                t('exit'),
+                () => {
+                  setPendingExit(offline)
+                  logout()
+                },
+                { variant: 'destructive' },
+              )}
             </>
           ) : (
             <>
@@ -966,7 +991,9 @@ export function useJourney(
         ) : recovery === 'sent' ? (
           <>
             {button(account.openLink, () => setRecovery('opened'))}
-            {button(t('expireLink'), () => setRecovery('expired'))}
+            {button(t('expireLink'), () => setRecovery('expired'), {
+              variant: 'secondary',
+            })}
           </>
         ) : recovery === 'opened' ? (
           button(account.reset, () => {
@@ -1001,7 +1028,9 @@ export function useJourney(
         ) : challenge === 'sent' ? (
           <>
             {button(account.openLink, () => setChallenge('opened'))}
-            {button(t('expireLink'), () => setChallenge('expired'))}
+            {button(t('expireLink'), () => setChallenge('expired'), {
+              variant: 'secondary',
+            })}
           </>
         ) : challenge === 'opened' ? (
           button(account.activate, () => {
@@ -1032,7 +1061,9 @@ export function useJourney(
             setDenied(false)
             show(paths.profiles)
           })}
-          {button(t('denyFixture'), () => setDenied(true))}
+          {button(t('denyFixture'), () => setDenied(true), {
+            variant: 'secondary',
+          })}
           {link(managementReturn.current, account.cancel)}
         </>
       ) : (
@@ -1060,7 +1091,7 @@ export function useJourney(
           <p>{learningCopy[locale].lessonAbout}</p>
           {link(paths.academy, learningCopy[locale].continue)}
         </div>
-        <TrayFigure locale={locale} />
+        <LayerFigure locale={locale} />
       </section>
     </div>,
   ]

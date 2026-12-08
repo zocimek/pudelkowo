@@ -70,7 +70,7 @@ function NumberAttempt({
         }}
       />
       {attempt.result === 'correct' && (
-        <p key={locale} role="status">
+        <p key={locale} role="status" data-answer-correct="">
           {t.correct}
         </p>
       )}

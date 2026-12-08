@@ -70,7 +70,7 @@ try {
   ).toEqual([2, 2, 2, 2])
   await expect(pieces).toContainText('B · 4')
   await shot('owner-four-pieces', screen.locator('.collect-board'))
-  await screen.getByRole('textbox', { name: /W pudełku są 4 pionki/ }).fill('8')
+  await screen.getByRole('textbox', { name: 'Twoja odpowiedź' }).fill('8')
   await click('Wykonaj drugi ruch i sprawdź')
   await expect(pieces).toContainText('B · 8')
   await expect(screen.getByRole('textbox')).toHaveCount(0)

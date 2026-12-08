@@ -104,7 +104,10 @@ try {
   await field().fill('8')
   await press('Sprawdź')
   await press('Dalej')
-  await s.getByRole('combobox').selectOption('Zwiększ B o A')
+  await s.getByRole('combobox').press('Enter')
+  await page
+    .getByRole('option', { name: 'Zwiększ B o A', exact: true })
+    .press('Enter')
   await press('Sprawdź')
   await press('Program do liczenia')
   await see('s05')

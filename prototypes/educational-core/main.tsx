@@ -17,7 +17,6 @@ import { Button } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
 import { TextField } from '../../src/components/base/TextField'
 import { Feedback } from '../../src/components/product/Feedback'
-import { Learning } from '../../src/components/patterns/Learning'
 import { pl, en, inversePrompt, inverseHint } from './messages'
 import { paths, destination, question, check } from './simulation'
 import { useJourney } from './journey'
@@ -285,19 +284,18 @@ function App() {
     </>
   )
   const fallback = locale === 'en' && item === 'inverse'
-  const languageLabel = <small>{t.polish}</small>
   function listing(next: string, kind: string, title: string, polish = false) {
     return (
       <li>
         {link(
           next,
-          <>
+          <span data-material-label="">
             <small>
               {kind}
               {polish && locale === 'en' ? ' · ' + t.polish : ''}
             </small>
             <strong>{title}</strong>
-          </>,
+          </span>,
         )}
       </li>
     )
@@ -332,7 +330,7 @@ function App() {
               {
                 name: t.inverse,
                 kind: 'single',
-                detail: locale === 'en' ? t.polish : t.inverse,
+                detail: locale === 'en' ? t.polish : inversePrompt,
                 href: href(paths.shared, variant),
               },
               {
@@ -351,8 +349,10 @@ function App() {
       }
     />,
     <div data-learning-scene="">
-      <h1>{t.trays}</h1>
-      <p>{t.setting}</p>
+      <header>
+        <h1>{t.trays}</h1>
+        <p>{t.setting}</p>
+      </header>
       {variant !== 'minimal' && (
         <section data-learning-panel="" aria-label={tx('layerTitle')}>
           <h2>{tx('layerTitle')}</h2>
@@ -372,117 +372,96 @@ function App() {
           </Disclosure>
         </section>
       )}
-      <h2>{t.select}</h2>
-      <ul data-learning-list="">
-        {listing(paths.total, t.task, t.total)}
-        {listing(paths.inverse, t.task, t.inverse, true)}
-        {listing(paths.academy, tx('academy'), tx('lesson'))}
-        {listing(paths.memberLab, tx('program'), t.trays)}
-      </ul>
+      <section data-learning-panel="">
+        <h2>{t.select}</h2>
+        <ul data-learning-list="">
+          {listing(paths.total, t.task, t.total)}
+          {listing(paths.inverse, t.task, t.inverse, true)}
+          {listing(paths.academy, tx('academy'), tx('lesson'))}
+          {listing(paths.memberLab, tx('program'), t.trays)}
+        </ul>
+      </section>
       {link(paths.library, t.library)}
     </div>,
-    <>
-      <h1>{t[item]}</h1>
-      {j.isPractice ? (
-        <Learning
-          embedded
-          question={t.answer}
-          context={
-            <p>
-              {item === 'total'
-                ? t.setting + ' ' + t.totalPrompt
-                : t.lockPrompt}
-            </p>
-          }
-          attempt={
-            j.practice.stage === 'active' ? (
-              <>
-                <TextField
-                  label={t.answer}
-                  value={j.practice.drafts[j.practiceIndex]!}
-                  onChange={(v) => j.writePractice(v)}
-                />
-                <Button
-                  label={tx('submit')}
-                  onClick={() =>
-                    j.writePractice(j.practice.drafts[j.practiceIndex]!, true)
-                  }
-                />
-              </>
-            ) : null
-          }
-          result={<p role="status">{j.practice.saved ? tx('saved') : ''}</p>}
-        />
-      ) : (
-        <Learning
-          embedded
-          question={t.answer}
-          context={
-            <>
-              {fallback && languageLabel}
-              <p lang={item === 'inverse' ? 'pl' : locale}>
-                {item === 'inverse'
-                  ? inversePrompt
-                  : item === 'total'
-                    ? t.totalPrompt
-                    : t.lockPrompt}
-              </p>
-              {member && (
-                <Disclosure key={path} label={t.context}>
-                  {context}
-                </Disclosure>
-              )}
-            </>
-          }
-          attempt={
-            <form
-              ref={fieldArea}
-              onSubmit={(e) => {
-                e.preventDefault()
-                update({ ...attempt, result: check(item, attempt.raw) })
-              }}
-            >
-              <TextField
-                label={t.answer}
-                value={attempt.raw}
-                onChange={(raw) => update({ raw })}
-              />
-              <Button label={t.check} type="submit" onClick={() => {}} />
-            </form>
-          }
-          result={
-            <div id="attempt-result">
-              <Feedback
-                state={
-                  attempt.result === 'success'
-                    ? 'success'
-                    : attempt.result
-                      ? 'error'
-                      : 'empty'
-                }
-                message={message}
-                recovery={
-                  attempt.result === 'wrong' ? (
-                    <p lang={item === 'inverse' ? 'pl' : locale}>
-                      {item === 'inverse'
-                        ? inverseHint
-                        : item === 'total'
-                          ? t.totalHint
-                          : t.lockHint}
-                    </p>
-                  ) : undefined
-                }
-              />
-            </div>
-          }
-        />
-      )}
-      <nav>
+    <div data-learning-scene="">
+      <header>
+        <h1>{t[item]}</h1>
+      </header>
+      <section data-learning-panel="">
+        {fallback && <p data-meta="">{t.polish}</p>}
+        {member && (
+          <Disclosure key={path} label={t.context}>
+            {context}
+          </Disclosure>
+        )}
+        {j.isPractice && item === 'total' && <p>{t.setting}</p>}
+        <h2 lang={item === 'inverse' ? 'pl' : locale}>
+          {item === 'inverse'
+            ? inversePrompt
+            : item === 'total'
+              ? t.totalPrompt
+              : t.lockPrompt}
+        </h2>
+        {(!j.isPractice || j.practice.stage === 'active') && (
+          <form
+            data-numeric-answer=""
+            ref={j.isPractice ? undefined : fieldArea}
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (j.isPractice)
+                j.writePractice(j.practice.drafts[j.practiceIndex]!, true)
+              else update({ ...attempt, result: check(item, attempt.raw) })
+            }}
+          >
+            <TextField
+              label={t.answer}
+              value={
+                j.isPractice ? j.practice.drafts[j.practiceIndex]! : attempt.raw
+              }
+              onChange={(raw) =>
+                j.isPractice ? j.writePractice(raw) : update({ raw })
+              }
+            />
+            <Button
+              label={j.isPractice ? tx('submit') : t.check}
+              type="submit"
+            />
+          </form>
+        )}
+        {j.isPractice ? (
+          <p role="status">{j.practice.saved ? tx('saved') : ''}</p>
+        ) : (
+          <div id="attempt-result">
+            <Feedback
+              state={
+                attempt.result === 'success'
+                  ? 'success'
+                  : attempt.result
+                    ? 'error'
+                    : 'empty'
+              }
+              message={message}
+              recovery={
+                attempt.result === 'wrong' && (
+                  <p lang={item === 'inverse' ? 'pl' : locale}>
+                    {item === 'inverse'
+                      ? inverseHint
+                      : item === 'total'
+                        ? t.totalHint
+                        : t.lockHint}
+                  </p>
+                )
+              }
+            />
+          </div>
+        )}
+      </section>
+      <nav data-journey-links="">
         {j.isPractice && link(paths.practice, tx('practice'))}
         {member && link(paths.scenario, t.other)}
         {link(paths.library, t.library)}
       </nav>
-    </>,
+    </div>,
     <>
       <div data-learning-scene="">
         <header>

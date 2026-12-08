@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { BookOpen, LibraryBig } from 'lucide-react'
 import { catalogs, type Locale } from '../../locales'
 import { assemblyCopy } from '../../locales/assembly'
@@ -16,7 +16,7 @@ export function LearnerHome({
 }: {
   locale: Locale
   returning?: boolean
-  activity?: { title: string; href: string }
+  activity?: { title: string; href: string; illustration?: ReactNode }
   publicNavigation?: boolean
   links?: LearnerLinks
 }) {
@@ -40,7 +40,7 @@ export function LearnerHome({
               {t.resume}
             </a>
           </div>
-          <TrayFigure locale={locale} />
+          {activity ? activity.illustration : <TrayFigure locale={locale} />}
         </section>
       ) : (
         <section data-learner-hero="">

@@ -453,6 +453,20 @@ exec "$QA_TEST_DOCKER" "$@"
     'Malformed and mismatched descriptors recover without probing the foreign listener.',
   )
 
+  await up(environment)
+  const damagedOwner = await readDescriptor()
+  const ownershipBackup = '.ai/qa/test-env-owner.backup.json'
+  assert.equal((await stat(ownershipBackup)).mode & 0o777, 0o600)
+  await writeFile(ownership, '{')
+  await down()
+  await assertStopped()
+  assert.equal((await readDescriptor()).status, 'stopped')
+  await assertReleased(damagedOwner.runId)
+  assert.equal(await exists(ownershipBackup), false)
+  console.log(
+    'Teardown recovers its private ownership record after primary corruption.',
+  )
+
   const before = await checkoutResources(postgres.container)
   assert.deepEqual(before, [])
   const collisions = [

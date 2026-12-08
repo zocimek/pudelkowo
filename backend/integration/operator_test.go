@@ -95,6 +95,9 @@ func assertRoleDenials(t *testing.T, ctx context.Context, reader *pgx.Conn) {
 		"CREATE TABLE rehearsal.permanent (id integer)",
 		"ALTER TABLE rehearsal.sentinel ADD COLUMN forbidden integer",
 		"INSERT INTO rehearsal.sentinel (id, value) VALUES (9, 'forbidden')",
+		"UPDATE rehearsal.sentinel SET value = 'forbidden'",
+		"DELETE FROM rehearsal.sentinel",
+		"TRUNCATE rehearsal.sentinel",
 		"UPDATE pudelkowo.schema_compatibility SET generation = 9",
 		"DELETE FROM pudelkowo.goose_db_version WHERE version_id = 0",
 	} {

@@ -44,6 +44,12 @@ func buildRehearsalRelease(t *testing.T, ctx context.Context, release, bundle st
 	requireOK(t, "replace only the scratch module's embedded migrations", os.RemoveAll(migrations))
 	requireOK(t, "stage the chosen rehearsal bundle", os.CopyFS(migrations, os.DirFS(bundle)))
 
+	contract := exec.CommandContext(ctx, "go", "test", "-run", "^TestReleaseCompatibilityContract$", "./internal/service")
+	contract.Dir = stage
+	if output, err := contract.CombinedOutput(); err != nil {
+		t.Fatalf("check %s fixture compatibility contract: %v\n%s", release, err, output)
+	}
+
 	build := exec.CommandContext(ctx, "go", "build", "-o", ".", "./cmd/service", "./cmd/migrate")
 	build.Dir = stage
 	if output, err := build.CombinedOutput(); err != nil {

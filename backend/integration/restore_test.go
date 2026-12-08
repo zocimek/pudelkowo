@@ -69,6 +69,8 @@ func TestIsolatedPreUpgradeRestore(t *testing.T) {
 	var sourceID restoreDatabaseID
 	requireOK(t, "read the source cluster identity through the fixture connection", sourceAdmin.QueryRow(ctx, identitySQL).
 		Scan(&sourceID.cluster, &sourceID.oid))
+	sourceSchema := restoreSchemaDigest(t, ctx, source, fixtureDB)
+	sourceGrants := restoreDatabaseGrants(t, ctx, source, fixtureDB)
 	backup := dumpRehearsalA(t, ctx, source, sourceID)
 
 	assertProcess(t, runRehearsalOperator(ctx, nextOperator, sourceMigrator, expansion), "")
@@ -112,6 +114,18 @@ func TestIsolatedPreUpgradeRestore(t *testing.T) {
 	wrongCluster := target
 	wrongCluster.cluster = ""
 	expectRefusal(wrongCluster, goodDB, backup, "target cluster identity could not be verified")
+	wrongContainer := isolatedRestore{
+		container: source,
+		cluster:   target.cluster,
+		databases: map[string]pristineDatabase{fixtureDB: target.databases[goodDB]},
+	}
+	expectRefusal(wrongContainer, fixtureDB, backup, "target cluster identity could not be verified")
+	wrongDatabase := isolatedRestore{
+		container: target.container,
+		cluster:   target.cluster,
+		databases: map[string]pristineDatabase{goodDB: target.databases[failedDB]},
+	}
+	expectRefusal(wrongDatabase, goodDB, backup, "target cluster identity could not be verified")
 	unverified := backup
 	unverified.source = restoreDatabaseID{}
 	expectRefusal(target, goodDB, unverified, "backup provenance could not be verified")
@@ -156,6 +170,15 @@ func TestIsolatedPreUpgradeRestore(t *testing.T) {
 	runtimeDSN := migrationURL(t, restoreDSN, runtimeUser, runtimePassword, "restored-previous-reader")
 	reader := connectForRestore(t, ctx, runtimeDSN)
 	assertReleaseBoundary(t, ctx, restoreAdmin, reader, []int64{0, initial, fixture}, 1, "value", nil)
+	// The schema-only dump keeps ownership and ACL statements for all dumped
+	// objects. Database-level ACLs are compared separately because the restore
+	// connects to an existing database under a different name.
+	if restored := restoreSchemaDigest(t, ctx, targetContainer, goodDB); restored != sourceSchema {
+		t.Fatalf("restored schema, owners or ACLs diverged: digest %x, pre-upgrade digest %x", restored, sourceSchema)
+	}
+	if grants := restoreDatabaseGrants(t, ctx, targetContainer, goodDB); grants != sourceGrants {
+		t.Fatalf("restored database grants = %q, want pre-upgrade grants %q", grants, sourceGrants)
+	}
 	assertRestoredGrants(t, ctx, restoreAdmin)
 	assertRoleDenials(t, ctx, reader)
 	service := startRehearsalService(t, ctx, previousBin, runtimeDSN)
@@ -163,7 +186,7 @@ func TestIsolatedPreUpgradeRestore(t *testing.T) {
 	service.expectStatus(t, ctx, "/livez", http.StatusOK)
 	assertRehearsalSentinel(t, ctx, previousBin, runtimeDSN, originalSentinel)
 
-	t.Logf("target cluster=%s database=%s oid=%d restore and verification took %s; generation=1 revision=%d old readiness=200 typed sentinel=%q ownership and runtime grants/denials verified",
+	t.Logf("target cluster=%s database=%s oid=%d restore and verification took %s; generation=1 revision=%d old readiness=200 typed sentinel=%q pre-upgrade ownership and ACLs matched, runtime grants/denials verified",
 		target.cluster, goodDB, target.databases[goodDB].id.oid, time.Since(started).Round(time.Millisecond), fixture, originalSentinel)
 }
 
@@ -217,8 +240,9 @@ func socketIdentity(t *testing.T, ctx context.Context, container *postgres.Postg
 	t.Helper()
 	value := runBackupSQL(t, ctx, container, database, identitySQL)
 	var id restoreDatabaseID
-	read, err := fmt.Sscanf(value, "%d|%d", new(uint64), &id.oid)
-	if read != 2 || err != nil {
+	var systemIdentifier int64
+	read, err := fmt.Sscanf(value, "%d|%d", &systemIdentifier, &id.oid)
+	if read != 2 || err != nil || systemIdentifier == 0 || id.oid == 0 {
 		t.Fatalf("invalid cluster and database identity %q", value)
 	}
 	id.cluster, _, _ = strings.Cut(value, "|")
@@ -259,17 +283,29 @@ func (target isolatedRestore) createDatabase(t *testing.T, ctx context.Context, 
 			"GRANT CONNECT ON DATABASE "+database+" TO pudelkowo_owner, pudelkowo_runtime")
 	target.databases[name] = pristineDatabase{
 		id:     socketIdentity(t, ctx, target.container, name),
-		schema: target.schemaDigest(t, ctx, name),
+		schema: restoreSchemaDigest(t, ctx, target.container, name),
 	}
 }
 
-func (target isolatedRestore) schemaDigest(t *testing.T, ctx context.Context, name string) [sha256.Size]byte {
+func restoreSchemaDigest(t *testing.T, ctx context.Context, container *postgres.PostgresContainer, name string) [sha256.Size]byte {
 	t.Helper()
 	// A fixed restrict key makes the two schema-only snapshots comparable.
-	schema := runBackupTool(t, ctx, target.container, "pg_dump", "--schema-only", "--restrict-key=RehearsalPristine",
+	schema := runBackupTool(t, ctx, container, "pg_dump", "--schema-only", "--restrict-key=RehearsalPristine",
 		"--no-password", "--host="+restoreSocket, "--username="+fixtureUser, "--dbname="+name)
 	assertProcess(t, schema, "")
 	return sha256.Sum256([]byte(schema.output))
+}
+
+func restoreDatabaseGrants(t *testing.T, ctx context.Context, container *postgres.PostgresContainer, name string) string {
+	t.Helper()
+	return runBackupSQL(t, ctx, container, name, `
+SELECT pg_get_userbyid(d.datdba),
+       CASE WHEN acl.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(acl.grantee) END AS grantee,
+       pg_get_userbyid(acl.grantor) AS grantor, acl.privilege_type, acl.is_grantable
+FROM pg_catalog.pg_database AS d
+CROSS JOIN LATERAL aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) AS acl
+WHERE d.datname = current_database()
+ORDER BY grantee, grantor, acl.privilege_type, acl.is_grantable`)
 }
 
 func (target isolatedRestore) checkPristine(t *testing.T, ctx context.Context, name string) error {
@@ -283,7 +319,7 @@ func (target isolatedRestore) checkPristine(t *testing.T, ctx context.Context, n
 		return fmt.Errorf("target cluster identity could not be verified")
 	}
 	largeObjects := runBackupSQL(t, ctx, target.container, name, "SELECT count(*) FROM pg_catalog.pg_largeobject_metadata")
-	if target.schemaDigest(t, ctx, name) != expected.schema || largeObjects != "0" {
+	if restoreSchemaDigest(t, ctx, target.container, name) != expected.schema || largeObjects != "0" {
 		return fmt.Errorf("target database is not pristine")
 	}
 	return nil

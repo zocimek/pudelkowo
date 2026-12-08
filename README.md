@@ -32,7 +32,7 @@ From the checkout root, install the Node version from [.nvmrc](.nvmrc) and run `
    npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
    ```
 
-3. Verify the probes from a third terminal. Set `api_url` to the address you used above. Both requests should return HTTP 200. Liveness reports that the process is running. Readiness also requires a serving process, a reachable database and a schema generation and revision supported by the binary. The runtime login needs SELECT on `pudelkowo.schema_compatibility` and `pudelkowo.goose_db_version`.
+3. Verify the probes from a third terminal. Set `api_url` to the address you used above. Both requests should return HTTP 200. Liveness reports that the process is running. Readiness also requires a serving process, a reachable database and a schema generation and revision supported by the binary. The runtime login needs CONNECT on the database, USAGE on the `pudelkowo` schema, and SELECT on `pudelkowo.schema_compatibility` and `pudelkowo.goose_db_version`.
 
    ```sh
    api_url=http://127.0.0.1:8080
@@ -49,7 +49,7 @@ The [service settings](backend/internal/service/settings.go) are read at startup
 | `HTTP_ADDR`        | `127.0.0.1:8080` | IP address with a nonzero port. The QA launcher uses an internal exception for `127.0.0.1:0`.                                        |
 | `DATABASE_URL`     | Required         | Valid `postgres://` or `postgresql://` connection URL with a host and database name.                                                 |
 | `DB_MAX_CONNS`     | `4`              | Integer from 1 through 64.                                                                                                           |
-| `DB_PING_TIMEOUT`  | `2s`             | Overall readiness deadline for connection acquisition, ping and schema checks. Use a Go duration greater than zero and at most `1m`. |
+| `DB_PING_TIMEOUT`  | `2s`             | Overall readiness deadline for acquiring a connection and running the schema-compatibility query. Also sets the timeout for each new connection. Use a Go duration greater than zero and at most `1m`. |
 | `SHUTDOWN_TIMEOUT` | `5s`             | Go duration greater than zero and at most `1m`.                                                                                      |
 
 ### Recover a stalled schema migration
@@ -130,7 +130,7 @@ From the checkout root, run the focused integration test.
 
 The test seeds revision A, checks the previous service, and writes a custom-format archive with `pg_dump --format=custom` inside the source container. It records the cluster identity before and after the dump. It then advances the source to B and changes the source sentinel. On the second cluster it provisions the required roles and a pristine database from `template0`. It verifies archive provenance, the distinct cluster and database identities, and the empty destination before starting `pg_restore --single-transaction`. Object ownership and ACLs come from the archive. Database-level grants are set when provisioning the target.
 
-**Expected output.** A passing run prints the source and destination cluster IDs, timings and archive checksum. It records refusals before restore for the source cluster, unowned databases, missing identity, invalid provenance and existing schema objects. It also reports a corrupt archive failure that reached table data, confirms the failed destination returned to its pristine state and removes that database. The successful restore reports generation `1`, revision `20261208000100`, old readiness HTTP 200 and the typed sentinel `original release sentinel`. The test verifies ownership, runtime read grants and that runtime DDL and writes remain denied.
+**Expected output.** A passing run prints the source and destination cluster IDs, timings and archive checksum. It records refusals before restore for the source cluster, unowned databases, missing identity, invalid provenance and existing schema objects. It also reports a corrupt archive failure that reached table data, confirms the failed destination returned to its pristine state and removes that database. The successful restore reports generation `1`, revision `20261208000100`, old readiness HTTP 200 and the typed sentinel `original release sentinel`. The test compares ownership and grants with the pre-upgrade source and verifies that runtime DDL and writes remain denied.
 
 If the command fails, keep the test output. The synthetic resources are removed during teardown. After correcting the reported cause, repeat the command to provision fresh databases. Escalate identity, rollback, restore or privilege mismatches to the database owner with the test output and reviewed commit before proceeding with the upgrade review.
 
@@ -179,7 +179,7 @@ dev_compose exec -T postgres psql -v ON_ERROR_STOP=1 -U pudelkowo -d pudelkowo \
   -Atc 'SELECT value FROM dev_rehearsal_sentinel'
 ```
 
-Pause PostgreSQL in this checkout while leaving the API running. The pause retains the Docker-assigned port and exercises the readiness deadline during the database ping. Expect HTTP 200 from liveness and HTTP 503 from readiness. Unpause the database, then wait for PostgreSQL and retry readiness until it returns HTTP 200 on the same API address. Read the sentinel again. If interrupted after pausing, run the unpause command before continuing.
+Pause PostgreSQL in this checkout while leaving the API running. The pause retains the Docker-assigned port and exercises the readiness deadline during the readiness query. Expect HTTP 200 from liveness and HTTP 503 from readiness. Unpause the database, then wait for PostgreSQL and retry readiness until it returns HTTP 200 on the same API address. Read the sentinel again. If interrupted after pausing, run the unpause command before continuing.
 
 ```sh
 dev_compose pause postgres

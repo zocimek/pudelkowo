@@ -12,7 +12,7 @@ Branch: review/e06-s01-phase-1
 | Service | 2.1 | Wire typed settings, lifecycle, pool and HTTP probes through explicit constructors | dispatch | done | 1dcfbdd |
 | Service | 2.2 | Pin the development database and verify outage, recovery and shutdown | dispatch | done | ec7ea66 |
 | Service | 2.2-review-fix | Verify refusal and shutdown evidence and report bind conflicts | dispatch | done | 52266fa |
-| Verification | 3.1 | Enforce pinned Go checks, unit coverage and separate Docker CI | dispatch | todo | — |
+| Verification | 3.1 | Enforce pinned Go checks, unit coverage and separate Docker CI | dispatch | done | 5e92747 |
 | Verification | 3.2 | Integrate checkout-owned startup, reuse, partial failure and teardown with native QA | dispatch | todo | — |
 | Rehearsal | 4.1 | Document the supported workflow and rehearse it from a second clean worktree | dispatch | todo | — |
 | Archive | 5.1 | Apply the verified development-environment Delta and complete final acceptance | dispatch | todo | — |
@@ -36,3 +36,5 @@ Step 1.1 selects only the two guest deployment cases for the expanded browser ma
 2.1 verification: gofmt, vet, race unit tests, Go build, module verification, frontend check and build passed. Native statement counts were 15/15 in health.go, 55/55 in run.go and 33/33 in settings.go. Next integrate the process fixture and review both tasks as phase 2.
 
 2.2 verification: three native Docker rehearsals plus an independent integrated Testcontainers run passed. Vet with the integration tag, unit race, Go build, frontend check and build passed. Next reconcile the phase 2 Opus verdict.
+
+3.1 verification: the conductor reran frontend check/build, check:go and the separate PostgreSQL process command on 5e92747. All passed. Exact negative controls and measurement scope are recorded in [the coverage checkpoint](checkpoint-3.1-checks.md). Next integrate the owned QA lifecycle and verify the four OM commands in order.

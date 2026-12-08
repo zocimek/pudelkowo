@@ -19,3 +19,7 @@ Step API-1.2-review-fix: 7ba27200bf5752de812343ec6958a492249e06328eabd2a95a8a3fa
 ## Phase 1 approved
 
 Independent claude-opus-5-5 re-review approved 7ba2720. Earlier findings were resolved or dispositioned. The final contributor docs will include audit and reproducible commands. Archive/clean generation and process lifecycle controls remain scheduled. Next: API-2.1, dispatched to GPT-6.2 Sol.
+
+## API-2.1 checkpoint
+
+Completed API-2.1 at 52e7140cf49bf0ad5f6b1f8904dd83782d6bde8c2d07495956eafc14f90619c3. Checks: 28 raw cases and typed HTTP passed and were reproduced by the conductor. Decimal and exponent seven gave 400, marker 1, application 0; canonical 7 returned value/7. Effective jsonv2 rejected duplicates before marker; isolated jsonv1 control accepted last value 7. Both use the same 3.1 file. check:go passed 137/137, race and vulnerability check passed. Review: phase 2 review follows API-2.2. Open items: framing, routing, browser credentials and independent CI controls pending. Next: API-2.2.

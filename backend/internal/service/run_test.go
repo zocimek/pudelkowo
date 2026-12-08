@@ -351,7 +351,11 @@ func TestParentPipeCancelsOnlyUnderQASupervision(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	reader, writer := io.Pipe()
-	defer reader.Close()
+	t.Cleanup(func() {
+		if err := reader.Close(); err != nil {
+			t.Errorf("close supervisor pipe: %v", err)
+		}
+	})
 	watchParent(configured, reader, cancel)
 	select {
 	case <-ctx.Done():

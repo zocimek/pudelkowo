@@ -50,7 +50,7 @@ dev_compose() {
    dev_compose port postgres 5432
    ```
 
-2. Build and run the API in a foreground terminal with an explicit nonzero port. Use `8080` for the first checkout and `8081` for the second. If a port is occupied, choose a free port and use it in the checks below. The settings and defaults live in [settings.go](backend/internal/service/settings.go).
+2. Build and run the API in a foreground terminal with an explicit nonzero port. Use `8080` for the first checkout and `8081` for the second. If a port is occupied, choose a free port and use it in the checks below.
 
    ```sh
    api_port=8080
@@ -74,6 +74,18 @@ dev_compose() {
    curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/livez"
    curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/readyz"
    ```
+
+### API settings
+
+The [service settings](backend/internal/service/settings.go) are read at startup. Keep the listener on loopback for local development.
+
+| Setting | Default | Accepted values |
+| --- | --- | --- |
+| `HTTP_ADDR` | `127.0.0.1:8080` | IP address with a nonzero port. The QA launcher uses an internal exception for `127.0.0.1:0`. |
+| `DATABASE_URL` | Required | Valid `postgres://` or `postgresql://` connection URL with a host and database name. |
+| `DB_MAX_CONNS` | `4` | Integer from 1 through 64. |
+| `DB_PING_TIMEOUT` | `2s` | Go duration greater than zero and at most `1m`. |
+| `SHUTDOWN_TIMEOUT` | `5s` | Go duration greater than zero and at most `1m`. |
 
 ### Rehearse outage, recovery and teardown
 

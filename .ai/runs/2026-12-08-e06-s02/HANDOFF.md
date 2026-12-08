@@ -3,7 +3,7 @@
 Branch: feat/e06-s02-postgresql
 PR: https://github.com/zocimek/pudelkowo/pull/58
 Approved starting HEAD: 8e2d783962a545cf10ed2f4368b52d171c086a32afe66a0a19af476c2b2313ac
-Current phase/step: independent re-review; then DB-3.1
+Current phase/step: DB-3.1
 
 The Product Owner approved the full issue #3 implementation plan and execution spec Git SHA-256 4351c4454ddba2fc3ddb7b5013c586a21da93607087d17df7787966b2e0f7531. For issues #3 and #4 only, the owner accepts the existing independent Opus review of Foundations Git SHA-256 9d2648659389476d5191edb9d5b769417052304040e510bac186727819eddec2 despite the unknown exact historical author model ID. Material specification changes require review of the new blob and a new owner decision. Merge requires separate explicit approval naming this PR and its current HEAD.
 
@@ -21,3 +21,5 @@ Completed DB-2.3 at bac05df78dcf711c0cb96fb727288bb155eec914d899b1932e760a66c710
 DB-2.3-test-fix at 5e75d900ce0b3a0c92eddc8a69f181becb766728654c783745eee9e00115073d kept the test build fingerprint stable for the injected refusal. Final node .ai/scripts/test-env-check.mjs passed in a separate checkout including pre-readiness refusal, owned resource cleanup and preservation of the foreign sentinel. All 257 Storybook tests passed. Goose validate and sqlc regeneration left empty porcelain. Phase 2 independently under review.
 
 Step DB-2.3-review-fix: e49433dd9b2b142d68bbe490f3925eafdbb9ee3bf910c0840aa404c43c0ad1c3. Prior review: Phase 2 requested changes at bac05df (PR #58 comment 7532965651). Dispositions: Moved developer Down decisions into covered Go; normal vet/lint/build/vulnerability gates exercise tagged command. Covered JS ownership/password/argv and shared PostgreSQL launcher logic. Verified symlinked checkout, rejected ambiguous pgx fallbacks before connect, corrected branch recovery and reviewed-binary instructions. Corrected QA fault setup already passed independently at 5e75d90. Checks: Go 268/268, 178 Vitest tests with four 100% measures, E2E 18, real developer symlink/recovery and frontend build/check passed. Full Docker rerun in progress; first phase 2 suite and actual network loss evidence are in DB-2.2 checkpoint. Next: independent re-review; then DB-3.1.
+
+Independent claude-opus-5-5 approved phase 2 at d584096. On the exact head, the conductor ran npm run test:go:integration (37.85 s), full native node .ai/scripts/test-env-check.mjs and an explicit tagged dev Down go build. The optional isolated packet-loss run on identical code at e49433d also passed with 20 dropped packets and lock release in 12.002 s. Remove the redundant Vitest include in DB-3.1. Next: DB-3.1, dispatched to GPT-6.2 Sol.

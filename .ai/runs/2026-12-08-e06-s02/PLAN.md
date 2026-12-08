@@ -17,7 +17,7 @@ The Product Owner approved the full issue #3 implementation plan and execution s
 | Operator | DB-2.3-test-fix | Inject a migration refusal against the reused QA build and verify cleanup. | dispatch | done | 5e75d900 |
 | Review | DB-2.3-review-fix | Verify accepted phase review findings. | dispatch | done | e49433dd |
 | Readiness | DB-3.1 | Freeze connectivity-only readiness, recovery and draining on unchanged service code. | dispatch | done | e76a8e63 |
-| Readiness | DB-3.2 | Verify generation/floor and permissions with the real application process, including recovery without restart. | dispatch | in-progress | |
+| Readiness | DB-3.2 | Verify generation/floor and permissions with the real application process, including recovery without restart. | dispatch | done | fac14c4e |
 | Release | DB-4.1 | Verify the A/B/C matrix, transition binary at B and C, both reversible cycles and refusal of irreversible Down. | dispatch | pending | |
 | Release | DB-4.2 | Restore pre-upgrade data, privileges, old reader and readiness on an isolated cluster. Exercise failed and unsafe targets. | dispatch | pending | |
 | Delivery | DB-5.1 | Prove trusted-baseline immutability and generator controls, integrate CI/OM, verify documentation and apply both capability Deltas. | dispatch | pending | |

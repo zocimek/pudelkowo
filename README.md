@@ -32,7 +32,7 @@ From the checkout root, install the Node version from [.nvmrc](.nvmrc) and run `
    npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
    ```
 
-3. Verify the probes from a third terminal. Set `api_url` to the address you used above. Both requests should return HTTP 200.
+3. Verify the probes from a third terminal. Set `api_url` to the address you used above. Both requests should return HTTP 200. Liveness reports that the process is running. Readiness also requires a serving process, a reachable database and a schema generation and revision supported by the binary. The runtime login needs SELECT on `pudelkowo.schema_compatibility` and `pudelkowo.goose_db_version`.
 
    ```sh
    api_url=http://127.0.0.1:8080
@@ -44,13 +44,13 @@ From the checkout root, install the Node version from [.nvmrc](.nvmrc) and run `
 
 The [service settings](backend/internal/service/settings.go) are read at startup. Keep the listener on loopback for local development.
 
-| Setting | Default | Accepted values |
-| --- | --- | --- |
-| `HTTP_ADDR` | `127.0.0.1:8080` | IP address with a nonzero port. The QA launcher uses an internal exception for `127.0.0.1:0`. |
-| `DATABASE_URL` | Required | Valid `postgres://` or `postgresql://` connection URL with a host and database name. |
-| `DB_MAX_CONNS` | `4` | Integer from 1 through 64. |
-| `DB_PING_TIMEOUT` | `2s` | Go duration greater than zero and at most `1m`. |
-| `SHUTDOWN_TIMEOUT` | `5s` | Go duration greater than zero and at most `1m`. |
+| Setting            | Default          | Accepted values                                                                                                                      |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `HTTP_ADDR`        | `127.0.0.1:8080` | IP address with a nonzero port. The QA launcher uses an internal exception for `127.0.0.1:0`.                                        |
+| `DATABASE_URL`     | Required         | Valid `postgres://` or `postgresql://` connection URL with a host and database name.                                                 |
+| `DB_MAX_CONNS`     | `4`              | Integer from 1 through 64.                                                                                                           |
+| `DB_PING_TIMEOUT`  | `2s`             | Overall readiness deadline for connection acquisition, ping and schema checks. Use a Go duration greater than zero and at most `1m`. |
+| `SHUTDOWN_TIMEOUT` | `5s`             | Go duration greater than zero and at most `1m`.                                                                                      |
 
 ### Recover a stalled schema migration
 
@@ -161,7 +161,7 @@ dev_compose exec -T postgres psql -v ON_ERROR_STOP=1 -U pudelkowo -d pudelkowo \
   -Atc 'SELECT value FROM dev_rehearsal_sentinel'
 ```
 
-Pause PostgreSQL in this checkout while leaving the API running. The pause retains the Docker-assigned port and exercises the database ping timeout. Expect HTTP 200 from liveness and HTTP 503 from readiness. Unpause the database, then wait for PostgreSQL and retry readiness until it returns HTTP 200 on the same API address. Read the sentinel again. If interrupted after pausing, run the unpause command before continuing.
+Pause PostgreSQL in this checkout while leaving the API running. The pause retains the Docker-assigned port and exercises the readiness deadline during the database ping. Expect HTTP 200 from liveness and HTTP 503 from readiness. Unpause the database, then wait for PostgreSQL and retry readiness until it returns HTTP 200 on the same API address. Read the sentinel again. If interrupted after pausing, run the unpause command before continuing.
 
 ```sh
 dev_compose pause postgres

@@ -45,16 +45,9 @@ func migrationURL(t *testing.T, dsn, user, password, name string) string {
 
 func assertStateAt(t *testing.T, ctx context.Context, conn *pgx.Conn, expected []int64, fixture, expanded bool) {
 	t.Helper()
-	var actual []int64
-	var applied bool
+	assertHistoryAndObjects(t, ctx, conn, expected, fixture)
 	var generation int
 	var tableExists, columnExists bool
-	requireOK(t, "read applied history", conn.QueryRow(ctx, `
-SELECT array_agg(version_id ORDER BY id), bool_and(is_applied)
-FROM pudelkowo.goose_db_version`).Scan(&actual, &applied))
-	if !slices.Equal(actual, expected) || !applied {
-		t.Fatalf("history = %v (all applied: %t), want %v", actual, applied, expected)
-	}
 	requireOK(t, "inspect schema state", conn.QueryRow(ctx, `
 SELECT (SELECT generation FROM pudelkowo.schema_compatibility),
        to_regclass('rehearsal.sentinel') IS NOT NULL,
@@ -63,6 +56,18 @@ SELECT (SELECT generation FROM pudelkowo.schema_compatibility),
                  AND column_name = 'annotation' AND data_type = 'text' AND is_nullable = 'YES')`).Scan(&generation, &tableExists, &columnExists))
 	if generation != 1 || tableExists != fixture || columnExists != expanded {
 		t.Fatalf("schema = (%d, %t, %t), want (1, %t, %t)", generation, tableExists, columnExists, fixture, expanded)
+	}
+}
+
+func assertHistoryAndObjects(t *testing.T, ctx context.Context, conn *pgx.Conn, expected []int64, fixture bool) {
+	t.Helper()
+	var actual []int64
+	var applied bool
+	requireOK(t, "read applied history", conn.QueryRow(ctx, `
+SELECT array_agg(version_id ORDER BY id), bool_and(is_applied)
+FROM pudelkowo.goose_db_version`).Scan(&actual, &applied))
+	if !slices.Equal(actual, expected) || !applied {
+		t.Fatalf("history = %v (all applied: %t), want %v", actual, applied, expected)
 	}
 	var objects []string
 	var owned bool

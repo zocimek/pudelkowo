@@ -6,12 +6,18 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/zocimek/pudelkowo/backend/db"
 )
 
 // buildRehearsalRelease compiles the service with a frozen fixture contract in
@@ -32,6 +38,8 @@ func buildRehearsalRelease(t *testing.T, ctx context.Context, release, bundle st
 		requireOK(t, "read "+source, err)
 		requireOK(t, "stage "+dest, os.WriteFile(filepath.Join(stage, dest), bytes, 0o600))
 	}
+	bindings := filepath.Join("testdata/release", release, "fixturequeries")
+	requireOK(t, "stage frozen typed fixture reader", os.CopyFS(filepath.Join(stage, "internal/fixturequeries"), os.DirFS(bindings)))
 	migrations := filepath.Join(stage, "db", "migrations")
 	requireOK(t, "replace only the scratch module's embedded migrations", os.RemoveAll(migrations))
 	requireOK(t, "stage the chosen rehearsal bundle", os.CopyFS(migrations, os.DirFS(bundle)))
@@ -114,4 +122,60 @@ func assertRehearsalSentinel(t *testing.T, ctx context.Context, binary, runtimeD
 	if result.output != expected+"\n" {
 		t.Fatalf("fixture read returned %q, want %q", result.output, expected)
 	}
+}
+
+const (
+	rehearsalMigrator = "rehearsal_migrator"
+	rehearsalPassword = "rehearsal-migrator-fixture-only"
+	originalSentinel  = "original release sentinel"
+)
+
+func provisionRehearsal(t *testing.T, ctx context.Context, admin *pgx.Conn) {
+	t.Helper()
+	for _, path := range []string{"../db/bootstrap/schema.sql", "../db/testdata/bootstrap/schema.sql"} {
+		schema, err := os.ReadFile(path)
+		requireOK(t, "read "+path, err)
+		_, err = admin.Exec(ctx, string(schema))
+		requireOK(t, "apply "+path, err)
+	}
+	for _, statement := range []string{
+		"CREATE ROLE " + rehearsalMigrator + " LOGIN PASSWORD '" + rehearsalPassword + "'",
+		"GRANT pudelkowo_owner TO " + rehearsalMigrator + " WITH INHERIT FALSE",
+		"CREATE ROLE " + runtimeUser + " LOGIN PASSWORD '" + runtimePassword + "' IN ROLE pudelkowo_runtime",
+	} {
+		_, err := admin.Exec(ctx, statement)
+		requireOK(t, "provision distinct rehearsal logins", err)
+	}
+}
+
+func rehearsalBundle(t *testing.T) string {
+	t.Helper()
+	bundle := t.TempDir()
+	production, err := fs.Sub(db.Files, "migrations")
+	requireOK(t, "open production migrations", err)
+	requireOK(t, "copy the exact embedded production stream", os.CopyFS(bundle, production))
+	return bundle
+}
+
+func previousRehearsalBundle(t *testing.T) string {
+	t.Helper()
+	bundle := rehearsalBundle(t)
+	const baseRevision = "20261208000100_fixture_sentinel.sql"
+	a, err := os.ReadFile("../db/testdata/migrations/" + baseRevision)
+	requireOK(t, "read frozen fixture A", err)
+	requireOK(t, "stage fixture A", os.WriteFile(filepath.Join(bundle, baseRevision), a, 0o600))
+	return bundle
+}
+
+func runRehearsalOperator(ctx context.Context, binary, migratorDSN string, target int64) processResult {
+	command := exec.CommandContext(ctx, binary, "--target", strconv.FormatInt(target, 10))
+	command.Env = append(os.Environ(), "MIGRATOR_DATABASE_URL="+migratorDSN)
+	output, err := command.CombinedOutput()
+	return processResult{string(output), err}
+}
+
+func seedRehearsalA(t *testing.T, ctx context.Context, admin *pgx.Conn) {
+	t.Helper()
+	_, err := admin.Exec(ctx, "INSERT INTO rehearsal.sentinel (id, value) VALUES (7, $1), (12, 'second original row')", originalSentinel)
+	requireOK(t, "seed fixture A", err)
 }

@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -176,31 +175,10 @@ WHERE has_table_privilege(relation.name, privilege.name)`).Scan(&metadataPrivile
 		service.expectStatus(t, ctx, "/readyz", http.StatusOK)
 	}
 	assertFixture(fixture, false)
-	transitionBin, _ := buildRehearsalRelease(t, ctx, "transition", bundle)
-	runtimeDSN := migrationURL(t, dsn, runtimeUser, runtimePassword, "transition-service")
-	transition := startRehearsalService(t, ctx, transitionBin, runtimeDSN)
-	transition.expectStatus(t, ctx, "/livez", http.StatusOK)
-	transition.expectStatus(t, ctx, "/readyz", http.StatusServiceUnavailable)
-	if result := readRehearsalSentinel(ctx, transitionBin, runtimeDSN); result.err == nil ||
-		!strings.Contains(result.output, "SQLSTATE 42703") {
-		t.Fatalf("transition query at A = %+v, want undefined expansion column", result)
-	}
 	requireOK(t, "apply fixture B", migration.Up(ctx, *config, os.DirFS(bundle), migration.Revision(expansion)))
 	assertFixture(expansion, true)
-	exec("UPDATE rehearsal.sentinel SET annotation = 'known annotation' WHERE id = 7")
-	transition.waitForReady(t, ctx)
-	assertRehearsalSentinel(t, ctx, transitionBin, runtimeDSN, "known annotation")
-	exec("UPDATE pudelkowo.schema_compatibility SET generation = 2")
-	transition.waitForReady(t, ctx)
-	assertRehearsalSentinel(t, ctx, transitionBin, runtimeDSN, "known annotation")
-	unavailable()
-	exec("UPDATE pudelkowo.schema_compatibility SET generation = 1")
-	service.waitForReady(t, ctx)
-
 	requireOK(t, "reverse fixture B", migration.RehearseDown(ctx, *config, os.DirFS(bundle), migration.Revision(fixture)))
 	assertFixture(fixture, false)
-	transition.expectStatus(t, ctx, "/readyz", http.StatusServiceUnavailable)
 	requireOK(t, "reapply fixture B", migration.Up(ctx, *config, os.DirFS(bundle), migration.Revision(expansion)))
 	assertFixture(expansion, true)
-	transition.waitForReady(t, ctx)
 }

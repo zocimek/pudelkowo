@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/zocimek/pudelkowo/backend/internal/fixturequeries"
 	"github.com/zocimek/pudelkowo/backend/internal/service"
 )
 
@@ -27,8 +28,8 @@ func main() {
 		os.Exit(1)
 	}
 	defer conn.Close(ctx)
-	var value string
-	if err := conn.QueryRow(ctx, service.RehearsalQuery, 7).Scan(&value); err != nil {
+	value, err := fixturequeries.New(conn).ReadSentinel(ctx, 7)
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "read fixture sentinel:", err)
 		os.Exit(1)
 	}

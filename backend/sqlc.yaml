@@ -12,3 +12,44 @@ sql:
         out: internal/dbmeta/metaqueries
         sql_package: pgx/v5
         omit_unused_structs: true
+  # Frozen rehearsal readers use explicit release snapshots and stay in Go testdata.
+  - engine: postgresql
+    schema:
+      - db/bootstrap/schema.sql
+      - db/testdata/bootstrap/schema.sql
+      - db/migrations
+      - db/testdata/migrations/20261208000100_fixture_sentinel.sql
+    queries: integration/testdata/release/previous/queries.sql
+    gen:
+      go:
+        package: fixturequeries
+        out: integration/testdata/release/previous/fixturequeries
+        sql_package: pgx/v5
+        omit_unused_structs: true
+  - engine: postgresql
+    schema:
+      - db/bootstrap/schema.sql
+      - db/testdata/bootstrap/schema.sql
+      - db/migrations
+      - db/testdata/migrations
+    queries: integration/testdata/release/transition/queries.sql
+    gen:
+      go:
+        package: fixturequeries
+        out: integration/testdata/release/transition/fixturequeries
+        sql_package: pgx/v5
+        omit_unused_structs: true
+  - engine: postgresql
+    schema:
+      - db/bootstrap/schema.sql
+      - db/testdata/bootstrap/schema.sql
+      - db/migrations
+      - db/testdata/migrations
+      - db/testdata/contraction
+    queries: integration/testdata/release/successor/queries.sql
+    gen:
+      go:
+        package: fixturequeries
+        out: integration/testdata/release/successor/fixturequeries
+        sql_package: pgx/v5
+        omit_unused_structs: true

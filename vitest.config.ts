@@ -11,6 +11,7 @@ export default defineConfig({
       provider: 'v8',
       include: [
         'src/**/*.{ts,tsx}',
+        'tools/openapi/assert-wire.mjs',
         '.ai/scripts/test-env-config.mjs',
         '.ai/scripts/dev-env-config.mjs',
         '.ai/scripts/local-postgres.mjs',

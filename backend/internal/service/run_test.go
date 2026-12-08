@@ -111,8 +111,9 @@ func TestRunStartsAndStopsWithAnUnreachableDatabase(t *testing.T) {
 	if pool == nil {
 		t.Fatal("pool construction required a database connection")
 	}
-	assertHTTPResponse(t, startRequest(t, listener, "/livez"), http.StatusOK, "ok\n")
-	assertHTTPResponse(t, startRequest(t, listener, "/readyz"), http.StatusServiceUnavailable, "unavailable\n")
+	assertHTTPResponse(t, startRequest(t, listener, http.MethodGet, "/livez"), http.StatusOK, "ok\n")
+	assertHTTPResponse(t, startRequest(t, listener, http.MethodGet, "/readyz"), http.StatusServiceUnavailable, "unavailable\n")
+	assertHTTPResponse(t, startRequest(t, listener, http.MethodPost, "/fixture/1"), http.StatusNotFound, "{\"message\":\"Not Found\"}\n")
 	stop()
 	if status := await(t, exit); status != 0 {
 		t.Fatalf("service exited with %d, want 0", status)
@@ -161,7 +162,7 @@ func TestDrainWithdrawsReadinessBeforePendingPingCompletes(t *testing.T) {
 	go func() {
 		done <- serve(ctx, listener, probes, func() { close(poolClosed) }, time.Second)
 	}()
-	request := startRequest(t, listener, "/readyz")
+	request := startRequest(t, listener, http.MethodGet, "/readyz")
 	requestContext := await(t, pending)
 	stop()
 	await(t, listener.closed)
@@ -197,7 +198,7 @@ func TestShutdownCancelsRequestsAtDrainDeadline(t *testing.T) {
 	go func() {
 		done <- serve(ctx, listener, probes, func() { close(poolClosed) }, budget)
 	}()
-	startRequest(t, listener, "/readyz")
+	startRequest(t, listener, http.MethodGet, "/readyz")
 	await(t, pending)
 	start := time.Now()
 	stop()
@@ -229,7 +230,7 @@ func TestShutdownDeadlineBoundsPoolCloseAfterCleanDrain(t *testing.T) {
 			<-release
 		}, 30*time.Millisecond)
 	}()
-	assertHTTPResponse(t, startRequest(t, listener, "/livez"), http.StatusOK, "ok\n")
+	assertHTTPResponse(t, startRequest(t, listener, http.MethodGet, "/livez"), http.StatusOK, "ok\n")
 	stop()
 	await(t, closeStarted)
 	if err := await(t, done); err == nil || err.Error() != "shutdown deadline exceeded" {
@@ -248,7 +249,7 @@ func TestShutdownReportsListenerCloseFailure(t *testing.T) {
 	go func() {
 		done <- serve(ctx, closingErrorListener{listener}, probes, func() { close(poolClosed) }, time.Second)
 	}()
-	assertHTTPResponse(t, startRequest(t, listener, "/livez"), http.StatusOK, "ok\n")
+	assertHTTPResponse(t, startRequest(t, listener, http.MethodGet, "/livez"), http.StatusOK, "ok\n")
 	stop()
 	if err := await(t, done); err == nil || err.Error() != "HTTP listener did not shut down cleanly" {
 		t.Fatalf("shutdown got %v, want redacted listener close error", err)
@@ -291,7 +292,7 @@ func (l *pipeListener) Close() error {
 
 func (l *pipeListener) Addr() net.Addr { return &net.TCPAddr{} }
 
-func startRequest(t *testing.T, listener *pipeListener, path string) net.Conn {
+func startRequest(t *testing.T, listener *pipeListener, method, path string) net.Conn {
 	t.Helper()
 	client, server := net.Pipe()
 	t.Cleanup(func() {
@@ -306,7 +307,7 @@ func startRequest(t *testing.T, listener *pipeListener, path string) net.Conn {
 	case <-time.After(2 * time.Second):
 		t.Fatal("server did not accept the test connection")
 	}
-	if _, err := io.WriteString(client, "GET "+path+" HTTP/1.1\r\nHost: local\r\nConnection: close\r\n\r\n"); err != nil {
+	if _, err := io.WriteString(client, method+" "+path+" HTTP/1.1\r\nHost: local\r\nConnection: close\r\n\r\n"); err != nil {
 		t.Fatal(err)
 	}
 	return client

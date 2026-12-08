@@ -53,3 +53,7 @@ Independent claude-opus-5-5 approved phase 3 at fac14c4. The original Frozen by 
 ## DB-4.1 checkpoint
 
 Completed DB-4.1 at b0f3dcee81d5c2849bceefdbd3d5414eea510371092be946024ecd3c22b48371. Checks: Pinned PostgreSQL 18.7 and the same three actual service processes. At A readiness was 200/503/503, at B 200/200/503, at C 503/200/200. Original reader at expanded B and transition/successor typed sqlc reads returned fixed expected values. Conductor independently repeated the actual test (5.42 s). B/A/B and C/B/C, stale operator, injected transactional fault P0041 and irreversible Down P0001 preserved expected history, inventory and original rows. Clean generation and rejected incompatible successor query verified. check:go 280/280; full integration passed. Review: phase 4 independent review follows DB-4.2. Open items: isolated pre-upgrade restore and failed target controls next. Next: DB-4.2.
+
+## DB-4.2 checkpoint
+
+Completed DB-4.2 at e99f8fa6f9d0edcbfe50b9ceab1e889d11f30616090a3fb6822aebae9fbf2cad. Checks: PostgreSQL 18.7 isolated restore and corrupt archive rollback passed; Go integration passed in 46.155s and unit coverage 280/280. Review: Opus requested updated evidence and targeted corrections. Open items: Re-run exact reviewed content and strengthen endpoint and ACL checks, correct timeout documentation. Next: DB-4.2-review-fix.

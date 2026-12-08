@@ -54,7 +54,7 @@ Run the commands in [the pipeline configuration](.ai/agentic.config.json) in ord
 3. `npm run test:storybook`
 4. `npm run check:go`
 
-Run `npm run build` for application changes. For service or QA lifecycle changes also run `npm run test:go:integration` and `node .ai/scripts/test-env-check.mjs` with Docker available. CI runs both in [the separate service process job](.github/workflows/check.yml). The Go gate needs a native C compiler with cgo enabled for race tests and HTTPS access to `vuln.go.dev` for the vulnerability check.
+Run `npm run build` for application changes. For service or QA lifecycle changes also run `npm run test:go:integration` and `node .ai/scripts/test-env-check.mjs` with Docker available. CI runs both in [the separate service process job](.github/workflows/check.yml). The Go gate needs a native C compiler with cgo enabled for race tests and HTTPS access to `vuln.go.dev` for the vulnerability check. It also needs access to the configured Go module proxy when downloading the pinned tools.
 
 ## Shared browser QA
 

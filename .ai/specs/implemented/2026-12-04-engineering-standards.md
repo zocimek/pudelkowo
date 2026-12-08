@@ -19,7 +19,7 @@ The shell already has strict TypeScript, typed Polish and English catalogs, hash
 
 ## Goals and Non-Goals
 
-Keep one browser application understandable to a contributor who knows React. Keep execution deterministic, give children actionable feedback in their language, and minimize the data the application handles. Prefer a local function, component, or typed record until a concrete caller requires a shared abstraction. This proposal covers engineering practice. It does not settle contest semantics, add services, or assess legal compliance.
+Keep one browser application understandable to a contributor who knows React. Keep execution deterministic, give children actionable feedback in their language, and minimize the data the application handles. Prefer a local function, component, or typed record until a concrete caller requires a shared abstraction. This proposal covers engineering practice. Contest semantics, service scope and legal compliance have separate owners.
 
 ## Proposed Design
 
@@ -37,7 +37,7 @@ Apply each rule at the boundary where its failure can be observed.
 
 ### Go development service
 
-- Keep the binary entry point a mechanical delegate to the testable service runner. Compose settings, pool and HTTP routes through explicit constructors. Validate typed settings before opening listeners and keep database URLs out of error messages. Review liveness, readiness and graceful shutdown at the service boundary. [Service module](../../../backend)
+- Keep the binary entry point a mechanical delegate to the testable service runner. Compose settings, pool and HTTP routes through explicit constructors. Validate typed settings before opening listeners and report the failing setting by name. Use allowlisted structured logs and keep credentials out of tracked files, HTTP responses, and logs. Review liveness, readiness and graceful shutdown at the service boundary. [Service module](../../../backend) · [Baseline configuration](../2026-12-04-full-stack-development-baseline.md)
 - Apply the per-file unit coverage target to new testable logic. The Go gate enforces 100% native statement coverage and reports function-level statement counts. Branch, function and line coverage are separate metrics. Record their measurement limits and assert observable outcomes for errors, short circuits, boundaries and recovery. The mechanical `cmd/service/main.go` delegate is the sole entry-point exclusion while it forwards only the runner's exit status. [Coverage gate](../../../tools/go-checks/check.sh) · [Threshold configuration](../../../backend/.testcoverage.yml)
 - Keep the pinned formatting, vet, lint, unit, native race and vulnerability checks in the normal Go gate. Exercise refusal, timeout, readiness recovery and shutdown in the separate PostgreSQL process suite. Rehearse checkout ownership and data retention when changing the local stack or QA launchers. [Validation commands](../../../SDLC.md#validation) · [Contributor setup](../../../README.md#run-the-development-api-and-database)
 

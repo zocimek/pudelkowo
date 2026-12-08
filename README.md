@@ -18,7 +18,7 @@ Open the local address printed by Vite. Choose **PL** or **EN** to change the in
 
 From the checkout root, install the Node version from [.nvmrc](.nvmrc) and run `npm ci`. Use the Go version in [backend/go.mod](backend/go.mod), Docker with Compose v2, and a running Docker daemon. Check the installed tools with `node --version`, `(cd backend && go version)`, `docker compose version` and `docker info`. Docker pulls the PostgreSQL image pinned in [compose.yaml](compose.yaml). The local recipe was checked on Compose v5.4.0.
 
-Paste this setup block in every terminal from the same checkout root before running the developer commands. The physical checkout path determines the project name. Compose assigns a free loopback database port. The checkout keeps its local password in a private, ignored file. Keep that file with the checkout while its named volume exists because PostgreSQL applies the password only when initializing an empty volume.
+Run this setup block from the same checkout root in each POSIX shell (sh, bash or zsh) that will use the developer commands. The physical checkout path determines the project name. Compose assigns a free loopback database port. The checkout keeps its local password in a private, ignored file. Keep that file with the checkout while its named volume exists because PostgreSQL applies the password only when initializing an empty volume. If the file was lost and the API remains unready because PostgreSQL rejects its password, restore the original file with mode `0600` and restart the API.
 
 ```sh
 node --input-type=module -e '
@@ -50,7 +50,7 @@ dev_compose() {
    dev_compose port postgres 5432
    ```
 
-2. Build and run the API in a foreground terminal. Use `8080` for the first checkout and `8081` for the second. If a port is occupied, choose a free port and use it in the checks below. The settings and defaults live in [settings.go](backend/internal/service/settings.go).
+2. Build and run the API in a foreground terminal with an explicit nonzero port. Use `8080` for the first checkout and `8081` for the second. If a port is occupied, choose a free port and use it in the checks below. The settings and defaults live in [settings.go](backend/internal/service/settings.go).
 
    ```sh
    api_port=8080
@@ -99,16 +99,17 @@ dev_compose exec -T postgres pg_isready -h 127.0.0.1 -U pudelkowo -d pudelkowo
 curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/readyz"
 ```
 
-To stop development, press Ctrl+C in the Vite and API terminals and run `dev_compose down` from that checkout. This removes its container and network and retains its named volume. Keep the password file. Adding `--volumes` deletes the database data. To check isolation, start a second worktree with its own ports beside the first. Stop the second and repeat the first worktree's web, probe and sentinel checks. If the first worktree also has a running QA environment, verify its descriptor URLs still respond.
+To stop development, press Ctrl+C in the Vite and API terminals and run `dev_compose down` from that checkout. This removes its container and network and retains its named volume. Before deleting a checkout, stop its QA and developer environments and save a private copy of the password if retaining the volume. If the database is disposable, `dev_compose down --volumes` permanently deletes it and allows PostgreSQL to initialize from the current password on the next startup.
+
+To check isolation, start a second worktree with its own ports beside the first. Stop the second and repeat the first worktree's web, probe and sentinel checks. If the first worktree also has a running QA environment, verify its descriptor URLs still respond.
 
 To roll back the baseline, stop QA and development from each checkout that owns them before changing the source. Keep the developer volume and password. In the rollback branch revert the service and validation wiring together. Run the standalone frontend build and verify the direct exercise link, Progress, Back and a locale change with the API stopped.
 
 ### Run the checkout-owned QA environment
 
-Use the repository launchers from the checkout root. The first launch can install dependencies and build both programs. A repeat launch reuses the healthy environment when its build, settings and freshness still match. The launchers print the descriptor path and web URL. Inspect the descriptor for the loopback web and API URLs, API readiness path, and PostgreSQL host and port. Its database URL contains a password variable reference. The disposable credential lives in the ignored file identified by `credentialsFile`. Keep that file and the ownership records private.
+Use the repository launchers from the checkout root. The first launch can install dependencies and build both programs. To verify reuse, run the launcher again and confirm that the descriptor still reports the same run ID and URLs. The launcher reuses a healthy environment when its build, settings and freshness still match. The launchers print the descriptor path and web URL. Inspect the descriptor for the loopback web and API URLs, API readiness path, and PostgreSQL host and port. Its database URL contains a password variable reference. The disposable credential lives in the ignored file identified by `credentialsFile`. Keep that file and the ownership records private.
 
 ```sh
-sh .ai/scripts/test-env-up.sh
 sh .ai/scripts/test-env-up.sh
 ```
 
@@ -116,7 +117,7 @@ Open `baseUrl` with the configured browser provider and check the API at the des
 
 When finished, run `sh .ai/scripts/test-env-down.sh` from the same checkout. Teardown uses checkout ownership and the `local.pudelkowo.qa-run` Docker label to remove the disposable database, volume and network. The developer volume and password remain available.
 
-If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry the launcher or run teardown. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting. Start the developer API with an explicit nonzero port.
+If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry the launcher or run teardown. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting.
 
 ## Build and verify
 

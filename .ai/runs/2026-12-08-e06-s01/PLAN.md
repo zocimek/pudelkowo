@@ -15,8 +15,8 @@ Branch: review/e06-s01-phase-1
 | Verification | 3.1 | Enforce pinned Go checks, unit coverage and separate Docker CI | dispatch | done | 5e92747 |
 | Verification | 3.2 | Integrate checkout-owned startup, reuse, partial failure and teardown with native QA | dispatch | done | d7181f5 |
 | Verification | 3.2-review-fix | Resolve lifecycle findings and verify cleanup failures | dispatch | done | 7bbf5c0 |
-| Rehearsal | 4.1 | Document the supported workflow and rehearse it from a second clean worktree | dispatch | todo | — |
-| Archive | 5.1 | Apply the verified development-environment Delta and complete final acceptance | dispatch | todo | — |
+| Rehearsal | 4.1 | Document the supported workflow and rehearse it from a second clean worktree | dispatch | done | 5ff2752 |
+| Archive | 5.1 | Apply the verified development-environment Delta and complete final acceptance | dispatch | done | 4d6d74a |
 
 ## Acceptance and dependencies
 
@@ -45,3 +45,5 @@ Step 1.1 selects only the two guest deployment cases for the expanded browser ma
 Phase 3 passed incremental Opus review on 7bbf5c0. Checkpoint 675e9bf records the completed validation. Phase 4.1 is in progress.
 
 4.1 documentation landed at 4301bfc. The independent clean operator is following that README beside the first checkout. Phase 3 minor refinements integrated at 3f69e99 and passed full lifecycle, check and build.
+
+4.1 completed with a clean operator rehearsal, source rollback and independent Opus approval. 5.1 archived the two verified requirements at 4d6d74a. Documentation follow-ups fe7c500 and 96ecdf9 clarified credential recovery and all five public API settings. Final integrated gates, re-review and owner QA are tracked on PR #57.

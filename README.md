@@ -139,7 +139,7 @@ npm run build
 npm run preview
 ```
 
-Use `npm run format` to apply the shared style. Install the Playwright browsers before the first browser run. Run the [configured delivery checks](SDLC.md#validation) in order, then run the production build. For service or QA lifecycle changes also run the separate Docker checks from that section.
+Use `npm run format` to apply the shared style. Prepare the checkout as shown below, run the [configured delivery checks](SDLC.md#validation) in order, then run the production build. For service or QA lifecycle changes also run the separate Docker checks from that section.
 
 | Command | What it verifies |
 | --- | --- |
@@ -152,10 +152,50 @@ The unit gate includes unimported TypeScript and TSX files under `src/`. Exclusi
 
 The build type-checks the source and writes static assets to `dist/`. Relative assets and hash routes support subdirectory hosting. A URL ending in `#/exercise/mineral-label` opens the exercise-detail shell directly. The [guest deployment tests](tests/storybook/guest-deployment.spec.ts) in `npm run test:storybook` verify both guest journeys with the production build at `/pudelkowo/`.
 
+### Prepare a clean checkout for validation
+
+Use the Node version in [.nvmrc](.nvmrc) and the Go version in [backend/go.mod](backend/go.mod). Run from the checkout root.
+
 ```sh
+npm ci
+npm run audit:dependencies
 npx playwright install chromium firefox webkit
-npm run test:e2e
+npm run install:api:tools
 ```
+
+On Linux CI, pass `--with-deps` to the same Playwright install command. The OpenAPI fixture reuses the installed Chromium. For fixture-only work, `npx playwright install chromium` is sufficient. On macOS Codex with the seatbelt sandbox, obtain native browser approval before launching browser checks.
+
+The audit checks both npm lockfiles including development dependencies. The [tool installer](tools/openapi/toolchain.sh) verifies the SHA-256 checksum of the pinned oasdiff archive, installs the pinned Go generator and runs a separate clean install of the [TypeScript generator package](tools/openapi-typescript/package.json). The published generator needs a TypeScript 5 peer. The root package keeps the TypeScript 7 compiler and typed HTTP client. The [dependency updater](.github/dependabot.yml) covers both npm directories.
+
+### Verify the OpenAPI fixture
+
+After editing the fixture, regenerate both outputs from the checkout root.
+
+```sh
+npm run generate:api:go
+npm run generate:api:ts
+```
+
+Delete files that the generators no longer write in `backend/internal/contractfixture/generated/` and `tests/fixtures/openapi/generated/`. The drift check reports leftover files as deletions. Commit the fixture and generated changes together.
+
+Run the gate from a clean working tree with the PR base available locally. It regenerates both outputs in detached worktrees and compares them with the current commit. Set `API_BASE_REF` to compare with a fetched PR base other than the default `origin/main`.
+
+```sh
+npm run check:api
+```
+
+Run `npm run test:api:http` to repeat the Go wire matrix and typed HTTP client checks. Run `npm run test:api:browser` to repeat the same-origin credential check on an isolated loopback port. These commands start their own fixture and require no database or shared QA preview.
+
+Run `npm run metadata:api` to inspect installed tool versions. To also report the fixture build metadata and the selected decoder, build the test binary and pass its absolute path.
+
+```sh
+fixture_metadata=$(mktemp -d)
+(cd backend && GOTOOLCHAIN=go1.27.4 go test -c -o "$fixture_metadata/fixture.test" ./internal/contractfixture)
+npm run metadata:api -- "$fixture_metadata/fixture.test"
+rm -rf "$fixture_metadata"
+```
+
+See the [contributor capability](.ai/specs/capabilities/openapi-contract-verification.md) for compatibility controls and coverage scope.
 
 ### Explore the app with agent-browser
 

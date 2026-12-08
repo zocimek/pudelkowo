@@ -160,17 +160,7 @@ func TestOperatorSerializesReleaseProcesses(t *testing.T) {
 	requireOK(t, "append next-revision fixtures to newer bundle", os.CopyFS(newer, os.DirFS("../db/testdata/migrations")))
 
 	start := func(name, bundle string, target int64) <-chan processResult {
-		t.Helper()
-		command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestMigrationOperatorProcess$")
-		command.Env = append(os.Environ(), "FIXTURE_MIGRATION_BUNDLE="+bundle,
-			"FIXTURE_MIGRATION_TARGET="+strconv.FormatInt(target, 10),
-			"MIGRATOR_DATABASE_URL="+migrationURL(t, dsn, "race_migrator", "race-fixture-only", name))
-		done := make(chan processResult, 1)
-		go func() {
-			output, err := command.CombinedOutput()
-			done <- processResult{string(output), err}
-		}()
-		return done
+		return startOperator(t, ctx, migrationURL(t, dsn, "race_migrator", "race-fixture-only", name), bundle, target)
 	}
 
 	for _, newerFirst := range []bool{false, true} {
@@ -242,6 +232,19 @@ WHERE application_name = $1 AND query LIKE 'SELECT pg_try_advisory_lock(%'`)
 	execSQL("INSERT INTO pudelkowo.goose_db_version (version_id, is_applied) VALUES (20261208009900, true), (20261208009901, true)")
 	assertProcess(t, <-start("unknown", newer, expansion), "unknown revisions [20261208009900 20261208009901]")
 	assertStateAt(t, ctx, admin, []int64{0, initial, expansion, 20261208009900, 20261208009901}, true, true)
+}
+
+func startOperator(t *testing.T, ctx context.Context, dsn, bundle string, target int64) <-chan processResult {
+	t.Helper()
+	command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestMigrationOperatorProcess$")
+	command.Env = append(os.Environ(), "FIXTURE_MIGRATION_BUNDLE="+bundle,
+		"FIXTURE_MIGRATION_TARGET="+strconv.FormatInt(target, 10), "MIGRATOR_DATABASE_URL="+dsn)
+	done := make(chan processResult, 1)
+	go func() {
+		output, err := command.CombinedOutput()
+		done <- processResult{string(output), err}
+	}()
+	return done
 }
 
 type processResult struct {

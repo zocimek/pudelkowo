@@ -56,6 +56,12 @@ func run(ctx context.Context, config pgx.ConnConfig, files fs.FS, target Revisio
 	session := config.Copy()
 	session.Fallbacks = nil
 	session.RuntimeParams["search_path"] = "pg_catalog"
+	// Bound server-side cleanup when the operator loses its direct TCP session.
+	session.RuntimeParams["idle_in_transaction_session_timeout"] = "10s"
+	session.RuntimeParams["client_connection_check_interval"] = "1s"
+	session.RuntimeParams["tcp_keepalives_idle"] = "5"
+	session.RuntimeParams["tcp_keepalives_interval"] = "2"
+	session.RuntimeParams["tcp_keepalives_count"] = "3"
 	delete(session.RuntimeParams, "role")
 	db := stdlib.OpenDB(*session, stdlib.OptionBeforeConnect(once()))
 	db.SetMaxOpenConns(1)

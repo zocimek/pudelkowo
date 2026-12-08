@@ -87,6 +87,70 @@ The [service settings](backend/internal/service/settings.go) are read at startup
 | `DB_PING_TIMEOUT` | `2s` | Go duration greater than zero and at most `1m`. |
 | `SHUTDOWN_TIMEOUT` | `5s` | Go duration greater than zero and at most `1m`. |
 
+### Recover a stalled schema migration
+
+Use this procedure when the migration operator reports a lost session or another operator cannot acquire the migration lock. Use the reviewed binary and target for the database, and connect over direct TCP without transaction pooling. Each invocation has a two-minute deadline and waits up to ten seconds to acquire the lock. Record the start time and use a distinct `application_name` in the operator connection URL so the database session can be matched to the invocation.
+
+On PostgreSQL 18.7 on Linux the operator sets these parameters on its own session. The idle timeout covers a client that stops sending commands in an open transaction. While a statement is running, PostgreSQL checks for a socket failure reported by the kernel. TCP keepalives allow the kernel to detect an unresponsive peer. [PostgreSQL connection settings](https://www.postgresql.org/docs/18/runtime-config-connection.html#RUNTIME-CONFIG-CONNECTION-TCP) · [Client connection defaults](https://www.postgresql.org/docs/18/runtime-config-client.html#RUNTIME-CONFIG-CLIENT-STATEMENT)
+
+| Session parameter                     | Value      |
+| ------------------------------------- | ---------- |
+| `idle_in_transaction_session_timeout` | 10 seconds |
+| `client_connection_check_interval`    | 1 second   |
+| `tcp_keepalives_idle`                 | 5 seconds  |
+| `tcp_keepalives_interval`             | 2 seconds  |
+| `tcp_keepalives_count`                | 3 probes   |
+
+1. Connect with an authorized PostgreSQL operator account to the same database. In `psql`, inspect the granted migration lock. Match the login, application name, client address and backend start time to the failed invocation, then record its PID and backend start time. An empty result means there is no granted migration lock in this database.
+
+   ```sql
+   SELECT a.pid, a.backend_start, a.usename, a.application_name, a.client_addr,
+          a.state, a.xact_start, a.wait_event
+   FROM pg_catalog.pg_locks AS l
+   JOIN pg_catalog.pg_stat_activity AS a ON a.pid = l.pid
+   WHERE a.datname = current_database()
+     AND l.locktype = 'advisory' AND l.granted
+     AND l.classid = 0 AND l.objid = 4097083626 AND l.objsubid = 1;
+   ```
+
+2. If the lock still belongs to the confirmed failed invocation after its deadline, recheck the holder immediately before terminating it. In the same `psql` session, set `holder_pid` and `holder_started` with `\set` using the PID and backend start timestamp from step 1, with the timestamp quoted.
+
+   > **Warning:** Terminating the verified backend interrupts its current work and rolls back its open transaction. Confirm the invocation has failed before proceeding. If ownership is unclear or authorization is missing, escalate to the database owner.
+
+   ```sql
+   SELECT pg_catalog.pg_terminate_backend(a.pid, 2000) AS terminated
+   FROM pg_catalog.pg_locks AS l
+   JOIN pg_catalog.pg_stat_activity AS a ON a.pid = l.pid
+   WHERE a.datname = current_database()
+     AND l.locktype = 'advisory' AND l.granted
+     AND l.classid = 0 AND l.objid = 4097083626 AND l.objsubid = 1
+     AND a.pid = :'holder_pid'::integer
+     AND a.backend_start = :'holder_started'::timestamptz;
+   ```
+
+   Expect `t` or an empty result if that session has already gone away. Repeat the query from step 1 to confirm release. If termination times out and the lock remains, escalate to the database owner.
+
+3. Once the fault is resolved and the lock is free, run the same reviewed migration bundle and target with `MIGRATOR_DATABASE_URL` set in the operator's environment. From the checkout for that bundle, run the following with `reviewed_revision` set to the approved numeric target.
+
+   ```sh
+   (cd backend && go run ./cmd/migrate --target "$reviewed_revision")
+   ```
+
+   The operator validates history before applying any pending revisions and verifies it again before exiting. Expect exit status zero. In `psql`, compare the following results and the affected schema against the reviewed release.
+
+   ```sql
+   SELECT version_id, is_applied FROM pudelkowo.goose_db_version ORDER BY id;
+   SELECT generation FROM pudelkowo.schema_compatibility;
+   ```
+
+   If the operator rejects history or the state differs from the release, escalate to the database owner with the stage, revision and observed metadata. Keep the published migration files and database history intact.
+
+To reproduce active-query packet loss locally, run the Go integration suite with a Linux Docker engine whose kernel supports `netem`. The rehearsal installs `iproute2` and `socat` in a disposable relay container and grants that container `NET_ADMIN` on its isolated network. It measures PostgreSQL lock release while the relay drops traffic. The standard integration suite exercises backend termination and an idle transaction whose client stops receiving responses.
+
+```sh
+FIXTURE_MIGRATION_PACKET_LOSS=1 npm run test:go:integration
+```
+
 ### Rehearse outage, recovery and teardown
 
 Run the setup block in your control terminal. To verify that developer data survives, create a local sentinel and read it back. The expected query result is one row containing `retained`. Run the same SELECT after any stop or recovery check.

@@ -2,4 +2,4 @@ apis:
   interop@v1:
     root: ./openapi.yaml
     x-openapi-ts:
-      output: ../../../tests/fixtures/openapi/generated/schema.d.ts
+      output: ../../../tests/fixtures/openapi/generated/schema.ts

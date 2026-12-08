@@ -43,6 +43,7 @@ case "${1:-}" in
     mkdir -p "$bin"
     GOTOOLCHAIN="$go_version" GOBIN="$scratch" go install "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@$generator_version"
     mv "$scratch/oasdiff" "$scratch/oapi-codegen" "$bin/"
+    npm ci --include=dev --ignore-scripts --prefix tools/openapi-typescript
     ;;
   lint)
     "$bin/oasdiff" validate "$fixture/openapi.yaml" --fail-on WARN
@@ -57,6 +58,16 @@ case "${1:-}" in
     npm audit --include=dev --package-lock-only --prefix tools/openapi-typescript || status=1
     exit "$status"
     ;;
+  test-http)
+    scratch=$(mktemp -d)
+    trap 'rm -rf "$scratch"' EXIT
+    fixture_binary="$scratch/contractfixture.test"
+    (
+      cd backend
+      GOTOOLCHAIN="$go_version" go test -c -o "$fixture_binary" ./internal/contractfixture
+    )
+    PUDELKOWO_FIXTURE_BINARY="$fixture_binary" node --test tests/fixtures/openapi/success.test.mjs
+    ;;
   metadata)
     echo "oapi-codegen"
     "$bin/oapi-codegen" --version
@@ -70,6 +81,7 @@ case "${1:-}" in
     node node_modules/typescript/bin/tsc --version
     npm ls --depth=0 openapi-fetch
     cd backend
+    export GOTOOLCHAIN="$go_version"
     go version
     go env -json GOEXPERIMENT GOFLAGS
     go list -m all
@@ -80,7 +92,7 @@ case "${1:-}" in
     fi
     ;;
   *)
-    echo "Usage: $0 {install|lint|generate-go|audit|metadata [absolute-fixture-binary]}" >&2
+    echo "Usage: $0 {install|lint|generate-go|audit|test-http|metadata [absolute-fixture-binary]}" >&2
     exit 2
     ;;
 esac

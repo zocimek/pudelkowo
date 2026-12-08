@@ -46,11 +46,19 @@ case "${1:-}" in
     npm ci --include=dev --ignore-scripts --prefix tools/openapi-typescript
     ;;
   lint)
-    "$bin/oasdiff" validate "$fixture/openapi.yaml" --fail-on WARN
+    scratch=$(mktemp -d)
+    trap 'rm -rf "$scratch"' EXIT
+    echo '{}' > "$scratch/empty.yaml"
+    "$bin/oasdiff" --config "$scratch/empty.yaml" validate "$fixture/openapi.yaml" --allow-external-refs=false --fail-on WARN
     ;;
   generate-go)
+    cd "${2:-$root}"
     mkdir -p backend/internal/contractfixture/generated
     "$bin/oapi-codegen" --config "$fixture/oapi-codegen.yaml" "$fixture/openapi.yaml"
+    ;;
+  generate-ts)
+    cd "${2:-$root}"
+    node "$root/tools/openapi-typescript/node_modules/openapi-typescript/bin/cli.js" --redocly "$fixture/redocly.yaml"
     ;;
   audit)
     status=0
@@ -69,16 +77,17 @@ case "${1:-}" in
       cd backend
       export GOTOOLCHAIN="$go_version"
       go test -c -o "$fixture_binary" ./internal/contractfixture
-      if [[ "$1" == test-browser ]]; then
-        exit
-      fi
       go version
       go env -json GOEXPERIMENT GOFLAGS
       go version -m "$fixture_binary"
+      if [[ "$1" == test-browser ]]; then
+        exit
+      fi
       decoder=$(go list -f '{{range .GoFiles}}{{println .}}{{end}}' github.com/getkin/kin-openapi/openapi3filter |
         grep -E '^req_resp_decoder_jsonv[12]\.go$')
       PUDELKOWO_FIXTURE_JSON_DECODER="$decoder" PUDELKOWO_FIXTURE_SPEC="$root/$fixture/openapi.yaml" \
-        "$fixture_binary" -test.v -test.timeout=30s -test.run='^Test(RawWireMatrix|FixtureTransport)$'
+        go tool test2json "$fixture_binary" -test.v=test2json -test.timeout=30s \
+          -test.run='^Test(RawWireMatrix|FixtureTransport)$' | node "$root/tools/openapi/assert-wire.mjs"
     )
     export PUDELKOWO_FIXTURE_BINARY="$fixture_binary"
     if [[ "$1" == test-http ]]; then
@@ -96,7 +105,16 @@ case "${1:-}" in
         })
       ')
       export PUDELKOWO_FIXTURE_ADDR="127.0.0.1:$port"
-      node_modules/.bin/playwright test --config playwright.openapi.config.ts --project chromium
+      mkdir -p test-results/openapi
+      PUDELKOWO_FIXTURE_RESULTS=$(mktemp -d "$root/test-results/openapi/run.XXXXXXXX")
+      export PUDELKOWO_FIXTURE_RESULTS
+      if node_modules/.bin/playwright test --config playwright.openapi.config.ts --project chromium; then
+        rm -rf "$PUDELKOWO_FIXTURE_RESULTS"
+      else
+        status=$?
+        echo "OpenAPI Playwright artifacts: $PUDELKOWO_FIXTURE_RESULTS" >&2
+        exit "$status"
+      fi
     fi
     ;;
   metadata)
@@ -123,7 +141,7 @@ case "${1:-}" in
     fi
     ;;
   *)
-    echo "Usage: $0 {install|lint|generate-go|audit|test-http|test-browser|metadata [absolute-fixture-binary]}" >&2
+    echo "Usage: $0 {install|lint|generate-go|generate-ts|audit|test-http|test-browser|metadata [absolute-fixture-binary]}" >&2
     exit 2
     ;;
 esac

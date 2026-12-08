@@ -65,6 +65,25 @@ const screenNames = [
   'Standalone Laboratory',
   'Academy path',
 ]
+const frameCaptions: Record<
+  string,
+  'materialDemo' | 'sessionDemo' | 'accountDemo' | undefined
+> = {
+  s01: 'materialDemo',
+  s02: 'materialDemo',
+  s03: 'materialDemo',
+  s04: 'materialDemo',
+  s06: 'sessionDemo',
+  s07: 'materialDemo',
+  s08: 'materialDemo',
+  s10: 'accountDemo',
+  s11: 'accountDemo',
+  s15: 'sessionDemo',
+  s16: 'accountDemo',
+  s17: 'accountDemo',
+  s18: 'accountDemo',
+  s20: 'materialDemo',
+}
 const defaults = [
   paths.library,
   paths.scenario,
@@ -569,6 +588,9 @@ function App() {
             <section className="screen" key={id} id={id}>
               <div className="screen-meta">{id}</div>
               <div className="frame">
+                {frameCaptions[id] && (
+                  <p data-fixture-note="">{tx(frameCaptions[id])}</p>
+                )}
                 {body[i]}
                 {!['s06', 's10', 's11', 's15', 's16', 's17', 's18'].includes(
                   id,

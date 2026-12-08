@@ -19,3 +19,7 @@ Independent claude-opus-5-5 re-review approved 3c07c9a. Earlier findings were re
 ## DB-2.1 checkpoint
 
 Completed DB-2.1 at f1289da53d04f61ae4b44eac00492a6041f05c1636c338a307b95d393d46bb28. Checks: Go checks passed 254/254 with race and vulnerability checks; role isolation, exact-prefix validation, no-op, diagnostic unknown numbers and real concurrent release processes passed. Conductor independently reproduced older-first and newer-first races on PostgreSQL 18.7, including the same backend PID across lock, precheck, migration and postcheck. Review: phase 2 review follows DB-2.3. Open items: session-loss recovery and checkout lifecycle follow in DB-2.2/2.3. Next: DB-2.2.
+
+## DB-2.2 checkpoint
+
+Completed DB-2.2 at b5787678c9d786cd0835f19b502bebe11c9dddfe493ca381931c807cae09dfeb. Checks: PG18.7 Linux: P4147 after DDL, marker and history write rolled all three back; prior row retained. Verified lock holder termination 102 ms, suspended connection 10.013 s, active SQL packet loss 12.026 s with 19 drops and database log connection to client lost before relay closure. Exactly one startup per failed invocation, identical-bundle retry passed. Conductor independently reproduced fault, termination and 10 s silent-client path. FIXTURE_MIGRATION_PACKET_LOSS=1 npm run test:go:integration, check:go 259/259, frontend check/build passed. Review: phase 2 Opus and operational doc review follow DB-2.3. Open items: netem proof requires isolated Linux NET_ADMIN; distinguishes database release from client error delivery. Next: DB-2.3.

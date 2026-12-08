@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -59,23 +60,38 @@ func TestNewLoadsContractAndValidatesOperation(t *testing.T) {
 	if _, err := New(filepath.Join(t.TempDir(), "missing.yaml"), Probe{}); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("expected a missing-contract error, got %v", err)
 	}
-	router, err := New(fixtureSpec, Probe{})
+	var validation atomic.Int32
+	router, err := New(fixtureSpec, Probe{}, markValidated(&validation))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, test := range []struct {
-		mode string
-		want int
+		mode      string
+		want      int
+		validated int32
 	}{
-		{mode: "sample", want: http.StatusOK},
+		{mode: "sample", want: http.StatusOK, validated: 1},
 		{mode: "not-an-enum-member", want: http.StatusBadRequest},
 	} {
+		before := validation.Load()
 		request := httptest.NewRequest(http.MethodPost, "/fixture/1", strings.NewReader(`{"mode":"`+test.mode+`","labels":["x"]}`))
 		request.Header.Set("Content-Type", "application/json")
 		response := httptest.NewRecorder()
 		router.ServeHTTP(response, request)
 		if response.Code != test.want {
 			t.Fatalf("mode %q got %d: %s", test.mode, response.Code, response.Body)
+		}
+		if delta := validation.Load() - before; delta != test.validated {
+			t.Fatalf("mode %q recorded %d validation passes, want %d", test.mode, delta, test.validated)
+		}
+	}
+}
+
+func markValidated(counter *atomic.Int32) echo.MiddlewareFunc {
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			counter.Add(1)
+			return next(c)
 		}
 	}
 }

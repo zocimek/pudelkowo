@@ -12,16 +12,18 @@ import (
 )
 
 // New builds the isolated interoperability router from the authoritative file.
-func New(specPath string, handler generated.StrictServerInterface) (*echo.Echo, error) {
+// afterValidation middleware runs only after a request passes schema validation.
+func New(specPath string, handler generated.StrictServerInterface, afterValidation ...echo.MiddlewareFunc) (*echo.Echo, error) {
 	spec, err := openapi3.NewLoader().LoadFromFile(specPath)
 	if err != nil {
 		return nil, fmt.Errorf("load fixture contract: %w", err)
 	}
 
 	router := echo.New()
+	router.HTTPErrorHandler = fixtureHTTPError
 	generated.RegisterHandlersWithOptions(router, generated.NewStrictHandler(handler, nil), generated.RegisterHandlersOptions{
 		OperationMiddlewares: map[string][]echo.MiddlewareFunc{
-			"probeFixture": {echovalidator.OapiRequestValidator(spec)},
+			"probeFixture": append([]echo.MiddlewareFunc{echovalidator.OapiRequestValidator(spec)}, afterValidation...),
 		},
 	})
 	return router, nil

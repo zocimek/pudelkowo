@@ -64,7 +64,15 @@ case "${1:-}" in
     fixture_binary="$scratch/contractfixture.test"
     (
       cd backend
-      GOTOOLCHAIN="$go_version" go test -c -o "$fixture_binary" ./internal/contractfixture
+      export GOTOOLCHAIN="$go_version"
+      go test -c -o "$fixture_binary" ./internal/contractfixture
+      go version
+      go env -json GOEXPERIMENT GOFLAGS
+      go version -m "$fixture_binary"
+      decoder=$(go list -f '{{range .GoFiles}}{{println .}}{{end}}' github.com/getkin/kin-openapi/openapi3filter |
+        grep -E '^req_resp_decoder_jsonv[12]\.go$')
+      PUDELKOWO_FIXTURE_JSON_DECODER="$decoder" PUDELKOWO_FIXTURE_SPEC="$root/$fixture/openapi.yaml" \
+        "$fixture_binary" -test.v -test.run='^TestRawWireMatrix$'
     )
     PUDELKOWO_FIXTURE_BINARY="$fixture_binary" node --test tests/fixtures/openapi/success.test.mjs
     ;;

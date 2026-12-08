@@ -5,3 +5,5 @@ exclude:
   paths:
     # The mechanical entry point delegates directly to the covered service.Run.
     - '^cmd/service/main\.go$'
+    # The migration entry point registers signals and delegates to the covered operator.
+    - '^cmd/migrate/main\.go$'

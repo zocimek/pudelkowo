@@ -9,8 +9,8 @@ The Product Owner approved the full issue #4 implementation plan and execution s
 
 | Phase | Step | Acceptance evidence | Exec | Status | Commit |
 |---|---|---|---|---|---|
-| Toolchain | API-1.1 | Establish one 3.1.0 fixture and verify exact pins, effective Go decoder, both npm installs, dependency discovery, audits and lint. | dispatch | in-progress | |
-| Toolchain | API-1.2 | Generate Go and TS, compile strict server and typed consumer, exercise omission/null/zero/value over HTTP and verify fixture isolation. | dispatch | pending | |
+| Toolchain | API-1.1 | Establish one 3.1.0 fixture and verify exact pins, effective Go decoder, both npm installs, dependency discovery, audits and lint. | dispatch | done | f02e7628 |
+| Toolchain | API-1.2 | Generate Go and TS, compile strict server and typed consumer, exercise omission/null/zero/value over HTTP and verify fixture isolation. | dispatch | in-progress | |
 | Transport | API-2.1 | Run the raw wire matrix, marker and decision A on actual bindings with decoder build evidence. | dispatch | pending | |
 | Transport | API-2.2 | Verify RFC 9457, routing, framing limits, invocation counts, typed error path and browser credentials. | dispatch | pending | |
 | Decision | API-3.1 | Detect drift in both generated trees and run all three unfiltered same-dialect compatibility controls independently. | dispatch | pending | |

@@ -1,0 +1,14 @@
+version: '2'
+sql:
+  - engine: postgresql
+    schema:
+      # Goose initializes its history in this pre-provisioned schema.
+      - db/bootstrap/schema.sql
+      - db/migrations
+    queries: internal/dbmeta/queries.sql
+    gen:
+      go:
+        package: metaqueries
+        out: internal/dbmeta/metaqueries
+        sql_package: pgx/v5
+        omit_unused_structs: true

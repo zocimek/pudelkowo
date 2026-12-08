@@ -169,7 +169,14 @@ The audit checks both npm lockfiles including development dependencies. The [too
 
 ### Verify the OpenAPI fixture
 
-After editing the fixture, run `npm run generate:api:go` and `npm run generate:api:ts`. Remove any obsolete files reported in the generated directories, then commit the fixture and generated changes.
+After editing the fixture, regenerate both outputs from the checkout root.
+
+```sh
+npm run generate:api:go
+npm run generate:api:ts
+```
+
+Delete files that the generators no longer write in `backend/internal/contractfixture/generated/` and `tests/fixtures/openapi/generated/`. The drift check reports leftover files as deletions. Commit the fixture and generated changes together.
 
 Run the gate from a clean working tree with the PR base available locally. It regenerates both outputs in detached worktrees and compares them with the current commit. Set `API_BASE_REF` to compare with a fetched PR base other than the default `origin/main`.
 
@@ -177,7 +184,18 @@ Run the gate from a clean working tree with the PR base available locally. It re
 npm run check:api
 ```
 
-Run `npm run test:api:http` to repeat the Go wire matrix and typed HTTP client checks. Run `npm run test:api:browser` to repeat the same-origin credential check on an isolated loopback port. These commands start their own fixture and require no database or shared QA preview. Run `npm run metadata:api` to inspect installed tool versions. Pass the built fixture binary as shown in the [metadata recipe](.ai/runs/2026-12-08-e06-s03/checkpoint-api-3.2-decision.md#actual-candidate) to report its build metadata and the selected decoder. See the [contributor capability](.ai/specs/capabilities/openapi-contract-verification.md) for compatibility controls and coverage scope.
+Run `npm run test:api:http` to repeat the Go wire matrix and typed HTTP client checks. Run `npm run test:api:browser` to repeat the same-origin credential check on an isolated loopback port. These commands start their own fixture and require no database or shared QA preview.
+
+Run `npm run metadata:api` to inspect installed tool versions. To also report the fixture build metadata and the selected decoder, build the test binary and pass its absolute path.
+
+```sh
+fixture_metadata=$(mktemp -d)
+(cd backend && GOTOOLCHAIN=go1.27.4 go test -c -o "$fixture_metadata/fixture.test" ./internal/contractfixture)
+npm run metadata:api -- "$fixture_metadata/fixture.test"
+rm -rf "$fixture_metadata"
+```
+
+See the [contributor capability](.ai/specs/capabilities/openapi-contract-verification.md) for compatibility controls and coverage scope.
 
 ### Explore the app with agent-browser
 

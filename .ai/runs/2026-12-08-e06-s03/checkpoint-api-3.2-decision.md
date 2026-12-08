@@ -4,15 +4,7 @@ Select OpenAPI 3.1.0 for the synthetic fixture. The committed candidate at `3e36
 
 ## Actual candidate
 
-Run from the root after the [clean-checkout setup](../../../README.md#prepare-a-clean-checkout-for-validation).
-
-```sh
-npm run check:api
-fixture_metadata=$(mktemp -d)
-(cd backend && GOTOOLCHAIN=go1.27.4 go test -c -o "$fixture_metadata/fixture.test" ./internal/contractfixture)
-npm run metadata:api -- "$fixture_metadata/fixture.test"
-npx playwright --version
-```
+The run followed the [clean-checkout setup](../../../README.md#prepare-a-clean-checkout-for-validation) and [fixture verification and metadata commands](../../../README.md#verify-the-openapi-fixture). The browser tooling version was recorded with `npx playwright --version`.
 
 Local native macOS arm64 runs unset `GOROOT` and used isolated caches. Metadata recorded Node 26.13.1, npm 11.20.0, Go 1.27.4, oapi-codegen 2.9.0 with kin-openapi 0.153.0 in the generator, oasdiff 1.42.0, openapi-typescript 7.13.0 with TypeScript 5.9.3, root TypeScript 7.0.2, openapi-fetch 0.17.0, Playwright 1.65.1 and Chromium 159.0.8154.6. The fixture binary resolved Echo 5.4.7, echo-v5-middleware 0.3.0, kin-openapi 0.152.0, runtime 1.9.1 and nullable 1.2.0. `GOEXPERIMENT` and `GOFLAGS` were empty. The resolved Go filter selected `req_resp_decoder_jsonv2.go`.
 
@@ -29,7 +21,7 @@ The [Linux PR verification job](https://github.com/zocimek/pudelkowo/actions/run
 
 ## Procedural fallback rehearsal
 
-Create two detached worktrees at `3e360f3` with `git worktree add --detach <path> 3e360f3`. Install the same pins in each or link the ignored `node_modules`, `tools/openapi-typescript/node_modules` and `tools/openapi/.bin` from the prepared source checkout.
+Create two detached worktrees at `3e360f3` with `git worktree add --detach <path> 3e360f3`. Follow the [clean-checkout setup](../../../README.md#prepare-a-clean-checkout-for-validation) in each worktree so dependency installs leave the working tree clean.
 
 1. In the first checkout, append an inert comment to `tests/fixtures/openapi/generated/schema.ts`, commit that one file and run `npm run check:api`. Scratch commit `5e0a895feb846dca22e75187d504583dbb9f5f7c039f1e2dc4be1155c91694e3` exited 1. The TypeScript generation stage found a modified file on both paths. The TypeScript obsolete-file control also detected the extra pre-existing difference. Lint, compatibility, compilation, HTTP and Chromium passed.
 2. In the second checkout, change `openapi: 3.1.0` to `openapi: 3.0.3` and replace `type: [integer, 'null']` on count with `type: integer` and `nullable: true`. Run `npm run generate:api:go` and `npm run generate:api:ts`, then stage the fixture and both owned generated directories and commit. The resulting scratch commit `9bafda423d59025eca4c303dffe4eaef092ed5886a070ae7c07f7ad3737a9131` differed only in those schema keywords because both generators produced byte-identical tracked outputs.

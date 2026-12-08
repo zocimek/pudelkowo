@@ -1,0 +1,115 @@
+package contractfixture
+
+import (
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/labstack/echo/v5"
+	"github.com/oapi-codegen/nullable"
+
+	"github.com/zocimek/pudelkowo/backend/internal/contractfixture/generated"
+)
+
+const fixtureSpec = "../../../contracts/fixtures/interop/openapi.yaml"
+
+func TestProbePreservesCountStates(t *testing.T) {
+	for _, test := range []struct {
+		name, state string
+		count       nullable.Nullable[int]
+		value       *int
+	}{
+		{name: "absent", state: "absent"},
+		{name: "null", state: "explicit-null", count: nullable.NewNullNullable[int]()},
+		{name: "zero", state: "value", count: nullable.NewNullableWithValue(0), value: new(0)},
+		{name: "seven", state: "value", count: nullable.NewNullableWithValue(7), value: new(7)},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			response, err := (Probe{}).ProbeFixture(t.Context(), generated.ProbeFixtureRequestObject{
+				Probe: 2,
+				Body:  &generated.ProbeRequest{Mode: generated.Check, Labels: []string{"first", "second"}, Count: test.count},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			result, ok := response.(generated.ProbeFixture200JSONResponse)
+			if !ok || result.Probe != 2 || result.Mode != "check" || len(result.Labels) != 2 ||
+				result.Labels[0] != "first" || result.Labels[1] != "second" || string(result.CountState) != test.state {
+				t.Fatalf("unexpected probe response: %+v", response)
+			}
+			if test.value == nil {
+				if result.CountValue != nil {
+					t.Fatalf("unexpected countValue: %d", *result.CountValue)
+				}
+			} else if result.CountValue == nil || *result.CountValue != *test.value {
+				t.Fatalf("want countValue %d, got %+v", *test.value, result)
+			}
+		})
+	}
+}
+
+func TestNewLoadsContractAndValidatesOperation(t *testing.T) {
+	if _, err := New(filepath.Join(t.TempDir(), "missing.yaml"), Probe{}); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected a missing-contract error, got %v", err)
+	}
+	router, err := New(fixtureSpec, Probe{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		mode string
+		want int
+	}{
+		{mode: "sample", want: http.StatusOK},
+		{mode: "not-an-enum-member", want: http.StatusBadRequest},
+	} {
+		request := httptest.NewRequest(http.MethodPost, "/fixture/1", strings.NewReader(`{"mode":"`+test.mode+`","labels":["x"]}`))
+		request.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, request)
+		if response.Code != test.want {
+			t.Fatalf("mode %q got %d: %s", test.mode, response.Code, response.Body)
+		}
+	}
+}
+
+// TestServeFixture is started explicitly from a compiled Go test binary.
+func TestServeFixture(t *testing.T) {
+	address := os.Getenv("PUDELKOWO_FIXTURE_ADDR")
+	if address == "" {
+		t.Skip("only used by the HTTP interoperability suite")
+	}
+	host, _, err := net.SplitHostPort(address)
+	if err != nil || host != "127.0.0.1" {
+		t.Fatalf("fixture address must be an IPv4 loopback address with a port: %q", address)
+	}
+	router, err := New(os.Getenv("PUDELKOWO_FIXTURE_SPEC"), Probe{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	router.GET("/readyz", func(c *echo.Context) error { return c.NoContent(http.StatusOK) })
+	if static := os.Getenv("PUDELKOWO_FIXTURE_STATIC"); static != "" {
+		router.Static("/", static)
+	}
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("Fixture listening at %s", listener.Addr())
+	server := &http.Server{Handler: router, ReadHeaderTimeout: 5 * time.Second}
+	go func() {
+		// The parent holds the pipe open until its HTTP checks finish.
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		_ = server.Close()
+	}()
+	if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
+		t.Fatal(err)
+	}
+}

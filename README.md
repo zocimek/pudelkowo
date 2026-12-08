@@ -1,8 +1,8 @@
 # Pudełkowo
 
-Pudełkowo is a Polish-first, translation-ready learning platform in development for children exploring algorithms through lessons, experiments, and original challenges using the educational Assembly language used in InstaLogik. The first release targets InstaLogik practice and original teacher-authored exercises with automatic feedback. The expanded MVP also covers practice contests, family and teacher authoring, an instruction guide, and local learning history. See the [scope and staged release plan](.ai/specs/2026-12-04-expanded-learning-platform.md). This repository contains the application shell and an interactive design prototype.
+Pudełkowo is a Polish-first, translation-ready learning platform in development for children exploring algorithms through lessons, experiments, and original challenges using the educational Assembly language used in InstaLogik. The first release targets InstaLogik practice and original teacher-authored exercises with automatic feedback. The expanded MVP also covers practice contests, family and teacher authoring, an instruction guide, and local learning history. See the [scope and staged release plan](.ai/specs/2026-12-04-expanded-learning-platform.md). This repository contains the web client, a local development API, and interactive design prototypes.
 
-## Run locally
+## Run the web client
 
 Use the Node.js version in [.nvmrc](.nvmrc) and its bundled npm. With nvm, run the following from the project root.
 
@@ -14,6 +14,110 @@ npm run dev
 
 Open the local address printed by Vite. Choose **PL** or **EN** to change the interface language. The shell remembers the selection when browser storage is available. Playground, exercise list, exercise detail, and progress currently display introductory screens. Open [the reference prototype](prototypes/index.html) directly in a browser to explore the original interactive mockups.
 
+## Run the development API and database
+
+From the checkout root, install the Node version from [.nvmrc](.nvmrc) and run `npm ci`. Use the Go version in [backend/go.mod](backend/go.mod), Docker with Compose v2, and a running Docker daemon. Check the installed tools with `node --version`, `(cd backend && go version)`, `docker compose version` and `docker info`. Docker pulls the PostgreSQL image pinned in [compose.yaml](compose.yaml). The local recipe was checked on Compose v5.4.0.
+
+Paste this setup block in every terminal from the same checkout root before running the developer commands. The physical checkout path determines the project name. Compose assigns a free loopback database port. The checkout keeps its local password in a private, ignored file. Keep that file with the checkout while its named volume exists because PostgreSQL applies the password only when initializing an empty volume.
+
+```sh
+node --input-type=module -e '
+  import { randomBytes } from "node:crypto"
+  import { mkdirSync, writeFileSync } from "node:fs"
+  mkdirSync(".ai/qa", { recursive: true, mode: 0o700 })
+  try {
+    writeFileSync(".ai/qa/dev-postgres.password", randomBytes(24).toString("hex"), {
+      flag: "wx", mode: 0o600,
+    })
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error
+  }
+'
+
+dev_project=$(node -p '"pudelkowo-dev-" + require("node:crypto").createHash("sha256").update(require("node:fs").realpathSync(".")).digest("hex").slice(0, 12)')
+dev_compose() {
+  PUDELKOWO_POSTGRES_PASSWORD="$(cat .ai/qa/dev-postgres.password)" \
+    PUDELKOWO_POSTGRES_PORT=0 \
+    docker compose -f compose.yaml --project-name "$dev_project" "$@"
+}
+```
+
+1. Start PostgreSQL and confirm it is accepting TCP connections inside the container. If it is initializing, wait a moment and rerun `pg_isready`. The published address can change after recreating the container.
+
+   ```sh
+   dev_compose up --detach postgres
+   dev_compose exec -T postgres pg_isready -h 127.0.0.1 -U pudelkowo -d pudelkowo
+   dev_compose port postgres 5432
+   ```
+
+2. Build and run the API in a foreground terminal. Use `8080` for the first checkout and `8081` for the second. If a port is occupied, choose a free port and use it in the checks below. The settings and defaults live in [settings.go](backend/internal/service/settings.go).
+
+   ```sh
+   api_port=8080
+   db_address=$(dev_compose port postgres 5432)
+   (cd backend && go build -o ../.ai/qa/dev-service ./cmd/service) &&
+     HTTP_ADDR="127.0.0.1:$api_port" \
+     DATABASE_URL="postgresql://pudelkowo:$(cat .ai/qa/dev-postgres.password)@$db_address/pudelkowo?sslmode=disable" \
+     ./.ai/qa/dev-service
+   ```
+
+3. Run Vite in another terminal. Use `5173` for the first checkout and `5174` for the second, or choose another free port. Open the corresponding loopback URL ending in `/#/exercise/mineral-label`. Try **PL** and **EN**, then visit Progress and return to the exercise. The guest journey works independently of the API.
+
+   ```sh
+   npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+   ```
+
+4. Verify the probes from a third terminal. Set `api_url` to the address you used above. Both requests should return HTTP 200.
+
+   ```sh
+   api_url=http://127.0.0.1:8080
+   curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/livez"
+   curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/readyz"
+   ```
+
+### Rehearse outage, recovery and teardown
+
+Run the setup block in your control terminal. To verify that developer data survives, create a local sentinel and read it back. The expected query result is one row containing `retained`. Run the same SELECT after any stop or recovery check.
+
+```sh
+dev_compose exec -T postgres psql -v ON_ERROR_STOP=1 -U pudelkowo -d pudelkowo <<'SQL'
+CREATE TABLE IF NOT EXISTS dev_rehearsal_sentinel (value text PRIMARY KEY);
+INSERT INTO dev_rehearsal_sentinel VALUES ('retained') ON CONFLICT DO NOTHING;
+SQL
+dev_compose exec -T postgres psql -v ON_ERROR_STOP=1 -U pudelkowo -d pudelkowo \
+  -Atc 'SELECT value FROM dev_rehearsal_sentinel'
+```
+
+Stop the database in this checkout only. Keep the API running. Expect HTTP 200 from liveness and HTTP 503 from readiness. Restart the same container to retain its published port, then wait for PostgreSQL and retry readiness until it returns HTTP 200 on the same API address. Read the sentinel again.
+
+```sh
+dev_compose stop postgres
+curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/livez"
+curl -sS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/readyz"
+dev_compose start postgres
+dev_compose exec -T postgres pg_isready -h 127.0.0.1 -U pudelkowo -d pudelkowo
+curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/readyz"
+```
+
+To stop development, press Ctrl+C in the Vite and API terminals and run `dev_compose down` from that checkout. This removes its container and network and retains its named volume. Keep the password file. Adding `--volumes` deletes the database data. To check isolation, start a second worktree with its own ports beside the first. Stop the second and repeat the first worktree's web, probe and sentinel checks. If the first worktree also has a running QA environment, verify its descriptor URLs still respond.
+
+To roll back the baseline, stop QA and development from each checkout that owns them before changing the source. Keep the developer volume and password. In the rollback branch revert the service and validation wiring together. Run the standalone frontend build and verify the direct exercise link, Progress, Back and a locale change with the API stopped.
+
+### Run the checkout-owned QA environment
+
+Use the repository launchers from the checkout root. The first launch can install dependencies and build both programs. A repeat launch reuses the healthy environment when its build, settings and freshness still match. The launchers print the descriptor path and web URL. Inspect the descriptor for the loopback web and API URLs, API readiness path, and PostgreSQL host and port. Its database URL contains a password variable reference. The disposable credential lives in the ignored file identified by `credentialsFile`. Keep that file and the ownership records private.
+
+```sh
+sh .ai/scripts/test-env-up.sh
+sh .ai/scripts/test-env-up.sh
+```
+
+Open `baseUrl` with the configured browser provider and check the API at the descriptor's `/readyz` URL. For Playwright against this same build, use the [shared browser QA instructions](SDLC.md#shared-browser-qa). On macOS Codex with the seatbelt sandbox, obtain native browser approval before launching a browser.
+
+When finished, run `sh .ai/scripts/test-env-down.sh` from the same checkout. Teardown uses checkout ownership and the `local.pudelkowo.qa-run` Docker label to remove the disposable database, volume and network. The developer volume and password remain available.
+
+If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry the launcher or run teardown. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting. Start the developer API with an explicit nonzero port.
+
 ## Build and verify
 
 ```sh
@@ -22,7 +126,7 @@ npm run build
 npm run preview
 ```
 
-Use `npm run format` to apply the shared style. Every pull request runs Prettier, Oxlint, TypeScript, unit coverage, integration tests, the production build and Playwright. To reproduce the workflow locally, run `npm ci`, `npm run check` and `npm run test:e2e`. Install the Playwright browsers before the first E2E run.
+Use `npm run format` to apply the shared style. Install the Playwright browsers before the first browser run. Run the [configured delivery checks](SDLC.md#validation) in order, then run the production build. For service or QA lifecycle changes also run the separate Docker checks from that section.
 
 | Command | What it verifies |
 | --- | --- |
@@ -33,7 +137,7 @@ Use `npm run format` to apply the shared style. Every pull request runs Prettier
 
 The unit gate includes unimported TypeScript and TSX files under `src/`. Exclusions cover tests, type declarations and the DOM mount entry `src/main.tsx`. Keep application decisions in the covered modules. Integration and E2E runs are independent of coverage collection.
 
-The build type-checks the source and writes static assets to `dist/`. Relative assets and hash routes support subdirectory hosting. A URL ending in `#/exercise/mineral-label` opens the exercise-detail shell directly.
+The build type-checks the source and writes static assets to `dist/`. Relative assets and hash routes support subdirectory hosting. A URL ending in `#/exercise/mineral-label` opens the exercise-detail shell directly. The [guest deployment tests](tests/storybook/guest-deployment.spec.ts) in `npm run test:storybook` verify both guest journeys with the production build at `/pudelkowo/`.
 
 ```sh
 npx playwright install chromium firefox webkit
@@ -64,7 +168,7 @@ Stop the preview with Ctrl+C.
 
 ## Architecture and directory guide
 
-One React application owns the active screen and language. The URL hash is the source of navigation state. Components use typed PL/EN messages, Orbita components based on HTML and Radix, and Tailwind CSS. All runtime work happens in the browser. Local development requires no credentials or environment variables.
+One React application owns the active screen and language. The URL hash is the source of navigation state. Components use typed PL/EN messages, Orbita components based on HTML and Radix, and Tailwind CSS. The guest runtime works in the browser. The development API uses explicit Go constructors and a PostgreSQL connection pool. Its local credentials and Compose project belong to the checkout.
 
 | Path | Purpose |
 | --- | --- |
@@ -72,6 +176,7 @@ One React application owns the active screen and language. The URL hash is the s
 | `src/components/`, `src/screens/` | Shared controls and screen views |
 | `src/locales/`, `src/localePreference.ts`, `src/styles.css` | Typed interface strings, language preference, and styling |
 | `tests/e2e/` | Browser journeys against the production build. Unit tests sit beside their source. |
+| `backend/`, `compose.yaml` | Development API, database lifecycle and service process tests |
 | `prototypes/`, `docs/` | Reference mockups and [product concept](docs/product-concept.md) |
 | `.ai/` | Specifications, task journals, and reusable lessons |
 

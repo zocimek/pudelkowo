@@ -45,3 +45,7 @@ Completed DB-3.1 at e76a8e63c2663ee9257c29b1708d2ef4fa810af72d16d46a671284dc062a
 ## DB-3.2 checkpoint
 
 Completed DB-3.2 at fac14c4e94ed2722174fed7a8aca7d2b4f061634e928a8ce3ba179b26b2f1d84. Checks: One read-only application-role snapshot validates generation and independent revision floor. Real process suite covered missing/zero/denied/unsupported metadata, restoration without restart, outage, 502 ms timeout and in-flight shutdown. Conductor independently repeated the actual service test. Store.GetLatestVersion comparison, fresh/reused QA, Go 280/280 and frontend coverage passed. Full Docker integration 37.615 s; build and 11 React integrations passed. Review: phase 3 Opus review running. Open items: DB-4.1 will exercise actual C, stable transition process and typed sqlc fixture queries at B/C; DB-4.2 isolated restore pending. Next: phase 3 review.
+
+## Phase 3 approved
+
+Independent claude-opus-5-5 approved phase 3 at fac14c4. The original Frozen by path is explicitly planned. Preserve the owner-approved blob and use backend/integration/service_test.go and schema_readiness_test.go in the delivered capability under DB-5.1. DB-4.1 updates the README to describe the full readiness deadline and SELECT access. Retain the Goose-provider source inventory oracle; it matches the actual embedded release interpretation. Next: DB-4.1, dispatched to GPT-6.2 Sol.

@@ -4,6 +4,10 @@ For prototype account forms, try typing an unfamiliar fictional address from a b
 
 For release compatibility specs, exercise the transition binary before and after the contraction it ships. Trace the pinned migrator's no-op, reconnect and history paths before claiming that one lock covers validation and execution.
 
+A migration filename can sort after the published tip and still contain an invalid date. When validating timestamp revisions, check the exact UTC round trip and exercise calendar overflow, clock overflow and a real leap day.
+
+Run reference-dependent Git tests from a depth-one checkout as CI does. Explicitly fetch the pinned fixture into the positive test checkout and leave a separate shallow checkout without it for the missing-fixture control.
+
 When a destructive Go CLI uses a build tag, keep its validation in the default coverage scope and check the tagged executable in CI. When a lifecycle test substitutes a cached binary, reuse the previous build inputs so the launcher reaches the substitute.
 
 For versioned Go migration tools, verify the downloaded module checksum against the committed pin before invoking `go run ...@version`. Run validation and generation from a clean commit and check the full porcelain status before recording deterministic output.

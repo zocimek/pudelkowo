@@ -76,11 +76,17 @@ function indexEntries(paths) {
 }
 
 function migrationRevision(path) {
-  const match = /^(\d{14})_[a-z0-9][a-z0-9_-]*\.sql$/.exec(
-    relative(migrations, path),
-  )
+  const match =
+    /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})_[a-z0-9][a-z0-9_-]*\.sql$/.exec(
+      relative(migrations, path),
+    )
   if (!match) throw new Error(`Invalid production migration path: ${path}`)
-  return match[1]
+  const [, year, month, day, hour, minute, second] = match
+  const timestamp = `${year}-${month}-${day}T${hour}:${minute}:${second}.000Z`
+  if (new Date(timestamp).toJSON() !== timestamp) {
+    throw new Error(`Invalid UTC migration timestamp: ${path}`)
+  }
+  return `${year}${month}${day}${hour}${minute}${second}`
 }
 
 function checkMigrations() {

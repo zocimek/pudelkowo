@@ -317,6 +317,8 @@ Run `npm run check:db` from a checkout with the pinned Go toolchain. The check v
 
 After changing a query or adding a later migration, run `bash tools/db-checks/schema.sh generate`, review and stage the SQL and generated changes, remove obsolete generated output, then run `npm run check:db`. Keep published paths and bytes untouched. To rehearse the drift failures from a clean commit, run `node --test tools/db-checks/check.test.mjs`.
 
+When adding a sqlc query set, register its inputs and output directory in [the database checker](tools/db-checks/check.mjs) so it can regenerate the bindings in isolation and compare the results.
+
 ### Explore the app with agent-browser
 
 The project pins the CLI and uses a named local session. Install its Chrome once with `npm run test:browser -- install`. Start the site in one terminal:

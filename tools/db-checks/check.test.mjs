@@ -14,6 +14,9 @@ import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const source = fileURLToPath(new URL('../..', import.meta.url))
+const baselineRef = 'refs/fixtures/postgresql-baseline-v1'
+const baselineCommit =
+  'fb764cd42192802cc6b726e9597ecc84e8818f75ed9501d24e968009282b97a5'
 const migrations = 'backend/db/migrations'
 const published = `${migrations}/20261208000000_schema_compatibility.sql`
 const generated = 'backend/internal/dbmeta/metaqueries/queries.sql.go'
@@ -21,6 +24,7 @@ const obsolete = 'backend/internal/dbmeta/metaqueries/obsolete.go'
 const successor = 'backend/integration/testdata/release/successor/queries.sql'
 const transition = 'backend/integration/testdata/release/transition/queries.sql'
 const later = `${migrations}/20261209000000_add_fixture_table.sql`
+const leapDay = `${migrations}/20280229235959_leap_day.sql`
 const validSQL =
   '-- +goose Up\nCREATE TABLE pudelkowo.check_fixture(id integer);\n-- +goose Down\nDROP TABLE pudelkowo.check_fixture;\n'
 
@@ -56,7 +60,27 @@ test('database validation in a clean clone and with isolated drift controls', as
   t.after(() => rmSync(temporary, { recursive: true, force: true }))
   const checkout = join(temporary, 'candidate')
   const shallow = join(temporary, 'shallow')
-  git(temporary, 'clone', '--quiet', '--shared', '--no-tags', source, checkout)
+  function cloneShallow(destination) {
+    git(
+      temporary,
+      'clone',
+      '--quiet',
+      '--depth=1',
+      '--no-tags',
+      pathToFileURL(source).href,
+      destination,
+    )
+  }
+  cloneShallow(checkout)
+  git(
+    checkout,
+    'fetch',
+    '--quiet',
+    '--no-tags',
+    '--depth=1',
+    'origin',
+    `${baselineCommit}:${baselineRef}`,
+  )
   const write = (path, data) => writeFileSync(join(checkout, path), data)
   const stage = (...paths) => git(checkout, 'add', '--', ...paths)
 
@@ -72,15 +96,7 @@ test('database validation in a clean clone and with isolated drift controls', as
   await t.test(
     'shallow checkout without the trusted object reports the exact fetch',
     () => {
-      git(
-        temporary,
-        'clone',
-        '--quiet',
-        '--depth=1',
-        '--no-tags',
-        pathToFileURL(source).href,
-        shallow,
-      )
+      cloneShallow(shallow)
       assertFailure(
         shallow,
         /Retry online with: git fetch --no-tags origin \+fb764cd42192802cc6b726e9597ecc84e8818f75ed9501d24e968009282b97a5:refs\/fixtures\/postgresql-baseline-v1/,
@@ -92,12 +108,7 @@ test('database validation in a clean clone and with isolated drift controls', as
     [
       'moved baseline ref',
       () => {
-        git(
-          checkout,
-          'update-ref',
-          'refs/fixtures/postgresql-baseline-v1',
-          'HEAD',
-        )
+        git(checkout, 'update-ref', baselineRef, 'HEAD')
       },
       /Cannot verify database baseline/,
     ],
@@ -216,6 +227,24 @@ test('database validation in a clean clone and with isolated drift controls', as
     },
     /checksum mismatch/,
   ])
+  for (const [timestamp, reason] of [
+    ['20261340000000', 'month overflow'],
+    ['20270431000000', 'April day overflow'],
+    ['20270229000000', 'non-leap February 29'],
+    ['20270101240000', 'hour overflow'],
+    ['20270101006000', 'minute overflow'],
+    ['20270101000060', 'second overflow'],
+  ]) {
+    controls.push([
+      `invalid migration timestamp (${reason})`,
+      () => {
+        const path = `${migrations}/${timestamp}_invalid_timestamp.sql`
+        write(path, validSQL)
+        stage(path)
+      },
+      new RegExp(`Invalid UTC migration timestamp: .*${timestamp}`),
+    ])
+  }
   for (const [name, mutate, diagnostic] of controls) {
     await t.test(name, () => {
       try {
@@ -224,12 +253,7 @@ test('database validation in a clean clone and with isolated drift controls', as
         assertFailure(checkout, diagnostic)
         assert.equal(git(checkout, 'status', '--porcelain'), before)
       } finally {
-        git(
-          checkout,
-          'update-ref',
-          '-d',
-          'refs/fixtures/postgresql-baseline-v1',
-        )
+        git(checkout, 'update-ref', baselineRef, baselineCommit)
         git(checkout, 'reset', '--quiet', '--hard', 'HEAD')
         git(checkout, 'clean', '-qfd')
       }
@@ -240,9 +264,13 @@ test('database validation in a clean clone and with isolated drift controls', as
     'valid later migration passes with frozen generated output',
     () => {
       write(later, validSQL)
-      stage(later)
+      write(leapDay, validSQL.replaceAll('check_fixture', 'leap_fixture'))
+      stage(later, leapDay)
       assertPass(checkout)
-      assert.equal(git(checkout, 'status', '--porcelain'), `A  ${later}\n`)
+      assert.equal(
+        git(checkout, 'status', '--porcelain'),
+        `A  ${later}\nA  ${leapDay}\n`,
+      )
     },
   )
 })

@@ -3,7 +3,7 @@
 Branch: feat/e06-s03-openapi
 PR: https://github.com/zocimek/pudelkowo/pull/59
 Approved starting HEAD: 8e2d783962a545cf10ed2f4368b52d171c086a32afe66a0a19af476c2b2313ac
-Current phase/step: API-3.1
+Current phase/step: API-3.2
 
 The Product Owner approved the full issue #4 implementation plan and execution spec Git SHA-256 6ee00ab84933d5e75d6d66beafeac1cbbc8cb52163b80170d53c956eee2c15c0. For issues #3 and #4 only, the owner accepts the existing independent Opus review of Foundations Git SHA-256 9d2648659389476d5191edb9d5b769417052304040e510bac186727819eddec2 despite the unknown exact historical author model ID. Material specification changes require review of the new blob and a new owner decision. Merge requires separate explicit approval naming this PR and its current HEAD.
 
@@ -19,3 +19,4 @@ Completed API-2.1 at 52e7140cf49bf0ad5f6b1f8904dd83782d6bde8c2d07495956eafc14f90
 Completed API-2.2 at 5d1830640740af447d13c726d8af3e6bf7ca06513480aafb5d0516c519509283. Checks: 28 raw cases, 8 transport cases, typed error, paired 4096/4097 known and unknown lengths, exact RFC 9457 mappings, Allow and invocation counts passed. Chromium observed include/omit true/false, occupied-port refusal and teardown passed. Conductor independently reran HTTP and Chromium with GOROOT unset to select pinned Go. check:go passed 149/149, race and vulnerability check passed; frontend checks green. Review: independent phase 2 review running. Open items: drift, compatibility gates and decision pending. Next: phase 2 review.
 
 Independent claude-opus-5-5 approved phase 2 at 5d18306. API-3.1 will fail closed for absent/skipped required tests, capture browser-binary metadata, and retain failure artifacts. The transport evidence checkpoint is already in 0c5a092. Next: API-3.1, dispatched to GPT-6.2 Sol.
+Completed API-3.1 at 233a28fc0b7cd9e7899c094a2b7542e0af1a5f1a2e5d093a5912d262c1d363db. Checks: Conductor reran complete check:api. Both clean absolute paths, six generated drift controls, WARN/ERR/INFO comparisons, missing baseline 102, equality with existing fixture, HTTP matrix and Chromium passed. Forced aggregate failure detected missing/skipped tests, ignored output, missing ref and preserved browser failure evidence. Prior Opus findings resolved. check/build/check:go green. Review: phase 3 review follows API-3.2. Open items: Linux CI and fallback rehearsal/decision pending. Next: API-3.2.

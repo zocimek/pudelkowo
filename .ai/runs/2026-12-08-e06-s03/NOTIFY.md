@@ -23,3 +23,7 @@ Independent claude-opus-5-5 re-review approved 7ba2720. Earlier findings were re
 ## API-2.1 checkpoint
 
 Completed API-2.1 at 52e7140cf49bf0ad5f6b1f8904dd83782d6bde8c2d07495956eafc14f90619c3. Checks: 28 raw cases and typed HTTP passed and were reproduced by the conductor. Decimal and exponent seven gave 400, marker 1, application 0; canonical 7 returned value/7. Effective jsonv2 rejected duplicates before marker; isolated jsonv1 control accepted last value 7. Both use the same 3.1 file. check:go passed 137/137, race and vulnerability check passed. Review: phase 2 review follows API-2.2. Open items: framing, routing, browser credentials and independent CI controls pending. Next: API-2.2.
+
+## API-2.2 checkpoint
+
+Completed API-2.2 at 5d1830640740af447d13c726d8af3e6bf7ca06513480aafb5d0516c519509283. Checks: 28 raw cases, 8 transport cases, typed error, paired 4096/4097 known and unknown lengths, exact RFC 9457 mappings, Allow and invocation counts passed. Chromium observed include/omit true/false, occupied-port refusal and teardown passed. Conductor independently reran HTTP and Chromium with GOROOT unset to select pinned Go. check:go passed 149/149, race and vulnerability check passed; frontend checks green. Review: independent phase 2 review running. Open items: drift, compatibility gates and decision pending. Next: phase 2 review.

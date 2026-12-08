@@ -3,7 +3,7 @@
 Branch: feat/e06-s03-openapi
 PR: https://github.com/zocimek/pudelkowo/pull/59
 Approved starting HEAD: 8e2d783962a545cf10ed2f4368b52d171c086a32afe66a0a19af476c2b2313ac
-Current phase/step: API-2.2
+Current phase/step: phase 2 review
 
 The Product Owner approved the full issue #4 implementation plan and execution spec Git SHA-256 6ee00ab84933d5e75d6d66beafeac1cbbc8cb52163b80170d53c956eee2c15c0. For issues #3 and #4 only, the owner accepts the existing independent Opus review of Foundations Git SHA-256 9d2648659389476d5191edb9d5b769417052304040e510bac186727819eddec2 despite the unknown exact historical author model ID. Material specification changes require review of the new blob and a new owner decision. Merge requires separate explicit approval naming this PR and its current HEAD.
 
@@ -16,3 +16,4 @@ Step API-1.2-review-fix: 7ba27200bf5752de812343ec6958a492249e06328eabd2a95a8a3fa
 
 Independent claude-opus-5-5 re-review approved 7ba2720. Earlier findings were resolved or dispositioned. The final contributor docs will include audit and reproducible commands. Archive/clean generation and process lifecycle controls remain scheduled. Next: API-2.1, dispatched to GPT-6.2 Sol.
 Completed API-2.1 at 52e7140cf49bf0ad5f6b1f8904dd83782d6bde8c2d07495956eafc14f90619c3. Checks: 28 raw cases and typed HTTP passed and were reproduced by the conductor. Decimal and exponent seven gave 400, marker 1, application 0; canonical 7 returned value/7. Effective jsonv2 rejected duplicates before marker; isolated jsonv1 control accepted last value 7. Both use the same 3.1 file. check:go passed 137/137, race and vulnerability check passed. Review: phase 2 review follows API-2.2. Open items: framing, routing, browser credentials and independent CI controls pending. Next: API-2.2.
+Completed API-2.2 at 5d1830640740af447d13c726d8af3e6bf7ca06513480aafb5d0516c519509283. Checks: 28 raw cases, 8 transport cases, typed error, paired 4096/4097 known and unknown lengths, exact RFC 9457 mappings, Allow and invocation counts passed. Chromium observed include/omit true/false, occupied-port refusal and teardown passed. Conductor independently reran HTTP and Chromium with GOROOT unset to select pinned Go. check:go passed 149/149, race and vulnerability check passed; frontend checks green. Review: independent phase 2 review running. Open items: drift, compatibility gates and decision pending. Next: phase 2 review.

@@ -52,6 +52,43 @@ The [service settings](backend/internal/service/settings.go) are read at startup
 | `DB_PING_TIMEOUT`  | `2s`             | Overall readiness deadline for acquiring a connection and running the schema-compatibility query. Also sets the timeout for each new connection. Use a Go duration greater than zero and at most `1m`. |
 | `SHUTDOWN_TIMEOUT` | `5s`             | Go duration greater than zero and at most `1m`.                                                                                      |
 
+### Apply a reviewed schema release
+
+Use this procedure on an authorized database with an approved numeric target. Download the reviewed release artifact or build its operator from the reviewed checkout. A fresh database needs the [bootstrap SQL](backend/db/bootstrap/schema.sql) and environment-specific login grants in one transaction. Run this as the authorized bootstrap account using a private PostgreSQL connection configuration. Set `bootstrap_database` to its [libpq service name](https://www.postgresql.org/docs/18/libpq-pgservice.html) and `login_grants_file` to a private SQL file for this environment.
+
+```sh
+psql -X --set=ON_ERROR_STOP=1 --single-transaction \
+  --dbname="service=$bootstrap_database" \
+  --file=backend/db/bootstrap/schema.sql --file="$login_grants_file"
+```
+
+Provision separate `LOGIN` accounts through the environment's credential management. For example, grant the already created `release_migrator` and `service_runtime` logins their respective group memberships in the private SQL file. The runtime account inherits its group permissions. Grant the migrator login CONNECT on the target database so it can connect even when PUBLIC lacks CONNECT. The migrator sets the owner role on its lock-holding session.
+
+```sql
+GRANT pudelkowo_owner TO release_migrator WITH INHERIT FALSE;
+GRANT pudelkowo_runtime TO service_runtime;
+SELECT format('GRANT CONNECT ON DATABASE %I TO release_migrator', current_database()) \gexec
+```
+
+Choose a private executable directory and set `release_bin` to its absolute path. Set `reviewed_revision` to the approved numeric target and supply `MIGRATOR_DATABASE_URL` through the operator's secret environment, using the migrator login and a direct TCP connection with explicit `sslmode`. The migration may change schema and data through that target. Confirm the database, target and backup before starting it.
+
+```sh
+(cd backend && go build -mod=readonly -o "$release_bin/migrate" ./cmd/migrate)
+"$release_bin/migrate" --target "$reviewed_revision"
+```
+
+Expect exit status zero. Query `pudelkowo.goose_db_version` and `pudelkowo.schema_compatibility` as described in the [stalled migration procedure](#recover-a-stalled-schema-migration). Check the expected schema, generation, revision and smoke query under the runtime login, then `/readyz` on the intended service. The [fresh-install and role-isolation test](backend/integration/migrations_test.go) checks the schema with separate logins. If migration fails, retain the stage and revision reported by the operator and follow the recovery procedure before retrying the identical bundle.
+
+### Rehearse a release rollback
+
+Run the [A/B/C process matrix](backend/integration/release_matrix_test.go) from the reviewed checkout with Docker running. It builds the previous, transition and successor services and their operators and creates a disposable database.
+
+```sh
+(cd backend && go test -tags=integration -count=1 -v -run '^TestReleaseCompatibilityMatrix$' ./integration)
+```
+
+At expansion B, the previous service must return HTTP 200 on `/readyz` and read the original sentinel. An application rollback at this boundary can keep the database at B. The B/A/B and C/B/C Down/Up rehearsals use the locked rehearsal Down operation and built release operators on the disposable database. They check history, generation, schema and surviving data at each boundary. After contraction C, the previous service returns 503. If Down is irreversible or validation fails, keep the target and release artifacts and rehearse the isolated backup procedure below. A release rollback or cutover requires the database owner's scheduled decision.
+
 ### Recover a stalled schema migration
 
 Use this procedure when the migration operator reports a lost session or another operator cannot acquire the migration lock. Use the reviewed binary and target for the database. Connect over direct TCP to a single PostgreSQL host without transaction pooling. Set `sslmode` to `disable`, `require`, `verify-ca` or `verify-full` according to the host configuration. The operator rejects fallback connections, including the default `prefer` and `allow` modes on TCP. Each invocation has a two-minute deadline and waits up to ten seconds to acquire the lock. Record the start time and use a distinct `application_name` in the operator connection URL so the database session can be matched to the invocation.
@@ -128,9 +165,47 @@ From the checkout root, run the focused integration test.
 (cd backend && go test -tags=integration -count=1 -v -run '^TestIsolatedPreUpgradeRestore$' ./integration)
 ```
 
-The test seeds revision A, checks the previous service, and writes a custom-format archive with `pg_dump --format=custom` inside the source container. It records the cluster identity before and after the dump. It then advances the source to B and changes the source sentinel. On the second cluster it provisions the required roles and a pristine database from `template0`. It verifies archive provenance, the distinct cluster and database identities, and the empty destination before starting `pg_restore --single-transaction`. Object ownership and ACLs come from the archive. Database-level grants are set when provisioning the target.
+The [restore test](backend/integration/restore_test.go) records the source cluster identifier and database OID before and after running `pg_dump --format=custom` inside the pinned container. It advances the source to B and changes its sentinel. On the second cluster it provisions both archive roles, the two logins and a pristine database from `template0`. `pg_restore --single-transaction` restores ownership and object grants into that existing database. Provision database-level grants with the target database. Keep `--clean`, `--create` and `--if-exists` out of both recipes.
 
-**Expected output.** A passing run prints the source and destination cluster IDs, timings and archive checksum. It records refusals before restore for the source cluster, unowned databases, missing identity, invalid provenance and existing schema objects. It also reports a corrupt archive failure that reached table data, confirms the failed destination returned to its pristine state and removes that database. The successful restore reports generation `1`, revision `20261208000100`, old readiness HTTP 200 and the typed sentinel `original release sentinel`. The test compares ownership and grants with the pre-upgrade source and verifies that runtime DDL and writes remain denied.
+The rehearsal requires an archive checksum, a source identity, a run-owned destination container and the exact database OID recorded at provisioning. Run this identity query against each authorized connection.
+
+```sql
+SELECT system_identifier::text, oid
+FROM pg_catalog.pg_control_system(), pg_catalog.pg_database
+WHERE datname = current_database();
+```
+
+The live destination cluster identifier must match the second container's record and differ from the source. Missing or mismatched identifiers, an unowned destination or an unexpected object end the run before `pg_restore`. Keep exclusive control of the disposable destination throughout the comparison and restore.
+
+The following are the exact invocations inside the fixture containers, shown for inspecting the rehearsal. Use the test command above to run them with its identity, provenance and empty-target checks. The roles, databases and archive path below belong only to that run.
+
+```sh
+# Source container at revision A.
+sh -c 'umask 077; exec "$@"' sh pg_dump --format=custom --no-password \
+  --host=/var/run/postgresql --username=smoke --dbname=smoke \
+  --file=/tmp/pudelkowo-rehearsal-backup/before-upgrade.dump
+# Verified, pristine destination in the second container.
+pg_restore --single-transaction --verbose --no-password \
+  --host=/var/run/postgresql --username=smoke --dbname=restored_snapshot \
+  /tmp/pudelkowo-rehearsal-backup/before-upgrade.dump
+```
+
+For an ownership or ACL mismatch during a disposable rerun, save the source schema before expansion and compare it with the restored schema. Set `source_container` and `target_container` to the verified container IDs and `source_database`, `target_database` and `restore_login` to their actual database names and authorized dump login. In a private directory, use the same fixed restrict key on both dumps so their schema, owner and object grant statements can be compared. A difference printed by `diff` identifies which statement needs investigation. The restore test queries database grants separately because the schema-only comparison connects to existing databases under different names.
+
+```sh
+umask 077
+docker exec "$source_container" pg_dump --schema-only --restrict-key=RehearsalPristine \
+  --no-password --host=/var/run/postgresql --username="$restore_login" \
+  --dbname="$source_database" > pre-upgrade.schema.sql
+docker exec "$target_container" pg_dump --schema-only --restrict-key=RehearsalPristine \
+  --no-password --host=/var/run/postgresql --username="$restore_login" \
+  --dbname="$target_database" > restored.schema.sql
+diff -u pre-upgrade.schema.sql restored.schema.sql
+```
+
+For a database-level permission mismatch, run the `restoreDatabaseGrants` catalog query from the restore test on both verified connections and compare the rows. Remove the private diagnostic files after the review.
+
+**Expected output.** A passing run prints the source and destination cluster IDs, timings and archive checksum. It records refusals before restore for the source cluster, unowned databases, missing or mismatched cluster and database identities, invalid provenance and existing schema objects. It also reports a corrupt archive failure that reached table data, confirms the failed destination returned to its pristine state and removes that database. The successful restore reports generation `1`, revision `20261208000100`, old readiness HTTP 200 and the typed sentinel `original release sentinel`. The test compares ownership and grants with the pre-upgrade source and verifies that runtime DDL and writes remain denied.
 
 If the command fails, keep the test output. The synthetic resources are removed during teardown. After correcting the reported cause, repeat the command to provision fresh databases. Escalate identity, rollback, restore or privilege mismatches to the database owner with the test output and reviewed commit before proceeding with the upgrade review.
 
@@ -235,6 +310,12 @@ The build type-checks the source and writes static assets to `dist/`. Relative a
 npx playwright install chromium firefox webkit
 npm run test:e2e
 ```
+
+### Check migration history and generated queries
+
+Run `npm run check:db` from a checkout with the pinned Go toolchain. The check verifies the [named PostgreSQL fixture baseline](tools/db-checks/check.mjs), validates the ordered production migrations with Goose, and generates the production and three rehearsal bindings in a temporary directory. The tool module's [Go manifest](tools/db-checks/go.mod) and [checksums](tools/db-checks/go.sum) pin the tools and their dependency graph. A new checkout may need network access to the configured Go module proxy and checksum database. If the trusted Git object is unavailable, the check exits nonzero and prints the exact command to fetch it from `origin`. The first production release should switch the baseline to its reviewed release tag, commit and migration tree.
+
+After changing a query or adding a later migration, run `bash tools/db-checks/schema.sh generate`, review and stage the SQL and generated changes, remove obsolete generated output, then run `npm run check:db`. Keep published paths and bytes untouched. To rehearse the drift failures from a clean commit, run `node --test tools/db-checks/check.test.mjs`.
 
 ### Explore the app with agent-browser
 

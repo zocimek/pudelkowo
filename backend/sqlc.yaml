@@ -17,7 +17,7 @@ sql:
     schema:
       - db/bootstrap/schema.sql
       - db/testdata/bootstrap/schema.sql
-      - db/migrations
+      - db/migrations/20261208000000_schema_compatibility.sql
       - db/testdata/migrations/20261208000100_fixture_sentinel.sql
     queries: integration/testdata/release/previous/queries.sql
     gen:
@@ -30,7 +30,7 @@ sql:
     schema:
       - db/bootstrap/schema.sql
       - db/testdata/bootstrap/schema.sql
-      - db/migrations
+      - db/migrations/20261208000000_schema_compatibility.sql
       - db/testdata/migrations
     queries: integration/testdata/release/transition/queries.sql
     gen:
@@ -43,7 +43,7 @@ sql:
     schema:
       - db/bootstrap/schema.sql
       - db/testdata/bootstrap/schema.sql
-      - db/migrations
+      - db/migrations/20261208000000_schema_compatibility.sql
       - db/testdata/migrations
       - db/testdata/contraction
     queries: integration/testdata/release/successor/queries.sql
@@ -53,3 +53,12 @@ sql:
         out: integration/testdata/release/successor/fixturequeries
         sql_package: pgx/v5
         omit_unused_structs: true
+  # The transition reader also runs unchanged after contraction. Vet its SQL at C.
+  - engine: postgresql
+    schema:
+      - db/bootstrap/schema.sql
+      - db/testdata/bootstrap/schema.sql
+      - db/migrations/20261208000000_schema_compatibility.sql
+      - db/testdata/migrations
+      - db/testdata/contraction
+    queries: integration/testdata/release/transition/queries.sql

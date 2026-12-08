@@ -2,36 +2,28 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../../backend"
-export GOTOOLCHAIN="go$(awk '$1 == "go" {print $2; exit}' go.mod)"
-
-verify_module_checksum() {
-  local module="$1" expected_sum="$2" metadata
-  metadata=$(go mod download -json "$module")
-  if [[ "$expected_sum" != h1:* ]] || ! grep -Fq "\"Sum\": \"$expected_sum\"" <<< "$metadata"; then
-    echo "Missing or unexpected source checksum for $module" >&2
-    exit 1
-  fi
-}
+backend=$PWD
+tools="$backend/../tools/db-checks"
+export GOTOOLCHAIN="go$(awk '$1 == "go" {print $2; exit}' "$tools/go.mod")"
+export GOWORK=off GOFLAGS=
 
 case "${1:-}" in
-  generate)
-    sqlc_module=github.com/sqlc-dev/sqlc@v1.31.1
-    sqlc_sum=h1:+V+BjBJfFNPX/RFfL8eiZD9jk9lVJUEGGllWvnYNqbc=
-    verify_module_checksum "$sqlc_module" "$sqlc_sum"
-    go run github.com/sqlc-dev/sqlc/cmd/sqlc@"${sqlc_module#*@}" generate
+  generate|vet)
+    go -C "$tools" run -mod=readonly github.com/sqlc-dev/sqlc/cmd/sqlc "$1" -f "${2:-$backend/sqlc.yaml}"
     ;;
   validate)
-    # go run with @version ignores the main module's go.sum, so check the CLI source first.
     goose_module=github.com/pressly/goose/v3
-    goose_version=$(go list -m -f '{{.Version}}' "$goose_module")
-    goose_sum=$(awk -v module="$goose_module" -v version="$goose_version" \
-      '$1 == module && $2 == version { print $3 }' go.sum)
-    verify_module_checksum "$goose_module@$goose_version" "$goose_sum"
-    go run -tags 'no_clickhouse no_libsql no_mssql no_mysql no_sqlite3 no_vertica no_ydb' \
-      "$goose_module/cmd/goose@$goose_version" -dir db/migrations validate
+    runtime_version=$(go list -mod=readonly -m -f '{{.Version}}' "$goose_module")
+    tool_version=$(go -C "$tools" list -mod=readonly -m -f '{{.Version}}' "$goose_module")
+    if [[ "$runtime_version" != "$tool_version" ]]; then
+      echo "Goose operator ($runtime_version) and validation tool ($tool_version) must use the same version." >&2
+      exit 1
+    fi
+    go -C "$tools" run -mod=readonly -tags 'no_clickhouse no_libsql no_mssql no_mysql no_sqlite3 no_vertica no_ydb' \
+      "$goose_module/cmd/goose" -dir "$backend/db/migrations" validate
     ;;
   *)
-    echo "Usage: bash tools/db-checks/schema.sh {generate|validate}" >&2
+    echo "Usage: bash tools/db-checks/schema.sh {generate|validate|vet}" >&2
     exit 2
     ;;
 esac

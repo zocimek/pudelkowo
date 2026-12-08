@@ -14,6 +14,7 @@ export const paths = {
   progress: 'progress',
   privateProgress: 'profile/history',
   access: 'access',
+  register: 'access/register',
   profiles: 'profiles',
   transfer: 'transfer',
   sync: 'devices',
@@ -63,6 +64,7 @@ export function destination(path: string) {
     case paths.progress:
     case paths.privateProgress:
       return 's09'
+    case paths.register:
     case paths.access:
       return 's10'
     case paths.profiles:

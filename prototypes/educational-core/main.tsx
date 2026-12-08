@@ -150,7 +150,7 @@ function App() {
     setAttempts((prev) => ({ ...prev, [key]: value }))
   }
   function show(next: string, mode = variant, push = true) {
-    j.entering(next)
+    j.entering(next, mode)
     next = j.guard(next)
     const url = href(next, mode)
     if (push) history.pushState(null, '', url)
@@ -225,7 +225,7 @@ function App() {
           currentNavigation.current.show(visit.path)
           return
         }
-        currentNavigation.current.entering(visit.path)
+        currentNavigation.current.entering(visit.path, visit.variant)
         history.replaceState(null, '', href(visit.path, visit.variant))
         flushSync(() => {
           setPath(visit.path)
@@ -555,10 +555,7 @@ function App() {
             library: href(paths.library, variant),
             training: href(paths.practice, variant),
             progress: href(paths.progress, variant),
-            account: href(
-              j.owner === 'guest' ? paths.access : paths.settings,
-              variant,
-            ),
+            account: href(j.signedIn ? paths.settings : paths.access, variant),
           }}
         >
           {screens.map((id, i) => (
@@ -566,7 +563,9 @@ function App() {
               <div className="screen-meta">{id}</div>
               <div className="frame">
                 {body[i]}
-                {id !== 's06' && (
+                {!['s06', 's10', 's11', 's15', 's16', 's17', 's18'].includes(
+                  id,
+                ) && (
                   <nav aria-label={tx('home')}>
                     {link(paths.home, tx('home'))}
                     {j.owner !== 'guest' &&
@@ -667,6 +666,8 @@ function App() {
                 ['trustedReturn', paths.home, 'Trusted learner return'],
                 ['offlineExit', paths.settings, 'Offline exit'],
                 ['trustDenied', paths.access, 'Trust unavailable'],
+                ['expiredRecovery', paths.recover, 'Expired recovery link'],
+                ['expiredActivation', paths.verify, 'Expired activation link'],
               ].map(([mode, next, label]) => (
                 <option key={label} value={mode + '|' + next}>
                   {label}

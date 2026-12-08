@@ -77,6 +77,7 @@ try {
       )
       for (const lang of ['en', 'pl'])
         for (const theme of ['dark', 'light']) {
+          await preset('P01 · First visit')
           await toolbar
             .getByLabel('Language', { exact: true })
             .selectOption(lang)
@@ -123,10 +124,10 @@ try {
           }
           await toolbar.locator('a[href="#s11"]').click()
           await expect(s).toHaveAttribute('id', 's18')
+          await s.locator('input[type=password]').fill('Orbita7')
           await s
             .getByRole('button', {
-              name:
-                lang === 'pl' ? 'Potwierdź jako opiekun' : 'Confirm as manager',
+              name: lang === 'pl' ? 'Otwórz profile' : 'Open profiles',
             })
             .press('Enter')
           await expect(s).toHaveAttribute('id', 's11')

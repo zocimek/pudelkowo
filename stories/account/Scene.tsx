@@ -42,13 +42,15 @@ export function Scene({
 }
 export function AccountPanel({
   heading: title,
+  back,
   viewKey,
   note,
   children,
 }: {
   viewKey?: string
   heading: string
-  note: string
+  back?: ReactNode
+  note?: string
   children: ReactNode
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -59,10 +61,11 @@ export function AccountPanel({
   }, [viewKey])
   return (
     <section data-account-scene="">
+      {back && <nav data-access-back="">{back}</nav>}
       <h1 tabIndex={-1} ref={heading}>
         {title}
       </h1>
-      <p data-fixture-note="">{note}</p>
+      {note && <p data-fixture-note="">{note}</p>}
       <div data-account-panel="">{children}</div>
     </section>
   )

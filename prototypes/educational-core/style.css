@@ -695,3 +695,49 @@ body.proto-focus:not(:has(.review[open])) .proto-back {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+[data-access-form],
+[data-profile-list],
+[data-access-intent] {
+  display: grid;
+  gap: var(--layout-lab-group);
+  justify-items: start;
+}
+[data-access-form] [data-control='field'] {
+  inline-size: min(100%, 24rem);
+}
+[data-trust-option] {
+  inline-size: min(100%, 32rem);
+}
+[data-access-divider] {
+  border-block-start: var(--control-border-width) solid var(--border-divider);
+  padding-block-start: var(--layout-lab-group);
+}
+[data-access-caption] {
+  color: var(--text-secondary);
+  font: var(--type-meta);
+}
+[data-profile-list] {
+  justify-items: stretch;
+  inline-size: min(100%, 24rem);
+}
+[data-access-back] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-target-min);
+}
+[data-account-scene]:has(> [data-access-back]) {
+  max-inline-size: 34rem;
+}
+[data-account-panel] [data-access-caption] {
+  font: var(--type-meta);
+}
+
+[data-profile-list] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+[data-profile-list] [data-control='button'] {
+  inline-size: 100%;
+  justify-content: flex-start;
+  padding: var(--inset-panel);
+}

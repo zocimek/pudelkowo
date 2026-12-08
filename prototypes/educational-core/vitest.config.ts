@@ -7,6 +7,7 @@ export default defineConfig({
       include: [
         'prototypes/educational-core/simulation.ts',
         'prototypes/educational-core/program.ts',
+        'prototypes/educational-core/accountFixtures.ts',
         'prototypes/educational-core/workspaceProgram.ts',
       ],
       reportsDirectory: 'prototypes/educational-core/.qa/coverage',

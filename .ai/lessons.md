@@ -32,3 +32,5 @@ When a drag preview is narrower than its source, inspect its bounding rectangle 
 When a language toolbar can change during an edited or replayed program, switch it after an observable action. Check the original draft and row IDs, the translated visible observation, and whether the live region announced another event. Also test the next real action in the new language.
 
 When a prototype reuses a catalog layout with live material, inspect the populated list, an expanded disclosure, a failed answer and the next keyboard action on the actual route. An overflow check and a passing happy path can miss adjoining labels, missing card insets and a retry styled as success.
+
+For a sign-in prototype, enter from guest work and a protected link before evaluating the form. Verify the origin after cancellation, the identity used to route a successful sign-in, and what happens to device trust if the address changes. Move simulator failure controls to the facilitator toolbar.

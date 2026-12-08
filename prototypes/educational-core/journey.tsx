@@ -1,3 +1,13 @@
+import { Circle, Triangle, UserRound } from 'lucide-react'
+import {
+  learnerEmail,
+  parentEmail,
+  newEmail,
+  examplePassword,
+  accountKindFor,
+  resetExample,
+  type AccountKind,
+} from './accountFixtures'
 import { editorRows } from './workspaceProgram'
 import { sentence } from '../../stories/laboratory/rowModel'
 import { useRef, useState, type ReactNode } from 'react'
@@ -6,6 +16,8 @@ import { Button, type ButtonProps } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
 import { accountCopy } from '../../stories/account/copy'
 import { AccountPanel } from '../../stories/account/Scene'
+import { AccountProof } from './AccountProof'
+import { Select } from '../../src/components/base/Select'
 import { TextField } from '../../src/components/base/TextField'
 import { learningCopy } from '../../stories/learning/copy'
 import { LiveLab } from './LiveLab'
@@ -19,7 +31,14 @@ import { en, pl } from './messages'
 import { paths, check, destination } from './simulation'
 import { programs, type Card } from './program'
 
-type Owner = 'guest' | 'circle' | 'triangle' | 'individual' | 'created'
+type Owner =
+  | 'guest'
+  | 'circle'
+  | 'triangle'
+  | 'individual'
+  | 'created'
+  | 'newChild'
+  | 'newIndividual'
 type Work = { path: string; done: boolean }
 type Receipt = 'local' | 'pending' | 'confirmed' | 'failure'
 const privatePaths: string[] = [
@@ -29,6 +48,12 @@ const privatePaths: string[] = [
   paths.transfer,
   paths.sync,
   paths.settings,
+]
+const entryPaths: string[] = [
+  paths.access,
+  paths.register,
+  paths.verify,
+  paths.recover,
 ]
 const seedDraft: Draft = { rows: programs.F1, input: '4' }
 const newPractice = () => ({
@@ -40,8 +65,10 @@ const newPractice = () => ({
 })
 const initialWork = (): Record<Owner, Work[]> => ({
   guest: [],
-  individual: [],
+  individual: [{ path: paths.lab, done: false }],
   created: [],
+  newChild: [],
+  newIndividual: [],
   circle: [{ path: paths.academy, done: false }],
   triangle: [{ path: paths.lock, done: false }],
 })
@@ -67,8 +94,9 @@ export function useJourney(
     ),
     [labVersion, setLabVersion] = useState(0),
     [availability, setAvailability] = useState('ready')
-  const [access, setAccess] = useState('choice'),
-    [storage, setStorage] = useState(''),
+  const [privateEntry, setPrivateEntry] = useState(false)
+  const guestReturn = useRef<string>(paths.home)
+  const [storage, setStorage] = useState(''),
     [guideFrom, setGuideFrom] = useState<string>(paths.academy)
   const [receipts, setReceipts] = useState<Partial<Record<Owner, Receipt>>>({}),
     [submitFails, setSubmitFails] = useState(false)
@@ -97,14 +125,19 @@ export function useJourney(
   const ownerWork = works[owner]
   const resumable = ownerWork.find((work) => !work.done)
   const account = accountCopy[locale]
-  const [kind, setKind] = useState<'individual' | 'family'>('individual')
-  const sessionKind = useRef<'family' | 'individual'>('family')
+  const [email, setEmail] = useState(learnerEmail)
+  const activeEmail = useRef(learnerEmail)
+  const [recoveryEmail, setRecoveryEmail] = useState(learnerEmail)
+  const [kind, setKind] = useState<AccountKind>('individual')
+  const [registeredKind, setRegisteredKind] = useState<AccountKind>()
+  const [passwords, setPasswords] = useState<Record<string, string>>({})
+  const [aliases, setAliases] = useState<Partial<Record<Owner, string>>>({})
+  const sessionKind = useRef<AccountKind>('family')
   const manager = useRef(false)
-  const [family, setFamily] = useState<('circle' | 'triangle' | 'created')[]>([
-    'circle',
-    'triangle',
-  ])
-  const [alias, setAlias] = useState('')
+  const addedChild = activeEmail.current === newEmail ? 'newChild' : 'created'
+  const family: Owner[] =
+    activeEmail.current === newEmail ? [] : ['circle', 'triangle']
+  if (aliases[addedChild]) family.push(addedChild)
   const [aliasDraft, setAliasDraft] = useState('')
   const [creating, setCreating] = useState(false)
   const [aliasError, setAliasError] = useState(false)
@@ -115,31 +148,39 @@ export function useJourney(
     'request' | 'sent' | 'opened' | 'expired' | 'complete'
   >('request')
   const managementReturn = useRef<string>(paths.privateProgress)
-  const [denied, setDenied] = useState(false)
   const [trust, setTrust] = useState(false)
   const [offline, setOffline] = useState(false)
   const [pendingExit, setPendingExit] = useState(false)
-  const selectedKind = useRef<'individual' | 'family'>('individual')
   function ownerName(id: Owner) {
-    return id === 'individual'
-      ? account.individual
-      : id === 'created'
-        ? alias
-        : t(id === 'guest' ? 'guest' : id)
+    if (id === 'individual' || id === 'newIndividual') return account.individual
+    return (
+      aliases[id] ??
+      t(id === 'circle' ? 'circle' : id === 'triangle' ? 'triangle' : 'guest')
+    )
   }
   function enterAccount() {
     if (pendingExit) return
+    const accountKind = accountKindFor(email, registeredKind)
+    if (!accountKind) return
+    activeEmail.current = email
     auth.current = true
-    sessionKind.current = kind
-    manager.current = kind === 'family'
-    setOwner(kind === 'individual' ? 'individual' : 'guest')
+    sessionKind.current = accountKind
+    manager.current = accountKind === 'family'
+    setOwner(
+      accountKind === 'family'
+        ? 'guest'
+        : email === newEmail
+          ? 'newIndividual'
+          : 'individual',
+    )
     setSignedOut(false)
     setCreating(false)
-    setDenied(false)
-    show(kind === 'individual' ? paths.privateProgress : paths.profiles)
+    show(accountKind === 'individual' ? paths.privateProgress : paths.profiles)
   }
   function guard(next: string) {
     if (privatePaths.includes(next) && !auth.current) return paths.access
+    if (auth.current && entryPaths.includes(next))
+      return manager.current ? paths.profiles : paths.privateProgress
     if (
       auth.current &&
       manager.current &&
@@ -154,7 +195,9 @@ export function useJourney(
     }
     return next
   }
-  function entering(next: string) {
+  function entering(next: string, mode?: string) {
+    if (!auth.current && path === paths.access && next !== paths.access)
+      setTrust(false)
     if (
       (next === paths.manage || next === paths.profiles) &&
       !manager.current &&
@@ -166,7 +209,33 @@ export function useJourney(
       setReturnPath(path)
       setExitStage('settings')
     }
-    if (privatePaths.includes(next) && !auth.current) setAccess('private')
+    if (
+      !auth.current &&
+      (next === paths.access ||
+        next === paths.register ||
+        privatePaths.includes(next))
+    ) {
+      if (!entryPaths.includes(path)) {
+        const fromPublic = !privatePaths.includes(path)
+        guestReturn.current =
+          fromPublic && path !== paths.home
+            ? path
+            : (resumable?.path ?? paths.home)
+        setPrivateEntry(privatePaths.includes(next))
+        setTrust(false)
+      }
+    }
+    if (
+      next === paths.recover &&
+      path !== paths.recover &&
+      mode !== 'expiredRecovery'
+    )
+      setRecovery('request')
+    if (next === paths.profiles && path !== paths.profiles) {
+      setCreating(false)
+      setAliasError(false)
+      setAliasDraft('')
+    }
   }
   function record(next: string, done = false) {
     setWorks((old) => ({
@@ -234,11 +303,12 @@ export function useJourney(
     auth.current = false
     manager.current = false
     setTrust(false)
+    setEmail(learnerEmail)
     setScratch((old) => ({ guest: old.guest }))
     setOwner('guest')
     setSavedTrace(false)
     setSignedOut(true)
-    setAccess('choice')
+    setPrivateEntry(false)
     setExitStage('settings')
     resetTransfer()
     setReceipts({})
@@ -255,11 +325,15 @@ export function useJourney(
     setScratch({})
     setOffline(false)
     setPendingExit(false)
-    setAlias('')
+    setAliases({})
+    setRegisteredKind(undefined)
+    setPasswords({})
+    setEmail(learnerEmail)
+    activeEmail.current = learnerEmail
+    guestReturn.current = paths.home
     setCreating(false)
     manager.current = false
-    setFamily(['circle', 'triangle'])
-    setAccess('choice')
+    setPrivateEntry(false)
     setRecovery('request')
     setChallenge('expired')
     setTrust(false)
@@ -275,7 +349,6 @@ export function useJourney(
     setDeviceStage(0)
     setStorage('')
     setSignedOut(false)
-    setAccess('choice')
     setSubmitFails(false)
     setEpoch((n) => n + 1)
     setAvailability('ready')
@@ -327,20 +400,28 @@ export function useJourney(
       setOwner('circle')
       setTrust(true)
       setSignedOut(false)
-      setFamily(['circle', 'triangle'])
+      activeEmail.current = parentEmail
       setWorks((old) => ({
         ...old,
         circle: [{ path: paths.lab, done: false }],
       }))
     }
     if (mode === 'offlineExit') {
+      activeEmail.current = parentEmail
       setOffline(true)
       auth.current = true
       sessionKind.current = 'family'
       manager.current = false
       setOwner('circle')
     }
-    if (mode === 'trustDenied') setTrust(false)
+    if (mode === 'expiredActivation') setChallenge('expired')
+    if (mode === 'expiredRecovery') setRecovery('expired')
+    if (mode === 'trustDenied') {
+      auth.current = false
+      manager.current = false
+      setOwner('guest')
+      setTrust(false)
+    }
     if (mode === 'firstVisit') reset()
     if (mode === 'lesson') setLessonVersion((n) => n + 1)
     if (mode === 'return') {
@@ -350,7 +431,7 @@ export function useJourney(
     if (mode === 'private') {
       auth.current = false
       setOwner('guest')
-      setAccess('private')
+      setPrivateEntry(true)
     }
     if (['preparing', 'unavailable'].includes(mode)) setAvailability(mode)
     if (/^F[1-6]$/.test(mode)) loadCard(mode as Card)
@@ -385,7 +466,7 @@ export function useJourney(
         auth.current = true
         sessionKind.current = 'family'
         manager.current = false
-        setFamily(['circle', 'triangle'])
+        activeEmail.current = parentEmail
         setOwner('circle')
       }
       if (mode === 'failedSave') {
@@ -430,6 +511,46 @@ export function useJourney(
       </AccountPanel>
     )
   }
+  const backToGuest = link(
+    guestReturn.current,
+    t(
+      guestReturn.current === paths.progress
+        ? 'backProgress'
+        : guestReturn.current === paths.home
+          ? 'learnWithout'
+          : 'backWork',
+    ),
+  )
+  const mailOptions = [
+    learnerEmail,
+    parentEmail,
+    ...(registeredKind ? [newEmail] : []),
+  ].map((value) => ({ value, label: value }))
+  const mailField = (
+    <Select
+      label={t('email')}
+      value={email}
+      onChange={(next) => {
+        setEmail(next)
+        setTrust(false)
+      }}
+      options={mailOptions}
+    />
+  )
+  function accessPanel(
+    heading: string,
+    body: ReactNode,
+    back?: ReactNode,
+    viewKey?: string,
+  ) {
+    return (
+      <AccountPanel heading={heading} back={back} viewKey={viewKey}>
+        {body}
+      </AccountPanel>
+    )
+  }
+  const goLogin = link(paths.access, t('backLogin'))
+  const passFor = (address: string) => passwords[address] ?? examplePassword
   const score = practice.submitted.map((raw, i) =>
     raw !== null && check(i === 0 ? 'total' : 'lock', raw) === 'success'
       ? 1
@@ -649,90 +770,103 @@ export function useJourney(
         )}
       </>,
     ),
-    page(
-      account.access,
-      <>
-        {access === 'private' && <p>{t('private')}</p>}
-        {pendingExit ? (
-          <>
-            <p>{account.pendingBody}</p>
-            {button(account.reconnect, () => {
-              setPendingExit(false)
-              setOffline(false)
-            })}
-          </>
-        ) : access === 'register' || access === 'login' ? (
-          <>
-            <h2>{account[access]}</h2>
-            <p>{access === 'register' ? account.policy : account.loginBody}</p>
-            <fieldset>
-              <legend>{account.kind}</legend>
-              {(['individual', 'family'] as const).map((k) => (
-                <label key={k} data-account-choice="">
-                  <input
-                    type="radio"
-                    name="fixture-account-kind"
-                    checked={kind === k}
-                    onChange={() => setKind(k)}
-                  />
-                  {account[k]}
-                </label>
-              ))}
-            </fieldset>
-            {access === 'login' && (
-              <>
-                <label data-account-choice="">
-                  <input
-                    type="checkbox"
-                    disabled={variant === 'trustDenied'}
-                    checked={trust}
-                    onChange={(e) => setTrust(e.target.checked)}
-                  />
-                  {account.trust}
-                </label>
+    accessPanel(
+      path === paths.register ? t('signUp') : t('signIn'),
+      pendingExit ? (
+        <>
+          <p>{account.pendingBody}</p>
+          {button(account.reconnect, () => {
+            setPendingExit(false)
+            setOffline(false)
+          })}
+        </>
+      ) : path === paths.register ? (
+        <>
+          <p>{t('signUpBody')}</p>
+          <p>
+            <strong>{t('email')}</strong>
+            <br />
+            {newEmail}
+          </p>
+          {button(t('sendActivation'), () => {
+            setChallenge('sent')
+            setKind('individual')
+            show(paths.verify)
+          })}
+          <p data-access-divider="">
+            {t('haveAccount')} {link(paths.access, t('signIn'))}
+          </p>
+        </>
+      ) : (
+        <>
+          {privateEntry && <p>{t('privateSignIn')}</p>}
+          {mailField}
+          {path === paths.access && (
+            <AccountProof
+              key={email}
+              locale={locale}
+              expected={passFor(email)}
+              label={t('password')}
+              action={t('signIn')}
+              onSuccess={enterAccount}
+            >
+              <details data-trust-option="">
+                <summary>{t('ownDevice')}</summary>
                 <p>
                   {variant === 'trustDenied'
                     ? account.unavailableTrust
                     : account.trustHelp}
                 </p>
-              </>
-            )}
-            {button(
-              access === 'login' ? t('enter') : account.requestLink,
-              () => {
-                if (access === 'login') enterAccount()
-                else {
-                  selectedKind.current = kind
-                  setChallenge('sent')
-                  show(paths.verify)
-                }
-              },
-            )}
-            {button(account.cancel, () => setAccess('choice'), {
-              variant: 'secondary',
-            })}
-          </>
-        ) : (
-          <div data-account-actions="">
-            {button(account.login, () => {
-              setTrust(false)
-              setAccess('login')
-            })}
-            {button(account.register, () => setAccess('register'), {
-              variant: 'secondary',
-            })}
-          </div>
-        )}
-        {link(paths.recover, account.recover)} {link(paths.home, account.guest)}
-      </>,
+                <label data-account-choice="">
+                  <input
+                    type="checkbox"
+                    checked={trust}
+                    disabled={variant === 'trustDenied'}
+                    onChange={(e) => setTrust(e.target.checked)}
+                  />
+                  {account.trust}
+                </label>
+              </details>
+            </AccountProof>
+          )}
+          {link(paths.recover, account.recover)}
+          <p data-access-caption="">{t('sharedExit')}</p>
+          <p data-access-divider="">
+            {t('noAccount')} {link(paths.register, t('signUp'))}
+          </p>
+        </>
+      ),
+      backToGuest,
+      path === paths.register ? 'register' : 'login',
     ),
-    page(
-      account.picker,
+    accessPanel(
+      creating || !family.length
+        ? t(family.length ? 'addProfile' : 'firstProfile')
+        : t('pickLearner'),
       manager.current && auth.current ? (
         <>
-          <p>{family.length ? account.pickerBody : account.noProfiles}</p>
-          {creating ? (
-            <>
+          {creating || !family.length ? (
+            <form
+              data-access-form=""
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (
+                  !aliasDraft.trim() ||
+                  family.some((f) => ownerName(f) === aliasDraft.trim())
+                ) {
+                  setAliasError(true)
+                  e.currentTarget.querySelector('input')?.focus()
+                  return
+                }
+                setAliases((previous) => ({
+                  ...previous,
+                  [addedChild]: aliasDraft.trim(),
+                }))
+                setCreating(false)
+                setAliasDraft('')
+              }}
+            >
+              <p>{t('firstHelp')}</p>
               <TextField
                 label={account.alias}
                 value={aliasDraft}
@@ -742,33 +876,33 @@ export function useJourney(
                   setAliasError(false)
                 }}
               />
-              {button(account.create, () => {
-                if (
-                  !aliasDraft.trim() ||
-                  family.some((f) => ownerName(f) === aliasDraft.trim())
-                ) {
-                  setAliasError(true)
-                  return
-                }
-                setAlias(aliasDraft.trim())
-                setFamily((old) => [...old, 'created'])
-                setCreating(false)
-              })}
-              {button(account.cancel, () => setCreating(false), {
-                variant: 'secondary',
-              })}
-            </>
+              <Button type="submit" label={account.create} />
+              {family.length > 0 &&
+                button(account.cancel, () => setCreating(false), {
+                  variant: 'secondary',
+                })}
+            </form>
           ) : (
             <>
-              <div data-account-actions="">
+              <p>{t('profileHelp')}</p>
+              <div data-profile-list="">
                 {family.map((id) => (
                   <Button
                     key={id}
+                    icon={
+                      id === 'circle' ? (
+                        <Circle />
+                      ) : id === 'triangle' ? (
+                        <Triangle />
+                      ) : (
+                        <UserRound />
+                      )
+                    }
                     label={ownerName(id)}
+                    variant="outline"
                     onClick={() => {
                       manager.current = false
                       setOwner(id)
-                      setDenied(false)
                       resetTransfer()
                       setDeviceStage(0)
                       setStorage('')
@@ -777,19 +911,27 @@ export function useJourney(
                   />
                 ))}
               </div>
-              {!family.includes('created') &&
-                button(account.create, () => {
-                  setAliasDraft('')
-                  setAliasError(false)
-                  setCreating(true)
-                })}
+              {!aliases[addedChild] &&
+                button(
+                  t('addProfile'),
+                  () => {
+                    setAliasDraft('')
+                    setAliasError(false)
+                    setCreating(true)
+                  },
+                  { variant: 'secondary' },
+                )}
             </>
           )}
-          {link(paths.settings, account.logout)}
+          <div data-access-divider="">
+            {link(paths.settings, account.logout)}
+          </div>
         </>
       ) : (
         <p>{account.permissionBody}</p>
       ),
+      undefined,
+      creating || !family.length ? 'create' : 'pick',
     ),
     page(
       t('transfer'),
@@ -940,7 +1082,7 @@ export function useJourney(
         )}
       </>,
     ),
-    page(
+    accessPanel(
       t('settings'),
       auth.current ? (
         <>
@@ -948,7 +1090,15 @@ export function useJourney(
           <p>{trust ? account.trusted : account.untrusted}</p>
           {exitStage === 'warning' ? (
             <>
-              <p>{t('warning')}</p>
+              <p>
+                {t(
+                  owner !== 'guest' &&
+                    (ownerWork.length || results[owner]) &&
+                    receipt !== 'confirmed'
+                    ? 'warning'
+                    : 'leaveGuest',
+                )}
+              </p>
               {button(t('stay'), () => {
                 setExitStage('cancelled')
                 show(returnPath)
@@ -967,6 +1117,7 @@ export function useJourney(
               {sessionKind.current === 'family' &&
                 link(paths.profiles, account.manage)}
               {button(t('exit'), () => setExitStage('warning'))}
+              {link(returnPath, account.cancel)}
             </>
           )}
         </>
@@ -974,97 +1125,146 @@ export function useJourney(
         link(paths.access, t('account'))
       ),
     ),
-    page(
-      account.recover,
-      <>
-        <p role="status">
-          {recovery === 'expired'
-            ? account.expiredLink
+    accessPanel(
+      recovery === 'request'
+        ? account.recover
+        : recovery === 'sent'
+          ? t('checkMail')
+          : recovery === 'opened'
+            ? t('resetTitle')
             : recovery === 'complete'
-              ? account.resetDone
-              : recovery === 'sent'
-                ? account.sentBody
-                : account.policy}
-        </p>
-        {recovery === 'request' || recovery === 'expired' ? (
-          button(account.requestLink, () => setRecovery('sent'))
+              ? t('resetComplete')
+              : t('expiredTitle'),
+      <>
+        {recovery === 'request' ? (
+          <>
+            <p>{t('recoverHelp')}</p>
+            {mailField}
+            {button(t('sendRecovery'), () => {
+              setRecoveryEmail(email)
+              setRecovery('sent')
+            })}
+          </>
         ) : recovery === 'sent' ? (
           <>
-            {button(account.openLink, () => setRecovery('opened'))}
-            {button(t('expireLink'), () => setRecovery('expired'), {
-              variant: 'secondary',
-            })}
+            <p>{t('recoverMail')}</p>
+            {button(t('resetLink'), () => setRecovery('opened'))}
           </>
-        ) : recovery === 'opened' ? (
-          button(account.reset, () => {
-            if (auth.current) logout()
-            setRecovery('complete')
-            show(paths.recover)
-          })
-        ) : (
-          button(account.login, () => {
-            setAccess('login')
-            show(paths.access)
-          })
-        )}
-        {link(paths.access, account.cancel)}
-      </>,
-    ),
-    page(
-      account.activate,
-      <>
-        <p role="status">
-          {challenge === 'expired'
-            ? account.expiredLink
-            : challenge === 'complete'
-              ? t('verified')
-              : account.sentBody}
-        </p>
-        {challenge === 'expired' ? (
-          button(account.resend, () => {
-            setAccess('register')
-            show(paths.access)
-          })
-        ) : challenge === 'sent' ? (
+        ) : recovery === 'opened' && path === paths.recover ? (
+          <AccountProof
+            locale={locale}
+            label={t('newPassword')}
+            expected={resetExample(passFor(recoveryEmail))}
+            action={account.reset}
+            onSuccess={() => {
+              setPasswords((old) => ({
+                ...old,
+                [recoveryEmail]: resetExample(passFor(recoveryEmail)),
+              }))
+              setEmail(recoveryEmail)
+              setRecovery('complete')
+              show(paths.recover)
+            }}
+          />
+        ) : recovery === 'expired' ? (
           <>
-            {button(account.openLink, () => setChallenge('opened'))}
-            {button(t('expireLink'), () => setChallenge('expired'), {
-              variant: 'secondary',
-            })}
+            <p>{account.expiredLink}</p>
+            {button(t('newLink'), () => setRecovery('request'))}
+          </>
+        ) : (
+          <p>{t('canSignIn')}</p>
+        )}
+        {recovery === 'complete'
+          ? button(t('signIn'), () => show(paths.access))
+          : goLogin}
+      </>,
+      backToGuest,
+      recovery,
+    ),
+    accessPanel(
+      challenge === 'sent'
+        ? t('checkMail')
+        : challenge === 'opened'
+          ? t('goal')
+          : challenge === 'complete'
+            ? t('activeAccount')
+            : t('expiredTitle'),
+      <>
+        {challenge === 'sent' ? (
+          <>
+            <p>{t('sentActivation')}</p>
+            <strong>{newEmail}</strong>
+            {button(t('openActivation'), () =>
+              setChallenge(registeredKind ? 'complete' : 'opened'),
+            )}
           </>
         ) : challenge === 'opened' ? (
-          button(account.activate, () => {
-            setChallenge('complete')
-            setKind(selectedKind.current)
-            if (selectedKind.current === 'family') {
-              setFamily([])
-              setAlias('')
-            }
-          })
+          <>
+            <fieldset data-access-intent="">
+              <legend className="sr-only">{t('goal')}</legend>
+              {(['individual', 'family'] as const).map((k) => (
+                <label key={k} data-account-choice="">
+                  <input
+                    type="radio"
+                    name="new-account-kind"
+                    checked={kind === k}
+                    onChange={() => setKind(k)}
+                  />
+                  {t(k === 'individual' ? 'forMe' : 'forKids')}
+                </label>
+              ))}
+            </fieldset>
+            {path === paths.verify && (
+              <AccountProof
+                locale={locale}
+                expected={examplePassword}
+                label={t('newPassword')}
+                action={t('activateNow')}
+                onSuccess={() => {
+                  setRegisteredKind(kind)
+                  setEmail(newEmail)
+                  setChallenge('complete')
+                }}
+              />
+            )}
+          </>
+        ) : challenge === 'expired' ? (
+          <>
+            <p>{account.expiredLink}</p>
+            {button(t('newLink'), () => {
+              setChallenge('sent')
+              setKind('individual')
+            })}
+          </>
         ) : (
-          button(account.login, () => {
-            setAccess('login')
-            show(paths.access)
-          })
+          <p>{t('canSignIn')}</p>
         )}
-        {link(paths.access, account.cancel)}
+        {challenge === 'complete'
+          ? button(t('signIn'), () => show(paths.access))
+          : goLogin}
       </>,
+      backToGuest,
+      challenge,
     ),
-    page(
-      account.confirm,
-      auth.current && sessionKind.current === 'family' ? (
+    accessPanel(
+      t('manageTitle'),
+      auth.current &&
+        sessionKind.current === 'family' &&
+        path === paths.manage ? (
         <>
-          <p>{t('managerPrompt')}</p>
-          {denied && <p role="alert">{account.permissionBody}</p>}
-          {button(t('confirmFixture'), () => {
-            manager.current = true
-            setDenied(false)
-            show(paths.profiles)
-          })}
-          {button(t('denyFixture'), () => setDenied(true), {
-            variant: 'secondary',
-          })}
-          {link(managementReturn.current, account.cancel)}
+          <p>{t('manageHelp')}</p>
+          <AccountProof
+            locale={locale}
+            label={t('password')}
+            parentConfirmation
+            expected={passFor(activeEmail.current)}
+            action={t('manageSubmit')}
+            onSuccess={() => {
+              manager.current = true
+              show(paths.profiles)
+            }}
+          />
+          {link(managementReturn.current, t('toLearning'))}
         </>
       ) : (
         <p>{account.permissionBody}</p>
@@ -1098,6 +1298,7 @@ export function useJourney(
   return {
     pages,
     ownerLabel: ownerName(owner),
+    signedIn: auth.current,
     guard,
     entering,
     preset,

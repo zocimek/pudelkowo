@@ -110,3 +110,9 @@ Remaining: none for implementation. The PR receipt identifies the reviewed commi
 Reviewed all 20 routes from the live preview, including 46 matched checkpoints and 28 additional interaction checkpoints at 390 and 1440 pixels in both themes. Compared the learning, account and Lab compositions with the Orbita catalog.
 Fixed material labels, answer-card insets, guide disclosures, Academy focus and feedback, material illustrations and action spacing. The six prototype browser checks passed, including the computed 3/3 repair and anonymous export.
 Remaining: owner acceptance of the published candidate before research or merge.
+
+### 2026-12-08 · Redesign account entry and learner handoff
+
+Observed both guest entry points and a private deep link. Replaced the account-type menu with a shared sign-in form, moved registration intent to verified activation and separated profile selection from fresh parent proof. Captured the same login, registration and handoff screens before and after.
+Reviewed 18 checkpoints in PL and EN, light and dark, at 390 and 1440 pixels. Replayed failed sign-in, expired links, recovery, cancellation with the original answer and shared-device exit. Independent map review found stale trust on identity change and guest links reachable from authenticated history; both now have guards and browser regression coverage.
+Remaining: owner acceptance of the published HEAD before research or merge.

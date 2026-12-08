@@ -1,5 +1,93 @@
 import type { Locale } from '../../src/locales'
 const labels = {
+  signIn: ['Zaloguj się', 'Sign in'],
+  signUp: ['Załóż konto', 'Create an account'],
+  email: ['Przykładowy adres e-mail', 'Example email address'],
+  password: ['Hasło', 'Password'],
+  newPassword: ['Nowe hasło', 'New password'],
+  examplePassword: ['Hasło do tego przykładu:', 'Password for this example:'],
+  wrongParentPassword: [
+    'Sprawdź hasło opiekuna i spróbuj ponownie.',
+    'Check the parent account password and try again.',
+  ],
+  wrongPassword: [
+    'Hasło się nie zgadza. Wpisz hasło podane pod polem.',
+    'That password didn’t match. Enter the example password shown below the field.',
+  ],
+  learnWithout: ['Ucz się bez konta', 'Learn without an account'],
+  backWork: ['Wróć do mojej pracy', 'Back to my work'],
+  backProgress: ['Wróć do moich zadań', 'Back to my tasks'],
+  privateSignIn: [
+    'Zaloguj się, aby otworzyć zapisaną pracę.',
+    'Sign in to open saved work.',
+  ],
+  ownDevice: [
+    'Logowanie na własnym urządzeniu',
+    'Signing in on your own device',
+  ],
+  sharedExit: [
+    'Na wspólnym urządzeniu wyloguj się po nauce.',
+    'On a shared device, sign out after learning.',
+  ],
+  signUpBody: [
+    'Potwierdź adres e-mail, aby założyć konto.',
+    'Confirm your email address to create an account.',
+  ],
+  sendActivation: ['Wyślij link aktywacyjny', 'Send activation link'],
+  backLogin: ['Wróć do logowania', 'Back to sign-in'],
+  checkMail: ['Sprawdź wiadomość', 'Check your email'],
+  sentActivation: [
+    'Link do aktywacji czeka w przykładowej wiadomości.',
+    'Your activation link is in the example email.',
+  ],
+  openActivation: ['Otwórz link aktywacyjny', 'Open activation link'],
+  goal: ['Jak chcesz korzystać z konta?', 'How will you use your account?'],
+  forMe: ['Chcę uczyć się samodzielnie', 'I want to learn on my own'],
+  forKids: [
+    'Chcę utworzyć profile dla dzieci',
+    'I want to create profiles for children',
+  ],
+  activateNow: ['Aktywuj konto', 'Activate account'],
+  activeAccount: ['Konto jest gotowe', 'Your account is ready'],
+  canSignIn: [
+    'Możesz już zalogować się swoim przykładowym adresem.',
+    'You can now sign in with your example email address.',
+  ],
+  pickLearner: ['Kto teraz się uczy?', 'Who is learning now?'],
+  profileHelp: [
+    'Wybierz profil i przekaż urządzenie dziecku.',
+    'Choose a profile, then hand the device to the learner.',
+  ],
+  firstProfile: ['Utwórz pierwszy profil', 'Create the first profile'],
+  firstHelp: [
+    'Podaj nazwę, po której dziecko rozpozna swoją pracę.',
+    'Choose a name the learner will recognise.',
+  ],
+  addProfile: ['Dodaj profil', 'Add a profile'],
+  toLearning: ['Wróć do nauki', 'Back to learning'],
+  manageTitle: ['Potwierdź dostęp opiekuna', 'Confirm parent access'],
+  manageHelp: [
+    'Wpisz hasło do konta rodzinnego, aby ponownie wybrać lub dodać profil.',
+    'Enter the family account password to choose or add a profile again.',
+  ],
+  manageSubmit: ['Otwórz profile', 'Open profiles'],
+  sendRecovery: ['Wyślij link do zmiany hasła', 'Send password reset link'],
+  recoverHelp: [
+    'Wybierz adres, którego używasz do logowania.',
+    'Choose the email address you use to sign in.',
+  ],
+  recoverMail: [
+    'Jeśli konto istnieje, w przykładowej wiadomości znajdziesz link do zmiany hasła.',
+    'If the account exists, the example email contains a password reset link.',
+  ],
+  resetLink: ['Otwórz link do zmiany hasła', 'Open password reset link'],
+  expiredTitle: ['Link wygasł', 'This link has expired'],
+  newLink: ['Poproś o nowy link', 'Request a new link'],
+  resetTitle: ['Ustaw nowe hasło', 'Set a new password'],
+  resetComplete: ['Hasło zostało zmienione', 'Your password has been changed'],
+  noAccount: ['Nie masz konta?', 'New here?'],
+  haveAccount: ['Masz już konto?', 'Already have an account?'],
+
   byTray: ['Tackami', 'By tray'],
   byLayer: ['Po jednym z każdej tacki', 'One from each tray'],
   aQuestion: [
@@ -206,7 +294,6 @@ const labels = {
   guest: ['Ucz się bez konta', 'Learn as a guest'],
   login: ['Wejdź na konto pokazowe', 'Use a demo account'],
   register: ['Utwórz konto pokazowe', 'Create a demo account'],
-  enter: ['Wejdź', 'Enter'],
   private: [
     'Do tego widoku potrzebny jest profil pokazowy.',
     'This view needs a demo profile.',
@@ -258,6 +345,10 @@ const labels = {
   desktop: ['Komputer · dwa dodawania', 'Desktop · two additions'],
   tablet: ['Tablet · trzy dodawania', 'Tablet · three additions'],
   open: ['Otwórz', 'Open'],
+  leaveGuest: [
+    'Po wylogowaniu na urządzeniu będzie można uczyć się jako gość.',
+    'After sign-out, this device will be ready for guest learning.',
+  ],
   warning: [
     'Masz niewysłaną pracę. Chcesz zakończyć?',
     'You have unsent work. Leave this device?',
@@ -286,17 +377,6 @@ const labels = {
     'Four trays. Pieces on each: {n}. In box B: {b}.',
   ],
   layerTitle: ['Cztery tacki po trzy pionki', 'Four trays of three pieces'],
-  verified: [
-    'Adres potwierdzony. Możesz się zalogować.',
-    'Address verified. You can now sign in.',
-  ],
-  expireLink: ['Zasymuluj wygaśnięcie linku', 'Simulate link expiry'],
-  managerPrompt: [
-    'Potwierdź dostęp opiekuna w tej sesji pokazowej.',
-    'Confirm manager access in this example session.',
-  ],
-  confirmFixture: ['Potwierdź jako opiekun', 'Confirm as manager'],
-  denyFixture: ['Pokaż odmowę', 'Show refusal'],
   newTask: ['Nowe zadanie', 'New task'],
 } satisfies Record<string, [string, string]>
 export function copy(locale: Locale) {

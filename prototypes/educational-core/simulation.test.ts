@@ -50,6 +50,7 @@ it.each([
   ['progress', 's09'],
   ['profile/history', 's09'],
   ['access', 's10'],
+  ['access/register', 's10'],
   ['profiles', 's11'],
   ['recover', 's16'],
   ['verify', 's17'],

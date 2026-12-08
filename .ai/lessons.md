@@ -36,3 +36,5 @@ When a language toolbar can change during an edited or replayed program, switch 
 When a prototype reuses a catalog layout with live material, inspect the populated list, an expanded disclosure, a failed answer and the next keyboard action on the actual route. An overflow check and a passing happy path can miss adjoining labels, missing card insets and a retry styled as success.
 
 For a sign-in prototype, enter from guest work and a protected link before evaluating the form. Verify the origin after cancellation, the identity used to route a successful sign-in, and what happens to device trust if the address changes. Move simulator failure controls to the facilitator toolbar.
+
+For a database outage rehearsal on a Docker-assigned host port, compare the published address before and after the interruption. Pausing and unpausing preserves the mapping and exercises the ping timeout. Stopping and starting may publish a different port and leave the API probing the old one.

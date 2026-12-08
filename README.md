@@ -42,7 +42,7 @@ dev_compose() {
 }
 ```
 
-1. Start PostgreSQL and confirm it is accepting TCP connections inside the container. If it is initializing, wait a moment and rerun `pg_isready`. The published address can change after recreating the container.
+1. Start PostgreSQL and confirm it is accepting TCP connections inside the container. If it is initializing, wait a moment and rerun `pg_isready`. Stopping and starting the container or recreating it can change the published port. After either operation, rerun `dev_compose port postgres 5432`. If the address changed, restart the developer API with the updated address.
 
    ```sh
    dev_compose up --detach postgres
@@ -88,13 +88,13 @@ dev_compose exec -T postgres psql -v ON_ERROR_STOP=1 -U pudelkowo -d pudelkowo \
   -Atc 'SELECT value FROM dev_rehearsal_sentinel'
 ```
 
-Stop the database in this checkout only. Keep the API running. Expect HTTP 200 from liveness and HTTP 503 from readiness. Restart the same container to retain its published port, then wait for PostgreSQL and retry readiness until it returns HTTP 200 on the same API address. Read the sentinel again.
+Pause PostgreSQL in this checkout while leaving the API running. The pause retains the Docker-assigned port and exercises the database ping timeout. Expect HTTP 200 from liveness and HTTP 503 from readiness. Unpause the database, then wait for PostgreSQL and retry readiness until it returns HTTP 200 on the same API address. Read the sentinel again. If interrupted after pausing, run the unpause command before continuing.
 
 ```sh
-dev_compose stop postgres
+dev_compose pause postgres
 curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/livez"
 curl -sS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/readyz"
-dev_compose start postgres
+dev_compose unpause postgres
 dev_compose exec -T postgres pg_isready -h 127.0.0.1 -U pudelkowo -d pudelkowo
 curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/readyz"
 ```

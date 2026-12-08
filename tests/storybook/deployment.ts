@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 export const catalog = 'http://127.0.0.1:4182/pudelkowo/catalog/'
-export const app = 'http://127.0.0.1:4181/pudelkowo/app/'
+export const app = 'http://127.0.0.1:4181/pudelkowo/'
 export const exercise = app + '#/exercise/mineral-label'
 
 export async function observeDeployment(page: Page, base: string) {

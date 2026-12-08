@@ -16,5 +16,6 @@ The Product Owner approved the full issue #4 implementation plan and execution s
 | Transport | API-2.2 | Verify RFC 9457, routing, framing limits, invocation counts, typed error path and browser credentials. | dispatch | done | 5d183064 |
 | Decision | API-3.1 | Detect drift in both generated trees and run all three unfiltered same-dialect compatibility controls independently. | dispatch | done | 233a28fc |
 | Decision | API-3.2 | Record the measured dialect decision or publication block, exercise fallback procedure and archive the contributor capability. Verify README and SDLC document clean install order, install:api:tools, test:api:http, and audit:dependencies for both lockfiles. | dispatch | done | 7ef1adba |
+| Review | API-3.2-review-fix | Verify accepted phase review findings. | dispatch | done | cab42a2d |
 
 Astra verifies each integrated commit. Claude Opus reviews each completed phase. Refresh affected gates and review after integration with main. The linked execution specification defines the full test matrix.

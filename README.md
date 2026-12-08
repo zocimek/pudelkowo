@@ -18,56 +18,21 @@ Open the local address printed by Vite. Choose **PL** or **EN** to change the in
 
 From the checkout root, install the Node version from [.nvmrc](.nvmrc) and run `npm ci`. Use the Go version in [backend/go.mod](backend/go.mod), Docker with Compose v2, and a running Docker daemon. Check the installed tools with `node --version`, `(cd backend && go version)`, `docker compose version` and `docker info`. Docker pulls the PostgreSQL image pinned in [compose.yaml](compose.yaml). The local recipe was checked on Compose v5.4.0.
 
-Run this setup block from the same checkout root in each POSIX shell (sh, bash or zsh) that will use the developer commands. The physical checkout path determines the project name. Compose assigns a free loopback database port. The checkout keeps its local password in a private, ignored file. Keep that file with the checkout while its named volume exists because PostgreSQL applies the password only when initializing an empty volume. If the file was lost and the API remains unready because PostgreSQL rejects its password, restore the original file with mode `0600` and restart the API.
-
-```sh
-node --input-type=module -e '
-  import { randomBytes } from "node:crypto"
-  import { mkdirSync, writeFileSync } from "node:fs"
-  mkdirSync(".ai/qa", { recursive: true, mode: 0o700 })
-  try {
-    writeFileSync(".ai/qa/dev-postgres.password", randomBytes(24).toString("hex"), {
-      flag: "wx", mode: 0o600,
-    })
-  } catch (error) {
-    if (error.code !== "EEXIST") throw error
-  }
-'
-
-dev_project=$(node -p '"pudelkowo-dev-" + require("node:crypto").createHash("sha256").update(require("node:fs").realpathSync(".")).digest("hex").slice(0, 12)')
-dev_compose() {
-  PUDELKOWO_POSTGRES_PASSWORD="$(cat .ai/qa/dev-postgres.password)" \
-    PUDELKOWO_POSTGRES_PORT=0 \
-    docker compose -f compose.yaml --project-name "$dev_project" "$@"
-}
-```
-
-1. Start PostgreSQL and confirm it is accepting TCP connections inside the container. If it is initializing, wait a moment and rerun `pg_isready`. Stopping and starting the container or recreating it can change the published port. After either operation, rerun `dev_compose port postgres 5432`. If the address changed, restart the developer API with the updated address.
+1. Start the development API and its PostgreSQL database from the checkout root. Use port `8080` for the first checkout and `8081` for the second. The launcher owns the Compose project derived from the physical checkout path. PostgreSQL uses a free loopback port. The launcher bootstraps the local roles, applies the [selected revision](backend/db/local-target) with the release operator, and starts the foreground API with its runtime login after migration succeeds.
 
    ```sh
-   dev_compose up --detach postgres
-   dev_compose exec -T postgres pg_isready -h 127.0.0.1 -U pudelkowo -d pudelkowo
-   dev_compose port postgres 5432
+   HTTP_ADDR=127.0.0.1:8080 node .ai/scripts/dev-env.mjs up
    ```
 
-2. Build and run the API in a foreground terminal with an explicit nonzero port. Use `8080` for the first checkout and `8081` for the second. If a port is occupied, choose a free port and use it in the checks below.
+   Use `node .ai/scripts/dev-env.mjs migrate` to prepare the database without starting the API. Keep all three ignored `.ai/qa/dev-*.password` files with the checkout while its named volume exists. The original password from a checkout created before migration support remains its bootstrap password. If a password file is lost, restore it from a private copy with mode `0600` before restarting. The bootstrap and migrator credentials stay with the launcher. PostgreSQL assigns the API only its limited runtime role.
 
-   ```sh
-   api_port=8080
-   db_address=$(dev_compose port postgres 5432)
-   (cd backend && go build -o ../.ai/qa/dev-service ./cmd/service) &&
-     HTTP_ADDR="127.0.0.1:$api_port" \
-     DATABASE_URL="postgresql://pudelkowo:$(cat .ai/qa/dev-postgres.password)@$db_address/pudelkowo?sslmode=disable" \
-     ./.ai/qa/dev-service
-   ```
-
-3. Run Vite in another terminal. Use `5173` for the first checkout and `5174` for the second, or choose another free port. Open the corresponding loopback URL ending in `/#/exercise/mineral-label`. Try **PL** and **EN**, then visit Progress and return to the exercise. The guest journey works independently of the API.
+2. Run Vite in another terminal. Use `5173` for the first checkout and `5174` for the second, or choose another free port. Open the corresponding loopback URL ending in `/#/exercise/mineral-label`. Try **PL** and **EN**, then visit Progress and return to the exercise. The guest journey works independently of the API.
 
    ```sh
    npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
    ```
 
-4. Verify the probes from a third terminal. Set `api_url` to the address you used above. Both requests should return HTTP 200.
+3. Verify the probes from a third terminal. Set `api_url` to the address you used above. Both requests should return HTTP 200.
 
    ```sh
    api_url=http://127.0.0.1:8080
@@ -151,9 +116,41 @@ To reproduce active-query packet loss locally, run the Go integration suite with
 FIXTURE_MIGRATION_PACKET_LOSS=1 npm run test:go:integration
 ```
 
+### Recover a developer database after switching branches
+
+If startup reports `validate existing history` and lists unknown revisions, the checkout volume contains migrations absent from the current branch. Stop the foreground API before recovering.
+
+1. For a database whose data you want to keep, switch back to the branch that supplied the revisions. Review every applied migration above the last revision shared by both branches and confirm each Down is reversible for your local data. Back up any data you need before proceeding. In the originating branch, set `shared_revision` to that last shared revision and run the developer-only Down.
+
+   ```sh
+   node .ai/scripts/dev-env.mjs down-to "$shared_revision"
+   ```
+
+   Expect exit status zero after the operator verifies history at that exact revision. Switch to your intended branch, start the API and check `/readyz` and any data you needed to keep. If a Down fails, inspect the reported revision and applied history on the originating branch before deciding how to proceed. Keep the migration files and history intact.
+
+2. **Warning:** Reset permanently deletes data in this checkout's developer volume. Use it only after accepting the loss of that local data. From the checkout that owns the volume, run:
+
+   ```sh
+   node .ai/scripts/dev-env.mjs reset --discard-local-data
+   HTTP_ADDR=127.0.0.1:8080 node .ai/scripts/dev-env.mjs up
+   ```
+
+   The launcher checks the Compose project and volume before removing the volume. A successful restart builds a fresh database through the current branch's selected revision. Confirm `/readyz` returns 200.
+
 ### Rehearse outage, recovery and teardown
 
-Run the setup block in your control terminal. To verify that developer data survives, create a local sentinel and read it back. The expected query result is one row containing `retained`. Run the same SELECT after any stop or recovery check.
+Define this helper from the checkout root to run the outage rehearsal on its existing developer container.
+
+```sh
+dev_project=$(node -p '"pudelkowo-dev-" + require("node:crypto").createHash("sha256").update(require("node:fs").realpathSync(".")).digest("hex").slice(0, 12)')
+dev_compose() {
+  PUDELKOWO_POSTGRES_PASSWORD="$(cat .ai/qa/dev-postgres.password)" \
+    PUDELKOWO_POSTGRES_PORT=0 \
+    docker compose -f compose.yaml --project-name "$dev_project" "$@"
+}
+```
+
+To verify that developer data survives, create a local sentinel and read it back. The expected query result is one row containing `retained`. Run the same SELECT after any stop or recovery check.
 
 ```sh
 dev_compose exec -T postgres psql -v ON_ERROR_STOP=1 -U pudelkowo -d pudelkowo <<'SQL'
@@ -175,15 +172,15 @@ dev_compose exec -T postgres pg_isready -h 127.0.0.1 -U pudelkowo -d pudelkowo
 curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 4 "$api_url/readyz"
 ```
 
-To stop development, press Ctrl+C in the Vite and API terminals and run `dev_compose down` from that checkout. This removes its container and network and retains its named volume. Before deleting a checkout, stop its QA and developer environments and save a private copy of the password if retaining the volume. If the database is disposable, `dev_compose down --volumes` permanently deletes it and allows PostgreSQL to initialize from the current password on the next startup.
+To stop development, press Ctrl+C in the Vite and API terminals and run `node .ai/scripts/dev-env.mjs stop` from that checkout. This removes its container and network and retains its named volume. Before deleting a checkout, stop its QA and developer environments and save a private copy of the password files if retaining the volume.
 
 To check isolation, start a second worktree with its own ports beside the first. Stop the second and repeat the first worktree's web, probe and sentinel checks. If the first worktree also has a running QA environment, verify its descriptor URLs still respond.
 
-To roll back the baseline, stop QA and development from each checkout that owns them before changing the source. Keep the developer volume and password. In the rollback branch revert the service and validation wiring together. Run the standalone frontend build and verify the direct exercise link, Progress, Back and a locale change with the API stopped.
+To roll back the baseline, stop QA and development from each checkout that owns them before changing the source. Keep the developer volume and password files. In the rollback branch revert the service and validation wiring together. Run the standalone frontend build and verify the direct exercise link, Progress, Back and a locale change with the API stopped.
 
 ### Run the checkout-owned QA environment
 
-Use the repository launchers from the checkout root. The first launch can install dependencies and build both programs. To verify reuse, run the launcher again and confirm that the descriptor still reports the same run ID and URLs. The launcher reuses a healthy environment when its build, settings and freshness still match. The launchers print the descriptor path and web URL. Inspect the descriptor for the loopback web and API URLs, API readiness path, and PostgreSQL host and port. Its database URL contains a password variable reference. The disposable credential lives in the ignored file identified by `credentialsFile`. Keep that file and the ownership records private.
+Use the repository launchers from the checkout root. The first launch can install dependencies and build the frontend, API and migration operator. QA applies the [selected revision](backend/db/local-target) with the same operator as development before starting the API. To verify reuse, run the launcher again and confirm that the descriptor still reports the same run ID and URLs. The launcher reuses a healthy environment when its build, settings and freshness still match. The launchers print the descriptor path and web URL. Inspect the descriptor for the loopback web and API URLs, API readiness path, and PostgreSQL host and port. Its runtime database URL contains a password variable reference. The disposable runtime credential lives in the ignored file identified by `credentialsFile`. Keep that file and the ownership records private.
 
 ```sh
 sh .ai/scripts/test-env-up.sh

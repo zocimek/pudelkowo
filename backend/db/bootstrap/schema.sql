@@ -1,5 +1,4 @@
-BEGIN;
-
+-- Apply this schema and any environment login grants in one transaction.
 CREATE ROLE pudelkowo_owner NOLOGIN;
 CREATE ROLE pudelkowo_runtime NOLOGIN;
 
@@ -13,5 +12,3 @@ $$;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC, pudelkowo_runtime;
 CREATE SCHEMA pudelkowo AUTHORIZATION pudelkowo_owner;
 GRANT USAGE ON SCHEMA pudelkowo TO pudelkowo_runtime;
-
-COMMIT;

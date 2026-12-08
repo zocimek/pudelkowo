@@ -29,6 +29,14 @@ import {
   readTestEnvironmentSettings,
 } from './test-env-config.mjs'
 
+import {
+  initializeLocalPostgres,
+  localDatabaseUrl,
+  migrateLocalPostgres,
+  runtimeLogin,
+  serviceEnvironment,
+} from './local-postgres.mjs'
+
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const qa = '.ai/qa'
 const descriptor = qa + '/test-env.json'
@@ -39,6 +47,7 @@ const cache = qa + '/test-env-build-cache.json'
 const lock = qa + '/test-env.lock'
 const lockOwner = lock + '/owner.json'
 const appBinary = resolve(root, qa, 'service')
+const migrateBinary = resolve(root, qa, 'migrate')
 const previewDirectory = qa + '/dist'
 const frontend = qa + '/frontend'
 const frontendFiles = [
@@ -416,6 +425,7 @@ async function prepare(force) {
       ...frontendFiles,
       ...configFiles,
       '.ai/scripts/test-env.mjs',
+      '.ai/scripts/local-postgres.mjs',
       '.ai/scripts/test-env-config.mjs',
       '.ai/scripts/test-env-up.sh',
       '.ai/scripts/test-env-down.sh',
@@ -433,6 +443,7 @@ async function prepare(force) {
     prior?.build !== build ||
     !(await exists(previewDirectory + '/index.html')) ||
     !(await exists(appBinary)) ||
+    !(await exists(migrateBinary)) ||
     !Array.isArray(prior?.artifactPaths) ||
     !(
       await Promise.all(prior.artifactPaths.map((path) => exists(path, 0)))
@@ -501,6 +512,12 @@ async function prepare(force) {
         'Go build failed. Check module access and service compilation.',
         { cwd: 'backend', stdio: 'inherit' },
       )
+      command(
+        'go',
+        ['build', '-o', migrateBinary, './cmd/migrate'],
+        'Go build failed. Check module access and migration operator compilation.',
+        { cwd: 'backend', stdio: 'inherit' },
+      )
       const output = await readdir(previewDirectory, {
         recursive: true,
         withFileTypes: true,
@@ -533,8 +550,7 @@ async function listen(server, port) {
 function startService(databaseUrl, port) {
   const child = spawn(appBinary, [], {
     env: {
-      ...process.env,
-      DATABASE_URL: databaseUrl,
+      ...serviceEnvironment(databaseUrl),
       HTTP_ADDR: host + ':' + port,
       PUDELKOWO_QA_LIFELINE: '1',
     },
@@ -611,10 +627,14 @@ async function start(owner, config) {
       volumes: { 'postgres-data': { labels } },
       networks: { default: { labels } },
     })
-    const password = randomId()
+    const passwords = {
+      admin: randomId(),
+      migrator: randomId(),
+      runtime: randomId(),
+    }
     const pgEnvironment = {
       ...process.env,
-      PUDELKOWO_POSTGRES_PASSWORD: password,
+      PUDELKOWO_POSTGRES_PASSWORD: passwords.admin,
       PUDELKOWO_POSTGRES_PORT: String(config.postgres),
     }
     const compose = [
@@ -655,16 +675,26 @@ async function start(owner, config) {
     )
     if (!postgresPort)
       throw new Error('QA PostgreSQL is missing an IPv4 loopback port.')
-    const databaseUrl =
-      'postgresql://pudelkowo:' +
-      password +
-      '@' +
-      postgresAddress +
-      '/pudelkowo?sslmode=disable'
+    const composeCommand = (args, { environment, ...options }, message) =>
+      command('docker', [...compose, ...args], message, {
+        ...options,
+        env: { ...pgEnvironment, ...environment },
+      })
+    await initializeLocalPostgres(composeCommand, passwords)
+    await migrateLocalPostgres(
+      migrateBinary,
+      postgresAddress,
+      passwords.migrator,
+    )
+    const databaseUrl = localDatabaseUrl(
+      runtimeLogin,
+      passwords.runtime,
+      postgresAddress,
+    )
     await writeFile(
       credentials,
       'TEST_POSTGRES_PASSWORD=' +
-        password +
+        passwords.runtime +
         '\nDATABASE_URL=' +
         databaseUrl +
         '\n',
@@ -717,10 +747,11 @@ async function start(owner, config) {
       ['--version'],
       'The agent-browser CLI is unavailable after npm ci.',
     )
-    const postgresUrl =
-      'postgresql://pudelkowo:${TEST_POSTGRES_PASSWORD}@' +
-      postgresAddress +
-      '/pudelkowo?sslmode=disable'
+    const postgresUrl = localDatabaseUrl(
+      runtimeLogin,
+      '${TEST_POSTGRES_PASSWORD}',
+      postgresAddress,
+    )
     return {
       version: 1,
       runId: owner.id,

@@ -315,7 +315,19 @@ npm run test:e2e
 
 Run `npm run check:db` from a checkout with the pinned Go toolchain. The check verifies the [named PostgreSQL fixture baseline](tools/db-checks/check.mjs), validates the ordered production migrations with Goose, and generates the production and three rehearsal bindings in a temporary directory. The tool module's [Go manifest](tools/db-checks/go.mod) and [checksums](tools/db-checks/go.sum) pin the tools and their dependency graph. A new checkout may need network access to the configured Go module proxy and checksum database. If the trusted Git object is unavailable, the check exits nonzero and prints the exact command to fetch it from `origin`. The first production release should switch the baseline to its reviewed release tag, commit and migration tree.
 
-After changing a query or adding a later migration, run `bash tools/db-checks/schema.sh generate`, review and stage the SQL and generated changes, remove obsolete generated output, then run `npm run check:db`. Keep published paths and bytes untouched. To rehearse the drift failures from a clean commit, run `node --test tools/db-checks/check.test.mjs`.
+After changing a query or adding a later migration, run `bash tools/db-checks/schema.sh generate`, review and stage the SQL and generated changes, remove obsolete generated output, then run `npm run check:db`. Keep published paths and bytes untouched.
+
+To rehearse the drift failures from a clean commit, first fetch the fixture if the verified baseline object is missing locally.
+
+```sh
+node tools/db-checks/check.mjs --fetch-baseline
+```
+
+With the verified fixture available locally, run the controls.
+
+```sh
+node --test tools/db-checks/check.test.mjs
+```
 
 When adding a sqlc query set, register its inputs and output directory in [the database checker](tools/db-checks/check.mjs) so it can regenerate the bindings in isolation and compare the results.
 

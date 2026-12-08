@@ -220,6 +220,36 @@ try {
   const ownedContainer = initial.services[1].container
   assert.deepEqual(await checkoutResources(ownedContainer), [])
   assert.equal(await readFile(dependencySentinel, 'utf8'), id)
+  await mkdir('.ai/qa/test-env.lock')
+  await assert.rejects(
+    up({ ...environment, TEST_ENV_LOCK_WAIT_SECONDS: '0' }),
+    /QA lock has no usable owner record.*rmdir \.ai\/qa\/test-env\.lock/,
+  )
+  assert.equal(await exists('.ai/qa/test-env.lock'), true)
+  await rm('.ai/qa/test-env.lock', { recursive: true })
+  await assertStopped()
+  console.log(
+    'An empty native lock remains untouched and reports manual recovery.',
+  )
+
+  await assert.rejects(
+    up(
+      {
+        ...environment,
+        npm_config_cache: join(faultDirectory, 'empty-npm-cache'),
+        npm_config_offline: 'true',
+      },
+      ['--force-rebuild'],
+    ),
+    /npm ci failed.*npm registry access/,
+  )
+  await assertStopped()
+  assert.deepEqual(await checkoutResources(ownedContainer), [])
+  assert.equal(await readFile(dependencySentinel, 'utf8'), id)
+  console.log(
+    'An empty offline npm cache reports registry guidance and leaves the checkout stopped.',
+  )
+
   const toolDirectory = join(faultDirectory, 'toolchain')
   await mkdir(toolDirectory)
   await writeFile(
@@ -242,16 +272,13 @@ try {
     cwd: 'backend',
   })
   await assert.rejects(
-    up(
-      {
-        ...environment,
-        PATH: [join(goRoot.trim(), 'bin'), process.env.PATH].join(delimiter),
-        GOTOOLCHAIN: 'local',
-        GOMODCACHE: join(faultDirectory, 'empty-go-mod-cache'),
-        GOPROXY: 'off',
-      },
-      ['--force-rebuild'],
-    ),
+    up({
+      ...environment,
+      PATH: [join(goRoot.trim(), 'bin'), process.env.PATH].join(delimiter),
+      GOTOOLCHAIN: 'local',
+      GOMODCACHE: join(faultDirectory, 'empty-go-mod-cache'),
+      GOPROXY: 'off',
+    }),
     /Go module download failed.*Check.*module/i,
   )
   await assertStopped()
@@ -282,6 +309,10 @@ exec "$QA_TEST_DOCKER" "$@"
     up({
       ...environment,
       PATH: [faultDirectory, process.env.PATH].join(delimiter),
+      // A frontend install already succeeded before the failed Go build.
+      // Reusing its stamp lets this script reach Docker even with npm offline.
+      npm_config_cache: join(faultDirectory, 'empty-npm-cache'),
+      npm_config_offline: 'true',
       QA_TEST_DOCKER: realDocker.trim(),
       QA_TEST_PRIVATE_OUTPUT: hiddenOutput,
     }),
@@ -457,7 +488,20 @@ exec "$QA_TEST_DOCKER" "$@"
   const damagedOwner = await readDescriptor()
   const ownershipBackup = '.ai/qa/test-env-owner.backup.json'
   assert.equal((await stat(ownershipBackup)).mode & 0o777, 0o600)
+  const backupRecord = await readFile(ownershipBackup)
   await writeFile(ownership, '{')
+  await writeFile(ownershipBackup, '{')
+  try {
+    await assert.rejects(down(), (error) => {
+      assert.ok(error.stderr.includes(ownership))
+      assert.ok(error.stderr.includes(ownershipBackup))
+      assert.ok(error.stderr.includes(ownerLabel + '=<run-id>'))
+      return true
+    })
+    assert.equal((await readDescriptor()).status, 'running')
+  } finally {
+    await writeFile(ownershipBackup, backupRecord)
+  }
   await down()
   await assertStopped()
   assert.equal((await readDescriptor()).status, 'stopped')
@@ -472,7 +516,7 @@ exec "$QA_TEST_DOCKER" "$@"
   const collisions = [
     ['PUDELKOWO_QA_API_PORT', /QA API on port/],
     ['PUDELKOWO_QA_WEB_PORT', /QA web preview on port/],
-    ['PUDELKOWO_QA_POSTGRES_PORT', /QA PostgreSQL/],
+    ['PUDELKOWO_QA_POSTGRES_PORT', /Could not start QA PostgreSQL on port/],
   ]
   for (const [setting, diagnostic] of collisions) {
     await assert.rejects(

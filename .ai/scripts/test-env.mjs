@@ -107,7 +107,13 @@ async function readOwnership() {
   }
   if (foundRecord) {
     throw new Error(
-      'QA ownership records are unreadable or foreign. Restore matching ownership records before retrying cleanup.',
+      'QA ownership records are unreadable or foreign. Inspect ' +
+        ownership +
+        ' and ' +
+        ownershipBackup +
+        ' alongside Docker resources labelled ' +
+        ownerLabel +
+        '=<run-id>. Restore a matching ownership record before retrying teardown.',
     )
   }
   return null
@@ -208,10 +214,20 @@ async function withLock(operation) {
           await rm(lock, { recursive: true })
           continue
         }
-        if (Date.now() >= deadline)
+        if (Date.now() >= deadline) {
+          if (!owner) {
+            throw new Error(
+              'QA lock has no usable owner record at ' +
+                lockOwner +
+                '. After confirming all QA startup and stop commands in this checkout have exited, use rmdir ' +
+                lock +
+                ' to clear an empty lock and retry.',
+            )
+          }
           throw new Error(
             'Timed out waiting for the checkout QA lock owner. Verify the owner of .ai/qa/test-env.lock before clearing it.',
           )
+        }
         await sleep(200)
       }
     }
@@ -426,7 +442,10 @@ async function prepare(force) {
     needed: buildNeeded,
     run: async () => {
       if (!buildNeeded) return
-      await rm(cache, { force: true })
+      // Keep a known-good install stamp through build failures. An install
+      // attempt invalidates the stamp before npm can replace node_modules.
+      if (installNeeded) await rm(cache, { force: true })
+      else await save(cache, { install })
       await mkdir(frontend, { recursive: true })
       const checkoutSources = [
         ...frontendFiles,
@@ -446,13 +465,15 @@ async function prepare(force) {
         if (rootEntries.includes(path))
           await cp(path, resolve(frontend, path), { recursive: true })
       }
-      if (installNeeded)
+      if (installNeeded) {
         command(
           'npm',
           ['ci', '--include=dev'],
           'npm ci failed. Check npm registry access and the locked dependencies.',
-          { cwd: frontend, stdio: 'inherit' },
+          { cwd: frontend },
         )
+        await save(cache, { install })
+      }
       command(
         'npm',
         [
@@ -612,7 +633,9 @@ async function start(owner, config) {
     command(
       'docker',
       [...compose, 'up', '--detach', '--pull', 'never'],
-      'Could not start QA PostgreSQL. Check its loopback port and Compose configuration.',
+      'Could not start QA PostgreSQL on port ' +
+        config.postgres +
+        '. Check its loopback port and Compose configuration.',
       {
         env: pgEnvironment,
       },
@@ -819,7 +842,14 @@ async function up() {
     process.once('SIGTERM', stopFromSignal)
     return { env, reused: false }
   } catch (error) {
-    await dispose(await readOwnership())
+    try {
+      await dispose(await readOwnership())
+    } catch (cleanupError) {
+      throw new AggregateError(
+        [error, cleanupError],
+        error.message + ' Cleanup also failed. ' + cleanupError.message,
+      )
+    }
     throw error
   }
 }

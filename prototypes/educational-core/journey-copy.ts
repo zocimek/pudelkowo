@@ -2,7 +2,26 @@ import type { Locale } from '../../src/locales'
 const labels = {
   signIn: ['Zaloguj się', 'Sign in'],
   signUp: ['Załóż konto', 'Create an account'],
-  email: ['Przykładowy adres e-mail', 'Example email address'],
+  email: ['Adres e-mail', 'Email address'],
+  addressHint: [
+    'W prototypie użyj adresu z końcówką @example.test.',
+    'Use an address ending in @example.test in this prototype.',
+  ],
+  invalidAddress: [
+    'Wpisz przykładowy adres, np. ola@example.test.',
+    'Enter an example address, such as ola@example.test.',
+  ],
+  invalidLogin: [
+    'Sprawdź adres i hasło. Możesz też wybrać dane próbne poniżej.',
+    'Check your email and password. You can also use the sample details below.',
+  ],
+  passwordRequired: ['Wpisz hasło.', 'Enter your password.'],
+  showPassword: ['Pokaż hasło', 'Show password'],
+  hidePassword: ['Ukryj hasło', 'Hide password'],
+  demoDetails: ['Dane do wypróbowania', 'Try sample details'],
+  sampleLearner: ['Wypełnij danymi Oli', 'Fill in Ola’s details'],
+  sampleParent: ['Wypełnij danymi opiekuna', 'Fill in the parent’s details'],
+  sampleAddress: ['Wstaw przykładowy adres', 'Fill in a sample address'],
   password: ['Hasło', 'Password'],
   newPassword: ['Nowe hasło', 'New password'],
   examplePassword: ['Hasło do tego przykładu:', 'Password for this example:'],
@@ -73,8 +92,8 @@ const labels = {
   manageSubmit: ['Otwórz profile', 'Open profiles'],
   sendRecovery: ['Wyślij link do zmiany hasła', 'Send password reset link'],
   recoverHelp: [
-    'Wybierz adres, którego używasz do logowania.',
-    'Choose the email address you use to sign in.',
+    'Wpisz adres, którego używasz do logowania.',
+    'Enter the email address you use to sign in.',
   ],
   recoverMail: [
     'Jeśli konto istnieje, w przykładowej wiadomości znajdziesz link do zmiany hasła.',

@@ -17,7 +17,7 @@ import { Disclosure } from '../../src/components/base/Disclosure'
 import { accountCopy } from '../../stories/account/copy'
 import { AccountPanel } from '../../stories/account/Scene'
 import { AccountProof } from './AccountProof'
-import { Select } from '../../src/components/base/Select'
+import { AccountEntry } from './AccountEntry'
 import { TextField } from '../../src/components/base/TextField'
 import { learningCopy } from '../../stories/learning/copy'
 import { LiveLab } from './LiveLab'
@@ -37,8 +37,8 @@ type Owner =
   | 'triangle'
   | 'individual'
   | 'created'
-  | 'newChild'
-  | 'newIndividual'
+  | `child:${string}`
+  | `learner:${string}`
 type Work = { path: string; done: boolean }
 type Receipt = 'local' | 'pending' | 'confirmed' | 'failure'
 const privatePaths: string[] = [
@@ -67,8 +67,6 @@ const initialWork = (): Record<Owner, Work[]> => ({
   guest: [],
   individual: [{ path: paths.lab, done: false }],
   created: [],
-  newChild: [],
-  newIndividual: [],
   circle: [{ path: paths.academy, done: false }],
   triangle: [{ path: paths.lock, done: false }],
 })
@@ -122,21 +120,25 @@ export function useJourney(
   const receipt = receipts[owner] ?? 'local'
   const [scratch, setScratch] = useState<Partial<Record<Owner, Draft>>>({})
   const [lessonVersion, setLessonVersion] = useState(0)
-  const ownerWork = works[owner]
+  const ownerWork = works[owner] ?? []
   const resumable = ownerWork.find((work) => !work.done)
   const account = accountCopy[locale]
-  const [email, setEmail] = useState(learnerEmail)
+  const [email, setEmail] = useState('')
   const activeEmail = useRef(learnerEmail)
   const [recoveryEmail, setRecoveryEmail] = useState(learnerEmail)
   const [kind, setKind] = useState<AccountKind>('individual')
-  const [registeredKind, setRegisteredKind] = useState<AccountKind>()
+  const [registered, setRegistered] = useState(new Map<string, AccountKind>())
+  const [activationEmail, setActivationEmail] = useState(newEmail)
   const [passwords, setPasswords] = useState<Record<string, string>>({})
   const [aliases, setAliases] = useState<Partial<Record<Owner, string>>>({})
   const sessionKind = useRef<AccountKind>('family')
   const manager = useRef(false)
-  const addedChild = activeEmail.current === newEmail ? 'newChild' : 'created'
+  const addedChild: Owner =
+    activeEmail.current === parentEmail
+      ? 'created'
+      : `child:${activeEmail.current}`
   const family: Owner[] =
-    activeEmail.current === newEmail ? [] : ['circle', 'triangle']
+    activeEmail.current === parentEmail ? ['circle', 'triangle'] : []
   if (aliases[addedChild]) family.push(addedChild)
   const [aliasDraft, setAliasDraft] = useState('')
   const [creating, setCreating] = useState(false)
@@ -152,16 +154,17 @@ export function useJourney(
   const [offline, setOffline] = useState(false)
   const [pendingExit, setPendingExit] = useState(false)
   function ownerName(id: Owner) {
-    if (id === 'individual' || id === 'newIndividual') return account.individual
+    if (id === 'individual' || id.startsWith('learner:'))
+      return account.individual
     return (
       aliases[id] ??
       t(id === 'circle' ? 'circle' : id === 'triangle' ? 'triangle' : 'guest')
     )
   }
-  function enterAccount() {
-    if (pendingExit) return
-    const accountKind = accountKindFor(email, registeredKind)
-    if (!accountKind) return
+  function enterAccount(email: string, password: string) {
+    if (pendingExit) return false
+    const accountKind = accountKindFor(email, registered)
+    if (!accountKind || password !== passFor(email)) return false
     activeEmail.current = email
     auth.current = true
     sessionKind.current = accountKind
@@ -169,13 +172,14 @@ export function useJourney(
     setOwner(
       accountKind === 'family'
         ? 'guest'
-        : email === newEmail
-          ? 'newIndividual'
-          : 'individual',
+        : email === learnerEmail
+          ? 'individual'
+          : `learner:${email}`,
     )
     setSignedOut(false)
     setCreating(false)
     show(accountKind === 'individual' ? paths.privateProgress : paths.profiles)
+    return true
   }
   function guard(next: string) {
     if (privatePaths.includes(next) && !auth.current) return paths.access
@@ -242,7 +246,7 @@ export function useJourney(
       ...old,
       [owner]: [
         { path: next, done },
-        ...old[owner].filter((w) => w.path !== next),
+        ...(old[owner] ?? []).filter((w) => w.path !== next),
       ],
     }))
   }
@@ -303,7 +307,7 @@ export function useJourney(
     auth.current = false
     manager.current = false
     setTrust(false)
-    setEmail(learnerEmail)
+    setEmail('')
     setScratch((old) => ({ guest: old.guest }))
     setOwner('guest')
     setSavedTrace(false)
@@ -326,9 +330,10 @@ export function useJourney(
     setOffline(false)
     setPendingExit(false)
     setAliases({})
-    setRegisteredKind(undefined)
+    setRegistered(new Map())
+    setActivationEmail(newEmail)
     setPasswords({})
-    setEmail(learnerEmail)
+    setEmail('')
     activeEmail.current = learnerEmail
     guestReturn.current = paths.home
     setCreating(false)
@@ -362,7 +367,10 @@ export function useJourney(
     setWorks((old) => ({
       ...old,
       guest: old.guest.filter((w) => !moved.has(w.path)),
-      [owner]: [...old[owner].filter((w) => !moved.has(w.path)), ...moving],
+      [owner]: [
+        ...(old[owner] ?? []).filter((w) => !moved.has(w.path)),
+        ...moving,
+      ],
     }))
     for (const w of moving) {
       if (
@@ -521,30 +529,20 @@ export function useJourney(
           : 'backWork',
     ),
   )
-  const mailOptions = [
-    learnerEmail,
-    parentEmail,
-    ...(registeredKind ? [newEmail] : []),
-  ].map((value) => ({ value, label: value }))
-  const mailField = (
-    <Select
-      label={t('email')}
-      value={email}
-      onChange={(next) => {
-        setEmail(next)
-        setTrust(false)
-      }}
-      options={mailOptions}
-    />
-  )
   function accessPanel(
     heading: string,
     body: ReactNode,
     back?: ReactNode,
     viewKey?: string,
+    focusOnMount = false,
   ) {
     return (
-      <AccountPanel heading={heading} back={back} viewKey={viewKey}>
+      <AccountPanel
+        heading={heading}
+        back={back}
+        viewKey={viewKey}
+        focusOnMount={focusOnMount}
+      >
         {body}
       </AccountPanel>
     )
@@ -770,75 +768,50 @@ export function useJourney(
         )}
       </>,
     ),
-    accessPanel(
-      path === paths.register ? t('signUp') : t('signIn'),
-      pendingExit ? (
-        <>
-          <p>{account.pendingBody}</p>
-          {button(account.reconnect, () => {
-            setPendingExit(false)
-            setOffline(false)
-          })}
-        </>
-      ) : path === paths.register ? (
-        <>
-          <p>{t('signUpBody')}</p>
-          <p>
-            <strong>{t('email')}</strong>
-            <br />
-            {newEmail}
-          </p>
-          {button(t('sendActivation'), () => {
-            setChallenge('sent')
-            setKind('individual')
-            show(paths.verify)
-          })}
-          <p data-access-divider="">
-            {t('haveAccount')} {link(paths.access, t('signIn'))}
-          </p>
-        </>
-      ) : (
-        <>
-          {privateEntry && <p>{t('privateSignIn')}</p>}
-          {mailField}
-          {path === paths.access && (
-            <AccountProof
-              key={email}
-              locale={locale}
-              expected={passFor(email)}
-              label={t('password')}
-              action={t('signIn')}
-              onSuccess={enterAccount}
-            >
-              <details data-trust-option="">
-                <summary>{t('ownDevice')}</summary>
-                <p>
-                  {variant === 'trustDenied'
-                    ? account.unavailableTrust
-                    : account.trustHelp}
-                </p>
-                <label data-account-choice="">
-                  <input
-                    type="checkbox"
-                    checked={trust}
-                    disabled={variant === 'trustDenied'}
-                    onChange={(e) => setTrust(e.target.checked)}
-                  />
-                  {account.trust}
-                </label>
-              </details>
-            </AccountProof>
-          )}
-          {link(paths.recover, account.recover)}
-          <p data-access-caption="">{t('sharedExit')}</p>
-          <p data-access-divider="">
-            {t('noAccount')} {link(paths.register, t('signUp'))}
-          </p>
-        </>
-      ),
-      backToGuest,
-      path === paths.register ? 'register' : 'login',
-    ),
+    pendingExit
+      ? accessPanel(
+          t('signIn'),
+          <>
+            <p>{account.pendingBody}</p>
+            {button(account.reconnect, () => {
+              setPendingExit(false)
+              setOffline(false)
+            })}
+          </>,
+          backToGuest,
+        )
+      : (path === paths.access || path === paths.register) && (
+          <AccountEntry
+            key={path}
+            samplePassword={path === paths.access ? passFor : undefined}
+            locale={locale}
+            mode={path === paths.register ? 'register' : 'login'}
+            initialEmail={path === paths.register ? '' : email}
+            onAddress={setEmail}
+            onSubmit={
+              path === paths.register
+                ? (address) => {
+                    setActivationEmail(address)
+                    setChallenge('sent')
+                    setKind('individual')
+                    show(paths.verify)
+                    return true
+                  }
+                : enterAccount
+            }
+            back={backToGuest}
+            privateEntry={privateEntry}
+            alternate={
+              path === paths.register
+                ? link(paths.access, t('signIn'))
+                : link(paths.register, t('signUp'))
+            }
+            recover={link(paths.recover, account.recover)}
+            trust={trust}
+            onTrust={setTrust}
+            trustDenied={variant === 'trustDenied'}
+          />
+        ),
     accessPanel(
       creating || !family.length
         ? t(family.length ? 'addProfile' : 'firstProfile')
@@ -1125,61 +1098,77 @@ export function useJourney(
         link(paths.access, t('account'))
       ),
     ),
-    accessPanel(
-      recovery === 'request'
-        ? account.recover
-        : recovery === 'sent'
+    recovery === 'request' && path === paths.recover ? (
+      <AccountEntry
+        key="recover"
+        mode="recover"
+        locale={locale}
+        initialEmail={email}
+        onAddress={setEmail}
+        onSubmit={(address) => {
+          setRecoveryEmail(address)
+          setRecovery('sent')
+          return true
+        }}
+        back={backToGuest}
+        alternate={goLogin}
+        trust={false}
+        onTrust={setTrust}
+        trustDenied={false}
+      />
+    ) : (
+      accessPanel(
+        recovery === 'sent'
           ? t('checkMail')
           : recovery === 'opened'
             ? t('resetTitle')
             : recovery === 'complete'
               ? t('resetComplete')
               : t('expiredTitle'),
-      <>
-        {recovery === 'request' ? (
-          <>
-            <p>{t('recoverHelp')}</p>
-            {mailField}
-            {button(t('sendRecovery'), () => {
-              setRecoveryEmail(email)
-              setRecovery('sent')
-            })}
-          </>
-        ) : recovery === 'sent' ? (
-          <>
-            <p>{t('recoverMail')}</p>
-            {button(t('resetLink'), () => setRecovery('opened'))}
-          </>
-        ) : recovery === 'opened' && path === paths.recover ? (
-          <AccountProof
-            locale={locale}
-            label={t('newPassword')}
-            expected={resetExample(passFor(recoveryEmail))}
-            action={account.reset}
-            onSuccess={() => {
-              setPasswords((old) => ({
-                ...old,
-                [recoveryEmail]: resetExample(passFor(recoveryEmail)),
-              }))
-              setEmail(recoveryEmail)
-              setRecovery('complete')
-              show(paths.recover)
-            }}
-          />
-        ) : recovery === 'expired' ? (
-          <>
-            <p>{account.expiredLink}</p>
-            {button(t('newLink'), () => setRecovery('request'))}
-          </>
-        ) : (
-          <p>{t('canSignIn')}</p>
-        )}
-        {recovery === 'complete'
-          ? button(t('signIn'), () => show(paths.access))
-          : goLogin}
-      </>,
-      backToGuest,
-      recovery,
+        <>
+          {recovery === 'sent' ? (
+            <>
+              <p>{t('recoverMail')}</p>
+              {button(t('resetLink'), () =>
+                setRecovery(
+                  accountKindFor(recoveryEmail, registered)
+                    ? 'opened'
+                    : 'expired',
+                ),
+              )}
+            </>
+          ) : recovery === 'opened' && path === paths.recover ? (
+            <AccountProof
+              locale={locale}
+              label={t('newPassword')}
+              expected={resetExample(passFor(recoveryEmail))}
+              action={account.reset}
+              onSuccess={() => {
+                setPasswords((old) => ({
+                  ...old,
+                  [recoveryEmail]: resetExample(passFor(recoveryEmail)),
+                }))
+                setEmail(recoveryEmail)
+                setRecovery('complete')
+                show(paths.recover)
+              }}
+            />
+          ) : recovery === 'expired' ? (
+            <>
+              <p>{account.expiredLink}</p>
+              {button(t('newLink'), () => setRecovery('request'))}
+            </>
+          ) : (
+            <p>{t('canSignIn')}</p>
+          )}
+          {recovery === 'complete'
+            ? button(t('signIn'), () => show(paths.access))
+            : goLogin}
+        </>,
+        backToGuest,
+        recovery,
+        path === paths.recover,
+      )
     ),
     accessPanel(
       challenge === 'sent'
@@ -1193,10 +1182,15 @@ export function useJourney(
         {challenge === 'sent' ? (
           <>
             <p>{t('sentActivation')}</p>
-            <strong>{newEmail}</strong>
-            {button(t('openActivation'), () =>
-              setChallenge(registeredKind ? 'complete' : 'opened'),
-            )}
+            <strong>{activationEmail}</strong>
+            {button(t('openActivation'), () => {
+              setEmail(activationEmail)
+              setChallenge(
+                accountKindFor(activationEmail, registered)
+                  ? 'complete'
+                  : 'opened',
+              )
+            })}
           </>
         ) : challenge === 'opened' ? (
           <>
@@ -1221,8 +1215,10 @@ export function useJourney(
                 label={t('newPassword')}
                 action={t('activateNow')}
                 onSuccess={() => {
-                  setRegisteredKind(kind)
-                  setEmail(newEmail)
+                  setRegistered((previous) =>
+                    new Map(previous).set(activationEmail, kind),
+                  )
+                  setEmail(activationEmail)
                   setChallenge('complete')
                 }}
               />

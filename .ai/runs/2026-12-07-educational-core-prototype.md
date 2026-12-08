@@ -116,3 +116,9 @@ Remaining: owner acceptance of the published candidate before research or merge.
 Observed both guest entry points and a private deep link. Replaced the account-type menu with a shared sign-in form, moved registration intent to verified activation and separated profile selection from fresh parent proof. Captured the same login, registration and handoff screens before and after.
 Reviewed 18 checkpoints in PL and EN, light and dark, at 390 and 1440 pixels. Replayed failed sign-in, expired links, recovery, cancellation with the original answer and shared-device exit. Independent map review found stale trust on identity change and guest links reachable from authenticated history; both now have guards and browser regression coverage.
 Remaining: owner acceptance of the published HEAD before research or merge.
+
+### 2026-12-08 · Make rehearsal account forms editable
+
+Replaced the sign-in selector and static registration address with labelled email inputs, a single submit action, and optional sample credentials. Requests, activation, isolation and reset now follow the submitted fictional address.
+Reviewed 18 checkpoints at two widths, both themes and both locales. Browser regressions cover address validation, guest cancellation, explicit activation, sign-in after reset, and focus on the recovery receipt. The independent map review confirmed both corrections and the revised state count.
+Remaining: owner acceptance of the published HEAD before research or merge.

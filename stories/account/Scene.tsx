@@ -44,17 +44,19 @@ export function AccountPanel({
   heading: title,
   back,
   viewKey,
+  focusOnMount = false,
   note,
   children,
 }: {
   viewKey?: string
+  focusOnMount?: boolean
   heading: string
   back?: ReactNode
   note?: string
   children: ReactNode
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
-  const previous = useRef(viewKey)
+  const previous = useRef(focusOnMount ? undefined : viewKey)
   useEffect(() => {
     if (previous.current !== viewKey) heading.current?.focus()
     previous.current = viewKey

@@ -741,3 +741,85 @@ body.proto-focus:not(:has(.review[open])) .proto-back {
   justify-content: flex-start;
   padding: var(--inset-panel);
 }
+
+[data-account-scene][data-credential-scene] {
+  inline-size: min(100%, 29rem);
+  gap: var(--layout-lab-group);
+  margin-block: var(--layout-lab-section);
+}
+[data-credential-scene] [data-access-back] {
+  display: flex;
+  align-items: center;
+  gap: var(--layout-inline);
+  color: var(--action-primary);
+}
+[data-credential-scene] [data-account-panel] {
+  padding: clamp(var(--inset-panel), 4vw, var(--layout-learning-section));
+  gap: var(--layout-learning);
+}
+[data-credential-scene] header {
+  display: grid;
+  gap: var(--layout-inline);
+}
+[data-credential-scene] header p,
+[data-credential-scene] small {
+  color: var(--text-secondary);
+}
+[data-credential-scene] form {
+  gap: var(--layout-lab-section);
+}
+[data-credential-scene] form > button {
+  justify-self: stretch;
+}
+[data-password-field] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: var(--layout-inline);
+}
+[data-password-field] [data-control='field'] {
+  display: contents;
+}
+[data-password-field] label {
+  grid-area: 1 / 1;
+}
+[data-password-field] input {
+  grid-area: 2 / 1 / 3 / -1;
+  padding-inline-end: calc(var(--control-target-min) + var(--inset-control));
+}
+[data-password-field] > button {
+  grid-area: 2 / 2;
+  justify-self: end;
+  margin-inline-end: var(--control-border-width);
+}
+[data-password-field] [role='alert'] {
+  grid-area: 3 / 1 / 4 / -1;
+}
+[data-recovery-link] {
+  grid-area: 1 / 2;
+  font: var(--type-meta);
+}
+[data-device-choice] {
+  display: grid;
+}
+[data-device-choice] small,
+[data-credential-scene] [data-control='field'] small {
+  font: var(--type-meta);
+}
+[data-credential-scene] [data-access-divider] {
+  text-align: center;
+  padding-block-start: var(--layout-lab-section);
+}
+[data-sample-details] {
+  color: var(--text-secondary);
+  font: var(--type-meta);
+}
+[data-sample-details] summary {
+  cursor: pointer;
+  padding-block: var(--inset-control);
+}
+[data-sample-details] > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--layout-inline);
+}

@@ -37,7 +37,7 @@ In the assigned Lab, close or reopen the task above Build, Execution or Results.
 
 For the repair walk, check F1, replay the failed second case and Step until the program prints 4 for input 2. Return to editing, append an increase and move it above Print. The previous verdict is stale until the next check. The repaired program prints 0, 6 and 12 on fresh runs. The standalone Lab has its own draft and manual input.
 
-The clock uses the moderator's **Advance 5 seconds** control or the expiry preset. Only the last submitted answer for each question counts. Login, transfer, sending and conflict choices play local sample records. Use the preset accounts and shape labels. A reload clears learning data. Numeric answers and exact lock codes use local fixture checks. The inverse question and its correction guidance have a Polish-only body, identified in the English interface.
+The clock uses the moderator's **Advance 5 seconds** control or the expiry preset. Only the last submitted answer for each question counts. Login, transfer, sending and conflict choices play local sample records. On the sign-in form, expand **Try sample details** to fill the individual or parent credentials, then submit. To rehearse first-time registration, type a new address ending in `@example.test`, open the simulated activation link, choose a learning intent and sign in. The family path opens the first-profile form. A reload clears learning data. Numeric answers and exact lock codes use local fixture checks. The inverse question and its correction guidance have a Polish-only body, identified in the English interface.
 
 ## Repeat technical checks
 

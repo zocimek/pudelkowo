@@ -1,0 +1,31 @@
+# E06-S01 full-stack development baseline
+
+Issue: https://github.com/zocimek/pudelkowo/issues/2
+Source doc: [Execution baseline](../../specs/2026-12-04-full-stack-development-baseline.md)
+Branch: review/e06-s01-phase-1
+
+## Tasks
+
+| Phase | Step | Title | Exec | Status | Commit |
+|---|---|---|---|---|---|
+| Guest | 1.1 | Freeze both production guest journeys under the exact deployment prefix | dispatch | todo | — |
+| Service | 2.1 | Wire typed settings, lifecycle, pool and HTTP probes through explicit constructors | dispatch | todo | — |
+| Service | 2.2 | Pin the development database and verify outage, recovery and shutdown | dispatch | todo | — |
+| Verification | 3.1 | Enforce pinned Go checks, unit coverage and separate Docker CI | dispatch | todo | — |
+| Verification | 3.2 | Integrate checkout-owned startup, reuse, partial failure and teardown with native QA | dispatch | todo | — |
+| Rehearsal | 4.1 | Document the supported workflow and rehearse it from a second clean worktree | dispatch | todo | — |
+| Archive | 5.1 | Apply the verified development-environment Delta and complete final acceptance | dispatch | todo | — |
+
+## Acceptance and dependencies
+
+1. On unchanged main establish the three frontend gates. Extend existing production deployment assertions. With no API, use Chromium, Firefox and WebKit on /pudelkowo/#/exercise/mineral-label. Check PL and EN headings and html.lang, Progress, Back and reload, both persisted and denied storage, and a real loaded asset with 200 under the prefix and 404 at root. This freezes compatibility before service dependencies land.
+2. After 1.1, add one backend module and a loopback-only Compose recipe with a persistent developer volume. Verify Go 1.27.4, Echo v5.4.7 and PostgreSQL 18.7, including the multi-architecture digest. Verify invalid settings, safe diagnostics, unavailable database at startup, 200 liveness, bounded 503 readiness, recovery without restart and a draining in-flight probe. Use stable container addressing, both refusal and timeout, and the execution spec's timing bounds.
+3. Steps 3.1 and 3.2 consume the working service. Preserve check, test:e2e and test:storybook in order. Append check:go for formatting, vet, pinned lint, unit, native race and vulnerability checks. Keep PostgreSQL process tests in a separate CI job. Verify per-file enforcement with a missed-block negative control, missing profile and omitted file. Report exact measurable metrics and unsupported metrics with observable error, boundary and recovery tests. Exercise one QA descriptor per checkout, loopback and credential references, repeated startup, port collision, missing Docker and cleanup protecting developer data.
+4. After both verification tasks, follow only README in a second clean worktree. Check both probes and the web URL, interrupt and restore connectivity, stop the second stack, then independently verify the first descriptor, service and developer sentinel. Record commands, versions, observed results and rollback rehearsal. Update the static-only assumptions in contributor guidance.
+5. After the Delta scenarios pass, archive only full-stack-development-environment. On the integrated head run all three existing OM commands plus check:go, build and the separate container suite. Verify CI, browser evidence and owner QA status. Schema-aware readiness and migrations belong to #3. Typed API interoperability belongs to #4. Authentication belongs to #31.
+
+## Execution and owner checks
+
+Each Sol works in a fresh context with a base SHA, owned paths and an observable exit condition. The conductor checks each diff, reproduces relevant typecheck, lint, test and build evidence and repeats checks after integration. At each phase boundary record the tested commit, independent Opus verdict and resolution against CODE_REVIEW.md. Append the next step and validation outcome in the tracker. Use the native QA provider for PR evidence and honor the macOS launch approval.
+
+Owner approval of the reviewed blobs and this plan gates all implementation. Offer the guest smoke journey at phase 1; automated compatibility evidence and the phase review gate service integration, while owner UX feedback can arrive in parallel. At phase 4 offer the clean-checkout recipe to the owner; the conductor independently performs the full mandatory rehearsal. Neither voluntary observation gates unrelated engineering. For final human QA on the integrated head, supply checkout/URL, both guest journeys and QA startup/stop with a retained sentinel. Track an exact-head verdict for the merge decision; a failed check gates the affected behavior and readiness. Any head change requires refreshing evidence as applicable. Merge requires explicit authorization naming the PR and current head.

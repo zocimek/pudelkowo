@@ -68,7 +68,7 @@
     "guard-babel": "npm:@babel/parser@7.29.15",
     "guard-postcss": "npm:postcss@8.5.32",
     "happy-dom": "21.0.4",
-    "lucide-react": "0.577.0",
+    "lucide-react": "1.85.0",
     "openapi-fetch": "0.17.0",
     "oxlint": "^1.95.0",
     "parse5": "8.1.1",

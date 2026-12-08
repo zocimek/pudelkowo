@@ -13,7 +13,7 @@ Branch: review/e06-s01-phase-1
 | Service | 2.2 | Pin the development database and verify outage, recovery and shutdown | dispatch | done | ec7ea66 |
 | Service | 2.2-review-fix | Verify refusal and shutdown evidence and report bind conflicts | dispatch | done | 52266fa |
 | Verification | 3.1 | Enforce pinned Go checks, unit coverage and separate Docker CI | dispatch | done | 5e92747 |
-| Verification | 3.2 | Integrate checkout-owned startup, reuse, partial failure and teardown with native QA | dispatch | todo | — |
+| Verification | 3.2 | Integrate checkout-owned startup, reuse, partial failure and teardown with native QA | dispatch | done | d7181f5 |
 | Rehearsal | 4.1 | Document the supported workflow and rehearse it from a second clean worktree | dispatch | todo | — |
 | Archive | 5.1 | Apply the verified development-environment Delta and complete final acceptance | dispatch | todo | — |
 
@@ -38,3 +38,5 @@ Step 1.1 selects only the two guest deployment cases for the expanded browser ma
 2.2 verification: three native Docker rehearsals plus an independent integrated Testcontainers run passed. Vet with the integration tag, unit race, Go build, frontend check and build passed. Next reconcile the phase 2 Opus verdict.
 
 3.1 verification: the conductor reran frontend check/build, check:go and the separate PostgreSQL process command on 5e92747. All passed. Exact negative controls and measurement scope are recorded in [the coverage checkpoint](checkpoint-3.1-checks.md). Next integrate the owned QA lifecycle and verify the four OM commands in order.
+
+3.2 verification: integrated the lifecycle regression in the separate Docker job at 2edb66c. The four OM commands passed in order, followed by the checkout-owned lifecycle suite. Both the hard-killed supervisor test and malformed descriptor recovery passed. Next reconcile the phase 3 review before the independent README rehearsal.

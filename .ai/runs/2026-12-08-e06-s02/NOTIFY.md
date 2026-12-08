@@ -57,3 +57,7 @@ Completed DB-4.1 at b0f3dcee81d5c2849bceefdbd3d5414eea510371092be946024ecd3c22b4
 ## DB-4.2 checkpoint
 
 Completed DB-4.2 at e99f8fa6f9d0edcbfe50b9ceab1e889d11f30616090a3fb6822aebae9fbf2cad. Checks: PostgreSQL 18.7 isolated restore and corrupt archive rollback passed; Go integration passed in 46.155s and unit coverage 280/280. Review: Opus requested updated evidence and targeted corrections. Open items: Re-run exact reviewed content and strengthen endpoint and ACL checks, correct timeout documentation. Next: DB-4.2-review-fix.
+
+## DB-4.2 review dispositions
+
+Step DB-4.2-review-fix: 3405b6eeb9ab2f191bd02125e2c392b3064042919046739aaa638d22049e4a3d. Prior review: Opus requested updated evidence and scope corrections. Dispositions: F1 reran on the signed SHA; F2 documented the compatibility query, pool timeout and grants; F3 rejected mismatched container and database OID; F4 compared source and restored schema ownership and ACLs, database-level grants and effective runtime denials; F6 exercised each frozen contract; F7 parsed signed identifiers. F5 retains the isolated fixture bootstrap: a production split affects independent environment consumers and the target grant comparison now detects drift.. Checks: Eight pre-restore refusals, corrupted archive rolled back after reaching table data, isolated restoration matched A privileges, typed sentinel and readiness 200. Exact focused run 6.86s, full integration 50.462s, check:go passed. Source 7717077606832091179, target 7717077624208941100.. Next: phase 4 independent re-review.

@@ -27,6 +27,8 @@ Begin at **s06 First visit** in presentation mode with the review tools collapse
 
 To review a moment afterwards, expand **Prototype review**, choose **Comment**, click an element in the learner frame, clear the prefilled **Your name for review comments** field or enter a neutral alias, then enter an anonymous note and choose **Add comment**. Use **Threads** for replies or resolution. Choose **Export Markdown** to download `prototype-feedback.md`. A screenshot or exported comment should identify only the screen and interaction. Close the panel, choose **Clickable** and collapse the review tools to resume.
 
+The [family feedback export](prototype-feedback.md) records the parent’s observations from one session on Orbita revision `b124bc2`, in screen order s06 → s02 → s03. The Polish notes preserve the child’s words. The timestamps show when the notes were transcribed into the review tool.
+
 ## Rehearse the full journey
 
 Expand **Prototype review** to choose a language, theme, screen, simulation or editor layout. Presentation shows the current screen. Turn it off to inspect the frames and notes. **Show hotspots** marks interactive elements. **Reset simulation** clears the session and opens s06. Reload starts fresh at a public material URL. A private URL opens the demo access screen. Review threads stay in this browser.

@@ -9,7 +9,7 @@ Branch: review/e06-s01-phase-1
 | Phase | Step | Title | Exec | Status | Commit |
 |---|---|---|---|---|---|
 | Guest | 1.1 | Freeze both production guest journeys under the exact deployment prefix | dispatch | done | e9b7ea0 |
-| Service | 2.1 | Wire typed settings, lifecycle, pool and HTTP probes through explicit constructors | dispatch | todo | — |
+| Service | 2.1 | Wire typed settings, lifecycle, pool and HTTP probes through explicit constructors | dispatch | done | 1dcfbdd |
 | Service | 2.2 | Pin the development database and verify outage, recovery and shutdown | dispatch | todo | — |
 | Verification | 3.1 | Enforce pinned Go checks, unit coverage and separate Docker CI | dispatch | todo | — |
 | Verification | 3.2 | Integrate checkout-owned startup, reuse, partial failure and teardown with native QA | dispatch | todo | — |
@@ -31,3 +31,5 @@ Each Sol works in a fresh context with a base SHA, owned paths and an observable
 Owner approval of the reviewed blobs and this plan gates all implementation. Offer the guest smoke journey at phase 1; automated compatibility evidence and the phase review gate service integration, while owner UX feedback can arrive in parallel. At phase 4 offer the clean-checkout recipe to the owner; the conductor independently performs the full mandatory rehearsal. Neither voluntary observation gates unrelated engineering. For final human QA on the integrated head, supply checkout/URL, both guest journeys and QA startup/stop with a retained sentinel. Track an exact-head verdict for the merge decision; a failed check gates the affected behavior and readiness. Any head change requires refreshing evidence as applicable. Merge requires explicit authorization naming the PR and current head.
 
 Step 1.1 selects only the two guest deployment cases for the expanded browser matrix. Retain the app licence and catalog checks while serving the exact guest prefix. Obtain matched asset HTTP results for each engine.
+
+2.1 verification: gofmt, vet, race unit tests, Go build, module verification, frontend check and build passed. Native statement counts were 15/15 in health.go, 55/55 in run.go and 33/33 in settings.go. Next integrate the process fixture and review both tasks as phase 2.

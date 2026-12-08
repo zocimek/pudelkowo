@@ -11,8 +11,8 @@ The Product Owner approved the full issue #3 implementation plan and execution s
 |---|---|---|---|---|---|
 | Baseline | DB-1.1 | Pin Goose/sqlc, validate and apply the production stream to fresh PostgreSQL 18.7 and read the expected value with generated SQL. | dispatch | done | fb764cd4 |
 | Review | DB-1.1-review-fix | Verify accepted phase review findings. | dispatch | done | 3c07c9ac |
-| Operator | DB-2.1 | Prove separate roles and one-session serialization through exact-prefix pre/post checks, no-op, gaps and stale-runner races. | dispatch | in-progress | |
-| Operator | DB-2.2 | Prove transactional failure recovery, identical retry, holder loss and half-open detection within the deadline. | dispatch | pending | |
+| Operator | DB-2.1 | Prove separate roles and one-session serialization through exact-prefix pre/post checks, no-op, gaps and stale-runner races. | dispatch | done | f1289da5 |
+| Operator | DB-2.2 | Prove transactional failure recovery, identical retry, holder loss and half-open detection within the deadline. | dispatch | in-progress | |
 | Operator | DB-2.3 | Initialize owned environments and rehearse persisted branch divergence and both documented recovery paths with a protected second checkout. | dispatch | pending | |
 | Readiness | DB-3.1 | Freeze connectivity-only readiness, recovery and draining on unchanged service code. | dispatch | pending | |
 | Readiness | DB-3.2 | Verify generation/floor and permissions with the real application process, including recovery without restart. | dispatch | pending | |

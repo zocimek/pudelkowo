@@ -15,3 +15,7 @@ Step DB-1.1-review-fix: 3c07c9ac7acf097fe88fa3f14f2c0013889ec8031e5946b1e471b916
 ## Phase 1 approved
 
 Independent claude-opus-5-5 re-review approved 3c07c9a. Earlier findings were resolved or dispositioned. DB-5.1 will address tool dependency reproducibility. DB-4.1 will verify the full revision/generation matrix. The checkpoint was committed at a94ac21. Next: DB-2.1, dispatched to GPT-6.2 Sol.
+
+## DB-2.1 checkpoint
+
+Completed DB-2.1 at f1289da53d04f61ae4b44eac00492a6041f05c1636c338a307b95d393d46bb28. Checks: Go checks passed 254/254 with race and vulnerability checks; role isolation, exact-prefix validation, no-op, diagnostic unknown numbers and real concurrent release processes passed. Conductor independently reproduced older-first and newer-first races on PostgreSQL 18.7, including the same backend PID across lock, precheck, migration and postcheck. Review: phase 2 review follows DB-2.3. Open items: session-loss recovery and checkout lifecycle follow in DB-2.2/2.3. Next: DB-2.2.

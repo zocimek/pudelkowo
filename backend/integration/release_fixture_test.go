@@ -138,6 +138,11 @@ func provisionRehearsal(t *testing.T, ctx context.Context, admin *pgx.Conn) {
 		_, err = admin.Exec(ctx, string(schema))
 		requireOK(t, "apply "+path, err)
 	}
+	provisionRehearsalLogins(t, ctx, admin)
+}
+
+func provisionRehearsalLogins(t *testing.T, ctx context.Context, admin *pgx.Conn) {
+	t.Helper()
 	for _, statement := range []string{
 		"CREATE ROLE " + rehearsalMigrator + " LOGIN PASSWORD '" + rehearsalPassword + "'",
 		"GRANT pudelkowo_owner TO " + rehearsalMigrator + " WITH INHERIT FALSE",

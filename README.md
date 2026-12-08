@@ -116,6 +116,24 @@ To reproduce active-query packet loss locally, run the Go integration suite with
 FIXTURE_MIGRATION_PACKET_LOSS=1 npm run test:go:integration
 ```
 
+### Rehearse a pre-upgrade backup and isolated restore
+
+Run this procedure before reviewing the rollback candidate for a database upgrade. Use the reviewed checkout, its pinned Go version and a running Docker daemon. The rehearsal builds the previous service and the release operators from the checkout and starts two disposable PostgreSQL 18.7 containers using the image digest in [compose.yaml](compose.yaml). It uses synthetic data and separate runtime and restore logins.
+
+> **Warning:** The rehearsal drops its failed restore database and removes both containers and their private archives during teardown. All affected resources are created by this run. The archives contain disposable fixtures and cannot be recovered after teardown.
+
+From the checkout root, run the focused integration test.
+
+```sh
+(cd backend && go test -tags=integration -count=1 -v -run '^TestIsolatedPreUpgradeRestore$' ./integration)
+```
+
+The test seeds revision A, checks the previous service, and writes a custom-format archive with `pg_dump --format=custom` inside the source container. It records the cluster identity before and after the dump. It then advances the source to B and changes the source sentinel. On the second cluster it provisions the required roles and a pristine database from `template0`. It verifies archive provenance, the distinct cluster and database identities, and the empty destination before starting `pg_restore --single-transaction`. Object ownership and ACLs come from the archive. Database-level grants are set when provisioning the target.
+
+**Expected output.** A passing run prints the source and destination cluster IDs, timings and archive checksum. It records refusals before restore for the source cluster, unowned databases, missing identity, invalid provenance and existing schema objects. It also reports a corrupt archive failure that reached table data, confirms the failed destination returned to its pristine state and removes that database. The successful restore reports generation `1`, revision `20261208000100`, old readiness HTTP 200 and the typed sentinel `original release sentinel`. The test verifies ownership, runtime read grants and that runtime DDL and writes remain denied.
+
+If the command fails, keep the test output. The synthetic resources are removed during teardown. After correcting the reported cause, repeat the command to provision fresh databases. Escalate identity, rollback, restore or privilege mismatches to the database owner with the test output and reviewed commit before proceeding with the upgrade review.
+
 ### Recover a developer database after switching branches
 
 If startup reports `validate existing history` for unknown or unexpected revisions, or says that an applied revision exceeds the target, compare the checkout's migration bundle and selected target with the branch that last migrated the volume. Stop the foreground API before recovering.

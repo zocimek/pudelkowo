@@ -11,3 +11,7 @@ Completed API-1.1 at f02e7628afcaa352acbdc58e0cc37d389f821baf63bb37bba3ec50080da
 ## API-1.2 checkpoint
 
 Completed API-1.2 at 3226ec9ba4f980796f6897d78fdf709cf503b59e0c2e8b91ccd726ea68c6355d. Checks: check, build, Go checks/race and unit coverage passed. Conductor independently compiled fixture and reproduced exact HTTP responses for absent, null, 0 and 7; production route isolation passed. Go 1.27.4, Echo 5.4.7, runtime kin-openapi 0.152.0 selected req_resp_decoder_jsonv2.go. Review: Opus phase 1 review queued for quota reset. Open items: wire/error matrix and dialect decision pending. Next: phase 1 review.
+
+## API-1.2 review dispositions
+
+Step API-1.2-review-fix: 7ba27200bf5752de812343ec6958a492249e06328eabd2a95a8a3fa65fc5b919. Prior review: Opus approved with five minors at 3226ec9 (PR #59 comment 7532144344). Dispositions: Fixed all five: clean generator install, executable HTTP entry point, Go metadata pin, root test dependency and typechecked generated schema.ts. Final README/SDLC will document npm run audit:dependencies for both lockfiles, install:api:tools and test:api:http. Checks: Clean npm installs and dual audits passed. Regenerated both owned trees identically from two absolute paths. Root tsc rejected a temporary unresolved generated type. npm run check, build, check:go (127/127), race and typed HTTP passed. Conductor independently repeated npm run test:api:http. Go 1.27.4 and jsonv2 retained despite caller GOTOOLCHAIN=local. Next: independent re-review; then API-2.1.

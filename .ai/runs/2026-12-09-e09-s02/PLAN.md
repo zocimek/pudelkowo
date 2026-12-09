@@ -5,11 +5,16 @@ Branch: review/e09-s02
 Base: 2e33c9740e9a03f7329cf4991ae4cb923507bb58c8625a3b3dfc3d7755f41699
 Source: [Accounts, Profiles & Application Shell](../../specs/2026-12-07-accounts-profiles-application-shell.md), approved blob 8983d011109cd777e628200c96c134eff3628531c791a40cfd08f1f4df45c72d.
 
-| Step | Acceptance | Status |
-| --- | --- | --- |
-| ACC-1 | Optional account entry and return to original guest route under production subpath, PL/EN and keyboard access with unavailable API or denied storage. | in-progress |
-| ACC-2 | Versioned contract, additive migrations, atomic individual account activation and reset, bounded attempts, test mail, concurrency and failure recovery. | pending |
-| ACC-3 | Individual session and profile locale, scoped security settings, activity/expiry, current-password revocation, trusted choice and isolation across accounts and tabs. | pending |
-| ACC-4 | Guest-safe online/offline logout, storage failures, reauthentication, BFCache and late-response checks. Archive delivered Delta, run all CI and manual QA. | pending |
+The owner's overnight instruction authorizes phases 1 and 2 of the accepted specification. Each task has one implementer. Review each phase independently at the integrated HEAD.
 
-Use synthetic accounts and a local test mailbox. Keep real enrollment and recovery gated by cohort-specific Q05 and operational Q06. Family management and learning-record writes belong to their owning stories. Astra verifies each commit and gate. A fresh Claude Opus session independently reviews each phase at its exact HEAD. Owner QA and merge authorization are separate.
+| Phase | Step | Acceptance | Status |
+| --- | --- | --- | --- |
+| 1 | ACC-1 | Optional account entry and return to original guest route under production subpath, PL/EN and keyboard access with unavailable API or denied storage. | in-progress |
+| 2 | ACC-2.1 | Versioned individual identity API, generated bindings, additive schema, constraints and migration compatibility. | pending |
+| 2 | ACC-2.2 | QA-only individual enrollment with test mail, atomic activation and reset, bounded attempts, concurrency, retries and revocation. Test against PostgreSQL. | pending |
+| 2 | ACC-2.3 | Password login, cookie and CSRF, own-profile discovery, idle/absolute and trust bounds, activity, exit and current-password revocation of other sessions. | pending |
+| 2 | ACC-2.4 | Production shell wired through the same-origin API to PostgreSQL in isolated QA. Verify activation, login, reset and revocation with synthetic accounts, preserve guest routes; record delivered Delta and full CI. | pending |
+
+Public enrollment stays closed. Defer family management, scoped preference editing, full shared-device exit and pending-write recovery to the subsequent specification phases. Before claiming acceptance verify expired sessions, failed recovery and late replies reveal no private data. Use existing Q05/Q06 gates for real cohorts and durable private data.
+
+Astra verifies each commit and gate. A fresh Claude Opus session independently reviews each phase at its exact HEAD. Record owner questions with recommendations and continue independent work. Morning report: PR/HEAD, verified browser-to-database journeys, CI and review, shortest manual QA, unfinished steps. Merge requires separate authorization.

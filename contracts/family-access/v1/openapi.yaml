@@ -1,0 +1,677 @@
+openapi: 3.0.3
+info:
+  title: Pudełkowo family access
+  version: 1.0.0
+  description: |
+    Same-origin access for explicitly authorized synthetic QA fixtures. See the
+    adjacent README for authorization, transaction and compatibility rules.
+    Every response uses Cache-Control: private, no-store. Reject unknown or
+    duplicate JSON fields and enforce the 16 KiB request body limit.
+paths:
+  /api/v1/family-access/enrollment/activate:
+    post:
+      operationId: activateAccount
+      summary: Choose an account kind and password using the emailed challenge
+      description: |
+        Use the challenge issued by the existing access enrollment routes. Only
+        the mailbox holder completing this request chooses the account kind.
+        Family activation requires open family enrollment and a live operator
+        fixture grant. With family enrollment closed, return 404
+        enrollment_closed for a family choice after validating the challenge
+        and leave it unused. Individual activation still works in enabled QA.
+        Activation creates the credential and consumes the challenge atomically.
+        Individual activation creates one profile. Family activation starts with
+        zero profiles. This route never issues a session.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AccessRequest'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivationRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/PasswordBackoff'
+        '404':
+          $ref: '#/components/responses/EnrollmentClosed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/family-access/login:
+    post:
+      operationId: signInAccount
+      summary: Sign in to an eligible QA account from the family-aware shell
+      description: |
+        Accept one email and password submission for either account kind.
+        Resolve eligibility and kind from the normalized address on the server
+        and apply the shared account and client backoff once per submission. An
+        unthrottled submission verifies exactly one password, using an equal-cost
+        dummy digest if there is no eligible credential. Never probe a second
+        endpoint. Unknown addresses, wrong passwords and ineligible accounts
+        have the same generic invalid_credentials response. Return accountKind
+        only in an authorized success. Rotate the cookie session on success.
+        Individual success includes the sole active profile. Family success
+        starts unselected at version 1 with a five-minute picker proof.
+        Closing family enrollment leaves this operation available.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/AccessRequest'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountSignInRequest'
+      responses:
+        '200':
+          description: Authorized individual session or family picker access.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
+            Set-Cookie:
+              required: true
+              schema:
+                type: string
+              description: |
+                Set __Host-session with Path=/, Secure, HttpOnly, SameSite=Lax
+                and no Domain. Omit Max-Age and Expires unless trust was
+                requested and enabled with bounded persistence and server expiry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountSignInResult'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/PasswordBackoff'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/family-access/session:
+    get:
+      operationId: discoverFamilySession
+      summary: Discover the cookie session and at most its active learner
+      description: |
+        Passive discovery. An unselected session omits activeProfile and returns
+        no alias, list or proof, even if a different tab has a fresh proof.
+        A selected session returns only the active authorized profile and alias.
+        Missing, expired, revoked or ineligible sessions, including individual
+        cookies, return 401 session_required without private metadata.
+        For an unknown cookie kind, probe this endpoint first and fall back to
+        GET /api/v1/access/session only on explicit 401 session_required.
+        Never fall back on any other denial, malformed response or transport
+        failure. The individual discovery endpoint refuses family cookies.
+        Keep this route mounted while the family-aware shell can be served,
+        including while family enrollment is closed and during rollback drain.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Session'
+        '401':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/family-access/session/picker-proof:
+    post:
+      operationId: confirmFamilyPicker
+      summary: Verify the password and open the picker in this document
+      description: |
+        Compare against the live session and expected context. On successful
+        confirmation, clear any active learner and increment the version if a
+        learner was selected. Replace any previous proof with a fresh picker
+        proof bound to the resulting version. Failure preserves the current
+        context and allows the learner to resume work or leave.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ExpectedSession'
+        - $ref: '#/components/parameters/ExpectedContext'
+        - $ref: '#/components/parameters/LearnerActivity'
+      requestBody:
+        $ref: '#/components/requestBodies/CurrentPassword'
+      responses:
+        '200':
+          description: Unselected context and replacement proof.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickerAccess'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/ContextChanged'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/PasswordBackoff'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/family-access/profiles:
+    get:
+      operationId: listFamilyProfiles
+      summary: List the profiles available to the freshly confirmed manager
+      description: Return an empty profiles array for a newly activated family.
+      security:
+        - sessionCookie: []
+          managementProof: []
+      parameters:
+        - $ref: '#/components/parameters/ExpectedSession'
+        - $ref: '#/components/parameters/ExpectedContext'
+        - $ref: '#/components/parameters/ManagementProofHeader'
+        - $ref: '#/components/parameters/LearnerActivity'
+      responses:
+        '200':
+          description: Owned aliases ordered by canonical alias in UTF-8 byte order, then by ascending profile ID for ties.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileList'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/ContextChanged'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createFamilyProfile
+      summary: Create a family alias without selecting it
+      description: |
+        The same account-scoped Idempotency-Key and canonical alias return
+        the same 200 response, including the same profile ID. A different
+        canonical alias for that key returns 409 idempotency_conflict.
+        Check live picker authority before looking up or returning a replay.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+          managementProof: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ExpectedSession'
+        - $ref: '#/components/parameters/ExpectedContext'
+        - $ref: '#/components/parameters/ManagementProofHeader'
+        - $ref: '#/components/parameters/LearnerActivity'
+        - $ref: '#/components/parameters/CreationKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProfileRequest'
+      responses:
+        '200':
+          description: Created profile or the same committed profile on authorized replay.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AliasProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/CreateConflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/family-access/session/profile:
+    post:
+      operationId: selectFamilyProfile
+      summary: Enter the authorized learner context
+      description: |
+        In one transaction check the live session, expected context and picker
+        proof, verify ownership of profileId, select it, increment the context
+        version and clear the proof. A UUID outside this account and an unknown
+        UUID produce the same 403 profile_denied. After a lost acknowledgement,
+        an old-version retry returns 409 context_changed. Discover the current
+        session to recover without repeating the transition.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+          managementProof: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ExpectedSession'
+        - $ref: '#/components/parameters/ExpectedContext'
+        - $ref: '#/components/parameters/ManagementProofHeader'
+        - $ref: '#/components/parameters/LearnerActivity'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SelectProfileRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Session'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/ContextChanged'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Match the session's CSRF token and validate the same-origin Origin.
+    managementProof:
+      type: apiKey
+      in: header
+      name: X-Management-Proof
+      description: Opaque document-local proof bound to this live session, scope and context.
+  headers:
+    PrivateNoStore:
+      required: true
+      schema:
+        type: string
+        enum: ['private, no-store']
+  parameters:
+    AccessRequest:
+      name: X-Access-Request
+      in: header
+      required: true
+      description: Non-simple header required with a matching Origin on unauthenticated JSON submissions.
+      schema:
+        type: string
+        enum: [same-origin]
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/Secret'
+    ExpectedSession:
+      name: X-Session-Instance
+      in: header
+      required: true
+      description: The public session instance identifier from login or discovery. It grants no access.
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    ExpectedContext:
+      name: X-Context-Version
+      in: header
+      required: true
+      description: |
+        The context version from login or discovery. A syntactically valid
+        version above 9223372036854775807 returns 409 context_changed.
+        Revalidate the live session and use its current version.
+      schema:
+        $ref: '#/components/schemas/ContextVersion'
+    LearnerActivity:
+      name: Learner-Activity
+      in: header
+      description: |
+        Send only on the original user-initiated request. Absence means passive.
+        Advance activity only on authorized success in the same context. Omit on
+        retry, replay or background work.
+      schema:
+        type: string
+        enum: [interactive]
+    ManagementProofHeader:
+      name: X-Management-Proof
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/Secret'
+    CreationKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated UUID for one alias creation intent. Reuse it for retries.
+      schema:
+        $ref: '#/components/schemas/Identifier'
+  requestBodies:
+    CurrentPassword:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CurrentPassword'
+  responses:
+    NoContent:
+      description: Completed with no response body.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+    EnrollmentClosed:
+      description: Enrollment is unavailable outside an explicitly enabled QA environment.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ContextChanged:
+      description: Session instance or context changed. Revalidate without restoring stale private data.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PasswordBackoff:
+      description: Password attempts are temporarily throttled.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+        Retry-After:
+          required: true
+          description: Decimal seconds until retry is permitted.
+          schema:
+            type: string
+            pattern: '^[0-9]+$'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: Request body exceeds 16 KiB. Returns invalid_request.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem:
+      description: Safe failure with no identifying data, submitted values or internal error details.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Session:
+      description: Current family context with at most its active learner.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FamilySession'
+    CreateConflict:
+      description: Context changed or the same creation key was used with a different alias.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Identifier:
+      type: string
+      format: uuid
+    ContextVersion:
+      type: string
+      description: Positive signed 64-bit version, encoded in canonical decimal form to preserve precision.
+      pattern: '^[1-9][0-9]{0,18}$'
+    EmailAddress:
+      type: string
+      minLength: 1
+      description: |
+        Synthetic QA sign-in address. The existing access enrollment, resend
+        and own-account password reset operations use the same address. Trim outer ASCII spaces (U+0020). Require one
+        syntactically valid bare ASCII mailbox address with a .test domain,
+        a local part of at most 64 bytes and a total of at most 254 bytes after
+        trimming. Lowercase the whole address for lookup and rate limiting.
+        Reject display names, non-ASCII input and internal whitespace. Do not
+        apply Unicode normalization or domain conversion.
+    Password:
+      type: string
+      format: password
+      minLength: 1
+      maxLength: 256
+      description: |
+        Existing credential with 1 to 256 Unicode code points and at most
+        1024 UTF-8 bytes. Compare the submitted value without trimming,
+        normalization or truncation.
+    NewPassword:
+      type: string
+      format: password
+      minLength: 15
+      maxLength: 128
+      description: |
+        New credential for synthetic QA only, measured in Unicode code points.
+        Keep the submitted value without trimming, normalization or truncation.
+        A well-formed value rejected by the configured QA policy returns 400
+        password_rejected. Public password policy requires separate approval.
+    Secret:
+      type: string
+      minLength: 1
+      maxLength: 512
+      description: Opaque value. Keep out of logs and persistent browser storage.
+    CurrentPassword:
+      type: object
+      additionalProperties: false
+      required: [currentPassword]
+      properties:
+        currentPassword:
+          $ref: '#/components/schemas/Password'
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          $ref: '#/components/schemas/ProblemCode'
+    ProblemCode:
+      type: string
+      pattern: '^[a-z][a-z0-9_]*$'
+      description: |
+        Codes shared with individual access include invalid_request,
+        invalid_challenge, invalid_credentials, password_rejected,
+        session_required, csrf_rejected, proof_required, context_changed,
+        enrollment_closed, throttled and unavailable. Family-specific codes are
+        family_not_authorized, profile_denied and idempotency_conflict.
+        Treat unknown codes as generic failures.
+    ActivationRequest:
+      type: object
+      additionalProperties: false
+      required: [challengeProof, newPassword, accountKind]
+      properties:
+        challengeProof:
+          $ref: '#/components/schemas/Secret'
+        newPassword:
+          $ref: '#/components/schemas/NewPassword'
+        accountKind:
+          type: string
+          enum: [individual, family]
+    AccountSignInRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          $ref: '#/components/schemas/EmailAddress'
+        password:
+          $ref: '#/components/schemas/Password'
+        trustDevice:
+          type: boolean
+          default: false
+          description: Request persistence only after explicit opt-in and a successful durable-storage probe.
+    AccountSignInResult:
+      oneOf:
+        - $ref: '#/components/schemas/IndividualSignInResult'
+        - $ref: '#/components/schemas/FamilySignInResult'
+      discriminator:
+        propertyName: accountKind
+        mapping:
+          individual: '#/components/schemas/IndividualSignInResult'
+          family: '#/components/schemas/FamilySignInResult'
+    IndividualSignInResult:
+      type: object
+      additionalProperties: false
+      required: [accountKind, session]
+      properties:
+        accountKind:
+          type: string
+          enum: [individual]
+          x-enum-varnames: [IndividualSignInResultKind]
+        session:
+          $ref: '#/components/schemas/IndividualSignInSession'
+    FamilySignInResult:
+      type: object
+      additionalProperties: false
+      required: [accountKind, session, managementProof]
+      properties:
+        accountKind:
+          type: string
+          enum: [family]
+          x-enum-varnames: [FamilySignInResultKind]
+        session:
+          $ref: '#/components/schemas/UnselectedSession'
+        managementProof:
+          $ref: '#/components/schemas/PickerProof'
+    IndividualSignInSession:
+      type: object
+      additionalProperties: false
+      required: [sessionInstanceId, contextVersion, accountId, profileId, trustedDevice, csrfToken]
+      properties:
+        sessionInstanceId:
+          $ref: '#/components/schemas/Identifier'
+        contextVersion:
+          $ref: '#/components/schemas/ContextVersion'
+        accountId:
+          $ref: '#/components/schemas/Identifier'
+        profileId:
+          $ref: '#/components/schemas/Identifier'
+        trustedDevice:
+          type: boolean
+        csrfToken:
+          $ref: '#/components/schemas/Secret'
+    UnselectedSession:
+      type: object
+      additionalProperties: false
+      required: [sessionInstanceId, contextVersion, accountId, trustedDevice, csrfToken]
+      properties:
+        sessionInstanceId:
+          $ref: '#/components/schemas/Identifier'
+        contextVersion:
+          $ref: '#/components/schemas/ContextVersion'
+        accountId:
+          $ref: '#/components/schemas/Identifier'
+        trustedDevice:
+          type: boolean
+        csrfToken:
+          $ref: '#/components/schemas/Secret'
+    FamilySession:
+      type: object
+      additionalProperties: false
+      required: [sessionInstanceId, contextVersion, accountId, trustedDevice, csrfToken]
+      properties:
+        sessionInstanceId:
+          $ref: '#/components/schemas/Identifier'
+        contextVersion:
+          $ref: '#/components/schemas/ContextVersion'
+        accountId:
+          $ref: '#/components/schemas/Identifier'
+        trustedDevice:
+          type: boolean
+        csrfToken:
+          $ref: '#/components/schemas/Secret'
+        activeProfile:
+          $ref: '#/components/schemas/AliasProfile'
+    PickerAccess:
+      type: object
+      additionalProperties: false
+      required: [session, managementProof]
+      properties:
+        session:
+          $ref: '#/components/schemas/UnselectedSession'
+        managementProof:
+          $ref: '#/components/schemas/PickerProof'
+    PickerProof:
+      type: object
+      additionalProperties: false
+      required: [proof, scope, expiresAt]
+      properties:
+        proof:
+          $ref: '#/components/schemas/Secret'
+        scope:
+          type: string
+          enum: [profile-picker]
+        expiresAt:
+          type: string
+          format: date-time
+    Alias:
+      type: string
+      minLength: 1
+      maxLength: 40
+      description: |
+        Printable learner alias with no email field. Measure Unicode code points
+        after trimming outer ASCII spaces, subject to a 40-code-point raw input
+        limit. Preserve other code points and compare the trimmed string exactly.
+    AliasProfile:
+      type: object
+      additionalProperties: false
+      required: [profileId, alias]
+      properties:
+        profileId:
+          $ref: '#/components/schemas/Identifier'
+        alias:
+          $ref: '#/components/schemas/Alias'
+    ProfileList:
+      type: object
+      additionalProperties: false
+      required: [profiles]
+      properties:
+        profiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/AliasProfile'
+    CreateProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [alias]
+      properties:
+        alias:
+          $ref: '#/components/schemas/Alias'
+    SelectProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [profileId]
+      properties:
+        profileId:
+          $ref: '#/components/schemas/Identifier'

@@ -63,4 +63,10 @@ For shared-device Back QA, record trusted `pageshow.persisted` before claiming a
 
 For browser logout retry, recover the service without firing an online event. Deliver the peer notice before its storage event to verify that the warning updates when durability is confirmed.
 
+When separate discovery endpoints share one cookie, specify probe order, the exact fallback problem and cancellation across both requests. Verify wrong-kind, expired and denied responses with the same cookie format before handing off to the UI.
+
 When a request header can renew idle time, send it to session discovery just before expiry and verify that the stored activity timestamp and original deadline hold.
+
+When a sign-in form serves multiple account kinds, trace one credential submission through verifier and backoff accounting. Check the same shell against the rollout and rollback service versions, including closure of any one enrollment path.
+
+After selecting an alias in the browser fixture, wait for the listbox to close and focus to return to the select trigger before pressing Enter on the separate submit button.

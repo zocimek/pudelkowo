@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const fixture = 'contracts/fixtures/interop/openapi.yaml'
 const access = 'contracts/individual-access/v1/openapi.yaml'
+const family = 'contracts/family-access/v1/openapi.yaml'
 const toolchain = join(root, 'tools/openapi/toolchain.sh')
 const oasdiff = join(root, 'tools/openapi/.bin/oasdiff')
 const outputs = [
@@ -27,6 +28,11 @@ const outputs = [
     file: 'backend/internal/individualaccess/generated/access.gen.go',
   },
   { generator: 'ts', file: 'src/api/individual-access/generated/schema.ts' },
+  {
+    generator: 'go',
+    file: 'backend/internal/familyaccess/generated/access.gen.go',
+  },
+  { generator: 'ts', file: 'src/api/family-access/generated/schema.ts' },
 ].map(({ generator, file }) => ({
   generator,
   file,
@@ -320,7 +326,7 @@ function checkCompatibility() {
         `Cannot resolve API base ${ref}. ${retrieval}`,
       )
       const sha = baseline.stdout.trim()
-      for (const contract of [fixture, access]) {
+      for (const contract of [fixture, access, family]) {
         if (!command('git', ['ls-tree', sha, '--', contract])) {
           console.log(`No predecessor for ${contract} at ${ref} (${sha}).`)
           continue

@@ -1,5 +1,13 @@
 import { flushSync } from 'react-dom'
 import {
+  canonicalAlias,
+  createFamilyClient,
+  type AliasProfile,
+  type FamilyFailure,
+  type FamilySession,
+  type PickerAccess,
+} from '../api/family-access/client'
+import {
   createAccessClient,
   validSessionId,
   type ManagementProof,
@@ -15,7 +23,21 @@ const activityInterval = 5 * 60_000
 const discoveryInterval = 60_000
 
 type Status = 'checking' | 'guest' | 'active' | 'unavailable' | 'exiting'
+type FamilyView = {
+  profile: AliasProfile | undefined
+  profiles: AliasProfile[] | null
+  loading: boolean
+  notice: FamilyFailure | null
+}
+
+type BoundSession = OwnSession & { family?: FamilySession }
+
+function familyBinding(family: FamilySession): BoundSession {
+  return { ...family, profileId: family.activeProfile?.profileId, family }
+}
+
 type State = {
+  family: FamilyView | null
   status: Status
   proof: ManagementProof | null
   trusted: boolean
@@ -25,6 +47,7 @@ type State = {
   contextGeneration: number
 }
 const initial: State = {
+  family: null,
   status: 'checking',
   proof: null,
   trusted: false,
@@ -99,11 +122,17 @@ export function canTrustDevice() {
   }
 }
 
-export function createSession() {
+export function createSession(familyEnabled = false) {
   const api = createAccessClient()
+  const familyApi = familyEnabled ? createFamilyClient() : null
+  let picker: PickerAccess | null = null
+  let pickerTimer: ReturnType<typeof setTimeout> | undefined
+  let familyRequest: AbortController | null = null
+  const creationKeys = new Map<string, string>()
+  let creationSessionId: string | undefined
   const listeners = new Set<() => void>()
   let state = initial
-  let session: OwnSession | null = null
+  let session: BoundSession | null = null
   let channel: BroadcastChannel | null = null
   const pending = new Map<
     string,
@@ -124,30 +153,83 @@ export function createSession() {
     listeners.forEach((listener) => listener())
   }
 
+  function announceChange(changed = true) {
+    if (changed) channel?.postMessage('changed')
+  }
+
   function clearProof() {
     clearTimeout(proofTimer)
     update({ proof: null })
   }
 
-  function setSession(next: OwnSession | null) {
-    if (
-      !next ||
-      session?.sessionInstanceId !== next.sessionInstanceId ||
-      session?.contextVersion !== next.contextVersion ||
-      session?.accountId !== next.accountId ||
-      session?.profileId !== next.profileId
-    ) {
+  function clearPicker(notice: FamilyFailure | null = null) {
+    clearTimeout(pickerTimer)
+    picker = null
+    if (state.family) {
+      update({
+        family: { ...state.family, profiles: null, loading: false, notice },
+      })
+    }
+  }
+
+  function cancelFamilyRequest() {
+    familyRequest?.abort()
+    familyRequest = null
+  }
+
+  function setSession(
+    next: BoundSession | null,
+    preserveCreationIntent = false,
+  ) {
+    const changed =
+      session?.sessionInstanceId !== next?.sessionInstanceId ||
+      session?.contextVersion !== next?.contextVersion ||
+      session?.accountId !== next?.accountId ||
+      session?.profileId !== next?.profileId
+    if (changed || !next) {
       context.abort()
       context = new AbortController()
       clearTimeout(proofTimer)
+      clearTimeout(pickerTimer)
+      picker = null
       state = {
         ...state,
         proof: null,
+        family: null,
         contextGeneration: state.contextGeneration + 1,
       }
       activityAfter = 0
+      cancelFamilyRequest()
+    }
+    if (
+      !preserveCreationIntent &&
+      (creationSessionId !== next?.sessionInstanceId || next?.profileId)
+    ) {
+      creationKeys.clear()
+      creationSessionId = undefined
     }
     session = next
+    if (next?.family) {
+      const current = state.family
+      state = {
+        ...state,
+        family: {
+          profile: next.family.activeProfile,
+          profiles: current?.profiles ?? null,
+          loading: current?.loading ?? false,
+          notice: current?.notice ?? null,
+        },
+      }
+    }
+  }
+
+  function publishSession(next: BoundSession) {
+    setSession(next)
+    update({
+      status: 'active',
+      trusted: next.trustedDevice,
+      hasProfile: Boolean(next.profileId),
+    })
   }
 
   function cancelDiscovery() {
@@ -252,22 +334,25 @@ export function createSession() {
   async function revalidate(conceal = false) {
     if (hidden) return
     if (resumeExit()) return
-    if (signingIn) return
+    if (signingIn || familyRequest) return
     cancelDiscovery()
     const read = new AbortController()
     discovery = read
     if (conceal) update({ status: 'checking' })
-    const result = await api.discover(read.signal)
+    const family = familyApi && (await familyApi.discover(read.signal))
+    if (read.signal.aborted) return
+    if (familyApi && resumeExit()) return
+    const result =
+      family && (family.ok || family.reason !== 'expired')
+        ? family.ok
+          ? { ok: true as const, value: familyBinding(family.value) }
+          : family
+        : await api.discover(read.signal)
     if (read.signal.aborted) return
     discovery = null
     if (resumeExit()) return
     if (result.ok && !resolved.has(result.value.sessionInstanceId)) {
-      setSession(result.value)
-      update({
-        status: 'active',
-        trusted: result.value.trustedDevice,
-        hasProfile: Boolean(result.value.profileId),
-      })
+      publishSession(result.value)
     } else {
       setSession(null)
       update({
@@ -302,7 +387,14 @@ export function createSession() {
         flushSync(() => finishExit(exited))
       } else if (event.data === 'changed') {
         if (pending.size) discoverAfterExit = true
-        resume()
+        flushSync(() => {
+          if (familyApi) {
+            cancelDiscovery()
+            // A peer may have replaced management proof without changing the version.
+            setSession(null, true)
+          }
+          void revalidate(true)
+        })
       }
     }
     function onStorage(event: StorageEvent) {
@@ -325,7 +417,8 @@ export function createSession() {
       }
     }
     function onFocus() {
-      if (document.visibilityState === 'visible') resume()
+      if (document.visibilityState === 'visible')
+        flushSync(() => void revalidate(!session?.family || !navigator.onLine))
     }
     function onHistory() {
       if (session) onFocus()
@@ -363,14 +456,94 @@ export function createSession() {
 
   function privateFailure(reason: string) {
     if (reason === 'expired' || reason === 'changed') {
-      setSession(null)
+      setSession(null, reason === 'changed')
       void revalidate(true)
     }
     if (reason === 'proof') clearProof()
   }
 
+  function familyFailure(reason: FamilyFailure) {
+    if (reason === 'proof') clearPicker(reason)
+    privateFailure(reason)
+  }
+
+  function beginFamilyRequest() {
+    if (familyRequest) return null
+    cancelDiscovery()
+    familyRequest = new AbortController()
+    return familyRequest
+  }
+
+  function nextContext(
+    next: FamilySession,
+    previous: FamilySession,
+    advance: boolean,
+  ) {
+    return (
+      next.sessionInstanceId === previous.sessionInstanceId &&
+      next.accountId === previous.accountId &&
+      BigInt(next.contextVersion) ===
+        BigInt(previous.contextVersion) + BigInt(advance)
+    )
+  }
+
+  async function openPicker(access: PickerAccess) {
+    clearProof()
+    clearPicker()
+    publishSession(familyBinding(access.session))
+    const remaining = Date.parse(access.managementProof.expiresAt) - Date.now()
+    if (remaining <= 0) {
+      clearPicker('proof')
+      return 'proof'
+    }
+    picker = access
+    pickerTimer = setTimeout(
+      () => {
+        cancelFamilyRequest()
+        clearPicker('proof')
+        // Selection may have succeeded before its response was interrupted.
+        void revalidate()
+      },
+      Math.min(remaining, activityInterval),
+    )
+    update({
+      family: {
+        profile: undefined,
+        profiles: null,
+        loading: true,
+        notice: null,
+      },
+    })
+    return readPicker(access, beginFamilyRequest()!)
+  }
+
+  function retired(signal: AbortSignal) {
+    return signal.aborted || resumeExit()
+  }
+
+  async function readPicker(access: PickerAccess, controller: AbortController) {
+    const result = await familyApi!.list(access, controller.signal)
+    if (retired(controller.signal)) return 'changed'
+    familyRequest = null
+    if (!result.ok) {
+      clearPicker(result.reason)
+      privateFailure(result.reason)
+      return result.reason
+    }
+    update({
+      family: {
+        profile: undefined,
+        profiles: result.value,
+        loading: false,
+        notice: null,
+      },
+    })
+    return 'success'
+  }
+
   return {
     api,
+    familyApi,
     start,
     revalidate,
     getState: () => state,
@@ -385,27 +558,113 @@ export function createSession() {
       signingIn = true
       cancelDiscovery()
       const current = context.signal
-      const result = await api.login(email, password, trust && canTrustDevice())
+      const trustDevice = trust && canTrustDevice()
+      const result = familyApi
+        ? await familyApi.login(email, password, trustDevice)
+        : await api.login(email, password, trustDevice)
       signingIn = false
-      if (result.ok) channel?.postMessage('changed')
+      announceChange(result.ok)
       if (hidden) return 'unavailable'
-      const exiting = resumeExit()
-      if (exiting) discoverAfterExit ||= result.ok
-      else if (current.aborted) void revalidate(true)
-      if (exiting || current.aborted) return 'unavailable'
+      if (resumeExit()) {
+        if (result.ok) discoverAfterExit = true
+        return 'unavailable'
+      }
+      if (current.aborted) {
+        void revalidate(true)
+        return 'unavailable'
+      }
       if (!result.ok) return result.reason
-      setSession(result.value)
-      update({
-        status: 'active',
-        trusted: result.value.trustedDevice,
-        hasProfile: Boolean(result.value.profileId),
-      })
+      const signedIn = result.value
+      if ('accountKind' in signedIn && signedIn.accountKind === 'family') {
+        return openPicker(signedIn)
+      }
+      publishSession('accountKind' in signedIn ? signedIn.session : signedIn)
       return 'success'
+    },
+    async confirmPicker(password: string) {
+      const own = session?.family
+      if (!familyApi || !own || state.status !== 'active') return 'expired'
+      const controller = beginFamilyRequest()
+      if (!controller) return 'unavailable'
+      const result = await familyApi.confirm(own, password, controller.signal)
+      if (retired(controller.signal)) return 'changed'
+      familyRequest = null
+      if (
+        result.ok &&
+        nextContext(result.value.session, own, Boolean(own.activeProfile))
+      ) {
+        announceChange()
+        return openPicker(result.value)
+      }
+      const reason = result.ok ? 'unavailable' : result.reason
+      familyFailure(reason)
+      if (reason === 'unavailable') {
+        // The confirmation may have committed even if its response was lost.
+        clearPicker()
+        void revalidate()
+      }
+      return reason
+    },
+    async createAlias(value: string) {
+      if (!familyApi || !picker || !state.family?.profiles) return 'proof'
+      const alias = canonicalAlias(value)
+      if (!alias) return 'unavailable'
+      const controller = beginFamilyRequest()
+      if (!controller) return 'unavailable'
+      const previous = creationKeys.get(alias)
+      const key = previous ?? crypto.randomUUID()
+      creationSessionId = picker.session.sessionInstanceId
+      creationKeys.set(alias, key)
+      const result = await familyApi.create(
+        picker,
+        alias,
+        key,
+        Boolean(previous),
+        controller.signal,
+      )
+      if (retired(controller.signal)) return 'changed'
+      if (!result.ok) {
+        familyRequest = null
+        familyFailure(result.reason)
+        return result.reason
+      }
+      const refreshed = await readPicker(picker!, controller)
+      if (refreshed === 'success') creationKeys.delete(alias)
+      return refreshed
+    },
+    async selectAlias(profileId: string) {
+      if (!familyApi || !picker || !state.family?.profiles) return 'proof'
+      const controller = beginFamilyRequest()
+      if (!controller) return 'unavailable'
+      const access = picker
+      const result = await familyApi.select(
+        access,
+        profileId,
+        controller.signal,
+      )
+      if (retired(controller.signal)) return 'changed'
+      familyRequest = null
+      if (
+        result.ok &&
+        result.value.activeProfile?.profileId === profileId &&
+        nextContext(result.value, access.session, true)
+      ) {
+        publishSession(familyBinding(result.value))
+        announceChange()
+        return 'success'
+      }
+      const reason = result.ok ? 'unavailable' : result.reason
+      familyFailure(reason)
+      if (reason === 'unavailable') {
+        clearPicker(reason)
+        void revalidate()
+      }
+      return reason
     },
     credentialsChanged() {
       setSession(null)
       void revalidate(true)
-      channel?.postMessage('changed')
+      announceChange()
     },
     logout() {
       if (!session) return
@@ -429,14 +688,44 @@ export function createSession() {
       const result = await api.activity(session, signal)
       if (!signal.aborted && !result.ok) privateFailure(result.reason)
     },
+    dismissSecurity() {
+      cancelFamilyRequest()
+      clearProof()
+    },
     async confirm(password: string) {
-      if (!session?.profileId || state.status !== 'active') return 'expired'
-      const signal = context.signal
-      const result = await api.confirm(session, password, signal)
-      if (signal.aborted) return 'expired'
+      const own = session
+      if (!own || state.status !== 'active' || (!own.family && !own.profileId))
+        return 'expired'
+      const controller = own.family ? beginFamilyRequest() : null
+      if (own.family && !controller) return 'unavailable'
+      const signal = controller?.signal ?? context.signal
+      const result = await api.confirm(own, password, signal)
+      if (retired(signal)) return 'expired'
       if (!result.ok) {
+        if (controller) familyRequest = null
         privateFailure(result.reason)
+        if (controller && result.reason === 'unavailable') {
+          clearPicker()
+          void revalidate()
+        }
         return result.reason
+      }
+      if (own.family) {
+        clearPicker()
+        announceChange()
+        const found = await familyApi!.discover(signal)
+        if (retired(signal)) return 'expired'
+        familyRequest = null
+        if (
+          !found.ok ||
+          found.value.activeProfile ||
+          !nextContext(found.value, own.family, Boolean(own.profileId))
+        ) {
+          setSession(null)
+          void revalidate(true)
+          return 'changed'
+        }
+        publishSession(familyBinding(found.value))
       }
       const remaining = Date.parse(result.value.expiresAt) - Date.now()
       if (remaining <= 0) return 'proof'
@@ -446,16 +735,24 @@ export function createSession() {
       return 'success'
     },
     async revoke(password: string) {
-      if (!session?.profileId || state.status !== 'active' || !state.proof)
+      if (
+        !session ||
+        (!session.family && !session.profileId) ||
+        state.status !== 'active' ||
+        !state.proof
+      )
         return 'proof'
-      const signal = context.signal
+      const controller = session.family ? beginFamilyRequest() : null
+      if (session.family && !controller) return 'unavailable'
+      const signal = controller?.signal ?? context.signal
       const result = await api.revoke(session, state.proof, password, signal)
-      if (signal.aborted) return 'expired'
+      if (retired(signal)) return 'expired'
+      if (controller) familyRequest = null
       if (!result.ok) {
         privateFailure(result.reason)
         return result.reason
       }
-      channel?.postMessage('changed')
+      announceChange()
       return 'success'
     },
   }

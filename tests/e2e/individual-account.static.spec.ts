@@ -21,10 +21,13 @@ async function fixture(page: Page) {
   let password = ''
   let enrollmentOpen = true
   const actions: string[] = []
-  await page.route('**/api/v1/access/**', async (route) => {
+  await page.route(/\/api\/v1\/(?:family-)?access\//, async (route) => {
     const req = route.request()
     const headers = req.headers()
-    const path = new URL(req.url()).pathname.replace('/api/v1/access/', '')
+    const path = new URL(req.url()).pathname.replace(
+      /^\/api\/v1\/(?:family-)?access\//,
+      '',
+    )
     expect(new URL(req.url()).origin).toBe(new URL(nestedApp).origin)
     expect(req.url()).not.toContain('fixture-token')
     const respond = (status: number, json?: unknown) =>
@@ -33,6 +36,9 @@ async function fixture(page: Page) {
         json,
         headers: { 'cache-control': 'private, no-store' },
       })
+    if (path === 'session' && req.url().includes('/family-access/')) {
+      return respond(401, { code: 'session_required' })
+    }
     if (path === 'session') {
       expect(req.method()).toBe('GET')
       expect(headers['learner-activity']).toBeUndefined()
@@ -74,21 +80,24 @@ async function fixture(page: Page) {
       expect(req.postDataJSON()).toEqual({
         challengeProof: token,
         newPassword: expected,
+        ...(path.startsWith('enrollment') ? { accountKind: 'individual' } : {}),
       })
       password = expected
       active = false
       return respond(204)
     }
     if (path === 'login') {
-      expect(req.postDataJSON()).toMatchObject({
+      expect(req.url()).toContain('/family-access/')
+      expect(req.postDataJSON()).toEqual({
         email,
-        requestManagementProof: false,
+        password: expect.any(String),
+        trustDevice: expect.any(Boolean),
       })
       if (req.postDataJSON().password !== password)
         return respond(401, { code: 'invalid_credentials' })
       active = true
       ownSession.trustedDevice = req.postDataJSON().trustDevice
-      return respond(200, { session: ownSession })
+      return respond(200, { accountKind: 'individual', session: ownSession })
     }
     expect(headers['x-session-instance']).toBe(ownSession.sessionInstanceId)
     if (path === 'session/logout') {
@@ -135,9 +144,9 @@ test('explicit QA activation, trusted resume, activity, revocation and guest ret
   )
   await page.goto(nestedApp + '#/access')
   const main = page.getByRole('main')
-  await main.getByRole('link', { name: 'Create an individual account' }).click()
+  await main.getByRole('link', { name: 'Create a test account' }).click()
   await expect(
-    main.getByRole('heading', { name: 'Create an individual account' }),
+    main.getByRole('heading', { name: 'Create a test account' }),
   ).toBeVisible()
   expect(api.actions).toEqual([])
   await main.getByLabel('Email address').fill(email)
@@ -251,9 +260,9 @@ test('Polish generic recovery, expired mail link and session expiry', async ({
   api.closeEnrollment()
   await page.goto(nestedApp + '#/access')
   const main = page.getByRole('main')
-  await main.getByRole('link', { name: 'Utwórz konto indywidualne' }).click()
+  await main.getByRole('link', { name: 'Utwórz konto testowe' }).click()
   await expect(
-    main.getByRole('heading', { name: 'Utwórz konto indywidualne' }),
+    main.getByRole('heading', { name: 'Utwórz konto testowe' }),
   ).toBeVisible()
   await main.getByLabel('Adres e-mail').fill(email)
   await main.getByRole('button', { name: 'Wyślij e-mail' }).click()

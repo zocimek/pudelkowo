@@ -144,7 +144,8 @@ function navigate(hash: string) {
   fireEvent(window, new Event('hashchange'))
 }
 
-function openAccess(hash = '#/access', secure = true) {
+function openAccess(hash = '#/access', secure = true, family = false) {
+  vi.stubEnv('VITE_FAMILY_ACCESS', family ? 'true' : 'false')
   vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
   vi.stubGlobal('isSecureContext', secure)
   localStorage.setItem('pudelkowo-language', 'en')
@@ -555,3 +556,284 @@ it.each([
     expect(screen.getByRole('alert').textContent).toContain('.test')
   },
 )
+const { profileId: familyProfileId, ...familySession } = individualSession
+const familyProfile = { profileId: familyProfileId, alias: 'Synthetic Orbit' }
+const testPassword = 'Synthetic-family-password-32'
+const unauthorized = () =>
+  Response.json({ code: 'family_not_authorized' }, { status: 403 })
+const signedPicker = (session = familySession) =>
+  Response.json({
+    session,
+    managementProof: {
+      proof: 'synthetic-picker',
+      scope: 'profile-picker',
+      expiresAt: new Date(Date.now() + 300_000).toISOString(),
+    },
+  })
+
+function choose(label: string, option: string) {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: label }), {
+    key: 'Enter',
+  })
+  fireEvent.keyDown(screen.getByRole('option', { name: option }), {
+    key: 'Enter',
+  })
+}
+
+function acknowledge(label: string) {
+  fireEvent.click(screen.getByRole('button', { name: label }))
+  const dialog = screen.getByRole('alertdialog')
+  fireEvent.click(dialog.querySelector('[data-variant=primary]')!)
+}
+
+it('keeps test family entry off on an insecure origin even when both flags are set', () => {
+  const fetch = openAccess(
+    '#/access/activate?token=synthetic-proof',
+    false,
+    true,
+  )
+  expect(fetch).not.toHaveBeenCalled()
+  expect(screen.queryByRole('combobox', { name: 'Account type' })).toBeNull()
+})
+
+it('sends the generic enrollment request without an account kind', async () => {
+  const fetch = openAccess('#/access/enroll', true, true)
+  expect(
+    screen.getByRole('heading', { name: 'Create a test account' }),
+  ).toBeDefined()
+  expect(screen.queryByRole('combobox', { name: 'Account type' })).toBeNull()
+  input('Email address', email)
+  fetch.mockResolvedValueOnce(new Response(null, { status: 202 }))
+  submit('Send email')
+  await screen.findByText(/If this address can be used/)
+  const enrollment = fetch.mock.calls
+    .map(([r]) => r)
+    .find((r) => r.url.endsWith('/access/enrollment'))!
+  expect(await enrollment.json()).toEqual({ email })
+})
+
+it('allows individual activation with the same mailbox challenge after family refusal', async () => {
+  const fetch = openAccess(
+    '#/access/activate?token=synthetic-proof',
+    true,
+    true,
+  )
+  expect(await screen.findByText(/Family activation requires/)).toBeDefined()
+  choose('Account type', 'Test family')
+  input('New password', testPassword)
+  input('Repeat new password', testPassword)
+  fetch.mockResolvedValueOnce(unauthorized())
+  submit('Activate your account')
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'You can still choose Individual.',
+  )
+  const denied = fetch.mock.calls
+    .map(([r]) => r)
+    .find((r) => r.url.endsWith('/enrollment/activate'))!
+  expect(await denied.json()).toEqual({
+    accountKind: 'family',
+    challengeProof: 'synthetic-proof',
+    newPassword: testPassword,
+  })
+  choose('Account type', 'Individual')
+  fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+  submit('Activate your account')
+  await screen.findByText(/Your account is ready/)
+  const activation = fetch.mock.calls
+    .map(([r]) => r)
+    .filter((r) => r.url.endsWith('/enrollment/activate'))
+    .at(-1)!
+  expect(await activation.json()).toMatchObject({ accountKind: 'individual' })
+})
+
+it('requires explicit selection, preserves the learner after denied switch, and focuses the resulting headings', async () => {
+  const fetch = openAccess('#/access?returnTo=%23%2Fhome', true, true)
+  await screen.findByRole('link', { name: 'Create a test account' })
+  expect(screen.queryByRole('combobox', { name: 'Account type' })).toBeNull()
+  expect(screen.getByText(/its last selected learner/)).toBeDefined()
+  input('Email address', email)
+  input('Password', testPassword)
+  const pending = deferred<Response>()
+  fetch
+    .mockResolvedValueOnce(
+      Response.json({
+        accountKind: 'family',
+        ...(await signedPicker().json()),
+      }),
+    )
+    .mockReturnValueOnce(pending.promise)
+  submit('Sign in')
+  await screen.findByText('Loading learner profiles…')
+  await act(async () => pending.resolve(Response.json({ profiles: [] })))
+  expect(
+    screen.getByText(/This family has no learner profiles yet/),
+  ).toBeDefined()
+  expect(document.activeElement).toBe(
+    screen.getByRole('heading', { name: 'Choose a learner', level: 1 }),
+  )
+
+  input('Learner alias', '     ')
+  submit('Add learner')
+  expect(screen.getByRole('alert').textContent).toBe(
+    'Use up to 40 visible characters.',
+  )
+  input('Learner alias', familyProfile.alias)
+  fetch.mockRejectedValueOnce(new Error('offline'))
+  submit('Add learner')
+  await screen.findByText('The account service is unavailable. Try again.')
+  expect(screen.getByLabelText('Learner alias')).toHaveProperty(
+    'value',
+    familyProfile.alias,
+  )
+  const profileList = Response.json({ profiles: [familyProfile] })
+  fetch
+    .mockResolvedValueOnce(Response.json(familyProfile))
+    .mockResolvedValueOnce(profileList)
+  submit('Add learner')
+  await screen.findByText('Learner added. Choose a learner to continue.')
+  expect(screen.getByLabelText('Learner alias')).toHaveProperty('value', '')
+  expect(
+    screen.getByRole('button', { name: 'Continue with this learner' }),
+  ).toHaveProperty('disabled', true)
+  const before = fetch.mock.calls.length
+  submit('Continue with this learner')
+  expect(fetch).toHaveBeenCalledTimes(before)
+  choose('Choose a learner', familyProfile.alias)
+  expect(fetch).toHaveBeenCalledTimes(before)
+
+  fetch.mockResolvedValueOnce(
+    Response.json({ code: 'profile_denied' }, { status: 403 }),
+  )
+  submit('Continue with this learner')
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'Choose an available learner',
+  )
+  const selected = {
+    ...familySession,
+    contextVersion: '2',
+    activeProfile: familyProfile,
+  }
+  fetch.mockResolvedValueOnce(Response.json(selected))
+  submit('Continue with this learner')
+  const heading = await screen.findByRole('heading', {
+    name: familyProfile.alias,
+  })
+  expect(document.activeElement).toBe(heading)
+  expect(
+    screen
+      .getByRole('link', { name: 'Continue learning' })
+      .getAttribute('href'),
+  ).toBe('#/home')
+  expect(screen.getByRole('link', { name: familyProfile.alias })).toBeDefined()
+
+  acknowledge('Switch learner')
+  input('Current password', 'wrong-synthetic-password')
+  fetch.mockResolvedValueOnce(
+    Response.json({ code: 'invalid_credentials' }, { status: 401 }),
+  )
+  submit('Open the family picker')
+  await screen.findByText('The email or password could not be verified.')
+  expect(screen.getByRole('heading', { level: 1 })).toBe(heading)
+  input('Current password', testPassword)
+  fetch
+    .mockResolvedValueOnce(
+      signedPicker({ ...familySession, contextVersion: '3' }),
+    )
+    .mockResolvedValueOnce(Response.json({ profiles: [familyProfile] }))
+  submit('Open the family picker')
+  await screen.findByRole('combobox', { name: 'Choose a learner' })
+  expect(document.activeElement).toBe(
+    screen.getByRole('heading', { name: 'Choose a learner', level: 1 }),
+  )
+})
+
+it('restores a locked family, hides the roster after proof denial and keeps guest return available', async () => {
+  const fetch = openAccess('#/access', true, true)
+  fetch.mockResolvedValueOnce(Response.json(familySession))
+  fireEvent(window, new Event('focus'))
+  await screen.findByText(
+    'Confirm the family password to see learner profiles.',
+  )
+  expect(
+    screen.queryByRole('combobox', { name: 'Choose a learner' }),
+  ).toBeNull()
+  input('Current password', testPassword)
+  fetch
+    .mockResolvedValueOnce(signedPicker())
+    .mockResolvedValueOnce(Response.json({ profiles: [familyProfile] }))
+  submit('Open the family picker')
+  await screen.findByRole('combobox', { name: 'Choose a learner' })
+  choose('Choose a learner', familyProfile.alias)
+  fetch.mockResolvedValueOnce(
+    Response.json({ code: 'proof_required' }, { status: 403 }),
+  )
+  submit('Continue with this learner')
+  await screen.findByText(
+    'Family access expired. Confirm the password to continue.',
+  )
+  expect(screen.queryByText(familyProfile.alias)).toBeNull()
+  expect(
+    screen.getByRole('link', { name: 'Continue as a guest' }),
+  ).toBeDefined()
+})
+
+it('requires fresh own-account security proof, then returns to the locked family picker', async () => {
+  const fetch = openAccess('#/access', true, true)
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...familySession, activeProfile: familyProfile }),
+  )
+  fireEvent(window, new Event('focus'))
+  await screen.findByRole('heading', { name: familyProfile.alias })
+  acknowledge('Account security')
+  await screen.findByRole('heading', { name: 'Account security', level: 2 })
+  input('Current password', testPassword)
+  fetch
+    .mockResolvedValueOnce(
+      Response.json({
+        proof: 'synthetic-security',
+        scope: 'account-security',
+        expiresAt: new Date(Date.now() + 300_000).toISOString(),
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ ...familySession, contextVersion: '2' }),
+    )
+  submit('Confirm password')
+  await screen.findByRole('heading', { name: 'Account security', level: 1 })
+  expect(screen.queryByText(familyProfile.alias)).toBeNull()
+  input('Current password', testPassword)
+  fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+  submit('Sign out other sessions')
+  await screen.findByText('All other sessions were signed out.')
+  fireEvent.click(screen.getByRole('button', { name: 'Back to family access' }))
+  await screen.findByText(
+    'Confirm the family password to see learner profiles.',
+  )
+})
+
+it('does not repopulate the picker after a creation form is closed', async () => {
+  const fetch = openAccess('#/access?returnTo=%23%2Fhome', true, true)
+  fetch.mockResolvedValueOnce(Response.json(familySession))
+  fireEvent(window, new Event('focus'))
+  await screen.findByText(
+    'Confirm the family password to see learner profiles.',
+  )
+  input('Current password', testPassword)
+  fetch
+    .mockResolvedValueOnce(signedPicker())
+    .mockResolvedValueOnce(Response.json({ profiles: [] }))
+  submit('Open the family picker')
+  await screen.findByText(/This family has no learner profiles yet/)
+  input('Learner alias', familyProfile.alias)
+  const pending = deferred<Response>()
+  fetch.mockReturnValueOnce(pending.promise)
+  submit('Add learner')
+  navigate('#/home')
+  await act(async () =>
+    pending.resolve(Response.json({ code: 'proof_required' }, { status: 403 })),
+  )
+  expect(
+    screen.getByRole('heading', { name: 'What will this instruction do?' }),
+  ).toBeDefined()
+  expect(screen.queryByText(familyProfile.alias)).toBeNull()
+})

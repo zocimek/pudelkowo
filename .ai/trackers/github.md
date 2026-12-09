@@ -248,9 +248,16 @@ commit using the configured base's existing tree, with no branch/history edits.
 The commit message binds the unique run id and actor; a base SHA alone cannot
 identify two runs sharing a bot login. `createdAt` comes from the server commit
 metadata, not a comment timestamp. Unknown/malformed refs and failed reads block.
+Every SHA these helpers accept or return is a full object ID of the repository's
+format: exactly 40 lowercase hex digits (SHA-1) or 64 (SHA-256).
 Load these helpers before **acquire-lock** or **release-lock**:
 
 ```bash
+# A full Git object ID, SHA-1 or SHA-256. The bash match covers the whole
+# value; grep and jq anchors match per line and would accept "junk\n<sha>".
+gh_full_object_id() {
+  [[ $1 =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]
+}
 gh_lock_target() {
   case "$1" in issue|pr) ;; *) return 1 ;; esac
   case "$2" in ''|*[!0-9]*) return 1 ;; esac
@@ -266,7 +273,8 @@ gh_get_lock() {
     elif length == 1 and .[0].object.type == "commit" then .[0]
     else error("Ambiguous lock ref") end end') || return 1
   if [ "$lock_entry" = "null" ]; then printf 'null\n'; return 0; fi
-  lock_sha=$(printf '%s' "$lock_entry" | jq -er '.object.sha | select(test("^[0-9a-f]{40}$"))') || return 1
+  lock_sha=$(printf '%s' "$lock_entry" | jq -er '.object.sha') || return 1
+  gh_full_object_id "$lock_sha" || return 1
   lock_commit=$(gh api "repos/$LOCK_REPO/git/commits/$lock_sha") || return 1
   printf '%s' "$lock_commit" | jq -ce --arg repo "$LOCK_REPO" --arg kind "$1" --arg item "$2" --arg ref "$LOCK_REF" --arg sha "$lock_sha" '
     .committer.date as $created |
@@ -296,7 +304,7 @@ gh_acquire_lock() {
   gh_lock_target "$1" "$2" || return 1
   case "$3" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
   [ -n "$4" ] || return 1
-  printf '%s' "$5" | grep -Eq '^[0-9a-f]{40}$' || return 1
+  gh_full_object_id "$5" || return 1
   lock_before=$(gh_get_lock "$1" "$2") || return 1
   if [ "$lock_before" != "null" ]; then
     printf '%s' "$lock_before" | jq --arg run "$3" --arg actor "$4" '
@@ -309,7 +317,8 @@ gh_acquire_lock() {
   lock_created=$(jq -n --argjson message "$lock_message" --arg tree "$lock_tree" --arg parent "$5" '
     {message:$message,tree:$tree,parents:[$parent]}' |
     gh api -X POST "repos/$LOCK_REPO/git/commits" --input -) || return 1
-  lock_proposed=$(printf '%s' "$lock_created" | jq -er '.sha | select(test("^[0-9a-f]{40}$"))') || return 1
+  lock_proposed=$(printf '%s' "$lock_created" | jq -er '.sha') || return 1
+  gh_full_object_id "$lock_proposed" || return 1
   # Create-only POST is the ownership decision; never PATCH/update an existing ref.
   if gh api -X POST "repos/$LOCK_REPO/git/refs" -f "ref=$LOCK_REF" -f "sha=$lock_proposed" >/dev/null 2>&1; then
     lock_posted=true
@@ -342,7 +351,7 @@ the comment released; delete the ref last. A loser never calls this operation.
 gh_release_lock() (
   # kind, item, expected SHA, expected owner's run id and actor
   gh_lock_target "$1" "$2" || exit 1
-  printf '%s' "$3" | grep -Eq '^[0-9a-f]{40}$' || exit 1
+  gh_full_object_id "$3" || exit 1
   lock_current=$(gh_get_lock "$1" "$2") || exit 1
   [ "$lock_current" != "null" ] || { printf 'absent\n'; exit 0; }
   printf '%s' "$lock_current" | jq -e --arg sha "$3" --arg run "$4" --arg actor "$5" '

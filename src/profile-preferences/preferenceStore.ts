@@ -59,6 +59,15 @@ export function createPreferenceStore(
   let unconfirmedSave: { scope: PreferenceScope; operation: Save } | undefined
   let pending: { controller: AbortController; operation: Operation } | null =
     null
+  // The learner's own denial retry that may restore focus, and whether that
+  // exact request has completed successfully in its context.
+  let focusIntent: object | undefined
+  let focusReady = false
+
+  function cancelFocus() {
+    focusIntent = undefined
+    focusReady = false
+  }
 
   function publish(next: PreferenceView | null) {
     view = next
@@ -66,6 +75,7 @@ export function createPreferenceStore(
   }
 
   function cancel() {
+    cancelFocus()
     pending?.controller.abort()
     pending = null
   }
@@ -74,6 +84,7 @@ export function createPreferenceStore(
     operation: Operation,
     interactive: boolean,
     visible: boolean,
+    recovery?: object,
   ) {
     if (
       !active ||
@@ -102,6 +113,8 @@ export function createPreferenceStore(
 
     if (options.signal.aborted) return
     pending = null
+    focusReady = result.ok && recovery !== undefined && recovery === focusIntent
+    if (!focusReady) focusIntent = undefined
     if (!result.ok && result.reason === 'denied') {
       unconfirmedSave = undefined
       if (sameScope(denied, scope)) {
@@ -205,10 +218,21 @@ export function createPreferenceStore(
     },
     retry() {
       const feedback = view?.feedback
-      if (feedback?.status === 'failed')
+      if (feedback?.status === 'failed') {
         void request(feedback.operation, false, true)
-      else if (view?.accessDenied && !pending)
-        void request({ kind: 'read' }, false, true)
+      } else if (view?.accessDenied && !pending) {
+        const token = {}
+        void request({ kind: 'read' }, false, true, token)
+        // request() clears any earlier intent, so bind this one afterwards.
+        focusIntent = token
+      }
     },
+    // True once, and only if the learner's denial retry just succeeded.
+    claimRecoveryFocus() {
+      const ready = focusReady
+      cancelFocus()
+      return ready
+    },
+    cancelRecoveryFocus: cancelFocus,
   }
 }

@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { ChevronDown, Languages } from 'lucide-react'
 import { Button } from '../components/base/Button'
 import type { Locale } from '../locales'
@@ -13,16 +13,23 @@ export function ProfileLanguage({
   saving,
   open,
   save,
+  claimFocus,
   children,
 }: {
   locale: Locale
   saving: boolean
   open(interactive: boolean): void
   save(locale: Locale, interactive: boolean): void
+  // True once, when the learner's own denial retry restored this card.
+  claimFocus(): boolean
   children: ReactNode
 }) {
   const t = profilePreferencesCopy[locale]
   const disclosure = useRef<HTMLDetailsElement>(null)
+  const summary = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (claimFocus()) summary.current!.focus()
+  }, [claimFocus])
   const titleId = useId()
   const languageId = useId()
   return (
@@ -33,6 +40,7 @@ export function ProfileLanguage({
     >
       <details ref={disclosure} data-control="disclosure">
         <summary
+          ref={summary}
           aria-labelledby={titleId}
           aria-describedby={languageId}
           onClickCapture={(event) => {
@@ -83,11 +91,14 @@ export function ProfileLanguageFeedback({
   feedback,
   accessDenied,
   retry,
+  focusLeft,
 }: {
   locale: Locale
   feedback: PreferenceView['feedback']
   accessDenied: PreferenceView['accessDenied']
   retry(): void
+  // The learner moved focus away from this region while the retry ran.
+  focusLeft(): void
 }) {
   const region = useRef<HTMLDivElement>(null)
   const t = profilePreferencesCopy[locale]
@@ -105,6 +116,14 @@ export function ProfileLanguageFeedback({
     <div
       ref={region}
       tabIndex={-1}
+      onBlur={(event) => {
+        const next = event.relatedTarget
+        if (
+          region.current!.isConnected &&
+          !(next instanceof Node && region.current!.contains(next))
+        )
+          focusLeft()
+      }}
       data-language-feedback=""
       className="grid gap-lab-group"
     >

@@ -67,3 +67,17 @@ Fix: `App.tsx` sets a one-shot `restoreLanguageFocus` ref from the denial retry 
 Tests in `src/App.test.tsx`: the retry-focus test failed on the previous code (focus on `<body>`) and passes now. The passive recovery, repeated denial, stale intent and moved-focus tests guard the boundaries and passed on the previous code. The static E2E retry journey now also asserts that the summary is focused.
 
 Verification: `npm run check` passed with 534 unit tests at 100% per-file coverage and 11 integration tests. `npm run build` passed. The static Playwright suite did not run for this change because the subagent shell could not execute it in the worktree under the sandbox. Re-review by Codex is pending.
+
+## PR #67 Codex re-review of 7872261
+
+2026-12-09. The independent Codex (GPT sol) re-review of `7872261265b94043f769e654f6a005afc982120159aa01f85463b68f29e52a84` returned REQUEST CHANGES. It confirmed that the previous P2 is fixed for the original journey (account settings, keyboard Try again, success). All three new findings were confirmed:
+
+1. Crash on learning routes: the denial feedback and retry also render on routes such as `#/home`, which have no language summary. With focus on `<body>` the lookup returned null, `!.focus()` threw, and React unmounted the app (seen under StrictMode).
+2. Focus stolen after the learner moved it: focusing another link and blurring it leaves `<body>` active, which does not prove that removing the feedback displaced focus.
+3. Intent not bound to its retry: background discovery that finds a new context while the retry is pending cancels the retry and publishes an available view before the new context's passive read completes, so the summary took focus with no successful read.
+
+Reworked design: the preference store owns the focus intent. `retry()` from the denial state creates it, and the intent becomes ready only if that exact request completes successfully in its own context. Cancelling a request (context change, handoff, retirement, sign-out), a failure, a repeated denial, or any later request clears it. `claimRecoveryFocus()` returns true once. `ProfileLanguage`, rendered only on account settings, claims it in a layout effect on mount and focuses its own summary through a ref, so a learning route never consumes it and nothing is looked up globally. The feedback region cancels the intent on a blur whose target is outside the region while the region is still connected (removal by the swap does not count), and a hash change cancels it. `App.tsx` no longer holds a ref, effect or `document.querySelector` for this.
+
+Tests in `src/App.test.tsx`, red on `7872261` and green now: the learning-route test under StrictMode (TypeError on null `focus`), the focus-another-element-then-blur test (summary focused), and the new-context-while-pending test using the discovery interval on `#/access/recover` (summary focused before any read succeeded). The retry-focus, repeated-denial, passive-recovery, stale-intent and moved-focus tests are kept and pass. No earlier test encoded the flawed behavior. `src/profile-preferences/preferenceStore.test.ts` adds four tests for the success, cancel, failure, repeated-denial and context-change cases.
+
+Verification: `npm run check` passed with 541 unit tests at 100% statements, branches, functions and lines per file and 11 integration tests. `npm run build` passed. Pending: browser E2E (the static retry journey), live QA and the Codex re-review of the final head.

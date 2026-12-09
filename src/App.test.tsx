@@ -9,6 +9,7 @@ import {
   within,
 } from '@testing-library/react'
 import { deferred } from '../tests/fixtures/deferred'
+import { StrictMode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from './App'
 import * as preference from './localePreference'
@@ -18,6 +19,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.clear()
   vi.unstubAllEnvs()
+  vi.useRealTimers()
 })
 
 it('labels the current section and its exercise detail for assistive technology', () => {
@@ -1539,6 +1541,9 @@ function denialFixture() {
     rotateSession() {
       session = { ...session, csrfToken: 'rotated-csrf' }
     },
+    changeContext() {
+      session = { ...session, contextVersion: '2' }
+    },
   }
 }
 
@@ -1626,4 +1631,67 @@ it('does not steal focus the learner moved elsewhere before the retry succeeded'
   await act(async () => recovery.resolve(Response.json({ locale: 'pl' })))
   expect(profileLanguageSummary()).toBeDefined()
   expect(document.activeElement).toBe(elsewhere)
+})
+
+it('does not throw or move focus when a denial retry succeeds on a learning route after focus left', async () => {
+  const api = denialFixture()
+  navigate('#/home')
+  render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+  await screen.findByText('Język profilu jest niedostępny.')
+  const recovery = deferred<Response>()
+  api.reply(() => recovery.promise)
+  fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+  const elsewhere = screen.getAllByRole('link')[0]!
+  elsewhere.focus()
+  elsewhere.blur()
+  expect(document.activeElement).toBe(document.body)
+  await act(async () => recovery.resolve(Response.json({ locale: 'pl' })))
+  await waitFor(() =>
+    expect(screen.queryByText('Język profilu jest niedostępny.')).toBeNull(),
+  )
+  expect(screen.getAllByRole('link').length).toBeGreaterThan(0)
+  expect(document.activeElement).toBe(document.body)
+})
+
+it('does not focus the language control after the learner focused and left another element during the retry', async () => {
+  const api = denialFixture()
+  navigate('#/access')
+  render(<App />)
+  await screen.findByText('Język profilu jest niedostępny.')
+  const recovery = deferred<Response>()
+  api.reply(() => recovery.promise)
+  fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+  const elsewhere = screen.getAllByRole('link')[0]!
+  elsewhere.focus()
+  elsewhere.blur()
+  await act(async () => recovery.resolve(Response.json({ locale: 'pl' })))
+  const summary = profileLanguageSummary()
+  expect(document.activeElement).not.toBe(summary)
+})
+
+it('does not focus the language control when a new context replaces the pending retry', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const api = denialFixture()
+  navigate('#/access/recover')
+  render(<App />)
+  await screen.findByText('Język profilu jest niedostępny.')
+  const retried = deferred<Response>()
+  api.reply(() => retried.promise)
+  fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+  const passive = deferred<Response>()
+  api.changeContext()
+  api.reply(() => passive.promise)
+  await act(async () => {
+    vi.advanceTimersByTime(60_000)
+  })
+  const summary = await waitFor(profileLanguageSummary)
+  expect(document.activeElement).not.toBe(summary)
+  await act(async () => retried.resolve(Response.json({ locale: 'pl' })))
+  expect(document.activeElement).not.toBe(summary)
+  await act(async () => passive.resolve(Response.json({ locale: 'pl' })))
+  expect(document.activeElement).not.toBe(profileLanguageSummary())
 })

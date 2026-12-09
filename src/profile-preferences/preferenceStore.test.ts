@@ -401,3 +401,75 @@ it('reports repeated denial with no rediscovery loop and recovers after credenti
   await Promise.resolve()
   expect(store.getSnapshot()).toMatchObject({ locale: 'pl' })
 })
+
+async function denialState() {
+  const harness = fixture()
+  harness.client.read.mockResolvedValueOnce(denied)
+  harness.publish('1')
+  await Promise.resolve()
+  harness.publish(null, true)
+  harness.publish('1')
+  harness.client.read.mockReset()
+  expect(harness.store.getSnapshot()).toEqual({ accessDenied: true })
+  return harness
+}
+
+async function flush() {
+  for (let turn = 0; turn < 5; turn++) await Promise.resolve()
+}
+
+it('reports recovery focus once for a successful denial retry', async () => {
+  const { store, client } = await denialState()
+  const read = deferred<PreferenceResult>()
+  client.read.mockReturnValueOnce(read.promise)
+  store.retry()
+  read.resolve(confirmed('pl'))
+  await flush()
+  expect(store.claimRecoveryFocus()).toBe(true)
+  expect(store.claimRecoveryFocus()).toBe(false)
+})
+
+it('does not report recovery focus after a cancel, failure, repeated denial or passive recovery', async () => {
+  const { store, client, publish } = await denialState()
+  const settled = async (result: PreferenceResult) => {
+    client.read.mockResolvedValueOnce(result)
+    store.retry()
+    await flush()
+  }
+  await settled(unavailable)
+  expect(store.claimRecoveryFocus()).toBe(false)
+  await settled(confirmed('pl'))
+  expect(store.claimRecoveryFocus()).toBe(false)
+  client.read.mockResolvedValueOnce(confirmed('pl'))
+  publish('1', false, 'rotated-again')
+  await flush()
+  const read = deferred<PreferenceResult>()
+  client.read.mockReturnValueOnce(read.promise)
+  store.cancelRecoveryFocus()
+  store.retry()
+  store.cancelRecoveryFocus()
+  read.resolve(confirmed('pl'))
+  await flush()
+  expect(store.claimRecoveryFocus()).toBe(false)
+})
+
+it('drops recovery focus when a new context cancels the retry', async () => {
+  const { store, client, publish } = await denialState()
+  const read = deferred<PreferenceResult>()
+  client.read.mockReturnValueOnce(read.promise)
+  store.retry()
+  client.read.mockReturnValueOnce(new Promise(() => {}))
+  publish('2')
+  read.resolve(confirmed('pl'))
+  await flush()
+  expect(store.claimRecoveryFocus()).toBe(false)
+})
+
+it('does not report recovery focus for a repeated denial', async () => {
+  const { store, client } = await denialState()
+  client.read.mockResolvedValueOnce(denied)
+  store.retry()
+  await flush()
+  expect(store.getSnapshot()).toEqual({ accessDenied: true })
+  expect(store.claimRecoveryFocus()).toBe(false)
+})

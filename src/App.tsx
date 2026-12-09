@@ -119,9 +119,10 @@ export default function App() {
   useEffect(() => {
     if (previous.current !== hash) {
       previous.current = hash
+      preferences.cancelRecoveryFocus()
       document.querySelector<HTMLElement>('[data-learner-main] h1')!.focus()
     }
-  }, [hash])
+  }, [hash, preferences])
   useEffect(() => applyAppearance(appearance), [appearance])
   function changeAppearance(next: Appearance) {
     setAppearance(next)
@@ -155,31 +156,13 @@ export default function App() {
     setGuestLocale(next)
     setSessionOnly(!saveLocale(next))
   }
-  // One-shot: set only when the learner retries a denial, cleared once the
-  // retry resolves, so passive recovery never moves focus.
-  const restoreLanguageFocus = useRef(false)
-  useLayoutEffect(() => {
-    if (!restoreLanguageFocus.current) return
-    if (profileLanguageAvailable) {
-      restoreLanguageFocus.current = false
-      const active = document.activeElement
-      if (!active || active === document.body)
-        document
-          .querySelector<HTMLElement>('[data-language-settings] summary')!
-          .focus()
-    } else if (feedback?.status !== 'pending') {
-      restoreLanguageFocus.current = false
-    }
-  }, [profileLanguageAvailable, feedback])
   const preferenceFeedback = profilePreferences && (
     <ProfileLanguageFeedback
       locale={locale}
       feedback={feedback}
       accessDenied={profilePreferences.accessDenied}
-      retry={() => {
-        restoreLanguageFocus.current = profilePreferences.accessDenied === true
-        preferences.retry()
-      }}
+      retry={preferences.retry}
+      focusLeft={preferences.cancelRecoveryFocus}
     />
   )
   return (
@@ -267,6 +250,7 @@ export default function App() {
                   saving={saving}
                   open={preferences.open}
                   save={preferences.save}
+                  claimFocus={preferences.claimRecoveryFocus}
                 >
                   {preferenceFeedback}
                 </ProfileLanguage>

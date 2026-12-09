@@ -18,7 +18,7 @@ import (
 
 const path = "/api/v1/access/profile/preferences"
 
-var databaseUnavailable = errors.New("fixture failure")
+var errDatabaseUnavailable = errors.New("fixture failure")
 
 type preferenceTx struct {
 	pgx.Tx
@@ -47,7 +47,7 @@ func (tx *preferenceTx) QueryRow(_ context.Context, _ string, args ...any) pgx.R
 
 func (tx *preferenceTx) Scan(dest ...any) error {
 	if tx.fail {
-		return databaseUnavailable
+		return errDatabaseUnavailable
 	}
 	if tx.missing {
 		return pgx.ErrNoRows
@@ -60,7 +60,7 @@ func (tx *preferenceTx) Exec(_ context.Context, _ string, args ...any) (pgconn.C
 	tx.write++
 	tx.checkOwner(args)
 	if tx.fail {
-		return pgconn.CommandTag{}, databaseUnavailable
+		return pgconn.CommandTag{}, errDatabaseUnavailable
 	}
 	tx.locale = args[2].(api.Locale)
 	return pgconn.NewCommandTag("INSERT 0 1"), nil
@@ -113,7 +113,7 @@ func TestProfilePreferences(t *testing.T) {
 				}
 				result, err := use(c.Request().Context(), tx, account, profile)
 				if err != nil {
-					if !errors.Is(err, databaseUnavailable) {
+					if !errors.Is(err, errDatabaseUnavailable) {
 						t.Fatal(err)
 					}
 					return c.JSON(503, api.Problem{Code: "unavailable"})

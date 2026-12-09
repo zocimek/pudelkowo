@@ -7,3 +7,5 @@
 2026-12-09: Integrated PREF-1 with the verified FAM-2 parent and mounted the generated routes in supervised account QA. PostgreSQL verified a populated upgrade, explicit family grants, stale context denial, and rollback with a clean passive retry. PREF-2 and PREF-3 remain in their own tracking steps.
 
 2026-12-09: The full PostgreSQL suite exposed a fixed migration inventory in the fresh-production-schema fixture. Added revision 00300 to the expected inventory. The targeted schema test now passes. Rerun the full suite and the committed OpenAPI gate.
+
+2026-12-09: Corrected the preference test sentinel name for Staticcheck ST1012. The targeted lint and unit coverage checks passed. Run the full Go gate on the cumulative tip.

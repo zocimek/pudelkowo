@@ -1170,6 +1170,108 @@ it('returns focus to Switch learner when the same learner comes back from the pa
   )
 })
 
+const cachedPageReturn = async () => {
+  act(() => {
+    fireEvent(window, new Event('pagehide'))
+  })
+  await act(async () => {
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }))
+  })
+}
+
+it('moves focus to the heading when another learner comes back from the page cache', async () => {
+  const fetch = openAccess('#/access', true, true)
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...familySession, activeProfile: familyProfile }),
+  )
+  fireEvent(window, new Event('focus'))
+  await screen.findByRole('heading', { name: familyProfile.alias })
+  screen.getByRole('button', { name: 'Switch learner' }).focus()
+  const comet = {
+    profileId: '30000000-0000-4000-8000-000000000006',
+    alias: 'Synthetic Comet',
+  }
+  fetch.mockResolvedValueOnce(
+    Response.json({
+      ...familySession,
+      contextVersion: '3',
+      activeProfile: comet,
+    }),
+  )
+  await cachedPageReturn()
+  const heading = await screen.findByRole('heading', {
+    name: comet.alias,
+    level: 1,
+  })
+  expect(document.activeElement).toBe(heading)
+})
+
+it('restores neither security proof nor its controls after the page cache', async () => {
+  const fetch = openAccess('#/access', true, true)
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...familySession, activeProfile: familyProfile }),
+  )
+  fireEvent(window, new Event('focus'))
+  await screen.findByRole('heading', { name: familyProfile.alias })
+  acknowledge('Account security')
+  input('Current password', testPassword)
+  fetch
+    .mockResolvedValueOnce(
+      Response.json({
+        proof: 'synthetic-security',
+        scope: 'account-security',
+        expiresAt: new Date(Date.now() + 300_000).toISOString(),
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ ...familySession, contextVersion: '2' }),
+    )
+  submit('Confirm password')
+  await screen.findByRole('heading', { name: 'Account security', level: 1 })
+  screen.getByRole('button', { name: 'Sign out other sessions' }).focus()
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...familySession, contextVersion: '2' }),
+  )
+  await cachedPageReturn()
+  await screen.findByText(
+    'Confirm the family password to see learner profiles.',
+  )
+  expect(
+    screen.queryByRole('button', { name: 'Sign out other sessions' }),
+  ).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+})
+
+it('does not reopen a cached family picker without a fresh password', async () => {
+  const fetch = openAccess('#/access', true, true)
+  fetch.mockResolvedValueOnce(Response.json(familySession))
+  fireEvent(window, new Event('focus'))
+  await screen.findByText(
+    'Confirm the family password to see learner profiles.',
+  )
+  input('Current password', testPassword)
+  fetch
+    .mockResolvedValueOnce(signedPicker())
+    .mockResolvedValueOnce(Response.json({ profiles: [familyProfile] }))
+  submit('Open the family picker')
+  await screen.findByRole('combobox', { name: 'Choose a learner' })
+  const before = fetch.mock.calls.length
+  fetch.mockResolvedValueOnce(Response.json(familySession))
+  await cachedPageReturn()
+  await screen.findByText(
+    'Confirm the family password to see learner profiles.',
+  )
+  expect(
+    screen.queryByRole('combobox', { name: 'Choose a learner' }),
+  ).toBeNull()
+  // Only the discovery ran; the roster was not read again with the old proof.
+  expect(
+    fetch.mock.calls
+      .slice(before)
+      .map(([request]) => new URL(request.url).pathname),
+  ).toEqual(['/api/v1/family-access/session'])
+})
+
 it('moves focus to the heading when a concealed family page resumes as a guest', async () => {
   const fetch = openAccess('#/access', true, true)
   fetch.mockResolvedValueOnce(

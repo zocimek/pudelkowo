@@ -572,6 +572,34 @@ it('does not conceal on wake before the deadline', async () => {
   expect(status(account)).toBe('active')
 })
 
+it('conceals before an offline focus revalidates and keeps the deadline after recovery', async () => {
+  const account = await open(start + 30 * minute)
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  vi.setSystemTime(start + minute)
+  const discovery = deferred<Response>()
+  let statusAtRequest = ''
+  fetch.mockImplementationOnce(() => {
+    statusAtRequest = status(account)
+    return discovery.promise
+  })
+  wake('focus')
+  // Private state is gone before the discovery request leaves.
+  expect(statusAtRequest).toBe('checking')
+  expect(account.getState()).toMatchObject({
+    status: 'checking',
+    trusted: false,
+  })
+  serve()
+  discovery.resolve(live(own, start + 30 * minute))
+  await settle()
+  expect(status(account)).toBe('active')
+  // The recovered binding still ends at its deadline, even offline.
+  await vi.advanceTimersByTimeAsync(29 * minute - 1)
+  expect(status(account)).toBe('active')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(status(account)).toBe('checking')
+})
+
 it('adopts a later same-binding deadline from the passive discovery after an activity acknowledgement', async () => {
   const account = await open(start + 30 * minute)
   serve()

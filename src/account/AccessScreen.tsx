@@ -369,6 +369,14 @@ export function AccessScreen({
       headingRef.current!.focus()
     }
   }, [active])
+  // A replaced session remounts the private controls; keep keyboard users
+  // on the page instead of dropping focus to the document body.
+  const generation = useRef(state.generation)
+  useEffect(() => {
+    if (generation.current === state.generation) return
+    generation.current = state.generation
+    if (document.activeElement === document.body) headingRef.current!.focus()
+  }, [state.generation])
   return (
     <section data-section-screen="" className="grid gap-learning">
       <h1 tabIndex={-1} ref={headingRef}>

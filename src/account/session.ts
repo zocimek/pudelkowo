@@ -77,6 +77,9 @@ export function createSession() {
   // Counts cross-tab credential changes and exits; a login reply that
   // straddles one is stale and must not restore private state.
   let transitions = 0
+  // A discarded login may have issued a newer session; look for it once the
+  // overlapping exit of the older session resolves.
+  let rediscover = false
 
   function update(patch: Partial<State>) {
     state = { ...state, ...patch }
@@ -118,6 +121,7 @@ export function createSession() {
     }
     exit = null
     update({ status: 'guest', exitIncomplete: false, trusted: false })
+    if (rediscover) void revalidate(true)
   }
 
   function retryExit() {
@@ -152,6 +156,7 @@ export function createSession() {
       return
     }
     if (signingIn) return
+    rediscover = false
     cancelDiscovery()
     const read = new AbortController()
     discovery = read
@@ -282,8 +287,9 @@ export function createSession() {
       signingIn = false
       if (hidden || current.aborted) return 'unavailable'
       if (!result.ok) return result.reason
-      if (transitions !== before) {
+      if (transitions !== before || pendingExit()) {
         // Only the service knows whether this session survived the change.
+        rediscover = true
         void revalidate(true)
         return 'unavailable'
       }
@@ -297,6 +303,7 @@ export function createSession() {
       return 'success'
     },
     credentialsChanged() {
+      transitions++
       setSession(null)
       update({ status: 'checking', trusted: false })
       void revalidate()

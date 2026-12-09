@@ -309,6 +309,7 @@ it('clears a typed current password when passive discovery replaces the account'
     fireEvent(window, new Event('focus'))
     await screen.findByRole('heading', { name: 'Account' })
     input('Current password', 'typed for the first account')
+    screen.getByLabelText('Current password').focus()
     const replacement = deferred<Response>()
     fetch.mockReturnValueOnce(replacement.promise)
     await vi.advanceTimersByTimeAsync(60_000)
@@ -330,7 +331,9 @@ it('clears a typed current password when passive discovery replaces the account'
         '',
       ),
     )
-    expect(screen.getByRole('heading', { name: 'Account' })).toBeTruthy()
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: 'Account' }),
+    )
   } finally {
     vi.useRealTimers()
   }

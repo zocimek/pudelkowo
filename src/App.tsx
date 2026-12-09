@@ -161,6 +161,14 @@ export default function App() {
     setGuestLocale(next)
     setSessionOnly(!saveLocale(next))
   }
+  const preferenceFeedback = profilePreferences && (
+    <ProfileLanguageFeedback
+      locale={locale}
+      feedback={feedback}
+      accessDenied={profilePreferences.accessDenied}
+      retry={preferences.retry}
+    />
+  )
   return (
     <LearnerShell
       publicNavigation
@@ -239,6 +247,20 @@ export default function App() {
             guestHref={guestHash}
             account={account}
             state={accountState}
+            profileSettings={
+              profileLanguageAvailable ? (
+                <ProfileLanguage
+                  locale={locale}
+                  saving={saving}
+                  open={preferences.open}
+                  save={preferences.save}
+                >
+                  {preferenceFeedback}
+                </ProfileLanguage>
+              ) : (
+                preferenceFeedback
+              )
+            }
             onLogout={() => {
               account.logout()
               setCompleted(null)
@@ -255,22 +277,7 @@ export default function App() {
             }}
           />
         ))}
-      {inAccess && profileLanguageAvailable && (
-        <ProfileLanguage
-          locale={locale}
-          saving={saving}
-          open={preferences.open}
-          save={preferences.save}
-        />
-      )}
-      {profilePreferences && (
-        <ProfileLanguageFeedback
-          locale={locale}
-          feedback={feedback}
-          accessDenied={profilePreferences.accessDenied}
-          retry={preferences.retry}
-        />
-      )}
+      {!inAccess && preferenceFeedback}
       <Activity mode={inAccess ? 'hidden' : 'visible'}>
         {guestPage === 'home' ? (
           <div

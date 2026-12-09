@@ -68,3 +68,13 @@ PR #66 stacked QA head `a2f97d567552ccf1eab48cb4691d0d878f7b575fb4268d56aae5c260
 2026-12-09 — Owner QA reproduced both guest sign-in fields clearing on focus in the same document. Headed Chromium reproduced it independently in a separate synthetic HTTPS stack. The correction keeps the guest form available while focus or visibility triggers discovery. Private sessions still enter the checking state, and offline focus still retries a pending exit before sign-in or discovery. The owner verified both synthetic account kinds on the corrected preview.
 
 The [native sign-in regressions](../../../tests/qa/family-access.spec.ts) passed for family and individual accounts. Both preserve the draft and keyboard focus across trusted tab activation, then finish a keyboard submission after the delayed server response. The application gate passed with 506 unit tests, 11 integration tests and 100% measured per-file coverage. The production build and 87 static browser cases passed across Chromium, Firefox and WebKit.
+
+## Owner settings correction
+
+On 2026-12-09 the owner accepted the Orbita journey from the active family profile through profile language and back to learning on the served build `index-DG-P09wS.js` / `index-Ht_sr1Mu.css`. The acceptance applies to that journey. General merge authorization remains pending.
+
+The correction starts at `3fc0dc12e2a384fbf0f589fb1d0981e446d86d652b69d6303f2f1e5dec895989`. The settings page uses bounded Orbita sections for profile language, account or family controls, and session exit. The signed-in learning return retains the session and selected destination. Guest access keeps its existing return destination and the compact menu shows the active alias on the account route.
+
+The return link retains focus when revalidation updates its label. In guest access it follows the page heading. Direct localized names for the security and session landmarks fixed a Firefox content-process crash during axe without changing the approved signed-in CSS. Six before-and-after Chromium captures had zero pixel differences. The final same-origin build for this checkout served `index-CissYrNN.js` / `index-Cqb-9yDi.css`. The 1440 × 900 desktop and 390 × 844 phone checks used synthetic family and individual accounts. Screenshot paths and raw gate logs are in `.ai/qa/settings-evidence/` in the assigned checkout.
+
+Verification passed 507 unit and 11 integration tests with 100% measured coverage, the production build, all 87 standalone browser cases and 257 Storybook browser cases. The final checkout-owned HTTPS runs passed 18 shared-preview, 9 preferences, 8 family, 3 individual and 15 shared-device exit cases. The Go and database gates passed. The OpenAPI gate validates the clean signed candidate after commit.

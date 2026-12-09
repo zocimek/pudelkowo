@@ -231,9 +231,9 @@ for (const kind of ['individual', 'family'] as const) {
     const api = await fixture(context, 'en', kind)
     await page.goto(nestedApp + '#/access')
     await expect(language(page)).toHaveAttribute('lang', 'en')
-    const profileSettings = page
-      .locator('summary')
-      .filter({ hasText: /^(Profile language|Język profilu)$/ })
+    const profileSettings = page.locator('summary').filter({
+      has: page.getByText(/^(Profile language|Język profilu)$/),
+    })
     await expect(profileSettings).toBeVisible()
     const discovery = api.delayNextDiscovery()
     const read = api.delayNextRead(true)
@@ -472,12 +472,15 @@ test('saves the profile locale, retries passively, and restores guest PL across 
     ),
   ).toBe(true)
 
-  await page.getByText('Język profilu', { exact: true }).press('Enter')
+  await page
+    .locator('summary')
+    .filter({ has: page.getByText('Język profilu', { exact: true }) })
+    .press('Enter')
   await expect.poll(() => api.activities).toContainEqual(['GET', 'interactive'])
   api.failNextSave()
   const choice = page
     .getByRole('group', { name: 'Język profilu' })
-    .getByRole('button', { name: 'EN' })
+    .getByRole('button', { name: 'EN · English', exact: true })
   await choice.press('Enter')
   await expect(page.getByRole('alert')).toHaveText(
     'Nie udało się zapisać języka profilu.',

@@ -19,7 +19,6 @@ const en = {
   add: 'Add learner',
   added: 'Learner added. Choose a learner to continue.',
   enter: 'Continue with this learner',
-  resume: 'Continue learning',
   switch: 'Switch learner',
   switchQuestion: 'Open the family picker?',
   switchDescription:
@@ -61,7 +60,6 @@ export const familyCopy = {
     add: 'Dodaj ucznia',
     added: 'Dodano ucznia. Wybierz profil, aby kontynuować.',
     enter: 'Przejdź do profilu ucznia',
-    resume: 'Wróć do nauki',
     switch: 'Zmień ucznia',
     switchQuestion: 'Otworzyć wybór ucznia?',
     switchDescription:

@@ -735,7 +735,7 @@ it('requires explicit selection, preserves the learner after denied switch, and 
   expect(document.activeElement).toBe(heading)
   expect(
     screen
-      .getByRole('link', { name: 'Continue learning' })
+      .getByRole('link', { name: 'Return to learning' })
       .getAttribute('href'),
   ).toBe('#/home')
   expect(screen.getByRole('link', { name: familyProfile.alias })).toBeDefined()
@@ -761,7 +761,7 @@ it('requires explicit selection, preserves the learner after denied switch, and 
   )
 })
 
-it('restores a locked family, hides the roster after proof denial and keeps guest return available', async () => {
+it('restores a locked family, hides the roster after proof denial and keeps the learning return available', async () => {
   const fetch = openAccess('#/access', true, true)
   fetch.mockResolvedValueOnce(Response.json(familySession))
   fireEvent(window, new Event('focus'))
@@ -786,9 +786,7 @@ it('restores a locked family, hides the roster after proof denial and keeps gues
     'Family access expired. Confirm the password to continue.',
   )
   expect(screen.queryByText(familyProfile.alias)).toBeNull()
-  expect(
-    screen.getByRole('link', { name: 'Continue as a guest' }),
-  ).toBeDefined()
+  expect(screen.getByRole('link', { name: 'Return to learning' })).toBeDefined()
 })
 
 it('removes private picker controls while checking on Back and restores an authorized draft', async () => {
@@ -848,6 +846,7 @@ it('removes private picker controls while checking on Back and restores an autho
   guest.focus()
   await act(async () => resume.resolve(Response.json(familySession)))
   expect(document.activeElement).toBe(guest)
+  expect(guest.textContent).toBe('Return to learning')
   expect(screen.getByLabelText('Learner alias')).toBeDefined()
   screen.getByLabelText('Learner alias').focus()
 
@@ -1027,9 +1026,7 @@ it('uses profile settings without changing guest storage and restores the curren
 
   navigate('#/access')
   render(<App />)
-  const summary = await screen.findByText('Język profilu', {
-    selector: 'summary',
-  })
+  const summary = (await screen.findByText('Język profilu')).closest('summary')!
   expect(document.documentElement.lang).toBe('pl')
   fireEvent.click(summary)
   await waitFor(() => expect(requests).toHaveLength(2))
@@ -1037,7 +1034,7 @@ it('uses profile settings without changing guest storage and restores the curren
   expect(requests).toHaveLength(2)
   summary.closest('details')!.open = true
   const choices = screen.getByRole('group', { name: 'Język profilu' })
-  const english = within(choices).getByRole('button', { name: 'EN' })
+  const english = within(choices).getByRole('button', { name: 'EN · English' })
   fireEvent.click(english)
   expect(english.getAttribute('aria-disabled')).toBe('true')
   expect(screen.getByText('Zapisywanie języka profilu…')).toBeDefined()
@@ -1170,9 +1167,7 @@ it('explains preference denial while keeping guest language usable and offering 
   navigate('#/access')
   render(<App />)
   await screen.findByText('Język profilu jest niedostępny.')
-  expect(
-    screen.queryByText('Język profilu', { selector: 'summary' }),
-  ).toBeNull()
+  expect(screen.queryByText('Język profilu', { exact: true })).toBeNull()
   expect(requests).toHaveLength(3)
   vi.spyOn(preference, 'saveLocale').mockReturnValueOnce(false)
   fireEvent.click(screen.getByRole('button', { name: 'EN' }))
@@ -1187,9 +1182,7 @@ it('explains preference denial while keeping guest language usable and offering 
   await act(async () => recovery.resolve(Response.json({ locale: 'pl' })))
   expect(screen.queryByRole('alert')).toBeNull()
   expect(document.documentElement.lang).toBe('pl')
-  expect(
-    screen.getByText('Język profilu', { selector: 'summary' }),
-  ).toBeDefined()
+  expect(screen.getByText('Język profilu', { exact: true })).toBeDefined()
   expect(requests.map((request) => request.method)).toEqual(
     Array(5).fill('GET'),
   )

@@ -1,5 +1,7 @@
 # Lessons
 
+When Firefox crashes during a whole-document axe scan after adding an icon to a section heading, isolate the ARIA rule and the element it evaluates. For the settings landmarks, a localized direct label kept the same accessible name and cleared the crash without changing layout.
+
 A fragment link or assignment can dispatch `popstate`. Verify ordinary fragment changes and Back and Forward through real browser actions before using history events as a session revalidation boundary.
 
 When testing focus revalidation of a profile preference, hold session discovery and the subsequent preference read separately. Assert the guest locale at both boundaries, then release a failed read and confirm the old locale stays concealed until a successful retry.

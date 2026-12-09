@@ -229,7 +229,9 @@ const wording = {
     expired: 'Family access expired.',
     invalid: 'The email or password could not be verified.',
     guest: 'Continue as a guest',
-    resume: 'Continue learning',
+    resume: 'Return to learning',
+    activeNavigation: 'Navigation · Synthetic Orbit',
+    learningNavigation: 'Navigation · Home',
     step: 'Take one step',
     security: 'Account security',
     confirm: 'Confirm password',
@@ -262,6 +264,8 @@ const wording = {
     invalid: 'Nie udało się potwierdzić adresu e-mail lub hasła.',
     guest: 'Ucz się dalej jako gość',
     resume: 'Wróć do nauki',
+    activeNavigation: 'Nawigacja · Synthetic Orbit',
+    learningNavigation: 'Nawigacja · Start',
     step: 'Wykonaj krok',
     security: 'Bezpieczeństwo konta',
     confirm: 'Potwierdź hasło',
@@ -412,7 +416,28 @@ for (const locale of ['pl', 'en'] as const) {
     await expect(main.getByRole('alert')).toHaveText(t.invalid)
     await expect(heading('Synthetic Orbit')).toBeVisible()
 
-    await main.getByRole('link', { name: t.resume }).press('Enter')
+    const navigation = page.getByRole('button', {
+      name: t.activeNavigation,
+      exact: true,
+    })
+    await expect(navigation).toHaveText('Synthetic Orbit')
+    await navigation.press('Enter')
+    await expect(navigation).toHaveAttribute('aria-expanded', 'true')
+    await expect(
+      page
+        .getByRole('navigation')
+        .getByRole('link', { name: 'Synthetic Orbit' }),
+    ).toHaveAttribute('aria-current', 'page')
+    await navigation.press('Escape')
+    await expect(navigation).toBeFocused()
+    await expect(navigation).toHaveAttribute('aria-expanded', 'false')
+    await expect(main.getByRole('link', { name: t.guest })).toHaveCount(0)
+    const resume = main.getByRole('link', { name: t.resume, exact: true })
+    await expect(resume).toHaveCount(1)
+    await resume.press('Enter')
+    await expect(
+      page.getByRole('button', { name: t.learningNavigation, exact: true }),
+    ).toBeVisible()
     await button(t.step).press('Enter')
     await expect(main.getByText('A = 3')).toBeVisible()
     await page.goto(nestedApp + '#/access?returnTo=%23%2Fhome')

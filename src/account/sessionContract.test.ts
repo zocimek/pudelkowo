@@ -259,7 +259,7 @@ describe('cross-tab notices', () => {
     expect(localStorage.getItem(changeKey)).not.toBeNull()
   })
 
-  it('ignores unrelated storage changes and uses the channel when it exists', async () => {
+  it('ignores unrelated storage changes and tags a channel sender as dual', async () => {
     routes({ 'GET /api/v1/access/session': noSession })
     const account = started()
     await settle()
@@ -277,7 +277,7 @@ describe('cross-tab notices', () => {
     expect(await account.login('learner@example.test', password, false)).toBe(
       'success',
     )
-    expect(localStorage.getItem(changeKey)).toBeNull()
+    expect(localStorage.getItem(changeKey)).toMatch(/^dual:/)
   })
 
   it('announces a committed learner selection that arrives after the carried deadline', async () => {
@@ -375,6 +375,152 @@ describe('the preference binding', () => {
     // The renewed deadline still ends the view.
     await vi.advanceTimersByTimeAsync(30 * minute)
     expect(status(account)).not.toBe('active')
+  })
+
+  it('checks a selected learner against its own deadline, not the picker deadline', async () => {
+    const account = await signedInFamily(start + 30 * minute)
+    // A subscriber reads the binding on every change, as the store does.
+    account.subscribe(() => {
+      const context = account.preferenceContext()
+      if (context && context !== 'suspended') context.current()
+    })
+    const reply = deferred<Response>()
+    routes({
+      'POST /api/v1/family-access/session/profile': () => reply.promise,
+    })
+    // Sent just before the picker deadline, answered just after it.
+    vi.setSystemTime(start + 29 * minute)
+    const selection = account.selectAlias(learner.profileId)
+    vi.setSystemTime(start + 31 * minute)
+    reply.resolve(
+      live(
+        { ...familyOwn, contextVersion: '2', activeProfile: learner },
+        start + 90 * minute,
+      ),
+    )
+    expect(await selection).toBe('success')
+    expect(status(account)).toBe('active')
+    expect(account.getState().family?.profile).toEqual(learner)
+  })
+})
+
+describe('the deadline of a picker roster', () => {
+  it('never publishes an initial roster that arrives after the session deadline', async () => {
+    routes({
+      'GET /api/v1/family-access/session': noSession,
+      'GET /api/v1/access/session': noSession,
+    })
+    const account = started(true)
+    await settle()
+    const roster = deferred<Response>()
+    routes({
+      'POST /api/v1/family-access/login': () =>
+        live(
+          {
+            accountKind: 'family',
+            session: familyOwn,
+            managementProof: {
+              proof: 'fixture-picker',
+              scope: 'profile-picker',
+              expiresAt: new Date(start + 5 * minute).toISOString(),
+            },
+          },
+          start + 2 * minute,
+        ),
+      'GET /api/v1/family-access/profiles': () => roster.promise,
+    })
+    const shown: unknown[] = []
+    account.subscribe(() => {
+      const profiles = account.getState().family?.profiles
+      if (profiles) shown.push(profiles)
+    })
+    const login = account.login('family@classroom.test', password, false)
+    await settle()
+    vi.setSystemTime(start + 3 * minute)
+    roster.resolve(Response.json({ profiles: [learner] }))
+    expect(await login).toBe('expired')
+    expect(shown).toEqual([])
+    expect(status(account)).not.toBe('active')
+  })
+})
+
+describe('notices across transports', () => {
+  it('fences a storage-only tab when the signing-in tab has a channel', async () => {
+    vi.stubGlobal('BroadcastChannel', Unsupported)
+    routes({ 'GET /api/v1/access/session': noSession })
+    const receiver = started()
+    vi.stubGlobal('BroadcastChannel', Bus)
+    const sender = started()
+    await settle()
+    const held = deferred<Response>()
+    let logins = 0
+    routes({
+      'POST /api/v1/access/login': () =>
+        logins++ === 0 ? held.promise : Response.json({ session: replacement }),
+      'GET /api/v1/access/session': () => Response.json(replacement),
+    })
+    const stale = receiver.login('learner@example.test', password, false)
+    expect(await sender.login('learner@example.test', password, false)).toBe(
+      'success',
+    )
+    // Storage events reach other documents only; deliver the sender's notice.
+    window.dispatchEvent(
+      Object.assign(new Event('storage'), {
+        key: changeKey,
+        newValue: localStorage.getItem(changeKey),
+      }),
+    )
+    held.resolve(Response.json({ session: own }))
+    expect(await stale).toBe('unavailable')
+    await settle()
+    expect(receiver.preferenceContext()).toMatchObject({
+      scope: { sessionInstanceId: newer },
+    })
+  })
+
+  it('revalidates a channel-capable tab once for a notice sent on both transports', async () => {
+    routes({ 'GET /api/v1/access/session': () => Response.json(own) })
+    const receiver = started()
+    const sender = started()
+    await settle()
+    const before = requests().length
+    sender.credentialsChanged()
+    window.dispatchEvent(
+      Object.assign(new Event('storage'), {
+        key: changeKey,
+        newValue: localStorage.getItem(changeKey),
+      }),
+    )
+    await settle()
+    // One discovery from the sender and one from the receiver.
+    expect(
+      requests()
+        .slice(before)
+        .filter((request) => request === 'GET /api/v1/access/session'),
+    ).toHaveLength(2)
+    expect(status(receiver)).toBe('active')
+  })
+
+  it('announces a committed selection even when an exit fences this tab', async () => {
+    const account = await signedInFamily(start + 30 * minute)
+    const notices = peerNotices()
+    const reply = deferred<Response>()
+    routes({
+      'POST /api/v1/family-access/session/profile': () => reply.promise,
+    })
+    const selection = account.selectAlias(learner.profileId)
+    // Another tab records a durable exit while the selection is in flight.
+    localStorage.setItem(`pudelkowo-pending-logout:${newer}`, 'pending')
+    reply.resolve(
+      Response.json({
+        ...familyOwn,
+        contextVersion: '2',
+        activeProfile: learner,
+      }),
+    )
+    expect(await selection).toBe('changed')
+    expect(status(account)).toBe('exiting')
+    expect(notices()).toBe(1)
   })
 })
 

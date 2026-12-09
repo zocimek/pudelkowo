@@ -1388,7 +1388,11 @@ it('ignores a create acknowledgement when its picker expires', async () => {
     profiles: null,
     notice: 'proof',
   })
-  expect(backingStorage.length).toBe(0)
+  // Only the earlier confirmation's change notice was stored.
+  const stored = Array.from({ length: backingStorage.length }, (_, index) =>
+    backingStorage.key(index),
+  )
+  expect(stored).toEqual(['pudelkowo-access-changed'])
 })
 
 it('keeps the picker after a denied target and removes it only after explicit successful selection', async () => {

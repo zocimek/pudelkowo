@@ -40,3 +40,11 @@
 - A committed selection is announced before the deadline check, and arrival checks no longer announce twice.
 
 `npm run check` (711 unit tests, 100% per-file coverage), `npm run build` and static E2E 93/93 passed. Next: the Astra re-review and live QA on the new head.
+
+2026-12-09: Live QA passed all five suites on `630d6e8`. The Astra re-review confirmed six of the eight findings fixed and returned REQUEST CHANGES with four majors, which include the remainder of the other two. Each fix has a test that failed first in `sessionContract.test.ts`:
+- `publishSession` installs a binding's deadline before notifying subscribers, so a valid selection is no longer checked against the picker deadline.
+- `readPicker` refuses a roster that outlives the session deadline.
+- Every change notice goes out on both transports, and a `dual:`/`storage:` prefix lets channel-capable receivers skip the storage copy.
+- Committed selections, picker and family security confirmations, and revocations are announced before the `retired()` fence.
+
+One old test now checks for stored exit markers instead of an empty store. `npm run check` (716 unit tests, 100% per-file coverage), `npm run build` and static E2E 93/93 passed. The tracker SHA fix ships separately in #71. Next: an Astra re-review and live QA on the new head.

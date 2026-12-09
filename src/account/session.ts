@@ -132,10 +132,11 @@ function removeStoredExit(id: string) {
   }
 }
 
-function noticeThroughStorage() {
+// The prefix tells a receiver whether the sender also used the channel.
+function noticeThroughStorage(transport: 'dual' | 'storage') {
   try {
     // A fresh value, because storage events fire only on a change.
-    localStorage.setItem(changeKey, crypto.randomUUID())
+    localStorage.setItem(changeKey, `${transport}:${crypto.randomUUID()}`)
   } catch {
     // Peers still revalidate on focus, visibility and their periodic check.
   }
@@ -205,12 +206,12 @@ export function createSession(familyEnabled = false) {
     listeners.forEach((listener) => listener())
   }
 
-  // Peers learn about a changed cookie through the channel, or through a
-  // storage notice when BroadcastChannel is unavailable.
+  // Channel support differs per tab, so every change goes out on both
+  // transports; a channel-capable receiver skips the storage copy.
   function announceChange(changed = true) {
     if (!changed) return
-    if (channel) channel.postMessage('changed')
-    else noticeThroughStorage()
+    channel?.postMessage('changed')
+    noticeThroughStorage(channel ? 'dual' : 'storage')
   }
 
   function clearProof() {
@@ -496,8 +497,11 @@ export function createSession(familyEnabled = false) {
     }
   }
 
-  function publishSession(next: BoundSession) {
+  // Installs the binding and its deadline before any subscriber is notified,
+  // so nothing checks the new context against the previous deadline.
+  function publishSession(next: BoundSession, deadline: Deadline | undefined) {
     setSession(next)
+    adopt(next, deadline)
     update({
       status: familyResumePending ? 'checking' : 'active',
       trusted: next.trustedDevice,
@@ -650,8 +654,7 @@ export function createSession(familyEnabled = false) {
     discovery = null
     // The discovery's own deadline may pass while a roster loads.
     if (authorized && !arrived(result.deadline)) {
-      publishSession(result.value)
-      adopt(result.value, result.deadline)
+      publishSession(result.value, result.deadline)
     } else {
       if (
         !conceal &&
@@ -747,7 +750,9 @@ export function createSession(familyEnabled = false) {
     }
     function onStorage(event: StorageEvent) {
       if (event.key === changeKey) {
-        if (event.newValue) onPeerChange()
+        // A channel-capable tab already received a dual sender's notice.
+        const duplicate = channel && event.newValue?.startsWith('dual:')
+        if (event.newValue && !duplicate) onPeerChange()
         return
       }
       const id = storageExitId(event.key, event.newValue)
@@ -869,8 +874,7 @@ export function createSession(familyEnabled = false) {
     clearProof()
     clearPicker()
     const bound = familyBinding(access.session)
-    publishSession(bound)
-    adopt(bound, deadline)
+    publishSession(bound, deadline)
     picker = access
     // The timer is relative to receipt. Only the server knows the actual deadline.
     pickerTimer = setTimeout(() => {
@@ -900,6 +904,8 @@ export function createSession(familyEnabled = false) {
     const result = await familyApi!.list(access, controller.signal)
     if (retired(controller.signal)) return 'changed'
     finishFamilyRequest()
+    // A roster that outlived the session deadline is never shown.
+    if (expireIfOverdue()) return 'expired'
     if (!result.ok) {
       clearPicker(result.reason)
       privateFailure(result.reason)
@@ -970,8 +976,7 @@ export function createSession(familyEnabled = false) {
         return openPicker(signedIn, deadline)
       }
       const own = 'accountKind' in signedIn ? signedIn.session : signedIn
-      publishSession(own)
-      adopt(own, deadline)
+      publishSession(own, deadline)
       return 'success'
     },
     async confirmPicker(password: string) {
@@ -980,13 +985,14 @@ export function createSession(familyEnabled = false) {
       const controller = beginFamilyRequest()
       if (!controller) return 'unavailable'
       const result = await familyApi.confirm(own, password, controller.signal)
-      if (retired(controller.signal)) return 'changed'
-      finishFamilyRequest()
-      if (
+      const committed =
         result.ok &&
         nextContext(result.value.session, own, Boolean(own.activeProfile))
-      ) {
-        announceChange()
+      // Peers learn of a committed confirmation even when this tab is fenced.
+      if (committed) announceChange()
+      if (retired(controller.signal)) return 'changed'
+      finishFamilyRequest()
+      if (committed) {
         // Re-confirmation continues this session: honor its carried deadline too.
         if (staleTransition(result.deadline)) return 'expired'
         return openPicker(result.value, result.deadline)
@@ -1039,21 +1045,19 @@ export function createSession(familyEnabled = false) {
         profileId,
         controller.signal,
       )
-      if (retired(controller.signal)) return 'changed'
-      finishFamilyRequest()
-      if (
+      const committed =
         result.ok &&
         result.value.activeProfile?.profileId === profileId &&
         nextContext(result.value, access.session, true)
-      ) {
-        // The service committed the selection: peers learn of it even when
-        // this tab refuses to show it.
-        announceChange()
+      // The service committed the selection: peers learn of it even when
+      // this tab is fenced or refuses to show it.
+      if (committed) announceChange()
+      if (retired(controller.signal)) return 'changed'
+      finishFamilyRequest()
+      if (committed) {
         if (staleTransition(result.deadline)) return 'expired'
-        const bound = familyBinding(result.value)
-        publishSession(bound)
         // The selected learner is a new context with its own deadline.
-        adopt(bound, result.deadline)
+        publishSession(familyBinding(result.value), result.deadline)
         return 'success'
       }
       const reason = result.ok ? 'unavailable' : result.reason
@@ -1111,6 +1115,9 @@ export function createSession(familyEnabled = false) {
       if (own.family && !controller) return 'unavailable'
       const signal = controller?.signal ?? context.signal
       const result = await api.confirm(own, password, signal)
+      // A family confirmation advances the server context: peers learn of it
+      // even when this tab is fenced.
+      if (own.family && result.ok) announceChange()
       if (retired(signal)) return 'expired'
       if (!result.ok) {
         if (controller) finishFamilyRequest()
@@ -1127,7 +1134,6 @@ export function createSession(familyEnabled = false) {
       const receivedAt = performance.now()
       if (own.family) {
         clearPicker()
-        announceChange()
         const found = await familyApi!.discover(signal)
         if (retired(signal)) return 'expired'
         finishFamilyRequest()
@@ -1142,8 +1148,7 @@ export function createSession(familyEnabled = false) {
         }
         if (staleTransition(found.deadline)) return 'expired'
         const bound = familyBinding(found.value)
-        publishSession(bound)
-        adopt(bound, found.deadline)
+        publishSession(bound, found.deadline)
       }
       const remaining = own.family
         ? proofLifetime - (performance.now() - receivedAt)
@@ -1167,6 +1172,8 @@ export function createSession(familyEnabled = false) {
       if (session.family && !controller) return 'unavailable'
       const signal = controller?.signal ?? context.signal
       const result = await api.revoke(session, state.proof, password, signal)
+      // Peers learn of the committed revocation even when this tab is fenced.
+      announceChange(result.ok)
       if (retired(signal)) return 'expired'
       if (controller) finishFamilyRequest()
       if (!result.ok) {
@@ -1175,7 +1182,6 @@ export function createSession(familyEnabled = false) {
       }
       if (expireIfOverdue()) return 'expired'
       void renew()
-      announceChange()
       return 'success'
     },
   }

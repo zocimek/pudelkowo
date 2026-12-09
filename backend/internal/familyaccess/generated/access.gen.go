@@ -6,6 +6,8 @@ package generated
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -27,6 +29,36 @@ func (e ActivationRequestAccountKind) Valid() bool {
 	case Family:
 		return true
 	case Individual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FamilySignInResultAccountKind.
+const (
+	FamilySignInResultKind FamilySignInResultAccountKind = "family"
+)
+
+// Valid indicates whether the value is a known member of the FamilySignInResultAccountKind enum.
+func (e FamilySignInResultAccountKind) Valid() bool {
+	switch e {
+	case FamilySignInResultKind:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IndividualSignInResultAccountKind.
+const (
+	IndividualSignInResultKind IndividualSignInResultAccountKind = "individual"
+)
+
+// Valid indicates whether the value is a known member of the IndividualSignInResultAccountKind enum.
+func (e IndividualSignInResultAccountKind) Valid() bool {
+	switch e {
+	case IndividualSignInResultKind:
 		return true
 	default:
 		return false
@@ -93,15 +125,15 @@ func (e ActivateAccountParamsXAccessRequest) Valid() bool {
 	}
 }
 
-// Defines values for LoginFamilyManagerParamsXAccessRequest.
+// Defines values for SignInAccountParamsXAccessRequest.
 const (
-	LoginFamilyManagerParamsXAccessRequestSameOrigin LoginFamilyManagerParamsXAccessRequest = "same-origin"
+	SignInAccountParamsXAccessRequestSameOrigin SignInAccountParamsXAccessRequest = "same-origin"
 )
 
-// Valid indicates whether the value is a known member of the LoginFamilyManagerParamsXAccessRequest enum.
-func (e LoginFamilyManagerParamsXAccessRequest) Valid() bool {
+// Valid indicates whether the value is a known member of the SignInAccountParamsXAccessRequest enum.
+func (e SignInAccountParamsXAccessRequest) Valid() bool {
 	switch e {
-	case LoginFamilyManagerParamsXAccessRequestSameOrigin:
+	case SignInAccountParamsXAccessRequestSameOrigin:
 		return true
 	default:
 		return false
@@ -168,6 +200,31 @@ func (e SelectFamilyProfileParamsLearnerActivity) Valid() bool {
 	}
 }
 
+// AccountSignInRequest defines model for AccountSignInRequest.
+type AccountSignInRequest struct {
+	// Email Synthetic QA sign-in address. The existing access enrollment, resend
+	// and own-account password reset operations use the same address. Trim outer ASCII spaces (U+0020). Require one
+	// syntactically valid bare ASCII mailbox address with a .test domain,
+	// a local part of at most 64 bytes and a total of at most 254 bytes after
+	// trimming. Lowercase the whole address for lookup and rate limiting.
+	// Reject display names, non-ASCII input and internal whitespace. Do not
+	// apply Unicode normalization or domain conversion.
+	Email EmailAddress `json:"email"`
+
+	// Password Existing credential with 1 to 256 Unicode code points and at most
+	// 1024 UTF-8 bytes. Compare the submitted value without trimming,
+	// normalization or truncation.
+	Password Password `json:"password"`
+
+	// TrustDevice Request persistence only after explicit opt-in and a successful durable-storage probe.
+	TrustDevice *bool `json:"trustDevice,omitempty"`
+}
+
+// AccountSignInResult defines model for AccountSignInResult.
+type AccountSignInResult struct {
+	union json.RawMessage
+}
+
 // ActivationRequest defines model for ActivationRequest.
 type ActivationRequest struct {
 	AccountKind ActivationRequestAccountKind `json:"accountKind"`
@@ -218,34 +275,14 @@ type CurrentPassword struct {
 	CurrentPassword Password `json:"currentPassword"`
 }
 
-// EmailAddress Synthetic QA sign-in address, shared by enrollment, resend, login and
-// password reset. Trim outer ASCII spaces (U+0020). Require one
+// EmailAddress Synthetic QA sign-in address. The existing access enrollment, resend
+// and own-account password reset operations use the same address. Trim outer ASCII spaces (U+0020). Require one
 // syntactically valid bare ASCII mailbox address with a .test domain,
 // a local part of at most 64 bytes and a total of at most 254 bytes after
 // trimming. Lowercase the whole address for lookup and rate limiting.
 // Reject display names, non-ASCII input and internal whitespace. Do not
 // apply Unicode normalization or domain conversion.
 type EmailAddress = string
-
-// FamilyLoginRequest defines model for FamilyLoginRequest.
-type FamilyLoginRequest struct {
-	// Email Synthetic QA sign-in address, shared by enrollment, resend, login and
-	// password reset. Trim outer ASCII spaces (U+0020). Require one
-	// syntactically valid bare ASCII mailbox address with a .test domain,
-	// a local part of at most 64 bytes and a total of at most 254 bytes after
-	// trimming. Lowercase the whole address for lookup and rate limiting.
-	// Reject display names, non-ASCII input and internal whitespace. Do not
-	// apply Unicode normalization or domain conversion.
-	Email EmailAddress `json:"email"`
-
-	// Password Existing credential with 1 to 256 Unicode code points and at most
-	// 1024 UTF-8 bytes. Compare the submitted value without trimming,
-	// normalization or truncation.
-	Password Password `json:"password"`
-
-	// TrustDevice Request persistence only after explicit opt-in and a successful durable-storage probe.
-	TrustDevice *bool `json:"trustDevice,omitempty"`
-}
 
 // FamilySession defines model for FamilySession.
 type FamilySession struct {
@@ -261,8 +298,41 @@ type FamilySession struct {
 	TrustedDevice     bool       `json:"trustedDevice"`
 }
 
+// FamilySignInResult defines model for FamilySignInResult.
+type FamilySignInResult struct {
+	AccountKind     FamilySignInResultAccountKind `json:"accountKind"`
+	ManagementProof PickerProof                   `json:"managementProof"`
+	Session         UnselectedSession             `json:"session"`
+}
+
+// FamilySignInResultAccountKind defines model for FamilySignInResult.AccountKind.
+type FamilySignInResultAccountKind string
+
 // Identifier defines model for Identifier.
 type Identifier = openapi_types.UUID
+
+// IndividualSignInResult defines model for IndividualSignInResult.
+type IndividualSignInResult struct {
+	AccountKind IndividualSignInResultAccountKind `json:"accountKind"`
+	Session     IndividualSignInSession           `json:"session"`
+}
+
+// IndividualSignInResultAccountKind defines model for IndividualSignInResult.AccountKind.
+type IndividualSignInResultAccountKind string
+
+// IndividualSignInSession defines model for IndividualSignInSession.
+type IndividualSignInSession struct {
+	AccountId Identifier `json:"accountId"`
+
+	// ContextVersion Positive signed 64-bit version, encoded in canonical decimal form to preserve precision.
+	ContextVersion ContextVersion `json:"contextVersion"`
+
+	// CsrfToken Opaque value. Keep out of logs and persistent browser storage.
+	CsrfToken         Secret     `json:"csrfToken"`
+	ProfileId         Identifier `json:"profileId"`
+	SessionInstanceId Identifier `json:"sessionInstanceId"`
+	TrustedDevice     bool       `json:"trustedDevice"`
+}
 
 // NewPassword New credential for synthetic QA only, measured in Unicode code points.
 // Keep the submitted value without trimming, normalization or truncation.
@@ -386,14 +456,14 @@ type ActivateAccountParams struct {
 // ActivateAccountParamsXAccessRequest defines parameters for ActivateAccount.
 type ActivateAccountParamsXAccessRequest string
 
-// LoginFamilyManagerParams defines parameters for LoginFamilyManager.
-type LoginFamilyManagerParams struct {
+// SignInAccountParams defines parameters for SignInAccount.
+type SignInAccountParams struct {
 	// XAccessRequest Non-simple header required with a matching Origin on unauthenticated JSON submissions.
-	XAccessRequest LoginFamilyManagerParamsXAccessRequest `json:"X-Access-Request"`
+	XAccessRequest SignInAccountParamsXAccessRequest `json:"X-Access-Request"`
 }
 
-// LoginFamilyManagerParamsXAccessRequest defines parameters for LoginFamilyManager.
-type LoginFamilyManagerParamsXAccessRequest string
+// SignInAccountParamsXAccessRequest defines parameters for SignInAccount.
+type SignInAccountParamsXAccessRequest string
 
 // ListFamilyProfilesParams defines parameters for ListFamilyProfiles.
 type ListFamilyProfilesParams struct {
@@ -486,8 +556,8 @@ type SelectFamilyProfileParamsLearnerActivity string
 // ActivateAccountJSONRequestBody defines body for ActivateAccount for application/json ContentType.
 type ActivateAccountJSONRequestBody = ActivationRequest
 
-// LoginFamilyManagerJSONRequestBody defines body for LoginFamilyManager for application/json ContentType.
-type LoginFamilyManagerJSONRequestBody = FamilyLoginRequest
+// SignInAccountJSONRequestBody defines body for SignInAccount for application/json ContentType.
+type SignInAccountJSONRequestBody = AccountSignInRequest
 
 // CreateFamilyProfileJSONRequestBody defines body for CreateFamilyProfile for application/json ContentType.
 type CreateFamilyProfileJSONRequestBody = CreateProfileRequest
@@ -498,14 +568,115 @@ type ConfirmFamilyPickerJSONRequestBody = CurrentPassword
 // SelectFamilyProfileJSONRequestBody defines body for SelectFamilyProfile for application/json ContentType.
 type SelectFamilyProfileJSONRequestBody = SelectProfileRequest
 
+// AsIndividualSignInResult returns the union data inside the AccountSignInResult as a IndividualSignInResult
+func (t AccountSignInResult) AsIndividualSignInResult() (IndividualSignInResult, error) {
+	var body IndividualSignInResult
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIndividualSignInResult overwrites any union data inside the AccountSignInResult as the provided IndividualSignInResult
+func (t *AccountSignInResult) FromIndividualSignInResult(v IndividualSignInResult) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"accountKind":"individual"}`))
+	t.union = b
+	return err
+}
+
+// MergeIndividualSignInResult performs a merge with any union data inside the AccountSignInResult, using the provided IndividualSignInResult
+func (t *AccountSignInResult) MergeIndividualSignInResult(v IndividualSignInResult) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"accountKind":"individual"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFamilySignInResult returns the union data inside the AccountSignInResult as a FamilySignInResult
+func (t AccountSignInResult) AsFamilySignInResult() (FamilySignInResult, error) {
+	var body FamilySignInResult
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFamilySignInResult overwrites any union data inside the AccountSignInResult as the provided FamilySignInResult
+func (t *AccountSignInResult) FromFamilySignInResult(v FamilySignInResult) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"accountKind":"family"}`))
+	t.union = b
+	return err
+}
+
+// MergeFamilySignInResult performs a merge with any union data inside the AccountSignInResult, using the provided FamilySignInResult
+func (t *AccountSignInResult) MergeFamilySignInResult(v FamilySignInResult) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"accountKind":"family"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AccountSignInResult) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"accountKind"`
+	}
+	err := runtime.JSONUnmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t AccountSignInResult) ValueByDiscriminator() (any, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "family":
+		return t.AsFamilySignInResult()
+	case "individual":
+		return t.AsIndividualSignInResult()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t AccountSignInResult) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AccountSignInResult) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// ActivateAccount Choose an account kind and password using the emailed challenge
 	// (POST /api/v1/family-access/enrollment/activate)
 	ActivateAccount(ctx *echo.Context, params ActivateAccountParams) error
-	// LoginFamilyManager Start a family session and issue a fresh picker proof
+	// SignInAccount Sign in to an eligible QA account from the family-aware shell
 	// (POST /api/v1/family-access/login)
-	LoginFamilyManager(ctx *echo.Context, params LoginFamilyManagerParams) error
+	SignInAccount(ctx *echo.Context, params SignInAccountParams) error
 	// ListFamilyProfiles List the profiles available to the freshly confirmed manager
 	// (GET /api/v1/family-access/profiles)
 	ListFamilyProfiles(ctx *echo.Context, params ListFamilyProfilesParams) error
@@ -559,17 +730,17 @@ func (w *ServerInterfaceWrapper) ActivateAccount(ctx *echo.Context) error {
 	return err
 }
 
-// LoginFamilyManager converts echo context to params.
-func (w *ServerInterfaceWrapper) LoginFamilyManager(ctx *echo.Context) error {
+// SignInAccount converts echo context to params.
+func (w *ServerInterfaceWrapper) SignInAccount(ctx *echo.Context) error {
 	var err error
 
 	// Parameter object where we will unmarshal all parameters from the context
-	var params LoginFamilyManagerParams
+	var params SignInAccountParams
 
 	headers := ctx.Request().Header
 	// ------------- Required header parameter "X-Access-Request" -------------
 	if valueList, found := headers[http.CanonicalHeaderKey("X-Access-Request")]; found {
-		var XAccessRequest LoginFamilyManagerParamsXAccessRequest
+		var XAccessRequest SignInAccountParamsXAccessRequest
 		n := len(valueList)
 		if n != 1 {
 			return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Expected one value for X-Access-Request, got %d", n))
@@ -586,7 +757,7 @@ func (w *ServerInterfaceWrapper) LoginFamilyManager(ctx *echo.Context) error {
 	}
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.LoginFamilyManager(ctx, params)
+	err = w.Handler.SignInAccount(ctx, params)
 	return err
 }
 
@@ -1018,7 +1189,7 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	}
 
 	router.POST(options.BaseURL+"/api/v1/family-access/enrollment/activate", wrapper.ActivateAccount, options.OperationMiddlewares["activateAccount"]...)
-	router.POST(options.BaseURL+"/api/v1/family-access/login", wrapper.LoginFamilyManager, options.OperationMiddlewares["loginFamilyManager"]...)
+	router.POST(options.BaseURL+"/api/v1/family-access/login", wrapper.SignInAccount, options.OperationMiddlewares["signInAccount"]...)
 	router.GET(options.BaseURL+"/api/v1/family-access/session", wrapper.DiscoverFamilySession, options.OperationMiddlewares["discoverFamilySession"]...)
 	router.POST(options.BaseURL+"/api/v1/family-access/session/picker-proof", wrapper.ConfirmFamilyPicker, options.OperationMiddlewares["confirmFamilyPicker"]...)
 	router.GET(options.BaseURL+"/api/v1/family-access/profiles", wrapper.ListFamilyProfiles, options.OperationMiddlewares["listFamilyProfiles"]...)
@@ -1277,26 +1448,26 @@ func (response ActivateAccountdefaultApplicationProblemPlusJSONResponse) VisitAc
 	return err
 }
 
-type LoginFamilyManagerRequestObject struct {
-	Params LoginFamilyManagerParams
-	Body   *LoginFamilyManagerJSONRequestBody
+type SignInAccountRequestObject struct {
+	Params SignInAccountParams
+	Body   *SignInAccountJSONRequestBody
 }
 
-type LoginFamilyManagerResponseObject interface {
-	VisitLoginFamilyManagerResponse(w http.ResponseWriter) error
+type SignInAccountResponseObject interface {
+	VisitSignInAccountResponse(w http.ResponseWriter) error
 }
 
-type LoginFamilyManager200ResponseHeaders struct {
+type SignInAccount200ResponseHeaders struct {
 	CacheControl string
 	SetCookie    string
 }
 
-type LoginFamilyManager200JSONResponse struct {
-	Body    PickerAccess
-	Headers LoginFamilyManager200ResponseHeaders
+type SignInAccount200JSONResponse struct {
+	Body    AccountSignInResult
+	Headers SignInAccount200ResponseHeaders
 }
 
-func (response LoginFamilyManager200JSONResponse) VisitLoginFamilyManagerResponse(w http.ResponseWriter) error {
+func (response SignInAccount200JSONResponse) VisitSignInAccountResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -1322,11 +1493,11 @@ func (response LoginFamilyManager200JSONResponse) VisitLoginFamilyManagerRespons
 	return err
 }
 
-type LoginFamilyManager401ApplicationProblemPlusJSONResponse struct {
+type SignInAccount401ApplicationProblemPlusJSONResponse struct {
 	ProblemApplicationProblemPlusJSONResponse
 }
 
-func (response LoginFamilyManager401ApplicationProblemPlusJSONResponse) VisitLoginFamilyManagerResponse(w http.ResponseWriter) error {
+func (response SignInAccount401ApplicationProblemPlusJSONResponse) VisitSignInAccountResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -1345,11 +1516,11 @@ func (response LoginFamilyManager401ApplicationProblemPlusJSONResponse) VisitLog
 	return err
 }
 
-type LoginFamilyManager413ApplicationProblemPlusJSONResponse struct {
+type SignInAccount413ApplicationProblemPlusJSONResponse struct {
 	PayloadTooLargeApplicationProblemPlusJSONResponse
 }
 
-func (response LoginFamilyManager413ApplicationProblemPlusJSONResponse) VisitLoginFamilyManagerResponse(w http.ResponseWriter) error {
+func (response SignInAccount413ApplicationProblemPlusJSONResponse) VisitSignInAccountResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -1368,11 +1539,11 @@ func (response LoginFamilyManager413ApplicationProblemPlusJSONResponse) VisitLog
 	return err
 }
 
-type LoginFamilyManager429ApplicationProblemPlusJSONResponse struct {
+type SignInAccount429ApplicationProblemPlusJSONResponse struct {
 	PasswordBackoffApplicationProblemPlusJSONResponse
 }
 
-func (response LoginFamilyManager429ApplicationProblemPlusJSONResponse) VisitLoginFamilyManagerResponse(w http.ResponseWriter) error {
+func (response SignInAccount429ApplicationProblemPlusJSONResponse) VisitSignInAccountResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -1398,17 +1569,17 @@ func (response LoginFamilyManager429ApplicationProblemPlusJSONResponse) VisitLog
 	return err
 }
 
-type LoginFamilyManagerdefaultResponseHeaders struct {
+type SignInAccountdefaultResponseHeaders struct {
 	CacheControl string
 }
 
-type LoginFamilyManagerdefaultApplicationProblemPlusJSONResponse struct {
+type SignInAccountdefaultApplicationProblemPlusJSONResponse struct {
 	Body       Problem
-	Headers    LoginFamilyManagerdefaultResponseHeaders
+	Headers    SignInAccountdefaultResponseHeaders
 	StatusCode int
 }
 
-func (response LoginFamilyManagerdefaultApplicationProblemPlusJSONResponse) VisitLoginFamilyManagerResponse(w http.ResponseWriter) error {
+func (response SignInAccountdefaultApplicationProblemPlusJSONResponse) VisitSignInAccountResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -2163,9 +2334,9 @@ type StrictServerInterface interface {
 	// ActivateAccount Choose an account kind and password using the emailed challenge
 	// (POST /api/v1/family-access/enrollment/activate)
 	ActivateAccount(ctx context.Context, request ActivateAccountRequestObject) (ActivateAccountResponseObject, error)
-	// LoginFamilyManager Start a family session and issue a fresh picker proof
+	// SignInAccount Sign in to an eligible QA account from the family-aware shell
 	// (POST /api/v1/family-access/login)
-	LoginFamilyManager(ctx context.Context, request LoginFamilyManagerRequestObject) (LoginFamilyManagerResponseObject, error)
+	SignInAccount(ctx context.Context, request SignInAccountRequestObject) (SignInAccountResponseObject, error)
 	// ListFamilyProfiles List the profiles available to the freshly confirmed manager
 	// (GET /api/v1/family-access/profiles)
 	ListFamilyProfiles(ctx context.Context, request ListFamilyProfilesRequestObject) (ListFamilyProfilesResponseObject, error)
@@ -2246,13 +2417,13 @@ func (sh *strictHandler) ActivateAccount(ctx *echo.Context, params ActivateAccou
 	return nil
 }
 
-// LoginFamilyManager operation middleware
-func (sh *strictHandler) LoginFamilyManager(ctx *echo.Context, params LoginFamilyManagerParams) error {
-	var request LoginFamilyManagerRequestObject
+// SignInAccount operation middleware
+func (sh *strictHandler) SignInAccount(ctx *echo.Context, params SignInAccountParams) error {
+	var request SignInAccountRequestObject
 
 	request.Params = params
 
-	var body LoginFamilyManagerJSONRequestBody
+	var body SignInAccountJSONRequestBody
 	var err error
 	if _, ok := ctx.Echo().Binder.(*echo.DefaultBinder); ok {
 		// A request validator built on kin-openapi's openapi3filter with
@@ -2276,18 +2447,18 @@ func (sh *strictHandler) LoginFamilyManager(ctx *echo.Context, params LoginFamil
 	request.Body = &body
 
 	handler := func(ctx *echo.Context, request any) (any, error) {
-		return sh.ssi.LoginFamilyManager(ctx.Request().Context(), request.(LoginFamilyManagerRequestObject))
+		return sh.ssi.SignInAccount(ctx.Request().Context(), request.(SignInAccountRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "LoginFamilyManager")
+		handler = middleware(handler, "SignInAccount")
 	}
 
 	response, err := handler(ctx, request)
 
 	if err != nil {
 		return err
-	} else if validResponse, ok := response.(LoginFamilyManagerResponseObject); ok {
-		return validResponse.VisitLoginFamilyManagerResponse(ctx.Response())
+	} else if validResponse, ok := response.(SignInAccountResponseObject); ok {
+		return validResponse.VisitSignInAccountResponse(ctx.Response())
 	} else if response != nil {
 		return fmt.Errorf("unexpected response type: %T", response)
 	}

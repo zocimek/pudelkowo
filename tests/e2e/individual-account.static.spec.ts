@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { components } from '../../src/api/individual-access/generated/schema'
 import axe from 'axe-core'
+import { deferred } from '../fixtures/deferred'
 import { nestedApp } from './deployment'
 
 const email = 'learner-31@example.test'
@@ -20,10 +21,13 @@ async function fixture(page: Page) {
   let password = ''
   let enrollmentOpen = true
   const actions: string[] = []
-  await page.route('**/api/v1/access/**', async (route) => {
+  await page.route(/\/api\/v1\/(?:family-)?access\//, async (route) => {
     const req = route.request()
     const headers = req.headers()
-    const path = new URL(req.url()).pathname.replace('/api/v1/access/', '')
+    const path = new URL(req.url()).pathname.replace(
+      /^\/api\/v1\/(?:family-)?access\//,
+      '',
+    )
     expect(new URL(req.url()).origin).toBe(new URL(nestedApp).origin)
     expect(req.url()).not.toContain('fixture-token')
     const respond = (status: number, json?: unknown) =>
@@ -32,6 +36,9 @@ async function fixture(page: Page) {
         json,
         headers: { 'cache-control': 'private, no-store' },
       })
+    if (path === 'session' && req.url().includes('/family-access/')) {
+      return respond(401, { code: 'session_required' })
+    }
     if (path === 'session') {
       expect(req.method()).toBe('GET')
       expect(headers['learner-activity']).toBeUndefined()
@@ -73,21 +80,24 @@ async function fixture(page: Page) {
       expect(req.postDataJSON()).toEqual({
         challengeProof: token,
         newPassword: expected,
+        ...(path.startsWith('enrollment') ? { accountKind: 'individual' } : {}),
       })
       password = expected
       active = false
       return respond(204)
     }
     if (path === 'login') {
-      expect(req.postDataJSON()).toMatchObject({
+      expect(req.url()).toContain('/family-access/')
+      expect(req.postDataJSON()).toEqual({
         email,
-        requestManagementProof: false,
+        password: expect.any(String),
+        trustDevice: expect.any(Boolean),
       })
       if (req.postDataJSON().password !== password)
         return respond(401, { code: 'invalid_credentials' })
       active = true
       ownSession.trustedDevice = req.postDataJSON().trustDevice
-      return respond(200, { session: ownSession })
+      return respond(200, { accountKind: 'individual', session: ownSession })
     }
     expect(headers['x-session-instance']).toBe(ownSession.sessionInstanceId)
     if (path === 'session/logout') {
@@ -134,9 +144,9 @@ test('explicit QA activation, trusted resume, activity, revocation and guest ret
   )
   await page.goto(nestedApp + '#/access')
   const main = page.getByRole('main')
-  await main.getByRole('link', { name: 'Create an individual account' }).click()
+  await main.getByRole('link', { name: 'Create a test account' }).click()
   await expect(
-    main.getByRole('heading', { name: 'Create an individual account' }),
+    main.getByRole('heading', { name: 'Create a test account' }),
   ).toBeVisible()
   expect(api.actions).toEqual([])
   await main.getByLabel('Email address').fill(email)
@@ -250,9 +260,9 @@ test('Polish generic recovery, expired mail link and session expiry', async ({
   api.closeEnrollment()
   await page.goto(nestedApp + '#/access')
   const main = page.getByRole('main')
-  await main.getByRole('link', { name: 'Utwórz konto indywidualne' }).click()
+  await main.getByRole('link', { name: 'Utwórz konto testowe' }).click()
   await expect(
-    main.getByRole('heading', { name: 'Utwórz konto indywidualne' }),
+    main.getByRole('heading', { name: 'Utwórz konto testowe' }),
   ).toBeVisible()
   await main.getByLabel('Adres e-mail').fill(email)
   await main.getByRole('button', { name: 'Wyślij e-mail' }).click()
@@ -264,12 +274,31 @@ test('Polish generic recovery, expired mail link and session expiry', async ({
   await expect(
     main.getByRole('heading', { name: 'Zresetuj hasło' }),
   ).toBeVisible()
-  await main.getByLabel('Adres e-mail').fill('unknown@example.test')
-  await main.getByRole('button', { name: 'Wyślij e-mail' }).click()
-  const generic = await main.getByRole('status').textContent()
-  await main.getByLabel('Adres e-mail').fill(email)
-  await main.getByRole('button', { name: 'Wyślij e-mail' }).click()
-  await expect(main.getByRole('status')).toHaveText(generic!)
+  const status = main.getByRole('status')
+  const send = main.getByRole('button', { name: 'Wyślij e-mail' })
+  for (const address of ['unknown@example.test', email]) {
+    const response = deferred<void>()
+    await page.route(
+      '**/api/v1/access/password-reset',
+      async (route) => {
+        await response.promise
+        await route.fallback()
+      },
+      { times: 1 },
+    )
+    try {
+      await main.getByLabel('Adres e-mail').fill(address)
+      await send.click()
+      await expect(status).toHaveText('Wysyłanie…')
+      await expect(send).toBeDisabled()
+    } finally {
+      response.resolve()
+    }
+    await expect(status).toHaveText(
+      'Jeśli można użyć tego adresu, wyślemy na niego link do zmiany hasła.',
+    )
+    await expect(send).toBeEnabled()
+  }
   await page.goto(nestedApp + '#/access/reset?token=expired-fixture-token')
   const reset = main.getByRole('button', { name: 'Ustaw nowe hasło' })
   const fill = async () => {
@@ -310,15 +339,27 @@ test('Polish generic recovery, expired mail link and session expiry', async ({
 test('account forms retain their labels and contrast in both languages on mobile', async ({
   page,
 }) => {
-  await fixture(page)
+  const api = await fixture(page)
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto(nestedApp + '#/access')
   const main = page.getByRole('main')
   await expect(main.getByLabel('Adres e-mail')).toBeVisible()
   await page.addScriptTag({ content: axe.source })
-  for (const [locale, theme, label] of [
-    ['pl', 'dark', 'Adres e-mail'],
-    ['en', 'light', 'Email address'],
+  for (const [locale, theme, label, signIn, guidance] of [
+    [
+      'pl',
+      'dark',
+      'Adres e-mail',
+      'Zaloguj się',
+      'z pojedynczymi kropkami między grupami',
+    ],
+    [
+      'en',
+      'light',
+      'Email address',
+      'Sign in',
+      'with single dots between groups',
+    ],
   ] as const) {
     await page.emulateMedia({ colorScheme: theme })
     if (locale === 'en') {
@@ -326,8 +367,14 @@ test('account forms retain their labels and contrast in both languages on mobile
       await page.getByRole('button', { name: 'EN' }).click()
       await page.keyboard.press('Escape')
     }
-    await expect(main.getByLabel(label)).toBeVisible()
+    const emailField = main.getByLabel(label)
+    await expect(emailField).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', locale)
+    await emailField.fill(locale === 'pl' ? 'a.@example.test' : 'x@-.test')
+    await expect(main.getByRole('alert')).toHaveCount(0)
+    await main.getByRole('button', { name: signIn }).click()
+    await expect(main.getByRole('alert')).toContainText(guidance)
+    expect(api.actions).toEqual([])
     const findings = await page.evaluate(async () => {
       await document.fonts.ready
       const { violations, incomplete } = await window.axe.run(document, {

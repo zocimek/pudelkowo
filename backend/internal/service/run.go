@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/zocimek/pudelkowo/backend/internal/dbmeta"
+	family "github.com/zocimek/pudelkowo/backend/internal/familyaccess/generated"
 	"github.com/zocimek/pudelkowo/backend/internal/individualaccess/generated"
 	"github.com/zocimek/pudelkowo/backend/internal/passwordcredential"
 )
@@ -70,6 +71,7 @@ func run(
 	}
 
 	var access generated.ServerInterface
+	var familyAccess family.ServerInterface
 	if config.access.origin != "" {
 		handlers, closeMailbox, err := openAccountRoutes(pool, config.access, passwordcredential.Hash)
 		if err != nil {
@@ -80,6 +82,7 @@ func run(
 		}
 		defer closeMailbox()
 		access = handlers
+		familyAccess = handlers
 	}
 	logger.Info("service listener ready", "address", listener.Addr().String())
 	readiness := schemaReadiness{read: func(ctx context.Context) (int32, *int64, error) {
@@ -88,6 +91,7 @@ func run(
 	probes := newHealth(readiness.check, config.pingTimeout)
 	router := probes.routes()
 	mountAccess(router, config.access.origin, access)
+	mountFamilyAccess(router, config.access.origin, familyAccess)
 	if err := serve(ctx, listener, probes, router, pool.Close, config.shutdownTimeout); err != nil {
 		logger.Error("service stopped with an error", "reason", err.Error())
 		return 1

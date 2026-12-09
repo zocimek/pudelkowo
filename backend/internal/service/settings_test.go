@@ -122,6 +122,8 @@ func TestQAAccessRequiresExplicitSupervisedLoopbackAndAnHTTPSOrigin(t *testing.T
 	}{
 		{"enabled", "", "", ""},
 		{"disabled", "PUDELKOWO_QA_ACCOUNTS", "0", ""},
+		{"closed family enrollment", "PUDELKOWO_QA_FAMILY_ENROLLMENT", "0", ""},
+		{"invalid family enrollment", "PUDELKOWO_QA_FAMILY_ENROLLMENT", "false", "PUDELKOWO_QA_FAMILY_ENROLLMENT"},
 		{"bad flag", "PUDELKOWO_QA_ACCOUNTS", "true", "PUDELKOWO_QA_ACCOUNTS"},
 		{"no supervisor", "PUDELKOWO_QA_LIFELINE", "", "PUDELKOWO_QA_ACCOUNTS"},
 		{"wildcard listener", "HTTP_ADDR", "0.0.0.0:8080", "PUDELKOWO_QA_ACCOUNTS"},
@@ -161,7 +163,11 @@ func TestQAAccessRequiresExplicitSupervisedLoopbackAndAnHTTPSOrigin(t *testing.T
 			}
 			want := accessSettings{origin: qaOrigin, checkout: checkout}
 			if test.value == "0" {
-				want = accessSettings{}
+				if test.setting == "PUDELKOWO_QA_ACCOUNTS" {
+					want = accessSettings{}
+				} else {
+					want.familyEnrollmentClosed = true
+				}
 			}
 			if config.access != want {
 				t.Fatalf("settings access = %#v, want %#v", config.access, want)

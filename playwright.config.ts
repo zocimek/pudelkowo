@@ -30,7 +30,7 @@ export default defineConfig({
         },
         {
           command: `node tests/storybook/serve-production.mjs ${nestedApp} --build`,
-          env: { VITE_INDIVIDUAL_ACCESS: 'true' },
+          env: { VITE_INDIVIDUAL_ACCESS: 'true', VITE_FAMILY_ACCESS: 'true' },
           url: nestedApp,
           gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
         },

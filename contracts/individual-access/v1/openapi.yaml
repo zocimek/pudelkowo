@@ -3,7 +3,8 @@ info:
   title: Pudełkowo individual access
   version: 1.0.0
   description: |
-    Same-origin TLS API for individual access. Reject missing or nonmatching Origin
+    Same-origin TLS API for individual access and shared account operations for
+    eligible synthetic family fixtures under family access v1. Reject missing or nonmatching Origin
     on all POST requests. Unauthenticated POSTs also require a non-simple request
     header and JSON. Credentialed POSTs use session-bound CSRF tokens, with
     a same-origin request header for restart-safe logout.
@@ -19,7 +20,7 @@ paths:
   /api/v1/access/enrollment:
     post:
       operationId: requestEnrollment
-      summary: Request an individual enrollment challenge in QA
+      summary: Request an enrollment challenge in QA
       parameters:
         - $ref: '#/components/parameters/AccessRequest'
       requestBody:
@@ -36,7 +37,7 @@ paths:
   /api/v1/access/enrollment/resend:
     post:
       operationId: resendEnrollment
-      summary: Request another individual enrollment challenge in QA
+      summary: Request another enrollment challenge in QA
       description: Shares both the normalized-address and client limits with enrollment.
       parameters:
         - $ref: '#/components/parameters/AccessRequest'
@@ -80,6 +81,9 @@ paths:
       operationId: loginIndividual
       summary: Sign in with an individual password
       description: |
+        This individual-only operation remains available to individual clients.
+        Clients in the family-aware QA shell submit credentials once to
+        POST /api/v1/family-access/login for either account kind.
         On successful authentication, revoke the session identified by any
         presented live session cookie and issue a new session credential.
         A failed sign-in does not revoke the previous session. Apply the same
@@ -124,11 +128,13 @@ paths:
   /api/v1/access/password-reset:
     post:
       operationId: requestPasswordReset
-      summary: Request an individual password reset challenge
+      summary: Request an own-account password reset challenge in QA
       description: |
-        Issue reset mail only for an activated individual account with an
-        existing password credential. For every other address return the same
-        202 acknowledgement without sending mail.
+        Issue reset mail only to the verified mailbox of an activated account
+        with an existing password credential. Family eligibility requires an
+        enabled synthetic QA environment and a live fixture grant. For every
+        other address use the same 202 acknowledgement without sending mail
+        within QA. A learner alias or third-party identity cannot be a reset target.
       parameters:
         - $ref: '#/components/parameters/AccessRequest'
       requestBody:
@@ -145,10 +151,13 @@ paths:
       operationId: completePasswordReset
       summary: Replace the password using an emailed reset proof
       description: |
-        Require an activated individual account with an existing credential.
-        Atomically consume the unexpired reset challenge, replace that credential,
-        revoke all sessions and invalidate other outstanding reset challenges.
-        A link visit has no side effect. Require explicit sign-in after success.
+        Require an activated account with an existing credential and the proof
+        from its own verified mailbox. For a family, recheck synthetic QA
+        eligibility and the live fixture grant at completion. Atomically consume
+        the unexpired challenge, replace that account's credential, revoke all
+        its sessions and clear their proofs, and invalidate its outstanding reset
+        challenges. A link visit has no side effect. Require explicit sign-in
+        after success. No third-party or learner-alias recovery is available.
       parameters:
         - $ref: '#/components/parameters/AccessRequest'
       requestBody:
@@ -166,7 +175,13 @@ paths:
     get:
       operationId: discoverOwnSession
       summary: Discover the current individual's session and active profile
-      description: Passive discovery never advances activity or returns a management proof.
+      description: |
+        Passive discovery never advances activity or returns a management proof.
+        Only a live individual session can succeed. An absent, expired, revoked
+        or family cookie returns 401 session_required without private metadata.
+        A family-aware client with an unknown cookie kind probes
+        GET /api/v1/family-access/session first and calls this operation only on
+        explicit 401 session_required.
       security:
         - sessionCookie: []
       responses:
@@ -245,6 +260,11 @@ paths:
         Check the expected instance and context against the live session. Replace
         any previous proof for this session. Keep the opaque proof only in the
         requesting document's memory. Its deadline is five minutes from issuance.
+        For an eligible synthetic family manager, successful confirmation from
+        a selected learner clears it and bumps the context version atomically
+        with proof replacement. An unselected context keeps its version.
+        Rediscover through family access to bind the proof to the resulting
+        context. Failure does not alter the previous context.
         On 401 invalid_credentials, preserve the current learner and allow a
         password retry. On 401 session_required, conceal private content and
         require fresh sign-in.
@@ -286,7 +306,10 @@ paths:
         Require a matching live session, context, account-security proof and the
         current password in this request. Check authority at execution and revoke
         every other session, including trusted sessions, while keeping the current
-        session valid. No reusable authorization for this action is issued.
+        session valid. Eligible synthetic family managers can use this operation
+        only in an unselected context with an account-security proof. A picker
+        proof cannot authorize revocation. No reusable authorization for this
+        action is issued.
         On 401 invalid_credentials, preserve the current learner and allow a
         password retry. On 401 session_required, conceal private content and
         require fresh sign-in.
@@ -563,7 +586,7 @@ components:
         accountId:
           $ref: '#/components/schemas/Identifier'
         profileId:
-          description: Always present for individual accounts. Omitted when no active profile is selected.
+          description: Present on individual v1 session responses. Family discovery uses its separate family v1 response.
           $ref: '#/components/schemas/Identifier'
         trustedDevice:
           type: boolean
@@ -588,7 +611,7 @@ components:
         scope:
           type: string
           enum: [account-security, profile-picker]
-          description: Individual access only issues account-security proofs. Profile-picker is reserved for family access.
+          description: These operations issue account-security proofs. The reserved profile-picker scope is issued by family v1 and cannot authorize account-security actions.
         expiresAt:
           type: string
           format: date-time

@@ -1,0 +1,206 @@
+import { useRef, useState } from 'react'
+import { Button } from '../components/base/Button'
+import { Confirmation } from '../components/base/Confirmation'
+import { Select } from '../components/base/Select'
+import { TextField } from '../components/base/TextField'
+import { accountCopy } from '../locales/account'
+import { familyCopy } from '../locales/family'
+import type { Locale } from '../locales'
+import { canonicalAlias, type AliasProfile } from '../api/family-access/client'
+import { ActionForm, PasswordForm } from './ActionForm'
+import type { Session } from './session'
+
+function Picker({
+  locale,
+  profiles,
+  account,
+}: {
+  locale: Locale
+  profiles: AliasProfile[]
+  account: Session
+}) {
+  const t = familyCopy[locale]
+  const common = accountCopy[locale]
+  const [alias, setAlias] = useState('')
+  const [invalid, setInvalid] = useState(false)
+  const [choice, setChoice] = useState('')
+  return (
+    <>
+      {profiles.length ? (
+        <ActionForm
+          label={t.enter}
+          t={common}
+          failure={t.failure}
+          action={() => account.selectAlias(choice)}
+          disabled={!choice}
+        >
+          <Select
+            label={t.picker}
+            value={choice}
+            options={[
+              { value: '', label: t.picker },
+              ...profiles.map(({ profileId, alias }) => ({
+                value: profileId,
+                label: alias,
+              })),
+            ]}
+            onChange={setChoice}
+          />
+        </ActionForm>
+      ) : (
+        <p>{t.empty}</p>
+      )}
+      <ActionForm
+        label={t.add}
+        t={common}
+        failure={t.failure}
+        success={t.added}
+        action={(signal) => {
+          const value = canonicalAlias(alias)
+          if (!value) {
+            setInvalid(true)
+            return
+          }
+          return account.createAlias(value).then((outcome) => {
+            if (!signal.aborted && outcome === 'success') setAlias('')
+            return outcome
+          })
+        }}
+      >
+        <TextField
+          label={t.alias}
+          name="alias"
+          value={alias}
+          onChange={(value) => {
+            setAlias(value)
+            setInvalid(false)
+          }}
+          autoComplete="off"
+          required
+          hint={invalid ? undefined : t.aliasHint}
+          error={invalid ? t.aliasHint : undefined}
+        />
+      </ActionForm>
+    </>
+  )
+}
+
+export function FamilyPanel({
+  locale,
+  view,
+  account,
+  guestHref,
+  elevated,
+}: {
+  locale: Locale
+  view: NonNullable<ReturnType<Session['getState']>['family']>
+  account: Session
+  guestHref: string
+  elevated: boolean
+}) {
+  const t = familyCopy[locale]
+  const common = accountCopy[locale]
+  const [prompt, setPrompt] = useState<'picker' | 'security' | null>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const passwordInput = () =>
+    panel.current?.querySelector(
+      'input[type=password]',
+    ) as HTMLInputElement | null
+
+  return (
+    <div ref={panel} className="grid gap-learning">
+      {view.notice && <p role="alert">{t.failure[view.notice]}</p>}
+      {view.profile && (
+        <div>
+          <a href={guestHref}>{t.resume}</a>
+        </div>
+      )}
+      {elevated ? (
+        <>
+          <p>{common.revokeHint}</p>
+          <PasswordForm
+            focus
+            key="revoke"
+            t={common}
+            label={common.revoke}
+            action={account.revoke}
+            success={common.revoked}
+            failure={t.failure}
+          />
+          <div>
+            <Button
+              label={t.back}
+              variant="secondary"
+              onClick={() => {
+                setPrompt(null)
+                account.dismissSecurity()
+              }}
+            />
+          </div>
+        </>
+      ) : prompt === 'security' ? (
+        <>
+          <h2>{common.security}</h2>
+          <p>{t.securityDescription}</p>
+          <PasswordForm
+            key="security"
+            label={common.confirm}
+            t={common}
+            failure={t.failure}
+            action={account.confirm}
+          />
+        </>
+      ) : view.profile ? (
+        <>
+          {prompt === 'picker' ? (
+            <PasswordForm
+              key="switch"
+              label={t.openPicker}
+              t={common}
+              failure={t.failure}
+              action={account.confirmPicker}
+            />
+          ) : (
+            <div>
+              <Confirmation
+                title={t.switchQuestion}
+                description={t.switchDescription}
+                action={t.switch}
+                cancel={common.cancel}
+                onConfirm={() => setPrompt('picker')}
+                focusAfterConfirm={passwordInput}
+              />
+            </div>
+          )}
+        </>
+      ) : view.loading ? (
+        <p role="status">{t.loading}</p>
+      ) : view.profiles ? (
+        <Picker locale={locale} profiles={view.profiles} account={account} />
+      ) : (
+        <>
+          <p>{t.locked}</p>
+          <PasswordForm
+            key="open"
+            label={t.openPicker}
+            t={common}
+            failure={t.failure}
+            action={account.confirmPicker}
+          />
+        </>
+      )}
+      {!elevated && prompt !== 'security' && !view.loading && (
+        <div>
+          <Confirmation
+            title={t.securityQuestion}
+            description={t.securityDescription}
+            action={common.security}
+            cancel={common.cancel}
+            onConfirm={() => setPrompt('security')}
+            focusAfterConfirm={passwordInput}
+          />
+        </div>
+      )}
+    </div>
+  )
+}

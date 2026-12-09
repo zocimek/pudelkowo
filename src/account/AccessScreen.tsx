@@ -1,91 +1,23 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/base/Button'
 import { Confirmation } from '../components/base/Confirmation'
 import { TextField } from '../components/base/TextField'
+import { Select } from '../components/base/Select'
+import { FamilyPanel } from './FamilyPanel'
+import { ActionForm, PasswordForm, validCurrentPassword } from './ActionForm'
+import { familyCopy } from '../locales/family'
+import type { AccountKind } from '../api/family-access/client'
 import { catalogs, type Locale } from '../locales'
 import { accountCopy } from '../locales/account'
 import { accessModeHref, type AccessMode } from '../routes'
 import type {
-  AccessFailure,
   ChallengeAction,
   EmailAction,
 } from '../api/individual-access/client'
 import { canTrustDevice, type Session } from './session'
+import { normalizeQaEmail } from './qaEmail'
 
 type Copy = typeof accountCopy.en
-type Outcome = AccessFailure | 'success'
-
-function qaEmail(value: string) {
-  const email = value.replace(/^ +| +$/g, '')
-  return email.length <= 254 &&
-    /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9.-]+\.test$/i.test(email)
-    ? email.toLowerCase()
-    : null
-}
-
-function validCurrentPassword(value: string) {
-  // Each Unicode code point occupies at most four UTF-8 bytes.
-  const size = [...value].length
-  return size >= 1 && size <= 256
-}
-
-function ActionForm({
-  label,
-  t,
-  action,
-  success,
-  children,
-}: {
-  label: string
-  t: Copy
-  action: (signal: AbortSignal) => Promise<Outcome> | undefined
-  success?: string
-  children: ReactNode
-}) {
-  const request = useRef<AbortController | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<Outcome>()
-  useEffect(() => () => request.current?.abort(), [])
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (request.current) return
-    const controller = new AbortController()
-    const result = action(controller.signal)
-    if (!result) return
-    request.current = controller
-    setResult(undefined)
-    setBusy(true)
-    const outcome = await result
-    if (controller.signal.aborted) return
-    request.current = null
-    setBusy(false)
-    setResult(outcome)
-  }
-
-  return (
-    <form
-      className="grid gap-lab-subgroup"
-      onSubmit={(event) => void submit(event)}
-      aria-busy={busy}
-    >
-      {children}
-      <div>
-        <Button type="submit" label={label} disabled={busy} />
-      </div>
-      {busy && <p role="status">{t.sending}</p>}
-      {result === 'success'
-        ? success && <p role="status">{success}</p>
-        : result && <p role="alert">{t.failure[result]}</p>}
-    </form>
-  )
-}
 
 function EmailForm({
   mode,
@@ -102,8 +34,9 @@ function EmailForm({
     <ActionForm
       label={t.send}
       t={t}
+      noValidate
       action={(signal) => {
-        const address = qaEmail(email)
+        const address = normalizeQaEmail(email)
         if (!address) {
           setInvalidEmail(true)
           return
@@ -117,7 +50,8 @@ function EmailForm({
       <TextField
         label={t.email}
         name="email"
-        type="email"
+        type="text"
+        inputMode="email"
         autoComplete="email"
         required
         value={email}
@@ -136,15 +70,20 @@ function ChallengeForm({
   mode,
   token,
   t,
+  locale,
   account,
   onComplete,
 }: {
   mode: ChallengeAction
+  locale: Locale
   token: string
   t: Copy
   account: Session
   onComplete: (mode: ChallengeAction) => void
 }) {
+  const [kind, setKind] = useState<AccountKind>('individual')
+  const activationApi = mode === 'activate' ? account.familyApi : null
+  const family = familyCopy[locale]
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [error, setError] = useState<'passwordBounds' | 'mismatch'>()
@@ -152,6 +91,7 @@ function ChallengeForm({
     <ActionForm
       label={t[mode]}
       t={t}
+      failure={activationApi ? family.failure : t.failure}
       action={(signal) => {
         const size = [...password].length
         if (size < 15 || size > 128) {
@@ -162,15 +102,22 @@ function ChallengeForm({
           setError('mismatch')
           return
         }
-        return account.api
-          .complete(mode, token, password, signal)
-          .then((result) => {
-            if (!result.ok) return result.reason
-            if (!signal.aborted) onComplete(mode)
-            return 'success'
-          })
+        const request = activationApi
+          ? activationApi.activate(token, password, kind, signal)
+          : account.api.complete(mode, token, password, signal)
+        return request.then((result) => {
+          if (!result.ok) return result.reason
+          if (!signal.aborted) onComplete(mode)
+          return 'success'
+        })
       }}
     >
+      {activationApi && (
+        <>
+          <AccountKindField locale={locale} value={kind} onChange={setKind} />
+          <p>{family.eligibility}</p>
+        </>
+      )}
       <TextField
         label={t.newPassword}
         name="password"
@@ -202,15 +149,41 @@ function ChallengeForm({
   )
 }
 
+function AccountKindField({
+  locale,
+  value,
+  onChange,
+}: {
+  locale: Locale
+  value: AccountKind
+  onChange: (value: AccountKind) => void
+}) {
+  const t = familyCopy[locale]
+  return (
+    <Select
+      label={t.kind}
+      value={value}
+      options={[
+        { value: 'individual', label: t.individual },
+        { value: 'family', label: t.family },
+      ]}
+      onChange={(next) => onChange(next === 'family' ? 'family' : 'individual')}
+    />
+  )
+}
+
 function LoginForm({
+  locale,
   label,
   t,
   account,
 }: {
+  locale: Locale
   label: string
   t: Copy
   account: Session
 }) {
+  const family = familyCopy[locale]
   const [email, setEmail] = useState('')
   const [invalidEmail, setInvalidEmail] = useState(false)
   const [password, setPassword] = useState('')
@@ -221,14 +194,16 @@ function LoginForm({
     <ActionForm
       label={label}
       t={t}
+      noValidate
+      failure={account.familyApi ? family.failure : t.failure}
       action={() => {
-        if (!validCurrentPassword(password)) {
-          setInvalid(true)
-          return
-        }
-        const address = qaEmail(email)
+        const address = normalizeQaEmail(email)
         if (!address) {
           setInvalidEmail(true)
+          return
+        }
+        if (!validCurrentPassword(password)) {
+          setInvalid(true)
           return
         }
         setPassword('')
@@ -238,7 +213,8 @@ function LoginForm({
       <TextField
         label={t.email}
         name="email"
-        type="email"
+        type="text"
+        inputMode="email"
         autoComplete="username"
         required
         value={email}
@@ -274,57 +250,11 @@ function LoginForm({
             />
             {t.trust}
           </label>
-          <p id="device-trust-hint">{t.trustHint}</p>
+          <p id="device-trust-hint">
+            {account.familyApi ? family.trustHint : t.trustHint}
+          </p>
         </div>
       )}
-    </ActionForm>
-  )
-}
-
-function SecurityForm({
-  elevated,
-  t,
-  account,
-}: {
-  elevated: boolean
-  t: Copy
-  account: Session
-}) {
-  const [password, setPassword] = useState('')
-  const [invalid, setInvalid] = useState(false)
-  const field = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (elevated) field.current!.querySelector('input')!.focus()
-  }, [elevated])
-  return (
-    <ActionForm
-      label={elevated ? t.revoke : t.confirm}
-      t={t}
-      action={() => {
-        if (!validCurrentPassword(password)) {
-          setInvalid(true)
-          return
-        }
-        setPassword('')
-        return elevated ? account.revoke(password) : account.confirm(password)
-      }}
-      success={elevated ? t.revoked : undefined}
-    >
-      <div ref={field}>
-        <TextField
-          label={t.currentPassword}
-          name="current-password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          error={invalid ? t.currentBounds : undefined}
-          onChange={(value) => {
-            setInvalid(false)
-            setPassword(value)
-          }}
-        />
-      </div>
     </ActionForm>
   )
 }
@@ -354,21 +284,34 @@ export function AccessScreen({
   const common = catalogs[locale]
   const href = (next: AccessMode) => accessModeHref(next, guestHref)
   const active = state.status === 'active' && mode === 'signin'
+  const family = familyCopy[locale]
+  const enroll = account.familyApi ? family.enroll : t.enroll
+  const familyActive = active && state.family
   const heading = active
-    ? t.account
+    ? familyActive
+      ? state.proof
+        ? t.security
+        : (familyActive.profile?.alias ?? family.picker)
+      : t.account
     : mode === 'signin'
       ? common.pages.access.title
-      : t[mode]
+      : mode === 'enroll'
+        ? enroll
+        : t[mode]
   const challenge = mode === 'activate' || mode === 'reset'
   const email = mode === 'enroll' || mode === 'resend' || mode === 'recover'
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const previous = useRef(active)
+  const focusKey = familyActive
+    ? (familyActive.profile?.profileId ??
+      (state.proof ? 'security' : familyActive.profiles ? 'picker' : 'locked'))
+    : active
+  const previous = useRef(focusKey)
   useEffect(() => {
-    if (previous.current !== active) {
-      previous.current = active
+    if (previous.current !== focusKey) {
+      previous.current = focusKey
       headingRef.current!.focus()
     }
-  }, [active])
+  }, [focusKey])
   return (
     <section data-section-screen="" className="grid gap-learning">
       <h1 tabIndex={-1} ref={headingRef}>
@@ -383,27 +326,42 @@ export function AccessScreen({
         )}
       {active ? (
         <div className="grid gap-learning">
-          <p>
-            {!state.hasProfile
-              ? t.noProfile
-              : state.trusted
-                ? t.trusted
-                : t.signedIn}
-          </p>
-          {state.hasProfile && (
-            <section
-              aria-labelledby="account-security"
-              className="grid gap-lab-subgroup"
-            >
-              <h2 id="account-security">{t.security}</h2>
-              <p>{state.proof ? t.revokeHint : t.failure.proof}</p>
-              <SecurityForm
-                key={state.proof ? 'elevated' : 'locked'}
-                elevated={Boolean(state.proof)}
-                t={t}
-                account={account}
-              />
-            </section>
+          {familyActive ? (
+            <FamilyPanel
+              key={familyActive.profile?.profileId ?? 'picker'}
+              locale={locale}
+              view={familyActive}
+              account={account}
+              elevated={Boolean(state.proof)}
+              guestHref={guestHref}
+            />
+          ) : (
+            <>
+              <p>
+                {!state.hasProfile
+                  ? t.noProfile
+                  : state.trusted
+                    ? t.trusted
+                    : t.signedIn}
+              </p>
+              {state.hasProfile && (
+                <section
+                  aria-labelledby="account-security"
+                  className="grid gap-lab-subgroup"
+                >
+                  <h2 id="account-security">{t.security}</h2>
+                  <p>{state.proof ? t.revokeHint : t.failure.proof}</p>
+                  <PasswordForm
+                    key={state.proof ? 'elevated' : 'locked'}
+                    focus={Boolean(state.proof)}
+                    t={t}
+                    label={state.proof ? t.revoke : t.confirm}
+                    action={state.proof ? account.revoke : account.confirm}
+                    success={state.proof ? t.revoked : undefined}
+                  />
+                </section>
+              )}
+            </>
           )}
           <div>
             <Confirmation
@@ -424,6 +382,7 @@ export function AccessScreen({
           {token ? (
             <ChallengeForm
               key={token}
+              locale={locale}
               mode={mode}
               token={token}
               t={t}
@@ -457,9 +416,14 @@ export function AccessScreen({
         </div>
       ) : (
         <>
-          <LoginForm label={common.signIn} t={t} account={account} />
+          <LoginForm
+            locale={locale}
+            label={common.signIn}
+            t={t}
+            account={account}
+          />
           <div className="flex flex-wrap gap-lab-subgroup">
-            <a href={href('enroll')}>{t.enroll}</a>
+            <a href={href('enroll')}>{enroll}</a>
             <a href={href('resend')}>{t.resend}</a>
             <a href={href('recover')}>{t.recover}</a>
           </div>

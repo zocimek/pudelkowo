@@ -1,5 +1,7 @@
 # Lessons
 
+When one live region reports both a pending request and its acknowledgement, hold the fixture response while asserting the pending text. Release it and assert the expected completion text directly for each input. A status snapshot can capture either phase.
+
 For prototype account forms, try typing an unfamiliar fictional address from a blank form. Follow it through activation and explicit sign-in. Sample identities should help the reviewer fill the same editable fields.
 
 When adding a standalone browser fixture, run Playwright with the checkout-owned QA URL and confirm that it selects only shared tests and starts no local preview. Exercise the fixture separately with the QA URL unset.

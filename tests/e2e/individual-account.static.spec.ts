@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { components } from '../../src/api/individual-access/generated/schema'
 import axe from 'axe-core'
+import { deferred } from '../fixtures/deferred'
 import { nestedApp } from './deployment'
 
 const email = 'learner-31@example.test'
@@ -264,12 +265,31 @@ test('Polish generic recovery, expired mail link and session expiry', async ({
   await expect(
     main.getByRole('heading', { name: 'Zresetuj hasło' }),
   ).toBeVisible()
-  await main.getByLabel('Adres e-mail').fill('unknown@example.test')
-  await main.getByRole('button', { name: 'Wyślij e-mail' }).click()
-  const generic = await main.getByRole('status').textContent()
-  await main.getByLabel('Adres e-mail').fill(email)
-  await main.getByRole('button', { name: 'Wyślij e-mail' }).click()
-  await expect(main.getByRole('status')).toHaveText(generic!)
+  const status = main.getByRole('status')
+  const send = main.getByRole('button', { name: 'Wyślij e-mail' })
+  for (const address of ['unknown@example.test', email]) {
+    const response = deferred<void>()
+    await page.route(
+      '**/api/v1/access/password-reset',
+      async (route) => {
+        await response.promise
+        await route.fallback()
+      },
+      { times: 1 },
+    )
+    try {
+      await main.getByLabel('Adres e-mail').fill(address)
+      await send.click()
+      await expect(status).toHaveText('Wysyłanie…')
+      await expect(send).toBeDisabled()
+    } finally {
+      response.resolve()
+    }
+    await expect(status).toHaveText(
+      'Jeśli można użyć tego adresu, wyślemy na niego link do zmiany hasła.',
+    )
+    await expect(send).toBeEnabled()
+  }
   await page.goto(nestedApp + '#/access/reset?token=expired-fixture-token')
   const reset = main.getByRole('button', { name: 'Ustaw nowe hasło' })
   const fill = async () => {

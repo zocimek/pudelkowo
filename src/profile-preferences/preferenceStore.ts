@@ -112,8 +112,11 @@ export function createPreferenceStore(
       signal: AbortSignal.any([signal, controller.signal]),
       interactive,
     }
-    if (visible)
+    if (visible) {
       publish({ ...view, feedback: { status: 'pending', operation } })
+      // A subscriber may have ended the binding while seeing that feedback.
+      if (options.signal.aborted || !context.current()) return
+    }
     const result =
       operation.kind === 'save'
         ? await client.save(scope, operation.locale, options)
@@ -159,6 +162,9 @@ export function createPreferenceStore(
 
   function sync() {
     const context = source.preferenceContext()
+    // A binding past its deadline or behind a stored exit publishes nothing;
+    // the session's own concealment notifies this store again.
+    if (context && context !== 'suspended' && !context.current()) return
     const next = context === 'suspended' ? null : context
     if (
       context !== 'suspended' &&

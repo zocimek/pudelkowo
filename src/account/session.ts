@@ -314,8 +314,8 @@ export function createSession(familyEnabled = false) {
     )
       return
     // A notice queued behind the delayed timer must not replace an old
-    // deadline that has already passed.
-    if (expireIfOverdue()) return
+    // deadline that has already passed, nor renew through a stored exit.
+    if (refusal()) return
     if (known && notice.wall <= known.wall) return
     const { sessionInstanceId: id, contextVersion: version } = session
     begin({
@@ -422,15 +422,15 @@ export function createSession(familyEnabled = false) {
     const result = bound.family
       ? await familyApi!.discover(signal)
       : await api.discover(signal)
+    // An exit or the old deadline wins over any reply, including a failure.
+    if (retired(signal) || expireIfOverdue()) return
     if (
-      signal.aborted ||
       !result.ok ||
       !result.deadline ||
       result.value.sessionInstanceId !== bound.sessionInstanceId ||
       result.value.contextVersion !== bound.contextVersion
     )
       return
-    if (expireIfOverdue()) return
     adopt(bound, result.deadline)
   }
 
@@ -917,7 +917,12 @@ export function createSession(familyEnabled = false) {
     // The picker may cross its deadline while it opens; refusal also ends
     // this family request.
     const refused = refusal()
-    if (refused) return refused
+    if (refused) {
+      // An exit processed while the picker opened may not have seen this
+      // request yet; release it so recovery discovery can run.
+      if (familyRequest === controller) cancelFamilyRequest()
+      return refused
+    }
     const result = await familyApi!.list(access, controller.signal)
     if (retired(controller.signal)) return 'changed'
     finishFamilyRequest()

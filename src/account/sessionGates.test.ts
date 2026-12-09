@@ -5,6 +5,8 @@ import { deferred } from '../../tests/fixtures/deferred'
 import { describe, expect, it, vi } from 'vitest'
 import {
   type Account,
+  Bus,
+  conflict,
   exitKey,
   familyOwn,
   id,
@@ -319,4 +321,123 @@ describe('the activity of a first alias creation', () => {
     await settle()
     expect(renewals()).toBe(before + 1)
   })
+})
+
+describe('an exit that begins while a picker opens', () => {
+  it('frees the picker request so a conflicted logout still rediscovers', async () => {
+    routes(discoveryOnly)
+    const account = started(true)
+    await settle()
+    let exited = false
+    account.subscribe(() => {
+      if (!exited && account.getState().family?.loading) {
+        exited = true
+        account.logout()
+      }
+    })
+    routes({
+      ...discoveryOnly,
+      'POST /api/v1/family-access/login': pickerLogin(start + 30 * minute),
+      'POST /api/v1/access/session/logout': conflict,
+    })
+    const before = requests().length
+    await account.login('family@classroom.test', password, false)
+    await settle()
+    const sent = requests().slice(before)
+    expect(sent).not.toContain('GET /api/v1/family-access/profiles')
+    expect(
+      sent.filter((request) => request === 'GET /api/v1/family-access/session'),
+    ).toHaveLength(1)
+    expect(status(account)).toBe('guest')
+  })
+})
+
+describe('preference work around a durable exit', () => {
+  function client(read: () => Promise<PreferenceResult>) {
+    return {
+      read: vi.fn(read),
+      save: vi.fn(async () => ({ ok: true as const, locale: 'en' as const })),
+    }
+  }
+
+  it('dispatches no save when the exit appears with its pending feedback', async () => {
+    const account = await openIndividual(start + 30 * minute)
+    const preferences = client(async () => ({ ok: true, locale: 'pl' }))
+    const store = createPreferenceStore(account, preferences)
+    const stop = store.start()
+    await settle()
+    store.subscribe(() => {
+      if (store.getSnapshot()?.feedback?.status === 'pending')
+        localStorage.setItem(`${exitKey}:${id}`, 'pending')
+    })
+    store.save('en', true)
+    expect(preferences.save).not.toHaveBeenCalled()
+    expect(status(account)).toBe('exiting')
+    stop()
+  })
+
+  it('republishes no cached denial once the exit is stored', async () => {
+    const account = await openIndividual(start + 30 * minute)
+    let reauthorized = false
+    // Registered before the store, so it runs first on each notification.
+    account.subscribe(() => {
+      if (reauthorized && status(account) === 'active')
+        localStorage.setItem(`${exitKey}:${id}`, 'pending')
+    })
+    const preferences = client(async () => ({ ok: false, reason: 'denied' }))
+    routes({
+      'GET /api/v1/access/session': () => live(own, start + 30 * minute),
+    })
+    const store = createPreferenceStore(account, preferences)
+    const stop = store.start()
+    reauthorized = true
+    await settle()
+    expect(store.getSnapshot()?.accessDenied).toBeUndefined()
+    expect(status(account)).toBe('exiting')
+    stop()
+  })
+})
+
+describe('a renewal reply', () => {
+  async function heldRenewal() {
+    const account = await openIndividual(start + 30 * minute)
+    const renewal = deferred<Response>()
+    routes({
+      'POST /api/v1/access/session/activity': () =>
+        new Response(null, { status: 204 }),
+      'GET /api/v1/access/session': () => renewal.promise,
+    })
+    await account.activity({ isTrusted: true } as Event)
+    await settle()
+    return { account, renewal }
+  }
+
+  it('renews nothing through a stored exit', async () => {
+    const { account, renewal } = await heldRenewal()
+    localStorage.setItem(`${exitKey}:${id}`, 'pending')
+    renewal.resolve(live(own, start + 60 * minute))
+    await settle()
+    expect(status(account)).toBe('exiting')
+  })
+
+  it('conceals when a failed renewal returns after the deadline', async () => {
+    const { account, renewal } = await heldRenewal()
+    vi.setSystemTime(start + 31 * minute)
+    renewal.resolve(unavailable())
+    await settle()
+    expect(status(account)).not.toBe('active')
+  })
+})
+
+it('adopts no peer deadline through a stored exit', async () => {
+  const account = await openIndividual(start + 30 * minute)
+  localStorage.setItem(`${exitKey}:${id}`, 'pending')
+  new Bus().postMessage({
+    deadline: {
+      sessionInstanceId: id,
+      contextVersion: own.contextVersion,
+      wall: start + 60 * minute,
+    },
+  })
+  expect(status(account)).toBe('exiting')
 })

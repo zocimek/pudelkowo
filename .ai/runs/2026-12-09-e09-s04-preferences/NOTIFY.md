@@ -58,3 +58,12 @@ One old test now checks for stored exit markers instead of an empty store. `npm 
 - A first alias creation renews once; a retry or failure does not.
 
 14 failing-first tests are in [sessionGates.test.ts](../../../src/account/sessionGates.test.ts), on a harness shared with `sessionContract.test.ts` in `tests/fixtures/session-contract.ts`. All eight mutants of these fixes fail the suite. `npm run check` (734 unit tests, 100% per-file coverage), `npm run build` and static E2E 93/93 passed. Next: an Astra re-review and live QA on the new head.
+
+2026-12-09: Live QA passed all five suites on `e9df940`. Astra's fifth round confirmed all six prior findings fixed, one of them partly. It classified the remaining gaps by origin.
+- Fixed here:
+  - **Introduced:** a refused picker read now releases its own family request, so recovery after a conflicted logout runs. The preference store re-checks the binding after its pending notification and before republishing a cached denial.
+  - **Widened:** a renewal reply checks exits and the deadline before reading the reply.
+  - **Pre-existing, one line:** a peer deadline notice goes through `refusal()`.
+- Filed as #72: the pre-existing class of synchronous-notification boundaries already on `main`.
+
+Six failing-first tests were added to `sessionGates.test.ts`, and all six mutants fail them. `npm run check` (740 unit tests, 100% per-file coverage), `npm run build` and static E2E 93/93 passed. Next: an Astra re-review and live QA on the new head.

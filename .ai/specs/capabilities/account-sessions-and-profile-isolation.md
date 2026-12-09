@@ -43,6 +43,15 @@ The service SHALL authorize individual operations against the current session an
 - WHEN the service receives session discovery, an activity signal, password confirmation or a request to revoke other sessions
 - THEN discovery leaves the idle deadline unchanged regardless of the `Learner-Activity` header. Authorized activity signals advance activity at most once per session every five minutes. Successful password confirmation and revocation of other sessions advance activity only with `Learner-Activity: interactive`. Activity at either the idle or absolute deadline is denied. A stale context or a revoked session cannot extend access.
 
+### Scenario: Conceal at the known deadline
+
+- WHEN login or discovery returns `OwnSession.expiresAt`, the earlier of the idle and absolute deadlines on the service clock
+- THEN the shell sets a local deadline from the receipt time and the response `Date` header. At that deadline it conceals the open account view and stops private requests without waiting for polling or a network reply. It then revalidates through the existing passive discovery. A document that becomes visible, regains focus or resumes after the deadline conceals the previous view before revalidating.
+- WHEN an accepted activity signal or an interactive operation renews idle time, or a new sign-in replaces the session
+- THEN a passive discovery adopts the later `expiresAt`. Tabs share it for the same session instance and context. A timer from a replaced binding never conceals the renewed or new session.
+- WHEN the server omits `expiresAt`, or the response has no valid `Date` header
+- THEN the shell keeps the existing discovery bound. Older clients ignore the additive property.
+
 ### Scenario: Confirm account security and revoke other sessions
 
 - WHEN the learner confirms the current password and submits revocation with current scoped proof and password

@@ -15,6 +15,7 @@ import (
 
 const (
 	untrustedIdle     = 30 * time.Minute
+	minQAIdle         = time.Minute
 	untrustedLifetime = 8 * time.Hour
 	maxTrustedLife    = 30 * 24 * time.Hour
 	proofLifetime     = 5 * time.Minute
@@ -35,6 +36,13 @@ type Config struct {
 	Clock               func() time.Time
 	// Supply identity.NormalizeEmail to share the address policy across access operations.
 	NormalizeEmail func(raw string) (email string, ok bool)
+
+	// QAEnabled marks the supervised loopback QA service. It alone permits QAUntrustedIdle.
+	QAEnabled bool
+	// QAUntrustedIdle shortens the untrusted idle window for live verification: a whole
+	// number of seconds from one to thirty minutes, below the trusted idle.
+	// Zero keeps the 30-minute default.
+	QAUntrustedIdle time.Duration
 
 	// Both values are zero when persistent sessions are disabled.
 	TrustedIdle     time.Duration
@@ -65,6 +73,9 @@ func New(pool *pgxpool.Pool, config Config, matches func(digest, password string
 	if !validOrigin(config.Origin) {
 		return nil, errors.New("access session origin must be an HTTPS origin or an HTTP loopback origin")
 	}
+	if err := validateIdleOverride(config); err != nil {
+		return nil, err
+	}
 	if config.TrustedIdle != 0 || config.TrustedLifetime != 0 {
 		if config.TrustedIdle <= untrustedIdle || config.TrustedLifetime <= untrustedLifetime ||
 			config.TrustedLifetime > maxTrustedLife || config.TrustedIdle > config.TrustedLifetime ||
@@ -94,6 +105,21 @@ func New(pool *pgxpool.Pool, config Config, matches func(digest, password string
 		config.ClientIP = directPeer
 	}
 	return &Handler{db: pool, config: config, matches: matches}, nil
+}
+
+func validateIdleOverride(config Config) error {
+	idle := config.QAUntrustedIdle
+	if idle == 0 {
+		return nil
+	}
+	if !config.QAEnabled {
+		return errors.New("an untrusted idle override is allowed only in QA mode")
+	}
+	if idle < minQAIdle || idle > untrustedIdle || idle%time.Second != 0 ||
+		(config.TrustedIdle != 0 && idle >= config.TrustedIdle) {
+		return errors.New("the QA untrusted idle must be a whole number of seconds from 60 to 1800 and below the trusted idle")
+	}
+	return nil
 }
 
 func validOrigin(origin string) bool {

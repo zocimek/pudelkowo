@@ -5,15 +5,38 @@ import (
 	"net/netip"
 	"net/url"
 	"path/filepath"
+	"regexp"
+	"strconv"
+	"time"
 )
 
 type accessSettings struct {
 	origin   string
 	checkout string
+	// untrustedIdle is zero unless the checkout-owned QA environment shortens it.
+	untrustedIdle time.Duration
+}
+
+var wholeSeconds = regexp.MustCompile(`^[0-9]{1,4}$`)
+
+func readQASessionIdle(lookup environment) (time.Duration, error) {
+	const name = "PUDELKOWO_QA_SESSION_IDLE_SECONDS"
+	raw, ok := lookup(name)
+	if !ok {
+		return 0, nil
+	}
+	seconds, _ := strconv.Atoi(raw)
+	if !wholeSeconds.MatchString(raw) || seconds < 60 || seconds > 1800 {
+		return 0, errors.New(name + " must be an integer from 60 to 1800")
+	}
+	return time.Duration(seconds) * time.Second, nil
 }
 
 func readAccessSettings(lookup environment, socket netip.AddrPort, lifeline string) (accessSettings, error) {
 	if value, ok := lookup("PUDELKOWO_QA_ACCOUNTS"); !ok || value == "0" {
+		if _, set := lookup("PUDELKOWO_QA_SESSION_IDLE_SECONDS"); set {
+			return accessSettings{}, errors.New("PUDELKOWO_QA_SESSION_IDLE_SECONDS requires PUDELKOWO_QA_ACCOUNTS=1")
+		}
 		return accessSettings{}, nil
 	} else if value != "1" {
 		return accessSettings{}, errors.New("PUDELKOWO_QA_ACCOUNTS must be 0 or 1")
@@ -35,5 +58,9 @@ func readAccessSettings(lookup environment, socket netip.AddrPort, lifeline stri
 	if !filepath.IsAbs(checkout) {
 		return accessSettings{}, errors.New("PUDELKOWO_QA_CHECKOUT must be an absolute checkout path")
 	}
-	return accessSettings{origin: origin, checkout: checkout}, nil
+	idle, err := readQASessionIdle(lookup)
+	if err != nil {
+		return accessSettings{}, err
+	}
+	return accessSettings{origin: origin, checkout: checkout, untrustedIdle: idle}, nil
 }

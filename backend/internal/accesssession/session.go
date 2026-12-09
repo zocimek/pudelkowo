@@ -82,6 +82,9 @@ func (h *Handler) idle(s session) time.Duration {
 	if s.trusted {
 		return h.config.TrustedIdle
 	}
+	if h.config.QAUntrustedIdle > 0 {
+		return h.config.QAUntrustedIdle
+	}
 	return untrustedIdle
 }
 

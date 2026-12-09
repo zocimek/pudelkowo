@@ -99,6 +99,48 @@ export function readLockWaitSeconds(environment) {
   return integer(environment, 'TEST_ENV_LOCK_WAIT_SECONDS', 300, 3600)
 }
 
+const usage =
+  'Usage: test-env-up.sh [--accounts [--session-idle <seconds>]] [--force] [--force-rebuild], test-env-status.sh or test-env-down.sh'
+
+function readSessionIdle(value) {
+  const seconds = Number(value)
+  if (!/^\d{1,4}$/.test(value ?? '') || seconds < 60 || seconds > 1800) {
+    throw new Error(
+      '--session-idle must be an integer from 60 to 1800 seconds.',
+    )
+  }
+  return seconds
+}
+
+export function readUpOptions(flags) {
+  const options = {
+    accounts: false,
+    force: false,
+    forceRebuild: false,
+    sessionIdle: null,
+  }
+  const booleans = {
+    '--accounts': 'accounts',
+    '--force': 'force',
+    '--force-rebuild': 'forceRebuild',
+  }
+  const seen = new Set()
+  for (let index = 0; index < flags.length; index++) {
+    const flag = flags[index]
+    if (seen.has(flag) || (!(flag in booleans) && flag !== '--session-idle'))
+      throw new Error(usage)
+    seen.add(flag)
+    if (flag === '--session-idle') {
+      options.sessionIdle = readSessionIdle(flags[++index])
+    } else {
+      options[booleans[flag]] = true
+    }
+  }
+  if (options.sessionIdle !== null && !options.accounts)
+    throw new Error('--session-idle requires --accounts.')
+  return options
+}
+
 export function readTestEnvironmentAction([action, ...flags]) {
   if (action === 'status' && flags.length === 0) return 'status'
   if (
@@ -108,16 +150,11 @@ export function readTestEnvironmentAction([action, ...flags]) {
       ['--down', '--stop'].includes(flags[0]))
   )
     return 'down'
-  if (
-    action === 'up' &&
-    flags.every((flag) =>
-      ['--accounts', '--force', '--force-rebuild'].includes(flag),
-    )
-  )
+  if (action === 'up') {
+    readUpOptions(flags)
     return 'up'
-  throw new Error(
-    'Usage: test-env-up.sh [--accounts] [--force] [--force-rebuild], test-env-status.sh or test-env-down.sh',
-  )
+  }
+  throw new Error(usage)
 }
 
 export function isStaleCheckoutLock(owner, checkout, processAlive, started) {

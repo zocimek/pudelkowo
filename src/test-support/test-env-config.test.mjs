@@ -6,6 +6,7 @@ import {
   isStaleCheckoutLock,
   ownsTestEnvironment,
   readLockWaitSeconds,
+  readUpOptions,
   readTestEnvironmentAction,
   readTestEnvironmentSettings,
 } from '../../.ai/scripts/test-env-config.mjs'
@@ -245,6 +246,7 @@ describe('QA lifecycle input decisions', () => {
     [['up', '--force-rebuild', '--force'], 'up'],
     [['up', '--stop'], 'down'],
     [['up', '--down'], 'down'],
+    [['up', '--accounts', '--session-idle', '120'], 'up'],
     [['down'], 'down'],
   ])('normalizes %j', (args, action) => {
     expect(readTestEnvironmentAction(args)).toBe(action)
@@ -257,8 +259,65 @@ describe('QA lifecycle input decisions', () => {
     [['up', '--unexpected']],
     [['down', '--force']],
     [['up', '--down', '--force']],
+    [['up', '--accounts', '--session-idle', '120', '--session-idle', '90']],
+    [['up', '--accounts', '--accounts']],
   ])('reports usage for %j', (args) => {
     expect(() => readTestEnvironmentAction(args)).toThrow('Usage:')
+  })
+
+  it('reads the optional QA session idle window as an integer from 60 to 1800 seconds', () => {
+    expect(readUpOptions([])).toEqual({
+      accounts: false,
+      force: false,
+      forceRebuild: false,
+      sessionIdle: null,
+    })
+    expect(
+      readUpOptions(['--force', '--accounts', '--session-idle', '120']),
+    ).toEqual({
+      accounts: true,
+      force: true,
+      forceRebuild: false,
+      sessionIdle: 120,
+    })
+    expect(
+      readUpOptions(['--accounts', '--session-idle', '60']).sessionIdle,
+    ).toBe(60)
+    expect(
+      readUpOptions(['--accounts', '--session-idle', '1800']).sessionIdle,
+    ).toBe(1800)
+  })
+
+  it.each([
+    ['59'],
+    ['1801'],
+    ['0'],
+    ['-60'],
+    ['90.5'],
+    ['1e2'],
+    ['+120'],
+    [' 120'],
+    ['abc'],
+    ['999999999999999999999'],
+    [undefined],
+  ])('rejects the session idle value %j with a clear error', (value) => {
+    const flags = ['--accounts', '--session-idle']
+    if (value !== undefined) flags.push(value)
+    expect(() => readUpOptions(flags)).toThrow(
+      '--session-idle must be an integer from 60 to 1800 seconds.',
+    )
+  })
+
+  it('requires account QA for a shortened session idle window', () => {
+    expect(() => readUpOptions(['--session-idle', '120'])).toThrow(
+      '--session-idle requires --accounts.',
+    )
+  })
+
+  it('reports usage for unknown up flags', () => {
+    expect(() => readUpOptions(['--accounts', '--unexpected'])).toThrow(
+      'Usage:',
+    )
   })
 
   it('lets operators extend lock wait for a slow cold build', () => {

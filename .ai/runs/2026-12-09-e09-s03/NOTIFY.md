@@ -9,3 +9,5 @@
 2026-12-09T16:45Z: `om-auto-continue-pr-loop` resumed PR #65 at `a6ca1b9` after an owner-authorized `--force` takeover of the stopped `astra-accounts-65` lock. Migrated the status table to a `## Tasks` table; implementation rows were already complete, so the resume point is the final gate and review.
 
 2026-12-09: Codex `gpt-6.2-sol` approved `8dffe4c..a6ca1b9` with two minor findings. The previous entry's "tests for minor findings 1 and 2" was imprecise: the tests cover finding 1 and the HANDOFF update covers finding 2. Step FAM-3-review-fix-2 adds a wall-clock jump to the delayed-discovery tests and corrects the passive-resume focus description.
+
+2026-12-09: Final gate recorded in [final-gate-checks.md](final-gate-checks.md) at `d261846`. Local checks passed; e2e, Storybook, `check:go` and `check:api` rely on exact-head CI because the sandbox cannot run them. All Tasks rows are done. Owner QA and separate merge approval after #64 remain.

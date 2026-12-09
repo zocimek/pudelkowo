@@ -23,6 +23,8 @@ import (
 const (
 	cookieName     = "__Host-session"
 	maxRequestBody = 16 << 10
+
+	sessionExpiresHeader = "Session-Expires-At"
 )
 
 type response struct {
@@ -31,6 +33,8 @@ type response struct {
 	body   any
 	cookie *http.Cookie
 	retry  time.Duration
+	// deadline, when set, is advertised in Session-Expires-At.
+	deadline *time.Time
 }
 
 var (
@@ -69,6 +73,10 @@ func (r response) send(c *echo.Context) error {
 	noStore(c)
 	if r.cookie != nil {
 		c.SetCookie(r.cookie)
+	}
+	if r.deadline != nil {
+		// Floor to the second so the advertised deadline is never later than the real one.
+		c.Response().Header().Set(sessionExpiresHeader, r.deadline.UTC().Truncate(time.Second).Format(time.RFC3339))
 	}
 	if r.retry > 0 {
 		seconds := (r.retry + time.Second - 1) / time.Second
@@ -237,7 +245,8 @@ func (h *Handler) DiscoverOwnSession(c *echo.Context) error {
 		if !h.live(s, h.now()) {
 			return unauthenticated, nil
 		}
-		return response{status: http.StatusOK, body: s.privateContext(cookie)}, nil
+		deadline := h.deadline(s)
+		return response{status: http.StatusOK, body: s.privateContext(cookie), deadline: &deadline}, nil
 	})
 }
 

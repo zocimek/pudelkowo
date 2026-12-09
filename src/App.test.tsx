@@ -8,7 +8,7 @@ import {
   waitFor,
 } from '@testing-library/react'
 import { deferred } from '../tests/fixtures/deferred'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import * as preference from './localePreference'
 
@@ -301,6 +301,128 @@ it('blocks oversized current passwords and obtains a fresh proof before revoking
   fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
   submit('Sign out other sessions')
   await screen.findByText('All other sessions were signed out.')
+})
+
+it('clears a typed current password when passive discovery replaces the account', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const fetch = openAccess()
+    fetch.mockResolvedValueOnce(Response.json(individualSession))
+    fireEvent(window, new Event('focus'))
+    await screen.findByRole('heading', { name: 'Account' })
+    input('Current password', 'typed for the first account')
+    screen.getByLabelText('Current password').focus()
+    const replacement = deferred<Response>()
+    fetch.mockReturnValueOnce(replacement.promise)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(screen.getByLabelText('Current password')).toHaveProperty(
+      'value',
+      'typed for the first account',
+    )
+    replacement.resolve(
+      Response.json({
+        ...individualSession,
+        sessionInstanceId: '30000000-0000-4000-8000-000000000011',
+        accountId: '30000000-0000-4000-8000-000000000012',
+        profileId: '30000000-0000-4000-8000-000000000013',
+      }),
+    )
+    await waitFor(() =>
+      expect(screen.getByLabelText('Current password')).toHaveProperty(
+        'value',
+        '',
+      ),
+    )
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: 'Account' }),
+    )
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+function advertised(expiresAt: number) {
+  return {
+    'Session-Expires-At': new Date(expiresAt).toISOString(),
+    Date: new Date().toUTCString(),
+  }
+}
+
+it.each(['timer', 'wake'] as const)(
+  'removes the private account controls from the page before revalidation starts on the %s path',
+  async (path) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const expiresAt = Date.now() + 30 * 60_000
+      const fetch = openAccess()
+      let armed = false
+      const mounted: boolean[] = []
+      fetch.mockImplementation(async () => {
+        if (armed) {
+          mounted.push(Boolean(screen.queryByLabelText('Current password')))
+          return new Promise<Response>(() => {})
+        }
+        return Response.json(individualSession, {
+          headers: advertised(expiresAt),
+        })
+      })
+      fireEvent(window, new Event('focus'))
+      await screen.findByRole('heading', { name: 'Account' })
+      expect(screen.getByLabelText('Current password')).toBeTruthy()
+      if (path === 'timer') {
+        // Regular polling keeps answering until shortly before the deadline.
+        await vi.advanceTimersByTimeAsync(30 * 60_000 - 5_000)
+        armed = true
+        await vi.advanceTimersByTimeAsync(5_000)
+      } else {
+        armed = true
+        vi.setSystemTime(expiresAt + 60_000)
+        fireEvent(window, new Event('focus'))
+      }
+      expect(mounted).toEqual([false])
+      expect(screen.queryByLabelText('Current password')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  },
+)
+
+it('removes the private controls when a poll reply returns after the deadline with a later one', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const expiresAt = Date.now() + 30 * 60_000
+    const fetch = openAccess()
+    const mounted: boolean[] = []
+    const poll = deferred<Response>()
+    let phase: 'open' | 'poll' | 'after' = 'open'
+    fetch.mockImplementation(async () => {
+      if (phase === 'open')
+        return Response.json(individualSession, {
+          headers: advertised(expiresAt),
+        })
+      if (phase === 'poll') {
+        phase = 'after'
+        return poll.promise
+      }
+      mounted.push(Boolean(screen.queryByLabelText('Current password')))
+      return new Promise<Response>(() => {})
+    })
+    fireEvent(window, new Event('focus'))
+    await screen.findByRole('heading', { name: 'Account' })
+    await vi.advanceTimersByTimeAsync(30 * 60_000 - 90_000)
+    phase = 'poll'
+    await vi.advanceTimersByTimeAsync(60_000)
+    vi.setSystemTime(expiresAt + 1_000)
+    poll.resolve(
+      Response.json(individualSession, {
+        headers: advertised(expiresAt + 3_600_000),
+      }),
+    )
+    await waitFor(() => expect(mounted).toEqual([false]))
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('allows a session without an active profile to exit and reports a failed revocation on the guest surface', async () => {
@@ -864,4 +986,166 @@ it('does not repopulate the picker after a creation form is closed', async () =>
     screen.getByRole('heading', { name: 'What will this instruction do?' }),
   ).toBeDefined()
   expect(screen.queryByText(familyProfile.alias)).toBeNull()
+})
+
+const wakes: Array<[string, () => void]> = [
+  [
+    'window blur then focus',
+    () => {
+      fireEvent(window, new Event('blur'))
+      fireEvent(window, new Event('focus'))
+    },
+  ],
+  [
+    'visibilitychange hidden then visible',
+    () => {
+      const state = vi.spyOn(document, 'visibilityState', 'get')
+      state.mockReturnValue('hidden')
+      fireEvent(document, new Event('visibilitychange'))
+      state.mockReturnValue('visible')
+      fireEvent(document, new Event('visibilitychange'))
+    },
+  ],
+  ['pageshow', () => fireEvent(window, new Event('pageshow'))],
+  [
+    'persisted pageshow',
+    () =>
+      fireEvent(
+        window,
+        Object.assign(new Event('pageshow'), { persisted: true }),
+      ),
+  ],
+]
+
+describe('a guest sign-in draft survives passive revalidation', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it.each(wakes)('keeps typed values after %s', async (_name, wake) => {
+    openAccess()
+    await screen.findByRole('button', { name: 'Sign in' })
+    input('Email address', email)
+    input('Password', 'a-typed-password')
+    const emailNode = screen.getByLabelText('Email address')
+    const passwordNode = screen.getByLabelText('Password', { exact: true })
+    wake()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.getByLabelText('Email address')).toBe(emailNode)
+    expect(screen.getByLabelText('Password', { exact: true })).toBe(
+      passwordNode,
+    )
+    expect(emailNode).toHaveProperty('value', email)
+    expect(passwordNode).toHaveProperty('value', 'a-typed-password')
+  })
+
+  it('keeps the form and its values while discovery is pending', async () => {
+    const fetch = openAccess()
+    await screen.findByRole('button', { name: 'Sign in' })
+    input('Email address', email)
+    input('Password', 'a-typed-password')
+    const emailNode = screen.getByLabelText('Email address')
+    const pending = deferred<Response>()
+    fetch.mockReturnValueOnce(pending.promise)
+    fireEvent(window, new Event('focus'))
+    await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThan(1))
+    expect(screen.getByLabelText('Email address')).toBe(emailNode)
+    expect(emailNode).toHaveProperty('value', email)
+    pending.resolve(
+      Response.json({ code: 'session_required' }, { status: 401 }),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.getByLabelText('Email address')).toBe(emailNode)
+    expect(emailNode).toHaveProperty('value', email)
+  })
+
+  it('keeps the form through pagehide and a restored page', async () => {
+    openAccess()
+    await screen.findByRole('button', { name: 'Sign in' })
+    input('Email address', email)
+    const emailNode = screen.getByLabelText('Email address')
+    fireEvent(window, new Event('pagehide'))
+    expect(screen.getByLabelText('Email address')).toBe(emailNode)
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.getByLabelText('Email address')).toBe(emailNode)
+    expect(emailNode).toHaveProperty('value', email)
+  })
+})
+
+describe('a private view is concealed when its session is invalidated', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const failures = [
+    ['expired', Response.json({ code: 'session_required' }, { status: 401 })],
+    ['changed', Response.json({ code: 'context_changed' }, { status: 409 })],
+  ] as const
+  type Action = 'confirm' | 'revoke'
+
+  async function openAccount() {
+    const fetch = openAccess()
+    fetch.mockResolvedValueOnce(Response.json(individualSession))
+    fireEvent(window, new Event('focus'))
+    await screen.findByRole('heading', { name: 'Account' })
+    return fetch
+  }
+
+  function expectConcealedThroughBackForwardCache() {
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+    fireEvent(window, new Event('pagehide'))
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }))
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+  }
+
+  async function provePassword(fetch: ReturnType<typeof openAccess>) {
+    input('Current password', 'A')
+    fetch.mockResolvedValueOnce(
+      Response.json({
+        proof: 'fixture',
+        scope: 'account-security',
+        expiresAt: new Date(Date.now() + 300_000).toISOString(),
+      }),
+    )
+    submit('Confirm password')
+    await screen.findByRole('button', { name: 'Sign out other sessions' })
+  }
+
+  it.each(
+    failures.flatMap(([reason, response]) =>
+      (['confirm', 'revoke'] as const).map(
+        (action) => [action, reason, response] as const,
+      ),
+    ),
+  )(
+    'removes the Account controls at once when %s returns %s',
+    async (action: Action, _reason, response) => {
+      const fetch = await openAccount()
+      if (action === 'revoke') await provePassword(fetch)
+      // The failure reply is followed by a rediscovery that never settles.
+      fetch.mockResolvedValueOnce(response.clone())
+      fetch.mockImplementation(() => new Promise<Response>(() => {}))
+      input('Current password', 'A')
+      submit(
+        action === 'confirm' ? 'Confirm password' : 'Sign out other sessions',
+      )
+      await waitFor(() =>
+        expect(screen.queryByLabelText('Current password')).toBeNull(),
+      )
+      expectConcealedThroughBackForwardCache()
+    },
+  )
+
+  it('removes the Account controls at once on a peer changed notice', async () => {
+    const fetch = await openAccount()
+    fetch.mockImplementation(() => new Promise<Response>(() => {}))
+    const peer = new BroadcastChannel('pudelkowo-access')
+    try {
+      peer.postMessage('changed')
+      await waitFor(() =>
+        expect(screen.queryByLabelText('Current password')).toBeNull(),
+      )
+      expectConcealedThroughBackForwardCache()
+    } finally {
+      peer.close()
+    }
+  })
 })

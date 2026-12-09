@@ -10,6 +10,7 @@ import {
 import {
   createAccessClient,
   validSessionId,
+  type Deadline,
   type ManagementProof,
   type OwnSession,
 } from '../api/individual-access/client'
@@ -20,6 +21,15 @@ const channelName = 'pudelkowo-access'
 const activityInterval = 5 * 60_000
 const proofLifetime = 5 * 60_000
 const discoveryInterval = 60_000
+// Browsers cap one timer's delay near 24.8 days; trusted lifetimes can be longer.
+const expiryChunk = 60 * 60_000
+type Bound = Deadline & { id: string; version: string }
+function arrived(deadline: Deadline | undefined) {
+  return (
+    deadline !== undefined &&
+    (Date.now() >= deadline.wall || performance.now() >= deadline.mono)
+  )
+}
 
 type Status = 'checking' | 'guest' | 'active' | 'unavailable' | 'exiting'
 type FamilyView = {
@@ -52,6 +62,8 @@ type State = {
   trusted: boolean
   hasProfile: boolean
   exitIncomplete: boolean
+  // Changes whenever the session or its context changes; keys private UI.
+  generation: number
 }
 const initial: State = {
   family: null,
@@ -60,6 +72,7 @@ const initial: State = {
   trusted: false,
   hasProfile: false,
   exitIncomplete: false,
+  generation: 0,
 }
 
 function persistExit(id: string) {
@@ -109,9 +122,28 @@ export function createSession(familyEnabled = false) {
   let context = new AbortController()
   let proofTimer: ReturnType<typeof setTimeout> | undefined
   let activityAfter = 0
+  // The known end of the current binding, replaced as a whole generation.
+  let known: Bound | null = null
+  let expiryGeneration = 0
+  let lastWall = 0
+  let lastMono = 0
   let signingIn = false
   let hidden = false
   let familyResumePending = false
+  // Counts cross-tab credential changes and exits; a login reply that
+  // straddles one is stale and must not restore private state.
+  let transitions = 0
+  // A discarded login may have issued a newer session; look for it once the
+  // overlapping exit of the older session resolves.
+  let rediscover = false
+  // Exits the service acknowledged to this document. A marker storage refused
+  // to remove, or a delayed notice, must not send their revocation again.
+  const acknowledged = new Set<string>()
+
+  function outstandingExit() {
+    const id = pendingExit()
+    return id && !acknowledged.has(id) ? id : null
+  }
 
   function update(patch: Partial<State>) {
     state = { ...state, ...patch }
@@ -138,15 +170,171 @@ export function createSession(familyEnabled = false) {
     familyRequest = null
   }
 
+  function retire() {
+    known = null
+    expiryGeneration++
+  }
+
+  // Reads both clocks. A wall clock that moved backward or a monotonic reading
+  // that did not advance means the time since the last look cannot be trusted.
+  function overdue() {
+    if (!known) return false
+    const wall = Date.now()
+    const mono = performance.now()
+    const unverified = wall < lastWall || !(mono >= lastMono)
+    lastWall = wall
+    lastMono = mono
+    return unverified || wall >= known.wall || mono >= known.mono
+  }
+
+  function arm(bound: Bound) {
+    const generation = expiryGeneration
+    const remaining = Math.min(
+      bound.wall - Date.now(),
+      bound.mono - performance.now(),
+    )
+    setTimeout(
+      () => {
+        if (generation !== expiryGeneration) return
+        if (overdue()) expire()
+        else arm(bound)
+      },
+      Math.min(Math.max(remaining, 0), expiryChunk),
+    )
+  }
+
+  function begin(next: Bound) {
+    known = next
+    expiryGeneration++
+    lastWall = Date.now()
+    lastMono = performance.now()
+    arm(next)
+  }
+
+  // Adopts the deadline of a response for the session just applied. A new
+  // binding always replaces the old one; the same binding only moves later.
+  function adopt(next: OwnSession, deadline: Deadline | undefined) {
+    if (!deadline) {
+      retire()
+      return
+    }
+    const id = next.sessionInstanceId
+    const version = next.contextVersion
+    const current = known?.id === id && known.version === version ? known : null
+    if (current && deadline.wall <= current.wall) return
+    begin({ ...deadline, id, version })
+    if (current)
+      channel?.postMessage({
+        deadline: {
+          sessionInstanceId: id,
+          contextVersion: version,
+          wall: deadline.wall,
+        },
+      })
+  }
+
+  function adoptNotice(raw: unknown) {
+    const notice = raw as Record<string, unknown> | null | undefined
+    if (
+      !session ||
+      notice?.sessionInstanceId !== session.sessionInstanceId ||
+      notice.contextVersion !== session.contextVersion ||
+      typeof notice.wall !== 'number' ||
+      !Number.isFinite(notice.wall)
+    )
+      return
+    // A notice queued behind the delayed timer must not replace an old
+    // deadline that has already passed.
+    if (expireIfOverdue()) return
+    if (known && notice.wall <= known.wall) return
+    const { sessionInstanceId: id, contextVersion: version } = session
+    begin({
+      wall: notice.wall,
+      mono: performance.now() + (notice.wall - Date.now()),
+      id,
+      version,
+    })
+  }
+
+  // Conceal at the deadline without waiting for any request, then revalidate
+  // through the same passive discovery the other triggers use.
+  function expire() {
+    // Commit the concealment before the request so no private control is
+    // still mounted when discovery starts.
+    flushSync(withdraw)
+    if (document.visibilityState === 'visible' && navigator.onLine)
+      void revalidate(true)
+  }
+
+  // True while private UI may be mounted: a bound session, a sign-in whose
+  // reply may still bind one, or an active view whose session was just cleared
+  // by an invalidation and has not been replaced by a settled status yet.
+  function privateShown() {
+    return session !== null || signingIn || state.status === 'active'
+  }
+
+  function withdraw() {
+    // Only a private view is concealed; a guest draft has nothing to hide and
+    // keeps its form.
+    const wasPrivate = privateShown()
+    transitions++
+    familyResumePending = false
+    cancelDiscovery()
+    setSession(null)
+    update(wasPrivate ? { status: 'checking', trusted: false } : {})
+  }
+
+  function conceal() {
+    hidden = true
+    withdraw()
+  }
+
+  function expireIfOverdue() {
+    const late = overdue()
+    if (late) expire()
+    return late
+  }
+
+  // One passive discovery after a renewing acknowledgement. It never repeats
+  // itself and adopts nothing but a later deadline for the same binding.
+  async function renew() {
+    if (!known) return
+    const bound = known
+    const signal = context.signal
+    const result = await api.discover(signal)
+    if (
+      signal.aborted ||
+      !result.ok ||
+      !result.deadline ||
+      result.value.sessionInstanceId !== bound.id ||
+      result.value.contextVersion !== bound.version
+    )
+      return
+    if (expireIfOverdue()) return
+    adopt(result.value, result.deadline)
+  }
+
   function setSession(
     next: BoundSession | null,
     preserveCreationIntent = false,
   ) {
+    if (
+      known &&
+      (!next ||
+        known.id !== next.sessionInstanceId ||
+        known.version !== next.contextVersion)
+    )
+      retire()
     const changed = !sameContext(session, next)
     if (changed || !next) {
       context.abort()
       context = new AbortController()
-      clearProof()
+      clearTimeout(proofTimer)
+      update(
+        changed
+          ? { proof: null, generation: state.generation + 1 }
+          : { proof: null },
+      )
       cancelFamilyRequest()
       clearPicker()
     }
@@ -191,7 +379,9 @@ export function createSession(familyEnabled = false) {
     discovery = null
   }
 
-  function finishExit(id: string) {
+  // Records an exit the service acknowledged, whether or not it is still the
+  // current one, so its marker can never trigger a second revocation.
+  function acknowledge(id: string) {
     if (pendingExit() === id) {
       try {
         localStorage.removeItem(exitKey)
@@ -199,8 +389,13 @@ export function createSession(familyEnabled = false) {
         // This document has a confirmed exit even when storage became denied.
       }
     }
+    acknowledged.add(id)
+  }
+
+  function finishExit() {
     exit = null
     update({ status: 'guest', exitIncomplete: false, trusted: false })
+    if (rediscover) void revalidate(true)
   }
 
   function retryExit() {
@@ -208,16 +403,26 @@ export function createSession(familyEnabled = false) {
     const id = exit
     revoking = api.logout(id).then((result) => {
       revoking = null
+      const done = result.ok || result.reason === 'changed'
+      if (done) acknowledge(id)
       if (exit !== id) {
         retryExit()
         return
       }
-      if (result.ok || result.reason === 'changed') finishExit(id)
-      else update({ status: 'exiting', exitIncomplete: true })
+      if (!done) {
+        update({ status: 'exiting', exitIncomplete: true })
+        return
+      }
+      // A conflict means the cookie now belongs to another live session.
+      // The older exit is complete; show whichever session the service has.
+      if (!result.ok) rediscover = true
+      finishExit()
     })
   }
 
   function beginExit(id: string, announce: boolean) {
+    if (acknowledged.has(id)) return
+    transitions++
     familyResumePending = false
     cancelDiscovery()
     setSession(null)
@@ -229,7 +434,7 @@ export function createSession(familyEnabled = false) {
 
   async function revalidate(conceal = false) {
     if (hidden) return
-    const pending = exit ?? pendingExit()
+    const pending = exit ?? outstandingExit()
     if (pending) {
       beginExit(pending, false)
       return
@@ -239,36 +444,47 @@ export function createSession(familyEnabled = false) {
       update({ status: 'checking' })
     }
     if (signingIn || familyRequest) return
+    rediscover = false
     cancelDiscovery()
     const read = new AbortController()
     discovery = read
     const resume =
       familyResumePending || (state.status === 'checking' && session?.family)
     familyResumePending = false
-    if (conceal) update({ status: 'checking' })
+    // A guest, unavailable or exiting view has no private state to conceal.
+    if (conceal && privateShown())
+      update({ status: 'checking', trusted: false })
     const family = familyApi && (await familyApi.discover(read.signal))
     if (read.signal.aborted) return
-    const pendingBetween = familyApi && pendingExit()
+    const pendingBetween = familyApi && outstandingExit()
     if (pendingBetween) {
       beginExit(pendingBetween, false)
       return
     }
+    // Family discovery carries no deadline; only individual bindings expire here.
     const result =
       family && (family.ok || family.reason !== 'expired')
         ? family.ok
-          ? { ok: true as const, value: familyBinding(family.value) }
+          ? {
+              ok: true as const,
+              value: familyBinding(family.value),
+              deadline: undefined,
+            }
           : family
         : await api.discover(read.signal)
     if (read.signal.aborted) return
-    const pendingNow = pendingExit()
+    const pendingNow = outstandingExit()
     if (pendingNow) {
       beginExit(pendingNow, false)
       return
     }
+    // A reply that straddled the known deadline cannot keep the view mounted
+    // across it: conceal first and let a fresh discovery decide.
+    if (expireIfOverdue()) return
     if (resume && result.ok && picker && sameContext(session, result.value)) {
       const roster = await familyApi!.list(picker, read.signal)
       if (read.signal.aborted) return
-      const pendingAfterRoster = pendingExit()
+      const pendingAfterRoster = outstandingExit()
       if (pendingAfterRoster) {
         beginExit(pendingAfterRoster, false)
         return
@@ -285,32 +501,32 @@ export function createSession(familyEnabled = false) {
       }
     }
     discovery = null
-    if (result.ok) {
+    if (result.ok && !arrived(result.deadline)) {
       publishSession(result.value)
+      adopt(result.value, result.deadline)
     } else {
+      // A reply that outlived its own deadline is an expired session.
       setSession(null)
-      update({
-        status: result.reason === 'expired' ? 'guest' : 'unavailable',
-        trusted: false,
-      })
+      const expired = result.ok || result.reason === 'expired'
+      update({ status: expired ? 'guest' : 'unavailable', trusted: false })
     }
-  }
-
-  function conceal() {
-    hidden = true
-    familyResumePending = false
-    cancelDiscovery()
-    setSession(null)
-    update({ status: 'checking', trusted: false })
   }
 
   function start() {
     hidden = false
-    channel = new BroadcastChannel(channelName)
+    try {
+      channel = new BroadcastChannel(channelName)
+    } catch {
+      // Local expiry and revalidation still work without cross-tab notices.
+      channel = null
+    }
     function onMessage(event: MessageEvent) {
       const id: unknown = event.data?.exit
       if (typeof id === 'string' && validSessionId(id)) beginExit(id, false)
       else if (event.data === 'changed') {
+        transitions++
+        // A newer session may exist; look for it after a pending exit ends.
+        if (exit) rediscover = true
         if (familyApi) {
           cancelDiscovery()
           // Also retire proof and in-flight work when the server version is unchanged.
@@ -320,7 +536,7 @@ export function createSession(familyEnabled = false) {
           })
         }
         void revalidate(true)
-      }
+      } else adoptNotice(event.data?.deadline)
     }
     function onStorage(event: StorageEvent) {
       if (
@@ -335,12 +551,14 @@ export function createSession(familyEnabled = false) {
       flushSync(conceal)
     }
     function onShow(event: PageTransitionEvent) {
+      if (expireIfOverdue()) return
       if (event.persisted) {
         hidden = false
         void revalidate(true)
       }
     }
     function onFocus() {
+      if (expireIfOverdue()) return
       if (document.visibilityState !== 'visible') return
       if (session?.family) flushSync(() => void revalidate(true))
       else if (navigator.onLine) void revalidate(true)
@@ -349,9 +567,10 @@ export function createSession(familyEnabled = false) {
       if (session) onFocus()
     }
     function onOnline() {
+      if (expireIfOverdue()) return
       void revalidate(true)
     }
-    channel.addEventListener('message', onMessage)
+    channel?.addEventListener('message', onMessage)
     window.addEventListener('storage', onStorage)
     window.addEventListener('pagehide', onHide)
     window.addEventListener('pageshow', onShow)
@@ -483,27 +702,48 @@ export function createSession(familyEnabled = false) {
       }
     },
     async login(email: string, password: string, trust: boolean) {
-      if (signingIn || exit || pendingExit()) return 'unavailable'
+      if (signingIn || exit || outstandingExit()) return 'unavailable'
       signingIn = true
       cancelDiscovery()
       const current = context.signal
+      const before = transitions
       const trustDevice = trust && canTrustDevice()
       const result = familyApi
         ? await familyApi.login(email, password, trustDevice)
         : await api.login(email, password, trustDevice)
       signingIn = false
       resumeAfterRequest()
-      if (hidden) return 'unavailable'
-      if (current.aborted) {
+      if (
+        hidden ||
+        current.aborted ||
+        transitions !== before ||
+        outstandingExit()
+      ) {
+        // Only the service knows whether a session survived the change, and
+        // any discovery deferred during sign-in still has to run.
+        rediscover = true
         void revalidate(true)
-        return 'unavailable'
+        return result.ok ? 'unavailable' : result.reason
       }
       if (!result.ok) return result.reason
+      const deadline = 'deadline' in result ? result.deadline : undefined
+      if (arrived(deadline)) {
+        // The cookie already belongs to this reply: retire the old binding
+        // and tell other tabs, but render nothing private.
+        transitions++
+        retire()
+        setSession(null)
+        update({ status: 'guest', trusted: false })
+        channel?.postMessage('changed')
+        return 'expired'
+      }
       const signedIn = result.value
       if ('accountKind' in signedIn && signedIn.accountKind === 'family') {
         return openPicker(signedIn)
       }
-      publishSession('accountKind' in signedIn ? signedIn.session : signedIn)
+      const own = 'accountKind' in signedIn ? signedIn.session : signedIn
+      publishSession(own)
+      adopt(own, deadline)
       channel?.postMessage('changed')
       return 'success'
     },
@@ -589,7 +829,9 @@ export function createSession(familyEnabled = false) {
       return reason
     },
     credentialsChanged() {
+      transitions++
       setSession(null)
+      update({ status: 'checking', trusted: false })
       void revalidate()
       channel?.postMessage('changed')
     },
@@ -610,10 +852,13 @@ export function createSession(familyEnabled = false) {
         Date.now() < activityAfter
       )
         return
+      if (expireIfOverdue()) return
       activityAfter = Date.now() + activityInterval
       const signal = context.signal
       const result = await api.activity(session, signal)
-      if (!signal.aborted && !result.ok) privateFailure(result.reason)
+      if (signal.aborted) return
+      if (!result.ok) privateFailure(result.reason)
+      else if (!expireIfOverdue()) void renew()
     },
     dismissSecurity() {
       cancelFamilyRequest()
@@ -624,6 +869,7 @@ export function createSession(familyEnabled = false) {
       const own = session
       if (!own || state.status !== 'active' || (!own.family && !own.profileId))
         return 'expired'
+      if (expireIfOverdue()) return 'expired'
       const controller = own.family ? beginFamilyRequest() : null
       if (own.family && !controller) return 'unavailable'
       const signal = controller?.signal ?? context.signal
@@ -638,6 +884,8 @@ export function createSession(familyEnabled = false) {
         }
         return result.reason
       }
+      if (expireIfOverdue()) return 'expired'
+      void renew()
       const receivedAt = performance.now()
       if (own.family) {
         clearPicker()
@@ -673,6 +921,7 @@ export function createSession(familyEnabled = false) {
         !state.proof
       )
         return 'proof'
+      if (expireIfOverdue()) return 'expired'
       const controller = session.family ? beginFamilyRequest() : null
       if (session.family && !controller) return 'unavailable'
       const signal = controller?.signal ?? context.signal
@@ -683,6 +932,8 @@ export function createSession(familyEnabled = false) {
         privateFailure(result.reason)
         return result.reason
       }
+      if (expireIfOverdue()) return 'expired'
+      void renew()
       channel?.postMessage('changed')
       return 'success'
     },

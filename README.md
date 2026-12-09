@@ -278,27 +278,36 @@ For `--accounts` QA, follow the [standalone Playwright command and hands-on synt
 Use the repository launchers from the checkout root. The first launch can install dependencies and build the frontend, API and migration operator. QA applies the [selected revision](backend/db/local-target) with the same operator as development before starting the API. To verify reuse, run the launcher again and confirm that the descriptor still reports the same run ID and URLs. The launcher reuses a healthy environment when its build, settings and freshness still match. The launchers print the descriptor path and web URL. Inspect the descriptor for the loopback web and API URLs, API readiness path, and PostgreSQL host and port. Its runtime database URL contains a password variable reference. The disposable runtime credential lives in the ignored file identified by `credentialsFile`. Keep that file and the ownership records private.
 
 ```sh
-sh .ai/scripts/test-env-up.sh
+npm run qa:env:up
 ```
 
-Open `baseUrl` with the configured browser provider and check the API at the descriptor's `/readyz` URL. For Playwright against this same build, use the [shared browser QA instructions](SDLC.md#shared-browser-qa). On macOS Codex with the seatbelt sandbox, obtain native browser approval before launching a browser.
+Pass launcher flags after `--`, for example `npm run qa:env:up -- --force-rebuild`. `npm run qa:env -- up` and `npm run qa:env -- down` reach the same launcher directly. Open `baseUrl` with the configured browser provider and check the API at the descriptor's `/readyz` URL. For Playwright against this same build, use the [shared browser QA instructions](SDLC.md#shared-browser-qa). On macOS Codex with the seatbelt sandbox, obtain native browser approval before launching a browser.
 
-When finished, run `sh .ai/scripts/test-env-down.sh` from the same checkout. Teardown uses checkout ownership and the `local.pudelkowo.qa-run` Docker label to remove the disposable database, volume and network. The developer volume and password remain available.
+When finished, run `npm run qa:env:down` from the same checkout. Teardown uses checkout ownership and the `local.pudelkowo.qa-run` Docker label to remove the disposable database, volume and network. The developer volume and password remain available.
 
 Use synthetic identities for individual-access QA. A pending enrollment placeholder lets subsequent challenges for the same normalized address reuse one account row. It conveys no credential or access before activation. Teardown removes these rows with the disposable QA database. Retention and disposal for real data remain with the owner and operator under [Q06](.ai/specs/2026-12-07-accounts-profiles-application-shell.md#q05q06-decision-boundaries).
 
 The individual-access rate limit records login attempts under the `account` dimension using the normalized submitted address digest, including when the address is unknown. Password confirmation keys that dimension by the authenticated account. See the [schema](backend/db/migrations/20261209000000_individual_access.sql).
 
-If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry the launcher or run teardown. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting.
+If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry `npm run qa:env:up` or run `npm run qa:env:down`. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting.
 
 ### Run synthetic account QA
 
 Ensure OpenSSL is on PATH and use the checkout-owned database and HTTPS preview. This mode enables account entry and routes relative account API requests through the same browser origin to Go.
 
 ```sh
-sh .ai/scripts/test-env-up.sh --accounts
-sh .ai/scripts/test-env-status.sh
+npm run qa:env:up -- --accounts
+npm run qa:env -- status
 ```
+
+To verify session expiry in about two minutes, add `--session-idle <seconds>` (an integer from 60 to 1800) to `npm run qa:env:up -- --accounts`. This shortens the untrusted idle window for this checkout-owned environment only, records it as `sessionIdleSeconds` in the descriptor and restarts the service when it changes. Then run `npx playwright test -c tests/qa/session-expiry.config.ts`. For example:
+
+```sh
+npm run qa:env:up -- --accounts --session-idle 120
+npx playwright test -c tests/qa/session-expiry.config.ts
+```
+
+The live test needs a window of at most 180 seconds and skips itself otherwise; its three cases share one window, so it takes about three minutes.
 
 Open `baseUrl` from the descriptor in a fresh Chromium session for this run. Pass the printed public-key pin to the browser provider so it accepts the run's certificate without changing system trust. Use a unique session name because browser cookies are scoped by host and can be shared across ports within a session.
 
@@ -349,7 +358,7 @@ Use a fresh fictional `.test` address for each run, such as `learner-01@classroo
 
 1. Run `ls -t .ai/qa/test-mail` and open the newest `.json` file for your address in a local editor.
 2. Open the link in the same QA browser session. Its origin should match the descriptor. Complete the form, then sign in explicitly. Keep proofs and credentials out of logs, screenshots, and reports.
-3. Close the browser session with `"$qa_browser" --session "$qa_session" close`, then run `sh .ai/scripts/test-env-down.sh`. This removes the run's database and TLS files. Delete only the messages and any hidden `.pending-*` files from your run after it stops. Deleting a message also removes its delivery retry record.
+3. Close the browser session with `"$qa_browser" --session "$qa_session" close`, then run `npm run qa:env:down`. This removes the run's database and TLS files. Delete only the messages and any hidden `.pending-*` files from your run after it stops. Deleting a message also removes its delivery retry record.
 
 ## Build and verify
 
@@ -466,6 +475,8 @@ npm run test:browser -- close
 ```
 
 Stop the preview with Ctrl+C.
+
+Agents call the QA entry points (`npm run qa:env:up`, `qa:env:down`, `qa:env`, `test:browser`, `test:playwright`, `test:e2e` and `test:storybook`) as separate single commands, without an environment prefix, pipe or `&&`. The shared [`.claude/settings.json`](.claude/settings.json) runs exactly these commands outside the Claude Code sandbox, which cannot launch browsers or reach Docker. A command prefixed with `PUDELKOWO_QA_URL=...` does not match the whitelist and needs explicit approval ([matcher rules](https://code.claude.com/docs/en/permissions#wrappers)). Keep calls separate by convention so each one is matched and reviewed on its own; see the accepted risk in [shared browser QA](SDLC.md#shared-browser-qa).
 
 ## Architecture and directory guide
 

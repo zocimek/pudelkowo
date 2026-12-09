@@ -79,11 +79,30 @@ func (s session) privateContext(cookie string) api.OwnSession {
 	}
 }
 
-func (h *Handler) live(s session, now time.Time) bool {
-	idle := untrustedIdle
+func (h *Handler) idle(s session) time.Duration {
 	if s.trusted {
-		idle = h.config.TrustedIdle
+		return h.config.TrustedIdle
 	}
+	if h.config.QAUntrustedIdle > 0 {
+		return h.config.QAUntrustedIdle
+	}
+	return untrustedIdle
+}
+
+// deadline is the earlier of the idle and absolute deadlines that live enforces.
+func (h *Handler) deadline(s session) time.Time {
+	return earlier(s.lastActivity.Add(h.idle(s)), s.expires)
+}
+
+func earlier(a, b time.Time) time.Time {
+	if b.Before(a) {
+		return b
+	}
+	return a
+}
+
+func (h *Handler) live(s session, now time.Time) bool {
+	idle := h.idle(s)
 	return s.id != uuid.Nil && s.revoked == nil && idle > 0 &&
 		!now.Before(s.issued) && now.Before(s.expires) &&
 		now.Before(s.lastActivity.Add(idle))

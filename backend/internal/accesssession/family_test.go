@@ -132,7 +132,15 @@ func TestFamilyLogin(t *testing.T) {
 				t.Fatal("login did not use expected database state")
 			}
 			if tc.status != 200 {
+				if got := reply.Header().Get("Session-Expires-At"); got != "" {
+					t.Fatalf("refused login advertised a deadline %q", got)
+				}
 				return
+			}
+			// Both account kinds carry the effective idle deadline the client uses
+			// to conceal the view without waiting for another request.
+			if got, want := reply.Header().Get("Session-Expires-At"), testTime.Add(30*time.Minute).Format(time.RFC3339); got != want {
+				t.Fatalf("Session-Expires-At = %q, want %q", got, want)
 			}
 			if tc.name == "individual signs in" {
 				var payload struct {

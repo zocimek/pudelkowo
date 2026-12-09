@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../components/base/Button'
 import { Confirmation } from '../components/base/Confirmation'
 import { TextField } from '../components/base/TextField'
@@ -371,6 +371,14 @@ export function AccessScreen({
       headingRef.current!.focus()
     }
   }, [focusKey, state.status])
+  // A replaced session remounts the private controls; keep keyboard users
+  // on the page instead of dropping focus to the document body.
+  const generation = useRef(state.generation)
+  useEffect(() => {
+    if (generation.current === state.generation) return
+    generation.current = state.generation
+    if (document.activeElement === document.body) headingRef.current!.focus()
+  }, [state.generation])
   return (
     <section
       ref={sectionRef}
@@ -400,6 +408,7 @@ export function AccessScreen({
       )}
       {active ? (
         <div
+          key={state.generation}
           className="grid gap-learning"
           data-family-controls={familyActive ? '' : undefined}
         >

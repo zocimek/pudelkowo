@@ -1,0 +1,24 @@
+{
+  "sandbox": {
+    "excludedCommands": [
+      "npm run qa:env:up*",
+      "npm run qa:env:down*",
+      "npm run qa:env *",
+      "npm run test:browser*",
+      "npm run test:playwright*",
+      "npm run test:e2e*",
+      "npm run test:storybook*"
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(npm run qa:env:up:*)",
+      "Bash(npm run qa:env:down:*)",
+      "Bash(npm run qa:env:*)",
+      "Bash(npm run test:browser:*)",
+      "Bash(npm run test:playwright:*)",
+      "Bash(npm run test:e2e:*)",
+      "Bash(npm run test:storybook:*)"
+    ]
+  }
+}

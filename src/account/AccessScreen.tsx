@@ -384,7 +384,7 @@ export function AccessScreen({
       data-account-settings={active ? '' : undefined}
       className="grid gap-learning"
     >
-      <header
+      <div
         data-access-heading=""
         data-settings-heading={active ? '' : undefined}
         data-family-controls={familyActive ? '' : undefined}
@@ -403,7 +403,7 @@ export function AccessScreen({
             ? t.resumeLearning
             : common.continueAsGuest}
         </a>
-      </header>
+      </div>
       {mode === 'signin' &&
         completed &&
         (state.status === 'guest' || active) && (

@@ -90,3 +90,9 @@ The correction starts at `3fc0dc12e2a384fbf0f589fb1d0981e446d86d652b69d6303f2f1e
 The return link retains focus when revalidation updates its label. In guest access it follows the page heading. Direct localized names for the security and session landmarks fixed a Firefox content-process crash during axe without changing the approved signed-in CSS. Six before-and-after Chromium captures had zero pixel differences. The final same-origin build for this checkout served `index-CissYrNN.js` / `index-Cqb-9yDi.css`. The 1440 × 900 desktop and 390 × 844 phone checks used synthetic family and individual accounts. Screenshot paths and raw gate logs are in `.ai/qa/settings-evidence/` in the assigned checkout.
 
 Verification passed 507 unit and 11 integration tests with 100% measured coverage, the production build, all 87 standalone browser cases and 257 Storybook browser cases. The final checkout-owned HTTPS runs passed 18 shared-preview, 9 preferences, 8 family, 3 individual and 15 shared-device exit cases. The Go and database gates passed. The OpenAPI gate validates the clean signed candidate after commit.
+
+## Settings banner integration regression
+
+2026-12-09 — Reproduced three preference recovery failures on `88d5565b60bf1bda0f577b6c1e2386e0e75af416ca8ef14ef22beaca51b416a0`. The [access title group](../../../src/account/AccessScreen.tsx) now uses a `div`, leaving the global navigation as the sole banner and retaining the styled heading and learning return.
+`npm run check` passed with 520 unit tests, 11 integration tests and 100% coverage on all four measures, including the #67 preference recovery and #66 family and guest draft regressions. `npm run test:e2e` passed the production build and all 90 standalone cases across Chromium, Firefox and WebKit on ports 4173, 4183 and 4184.
+Astra owns the independent live run, publication and review.

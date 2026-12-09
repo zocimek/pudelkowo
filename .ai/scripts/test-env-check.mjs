@@ -13,6 +13,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -120,6 +121,286 @@ async function assertStopped() {
     false,
   )
   await assertNoQaProcesses()
+}
+
+const status = () => exec('sh', ['.ai/scripts/test-env-status.sh'])
+
+function qaRequest(env, ca, path, { method = 'GET', headers, body } = {}) {
+  return new Promise((resolve, reject) => {
+    const request = httpsRequest(
+      env.baseUrl + '/api/v1/access' + path,
+      { ca, method, headers, signal: AbortSignal.timeout(10_000) },
+      async (response) => {
+        try {
+          response.setEncoding('utf8')
+          let text = ''
+          for await (const chunk of response) text += chunk
+          resolve({
+            status: response.statusCode,
+            headers: response.headers,
+            text,
+          })
+        } catch (error) {
+          reject(error)
+        }
+      },
+    )
+    request.on('error', reject)
+    request.end(body)
+  })
+}
+
+async function assertAccountWiring(environment, email) {
+  const started = await up(environment, ['--accounts'])
+  assert.match(started.stdout, /TEST_ENV_TLS_SPKI=.+/)
+  const env = await readDescriptor()
+  assert.match(env.baseUrl, /^https:\/\/127\.0\.0\.1:\d+$/)
+  assert.equal(env.accounts, true)
+  assert.match((await status()).stdout, /TEST_ENV_STATUS=running/)
+  assert.match(
+    (await up(environment, ['--accounts'])).stdout,
+    /TEST_ENV_REUSED=1/,
+  )
+  assert.equal((await readDescriptor()).runId, env.runId)
+  const ca = await readFile(env.tls.certificate)
+  const requester = (path, options) => qaRequest(env, ca, path, options)
+  const checkoutMailbox = resolve('.ai/qa/test-mail')
+  assert.equal(resolve(env.mailbox), checkoutMailbox)
+  const delivered = new Set()
+
+  function check(response, status, code) {
+    assert.equal(response.status, status)
+    assert.equal(response.headers['cache-control'], 'private, no-store')
+    assert.equal(response.headers['access-control-allow-origin'], undefined)
+    if (code) {
+      assert.equal(response.headers['content-type'], 'application/problem+json')
+      assert.deepEqual(JSON.parse(response.text), { code })
+    }
+    return response
+  }
+
+  function post(path, body, headers = {}) {
+    return requester(path, {
+      method: 'POST',
+      headers: {
+        Origin: env.baseUrl,
+        'X-Access-Request': 'same-origin',
+        'Content-Type': 'application/json',
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    })
+  }
+
+  async function mailProof(route) {
+    const files = await readdir(checkoutMailbox)
+    for (const file of files) {
+      if (!file.endsWith('.json') || delivered.has(file)) continue
+      const path = resolve(checkoutMailbox, file)
+      const message = JSON.parse(await readFile(path, 'utf8'))
+      if (message.to !== email) continue
+      delivered.add(file)
+      assert.equal((await stat(path)).mode & 0o777, 0o600)
+      const link = message.body.match(/https:\/\/\S+/)?.[0]
+      assert.ok(link, 'the synthetic message must contain the QA link')
+      const url = new URL(link)
+      assert.equal(url.origin, env.baseUrl)
+      assert.equal(url.pathname, '/')
+      assert.equal(url.search, '')
+      const [pathHash, query] = url.hash.split('?')
+      assert.equal(pathHash, '#/access/' + route)
+      const proof = new URLSearchParams(query).get('token')
+      assert.ok(
+        /^[A-Za-z0-9_-]{43}$/.test(proof ?? ''),
+        'invalid QA proof encoding',
+      )
+      return proof
+    }
+    throw new Error('No matching synthetic QA mail for ' + route)
+  }
+
+  const originalPassword = 'Synthetic QA password before reset 1!'
+  const replacementPassword = 'Synthetic QA password after reset 2!'
+  const enroll = '/enrollment'
+  const sessionPath = '/session'
+
+  function signedIn(response, trusted) {
+    check(response, 200)
+    const cookie = response.headers['set-cookie']?.[0]
+    assert.ok(
+      cookie?.startsWith('__Host-session='),
+      'missing host session cookie',
+    )
+    const [credential, ...attributes] = cookie
+      .split(';')
+      .map((part) => part.trim())
+    const normalized = attributes.map((part) => part.toLowerCase())
+    for (const required of ['path=/', 'secure', 'httponly', 'samesite=lax']) {
+      assert.ok(
+        normalized.includes(required),
+        'missing cookie attribute ' + required,
+      )
+    }
+    assert.ok(!normalized.some((attribute) => attribute.startsWith('domain=')))
+    assert.equal(
+      normalized.find((attribute) => attribute.startsWith('max-age=')),
+      trusted ? 'max-age=86400' : undefined,
+    )
+    const { session, managementProof } = JSON.parse(response.text)
+    assert.equal(session.trustedDevice, trusted)
+    return { cookie: credential, session, managementProof }
+  }
+
+  try {
+    check(await requester(sessionPath), 401, 'session_required')
+    const direct = await fetch(env.services[0].url + '/api/v1/access/session')
+    assert.equal(direct.status, 403)
+    await direct.body.cancel()
+
+    check(await requester(enroll, { method: 'POST' }), 403, 'csrf_rejected')
+    check(
+      await post(enroll, {}, { Origin: 'https://foreign.test' }),
+      403,
+      'csrf_rejected',
+    )
+    check(
+      await requester(enroll, {
+        method: 'POST',
+        headers: { Origin: env.baseUrl },
+      }),
+      400,
+      'invalid_request',
+    )
+    check(
+      await requester(enroll, {
+        method: 'POST',
+        headers: {
+          Origin: env.baseUrl,
+          'X-Access-Request': 'same-origin',
+          'Content-Type': 'application/json',
+        },
+        body: '{"email":',
+      }),
+      400,
+      'invalid_request',
+    )
+    for (const bodyHeaders of [
+      { 'Content-Length': 16 * 1024 + 1 },
+      { 'Transfer-Encoding': 'chunked' },
+    ]) {
+      check(
+        await requester(enroll, {
+          method: 'POST',
+          headers: {
+            Origin: env.baseUrl,
+            'X-Access-Request': 'same-origin',
+            'Content-Type': 'application/json',
+            ...bodyHeaders,
+          },
+          body: 'x'.repeat(16 * 1024 + 1),
+        }),
+        413,
+        'invalid_request',
+      )
+    }
+
+    check(await post(enroll, { email }), 202)
+    const challengeProof = await mailProof('activate')
+    check(
+      await post(enroll + '/activate', {
+        challengeProof,
+        newPassword: originalPassword,
+      }),
+      204,
+    )
+
+    const login = (password, options = {}) =>
+      post('/login', {
+        email: ' ' + email.toUpperCase() + ' ',
+        password,
+        ...options,
+      })
+    const current = signedIn(
+      await login(originalPassword, { requestManagementProof: true }),
+      false,
+    )
+    const other = signedIn(
+      await login(originalPassword, { trustDevice: true }),
+      true,
+    )
+    const cookie = { Cookie: current.cookie }
+    const before = check(await requester(sessionPath, { headers: cookie }), 200)
+    assert.equal(
+      JSON.parse(before.text).sessionInstanceId,
+      current.session.sessionInstanceId,
+    )
+    assert.ok(
+      current.managementProof?.proof,
+      'login did not issue requested management proof',
+    )
+
+    const action = {
+      ...cookie,
+      'X-Session-Instance': current.session.sessionInstanceId,
+      'X-Context-Version': current.session.contextVersion,
+      'X-Management-Proof': current.managementProof.proof,
+      'X-CSRF-Token': current.session.csrfToken,
+    }
+    const revoke = sessionPath + '/revoke-others'
+    const confirmation = { currentPassword: originalPassword }
+    check(
+      await post(revoke, confirmation, { ...action, 'X-CSRF-Token': 'wrong' }),
+      403,
+      'csrf_rejected',
+    )
+    check(await post(revoke, confirmation, action), 204)
+    check(
+      await requester(sessionPath, { headers: { Cookie: other.cookie } }),
+      401,
+      'session_required',
+    )
+
+    check(await post('/password-reset', { email }), 202)
+    const resetProof = await mailProof('reset')
+    check(
+      await post('/password-reset/complete', {
+        challengeProof: resetProof,
+        newPassword: replacementPassword,
+      }),
+      204,
+    )
+    check(
+      await requester(sessionPath, { headers: cookie }),
+      401,
+      'session_required',
+    )
+    check(await login(originalPassword), 401, 'invalid_credentials')
+    const recovered = signedIn(await login(replacementPassword), false)
+    const loggedOut = check(
+      await post(sessionPath + '/logout', undefined, {
+        Cookie: recovered.cookie,
+        'X-Session-Instance': recovered.session.sessionInstanceId,
+      }),
+      204,
+    )
+    assert.equal(loggedOut.headers['set-cookie'], undefined)
+    check(
+      await requester(sessionPath, { headers: { Cookie: recovered.cookie } }),
+      401,
+      'session_required',
+    )
+  } finally {
+    await down()
+    await Promise.all(
+      [...delivered].map((file) =>
+        rm(resolve(checkoutMailbox, file), { force: true }),
+      ),
+    )
+  }
+  assert.match((await status()).stdout, /TEST_ENV_STATUS=stopped/)
+  assert.equal(await exists(env.tls.certificate), false)
+  await assertReleased(env.runId)
+  await assertStopped()
 }
 
 assert.equal(
@@ -624,6 +905,11 @@ exec "$QA_TEST_DOCKER" "$@"
   }
   console.log(
     'A migration refusal stops QA before readiness and releases its partial Docker resources.',
+  )
+
+  await assertAccountWiring(environment, 'qa-' + id + '@classroom.test')
+  console.log(
+    'HTTPS account QA verified activation, sign-in, CSRF, revocation, reset and teardown.',
   )
 } finally {
   try {

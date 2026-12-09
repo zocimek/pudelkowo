@@ -16,6 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/zocimek/pudelkowo/backend/internal/dbmeta"
+	"github.com/zocimek/pudelkowo/backend/internal/individualaccess/generated"
+	"github.com/zocimek/pudelkowo/backend/internal/passwordcredential"
 )
 
 func Run() int {
@@ -67,12 +69,26 @@ func run(
 		return 1
 	}
 
+	var access generated.ServerInterface
+	if config.access.origin != "" {
+		handlers, closeMailbox, err := openAccountRoutes(pool, config.access, passwordcredential.Hash)
+		if err != nil {
+			_ = listener.Close()
+			pool.Close()
+			logger.Error("could not initialize synthetic account QA", "reason", err.Error())
+			return 1
+		}
+		defer closeMailbox()
+		access = handlers
+	}
 	logger.Info("service listener ready", "address", listener.Addr().String())
 	readiness := schemaReadiness{read: func(ctx context.Context) (int32, *int64, error) {
 		return dbmeta.ReadCompatibility(ctx, pool)
 	}}
 	probes := newHealth(readiness.check, config.pingTimeout)
-	if err := serve(ctx, listener, probes, pool.Close, config.shutdownTimeout); err != nil {
+	router := probes.routes()
+	mountAccess(router, config.access.origin, access)
+	if err := serve(ctx, listener, probes, router, pool.Close, config.shutdownTimeout); err != nil {
 		logger.Error("service stopped with an error", "reason", err.Error())
 		return 1
 	}
@@ -84,6 +100,7 @@ func serve(
 	ctx context.Context,
 	listener net.Listener,
 	probes *health,
+	handler http.Handler,
 	closePool func(),
 	shutdownTimeout time.Duration,
 ) error {
@@ -91,7 +108,7 @@ func serve(
 	requests, cancelRequests := context.WithCancel(context.WithoutCancel(ctx))
 	defer cancelRequests()
 	server := &http.Server{
-		Handler:      probes.routes(),
+		Handler:      handler,
 		BaseContext:  func(net.Listener) context.Context { return requests },
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: probes.pingTimeout + 5*time.Second,

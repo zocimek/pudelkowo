@@ -42,23 +42,31 @@ function healthyPort(port) {
 }
 
 export function canReuseTestEnvironment(owner, descriptor, expected) {
+  return (
+    matchesTestEnvironment(owner, descriptor, expected.checkout) &&
+    !expected.force &&
+    owner.daemon === expected.daemon &&
+    owner.build === expected.build &&
+    owner.settings === expected.settings &&
+    expected.now >= Date.parse(descriptor.startedAt) &&
+    expected.now - Date.parse(descriptor.startedAt) < expected.ttl * 1000
+  )
+}
+
+export function matchesTestEnvironment(owner, descriptor, checkout) {
   if (
-    expected.force ||
-    !ownsTestEnvironment(owner, expected.checkout) ||
-    owner.daemon !== expected.daemon ||
-    owner.build !== expected.build ||
-    owner.settings !== expected.settings ||
+    !ownsTestEnvironment(owner, checkout) ||
     !descriptor ||
     descriptor.status !== 'running' ||
     descriptor.startedByThisRepo !== true ||
     descriptor.runId !== owner.id ||
     descriptor.browser?.provider !== 'agent-browser' ||
-    descriptor.browser.installed !== true
-  )
+    descriptor.browser.installed !== true ||
+    Boolean(descriptor.accounts) !== Boolean(owner.accounts) ||
+    (owner.accounts && !/^[A-Za-z0-9+/]{43}=$/.test(descriptor.tls?.spki ?? ''))
+  ) {
     return false
-
-  const age = expected.now - Date.parse(descriptor.startedAt)
-  if (!(age >= 0 && age < expected.ttl * 1000)) return false
+  }
 
   const endpoints = owner.endpoints
   if (
@@ -70,10 +78,11 @@ export function canReuseTestEnvironment(owner, descriptor, expected) {
   if (!Array.isArray(descriptor.services) || descriptor.services.length !== 2)
     return false
   const [api, postgres] = descriptor.services
+  const scheme = owner.accounts ? 'https://' : 'http://'
   const loopback = '127.0.0.1'
   return (
     descriptor.app?.port === endpoints.web &&
-    descriptor.baseUrl === 'http://' + loopback + ':' + endpoints.web &&
+    descriptor.baseUrl === scheme + loopback + ':' + endpoints.web &&
     api?.type === 'api' &&
     api.url === 'http://' + loopback + ':' + endpoints.api &&
     api.port === endpoints.api &&
@@ -91,6 +100,7 @@ export function readLockWaitSeconds(environment) {
 }
 
 export function readTestEnvironmentAction([action, ...flags]) {
+  if (action === 'status' && flags.length === 0) return 'status'
   if (
     (action === 'down' && flags.length === 0) ||
     (action === 'up' &&
@@ -100,11 +110,13 @@ export function readTestEnvironmentAction([action, ...flags]) {
     return 'down'
   if (
     action === 'up' &&
-    flags.every((flag) => ['--force', '--force-rebuild'].includes(flag))
+    flags.every((flag) =>
+      ['--accounts', '--force', '--force-rebuild'].includes(flag),
+    )
   )
     return 'up'
   throw new Error(
-    'Usage: test-env-up.sh [--force] [--force-rebuild] or test-env-down.sh',
+    'Usage: test-env-up.sh [--accounts] [--force] [--force-rebuild], test-env-status.sh or test-env-down.sh',
   )
 }
 

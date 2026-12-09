@@ -9,3 +9,7 @@ ACC-1: verified production public shell and guest return under /pudelkowo/ in Ch
 ACC-1 corrections: Sol verified 33 standalone browser cases, 18 shared-preview cases, 60 targeted deployment/contrast cases, check, build and per-file coverage. Public account entry defaults closed. Owner authorized dependent PRs and separate exact-HEAD merge decisions.
 
 Verified generated contract, schema and migration-gate files in integration match the Sol commit c6fc8bc. Prior Go CI at a5def5f failed; the corrected migration controls are included at 7ff90b7. CI pending.
+
+Astra reran TestIdentityHTTPPostgres at c7c4af1 against disposable PostgreSQL. All four scenarios passed, including activation/reset, concurrent limits, mail failure and credentialless reset refusal. This establishes HTTP-to-database behavior; production browser wiring is still in progress.
+
+Verified the corrected contract review verdict from Opus output at 16d5118. Real Go/PostgreSQL session scenarios passed on the integration tree; full real browser QA on a committed integrated tree remains pending.

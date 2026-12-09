@@ -113,6 +113,39 @@ describe('QA runtime reuse', () => {
     expect(canReuseTestEnvironment(owner, descriptor, expected)).toBe(true)
   })
 
+  it('accepts HTTPS only for an explicitly owned account environment', () => {
+    const accountsOwner = { ...owner, accounts: true }
+    const accountsDescriptor = {
+      ...descriptor,
+      accounts: true,
+      baseUrl: 'https://127.0.0.1:3001',
+      tls: { spki: 'A'.repeat(43) + '=' },
+    }
+    expect(
+      canReuseTestEnvironment(accountsOwner, accountsDescriptor, expected),
+    ).toBe(true)
+    expect(canReuseTestEnvironment(owner, accountsDescriptor, expected)).toBe(
+      false,
+    )
+    expect(canReuseTestEnvironment(accountsOwner, descriptor, expected)).toBe(
+      false,
+    )
+    expect(
+      canReuseTestEnvironment(
+        accountsOwner,
+        { ...accountsDescriptor, baseUrl: descriptor.baseUrl },
+        expected,
+      ),
+    ).toBe(false)
+    expect(
+      canReuseTestEnvironment(
+        accountsOwner,
+        { ...accountsDescriptor, tls: undefined },
+        expected,
+      ),
+    ).toBe(false)
+  })
+
   it.each([
     null,
     { ...owner, checkout: 'foreign' },
@@ -206,6 +239,8 @@ describe('QA runtime reuse', () => {
 describe('QA lifecycle input decisions', () => {
   it.each([
     [['up'], 'up'],
+    [['up', '--accounts'], 'up'],
+    [['status'], 'status'],
     [['up', '--force'], 'up'],
     [['up', '--force-rebuild', '--force'], 'up'],
     [['up', '--stop'], 'down'],
@@ -218,6 +253,7 @@ describe('QA lifecycle input decisions', () => {
   it.each([
     [[]],
     [['unknown']],
+    [['status', '--accounts']],
     [['up', '--unexpected']],
     [['down', '--force']],
     [['up', '--down', '--force']],

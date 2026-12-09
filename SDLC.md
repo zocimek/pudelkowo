@@ -56,7 +56,7 @@ Run the commands in [the pipeline configuration](.ai/agentic.config.json) in ord
 5. `npm run check:api`
 6. `npm run check:db`
 
-CI runs the same OpenAPI gate in the application verification job after preparing the pinned tools and Playwright browsers. The gate reports generated-code drift and compatibility separately and blocks WARN or ERR changes against an available PR-base fixture. Use the [backward compatibility policy](BACKWARD_COMPATIBILITY.md) for published contracts.
+CI runs the same OpenAPI gate in the application verification job after preparing the pinned tools and Playwright browsers. The gate reports generated-code drift and compatibility separately for both OpenAPI contracts and blocks WARN or ERR findings against their available comparison contracts. See the [individual access v1 compatibility criteria](BACKWARD_COMPATIBILITY.md) for the release comparison and the [regeneration instructions](README.md#verify-the-openapi-contracts) for generated paths.
 
 Run `npm run build` for application changes. For service or QA lifecycle changes also run `npm run test:go:integration`, `node .ai/scripts/test-env-check.mjs` and `node .ai/scripts/dev-env-check.mjs` with Docker available. CI runs all three in [the separate service process job](.github/workflows/check.yml). The Go gate needs a native C compiler with cgo enabled for race tests and HTTPS access to `vuln.go.dev` for the vulnerability check. It also needs access to the configured Go module proxy when downloading the pinned tools.
 

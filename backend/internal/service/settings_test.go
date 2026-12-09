@@ -115,3 +115,57 @@ func TestSupervisedServiceAllowsKernelAssignedIPv4LoopbackPort(t *testing.T) {
 		t.Fatal("readSettings() accepted an ephemeral non-loopback listener")
 	}
 }
+
+func TestQAAccessRequiresExplicitSupervisedLoopbackAndAnHTTPSOrigin(t *testing.T) {
+	for _, test := range []struct {
+		name, setting, value, wantError string
+	}{
+		{"enabled", "", "", ""},
+		{"disabled", "PUDELKOWO_QA_ACCOUNTS", "0", ""},
+		{"bad flag", "PUDELKOWO_QA_ACCOUNTS", "true", "PUDELKOWO_QA_ACCOUNTS"},
+		{"no supervisor", "PUDELKOWO_QA_LIFELINE", "", "PUDELKOWO_QA_ACCOUNTS"},
+		{"wildcard listener", "HTTP_ADDR", "0.0.0.0:8080", "PUDELKOWO_QA_ACCOUNTS"},
+		{"invalid origin URL", "PUDELKOWO_QA_ORIGIN", "https://%zz", "PUDELKOWO_QA_ORIGIN"},
+		{"origin uses HTTP", "PUDELKOWO_QA_ORIGIN", "http://127.0.0.1:34977", "PUDELKOWO_QA_ORIGIN"},
+		{"origin includes userinfo", "PUDELKOWO_QA_ORIGIN", "https://user:password@127.0.0.1:34977", "PUDELKOWO_QA_ORIGIN"},
+		{"origin includes a path", "PUDELKOWO_QA_ORIGIN", qaOrigin + "/path", "PUDELKOWO_QA_ORIGIN"},
+		{"origin has no port", "PUDELKOWO_QA_ORIGIN", "https://127.0.0.1", "PUDELKOWO_QA_ORIGIN"},
+		{"origin uses external IP", "PUDELKOWO_QA_ORIGIN", "https://192.0.2.1:34977", "PUDELKOWO_QA_ORIGIN"},
+		{"origin uses port zero", "PUDELKOWO_QA_ORIGIN", "https://127.0.0.1:0", "PUDELKOWO_QA_ORIGIN"},
+		{"origin uses default port", "PUDELKOWO_QA_ORIGIN", "https://127.0.0.1:443", "PUDELKOWO_QA_ORIGIN"},
+		{"origin has noncanonical port", "PUDELKOWO_QA_ORIGIN", "https://127.0.0.1:034977", "PUDELKOWO_QA_ORIGIN"},
+		{"non-loopback database", "DATABASE_URL", "postgresql://test:test@192.0.2.1:5432/test?sslmode=disable", "DATABASE_URL"},
+		{"multiple database endpoints", "DATABASE_URL", "postgresql://test:test@127.0.0.1,192.0.2.1:5432/test?sslmode=disable", "DATABASE_URL"},
+		{"relative checkout", "PUDELKOWO_QA_CHECKOUT", "../another", "PUDELKOWO_QA_CHECKOUT"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			checkout := t.TempDir()
+			values := map[string]string{
+				"DATABASE_URL": testDatabase, "HTTP_ADDR": "127.0.0.1:0",
+				"PUDELKOWO_QA_ACCOUNTS": "1", "PUDELKOWO_QA_LIFELINE": "1",
+				"PUDELKOWO_QA_ORIGIN": qaOrigin, "PUDELKOWO_QA_CHECKOUT": checkout,
+			}
+			values[test.setting] = test.value
+			if test.setting == "PUDELKOWO_QA_LIFELINE" {
+				values["HTTP_ADDR"] = "127.0.0.1:8080"
+			}
+			config, err := readSettings(settingsEnv(values))
+			if test.wantError != "" {
+				if err == nil || !strings.HasPrefix(err.Error(), test.wantError+" ") || strings.Contains(err.Error(), test.value+"@") {
+					t.Fatalf("unexpected settings diagnostic: %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := accessSettings{origin: qaOrigin, checkout: checkout}
+			if test.value == "0" {
+				want = accessSettings{}
+			}
+			if config.access != want {
+				t.Fatalf("settings access = %#v, want %#v", config.access, want)
+			}
+		})
+	}
+}

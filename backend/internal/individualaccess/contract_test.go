@@ -56,6 +56,17 @@ func TestResponseCacheContract(t *testing.T) {
 	}
 }
 
+func TestLogoutSecurityContract(t *testing.T) {
+	logout := loadContract(t).Paths.Find(apiRoot + "/session/logout").Post
+	if logout.Security == nil || len(*logout.Security) != 2 {
+		t.Fatal("logout must accept both cookie-backed and cookie-less requests")
+	}
+	cookie, cookieLess := (*logout.Security)[0], (*logout.Security)[1]
+	if _, ok := cookie["sessionCookie"]; !ok || len(cookie) != 1 || len(cookieLess) != 0 {
+		t.Fatal("logout security must declare the cookie as its sole optional credential")
+	}
+}
+
 func TestEvolvableResponses(t *testing.T) {
 	schemas := loadContract(t).Components.Schemas
 	for _, code := range []string{"password_rejected", "future_revision_conflict"} {
@@ -80,9 +91,10 @@ func TestEvolvableResponses(t *testing.T) {
 }
 
 const (
-	instanceID = "30000000-0000-4000-8000-000000000001"
-	version    = "9007199254740993"
-	bodyLimit  = 16 * 1024
+	instanceID  = "30000000-0000-4000-8000-000000000001"
+	version     = "9007199254740993"
+	bodyLimit   = 16 * 1024
+	probeOrigin = "https://qa.example.test"
 )
 
 // This probe exercises contract validation and generated binding on loopback.
@@ -178,6 +190,8 @@ func newWireServer(t *testing.T) *httptest.Server {
 			status = http.StatusRequestEntityTooLarge
 		case status == http.StatusUnauthorized:
 			code = "session_required"
+		case status == http.StatusForbidden:
+			code = "csrf_rejected"
 		case status >= 500:
 			code = "unavailable"
 		}
@@ -188,6 +202,15 @@ func newWireServer(t *testing.T) *httptest.Server {
 		}
 	}
 	router.Use(middleware.BodyLimit(bodyLimit))
+	router.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			request := c.Request()
+			if request.Method == http.MethodPost && request.Header.Get("Origin") != probeOrigin {
+				return echo.NewHTTPError(http.StatusForbidden, "same-origin request required")
+			}
+			return next(c)
+		}
+	})
 	router.Use(echovalidator.OapiRequestValidatorWithOptions(loadContract(t), &echovalidator.Options{
 		Options: openapi3filter.Options{AuthenticationFunc: func(_ context.Context, input *openapi3filter.AuthenticationInput) error {
 			if input.SecuritySchemeName == "sessionCookie" {
@@ -196,7 +219,10 @@ func newWireServer(t *testing.T) *httptest.Server {
 					return echo.NewHTTPError(http.StatusUnauthorized, "session required")
 				}
 			}
-			// CSRF and management authority are outside this binding probe.
+			if input.SecuritySchemeName == "csrfToken" && input.RequestValidationInput.Request.Header.Get("X-CSRF-Token") == "" {
+				return echo.NewHTTPError(http.StatusBadRequest, "CSRF token required")
+			}
+			// The production handler checks live CSRF and management authority.
 			return nil
 		}},
 	}))
@@ -221,18 +247,19 @@ func TestIndividualAccessWire(t *testing.T) {
 		logoutPath   = "/session/logout"
 	)
 	type wireCase struct {
-		name, path, body string
-		want             int
-		omit, code       string
-		context, csrf    string
-		chunked          bool
+		name, path, body      string
+		want                  int
+		omit                  []string
+		code                  string
+		context, csrf, origin string
+		chunked               bool
 	}
 	for _, tc := range []wireCase{
 		{name: "login", path: loginPath, body: login, want: 200},
 		{name: "existing password minimum", path: loginPath, body: loginBody("ą"), want: 200},
 		{name: "existing password maximum", path: loginPath, body: loginBody(strings.Repeat("😀", 256)), want: 200},
 		{name: "existing password too long", path: loginPath, body: loginBody(strings.Repeat("😀", 257)), want: 400},
-		{name: "login CSRF marker missing", path: loginPath, body: login, omit: "X-Access-Request", want: 400},
+		{name: "login CSRF marker missing", path: loginPath, body: login, omit: []string{"X-Access-Request"}, want: 400},
 		{name: "activation rejects prefilled identity", path: activatePath, body: `{"challengeProof":"token","newPassword":"fixture-password","email":"one@example.test"}`, want: 400},
 		{name: "activation minimum", path: activatePath, body: complete("token", strings.Repeat("ą", 15)), want: 204},
 		{name: "activation too short", path: activatePath, body: complete("token", strings.Repeat("ą", 14)), want: 400},
@@ -244,19 +271,23 @@ func TestIndividualAccessWire(t *testing.T) {
 		{name: "activity", path: activityPath, want: 204},
 		{name: "activity at highest version", path: activityPath, context: "9223372036854775807", want: 204},
 		{name: "activity at overflowing version", path: activityPath, context: "9223372036854775808", want: 409, code: "context_changed"},
-		{name: "activity requires context", path: activityPath, omit: "X-Context-Version", want: 400},
+		{name: "activity requires context", path: activityPath, omit: []string{"X-Context-Version"}, want: 400},
 		{name: "activity with maximum CSRF value", path: activityPath, csrf: strings.Repeat("a", 512), want: 204},
 		{name: "activity CSRF value too long", path: activityPath, csrf: strings.Repeat("a", 513), want: 400},
 		{name: "fresh password and proof", path: revokePath, body: password("x"), want: 204},
 		{name: "wrong current password", path: revokePath, body: password("fixture wrong password"), want: 401, code: "invalid_credentials"},
-		{name: "current session missing", path: revokePath, body: password("x"), omit: "Cookie", want: 401, code: "session_required"},
+		{name: "current session missing", path: revokePath, body: password("x"), omit: []string{"Cookie"}, want: 401, code: "session_required"},
 		{name: "current password too long", path: revokePath, body: password(strings.Repeat("a", 257)), want: 400},
 		{name: "fresh password missing", path: revokePath, body: `{}`, want: 400},
-		{name: "management proof missing", path: revokePath, body: password("x"), omit: "X-Management-Proof", want: 400},
-		{name: "CSRF token missing", path: revokePath, body: password("x"), omit: "X-CSRF-Token", want: 400},
-		{name: "context missing", path: revokePath, body: password("x"), omit: "X-Context-Version", want: 400},
-		{name: "logout after restart without cookie", path: logoutPath, omit: "Cookie", want: 204},
-		{name: "logout session instance missing", path: logoutPath, omit: "X-Session-Instance", want: 400},
+		{name: "management proof missing", path: revokePath, body: password("x"), omit: []string{"X-Management-Proof"}, want: 400},
+		{name: "CSRF token missing", path: revokePath, body: password("x"), omit: []string{"X-CSRF-Token"}, want: 400},
+		{name: "context missing", path: revokePath, body: password("x"), omit: []string{"X-Context-Version"}, want: 400},
+		{name: "logout with cookie and without session CSRF token", path: logoutPath, omit: []string{"X-CSRF-Token"}, want: 204},
+		{name: "logout after restart without cookie or session CSRF token", path: logoutPath, omit: []string{"Cookie", "X-CSRF-Token"}, want: 204},
+		{name: "restart logout requires Origin", path: logoutPath, omit: []string{"Cookie", "X-CSRF-Token", "Origin"}, want: 403, code: "csrf_rejected"},
+		{name: "restart logout rejects foreign Origin", path: logoutPath, omit: []string{"Cookie", "X-CSRF-Token"}, origin: "https://foreign.example.test", want: 403, code: "csrf_rejected"},
+		{name: "restart logout requires the non-simple header", path: logoutPath, omit: []string{"Cookie", "X-CSRF-Token", "X-Access-Request"}, want: 400},
+		{name: "logout session instance missing", path: logoutPath, omit: []string{"X-Session-Instance"}, want: 400},
 		{name: "login body at byte limit", path: loginPath, body: login + strings.Repeat(" ", bodyLimit-len(login)), want: 200},
 		{name: "login body over byte limit", path: loginPath, body: login + strings.Repeat(" ", bodyLimit+1-len(login)), want: 413},
 		{name: "streamed body at byte limit", path: loginPath, body: login + strings.Repeat(" ", bodyLimit-len(login)), want: 200, chunked: true},
@@ -279,13 +310,19 @@ func TestIndividualAccessWire(t *testing.T) {
 			if tc.csrf == "" {
 				tc.csrf = "fixture-csrf"
 			}
+			if tc.origin == "" {
+				tc.origin = probeOrigin
+			}
+			req.Header.Set("Origin", tc.origin)
 			req.AddCookie(&http.Cookie{Name: "__Host-session", Value: "opaque"})
 			req.Header.Set("X-Access-Request", "same-origin")
 			req.Header.Set("X-CSRF-Token", tc.csrf)
 			req.Header.Set("X-Management-Proof", "fixture-proof")
 			req.Header.Set("X-Context-Version", tc.context)
 			req.Header.Set("X-Session-Instance", instanceID)
-			req.Header.Del(tc.omit)
+			for _, name := range tc.omit {
+				req.Header.Del(name)
+			}
 			reply, err := server.Client().Do(req)
 			if err != nil {
 				t.Fatal(err)

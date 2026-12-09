@@ -962,6 +962,59 @@ it('binds family security despite clock skew and honors server proof denial', as
   expect(await account.revoke(password)).toBe('proof')
 })
 
+it('expires family security proof five minutes after receipt', async () => {
+  const account = await startFamily(learner)
+  const proof = makeProof(3_600_000)
+  const pending = deferred<Response>()
+  fetch
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce(
+      Response.json({ ...unselected, contextVersion: '3' }),
+    )
+  const confirming = account.confirm(password)
+  vi.advanceTimersByTime(10_000)
+  pending.resolve(Response.json(proof))
+  expect(await confirming).toBe('success')
+
+  vi.advanceTimersByTime(299_999)
+  expect(account.getState().proof).toEqual(proof)
+  vi.advanceTimersByTime(1)
+  expect(account.getState().proof).toBeNull()
+  expect(await account.revoke(password)).toBe('proof')
+})
+
+it.each([
+  { elapsed: 299_999, result: 'success' },
+  { elapsed: 300_000, result: 'proof' },
+  { elapsed: 300_001, result: 'proof' },
+])(
+  'returns $result when family security discovery takes $elapsed ms',
+  async ({ elapsed, result }) => {
+    const account = await startFamily(learner)
+    const proof = makeProof(3_600_000)
+    const discovery = deferred<Response>()
+    fetch
+      .mockResolvedValueOnce(Response.json(proof))
+      .mockReturnValueOnce(discovery.promise)
+    const confirming = account.confirm(password)
+    await settle()
+    expect(sentPaths().at(-1)).toBe(familyPath + 'session')
+    expect(account.getState().proof).toBeNull()
+
+    vi.advanceTimersByTime(elapsed)
+    discovery.resolve(Response.json({ ...unselected, contextVersion: '3' }))
+    expect(await confirming).toBe(result)
+    expect(account.getState().family).toMatchObject({ profile: undefined })
+    expect(account.getState().proof).toEqual(
+      result === 'success' ? proof : null,
+    )
+
+    vi.advanceTimersByTime(1)
+    expect(account.getState().proof).toBeNull()
+    expect(await account.revoke(password)).toBe('proof')
+  },
+)
+
 it.each([
   () => response(403, 'csrf_rejected'),
   () => Response.json(learner),

@@ -40,8 +40,8 @@ The service SHALL authorize individual operations against the current session an
 
 ### Scenario: Bound session activity
 
-- WHEN a live session receives passive discovery, interactive discovery or a valid activity signal
-- THEN passive discovery leaves the idle deadline unchanged. Interactive discovery and eligible signals advance activity, with signals counted at most once per five minutes. Activity at either the idle or absolute deadline is denied. A stale context or a revoked session cannot extend access.
+- WHEN the service receives session discovery, an activity signal, password confirmation or a request to revoke other sessions
+- THEN discovery leaves the idle deadline unchanged regardless of the `Learner-Activity` header. Authorized activity signals advance activity at most once per session every five minutes. Successful password confirmation and revocation of other sessions advance activity only with `Learner-Activity: interactive`. Activity at either the idle or absolute deadline is denied. A stale context or a revoked session cannot extend access.
 
 ### Scenario: Confirm account security and revoke other sessions
 

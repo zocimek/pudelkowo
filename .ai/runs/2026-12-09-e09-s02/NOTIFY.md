@@ -15,3 +15,9 @@ Astra reran TestIdentityHTTPPostgres at c7c4af1 against disposable PostgreSQL. A
 Verified the corrected contract review verdict from Opus output at 16d5118. Real Go/PostgreSQL session scenarios passed on the integration tree; full real browser QA on a committed integrated tree remains pending.
 
 ACC-2.4 integrated with checkout-owned QA and its executable three-engine test. All three real browser journeys succeeded in Astra’s run. Final mail-validation and passive-discovery corrections go through exact-head re-review.
+
+2026-12-09 resume: the owner confirmed Astra stopped. Run pr64-continue-99eb478a85114c92889f7d60c81a3e2b took over PR #64 with --force, released the old lock by SHA lease and acquired a new one. The final gate at 96886e0 passed locally where the sandbox allows it and in exact-head CI.
+
+2026-12-09 decision: independent review used GPT sol through codex exec, following the owner's model-family preference. It found client session races. Five fix commits (6ecf1d0, a12e5b9, b15dcca, 307125b, caa5c00) resolve them; caa5c00 awaits independent re-review, each with a failing-first test and 100% coverage. E2E 42/42, Storybook 257/257 and the real three-engine stack 3/3 passed after each fix.
+
+2026-12-09 blocker: ACC-2.4-expiry needs an owner decision on adding idle/absolute deadlines to OwnSession, which changes the approved contract. The PR stays in-progress and review requests changes until it is resolved.

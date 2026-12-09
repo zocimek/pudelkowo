@@ -1,5 +1,10 @@
 import type { Locale } from '.'
 
+export const profileLanguageNames = {
+  pl: 'PL · Polski',
+  en: 'EN · English',
+} satisfies Record<Locale, string>
+
 type Copy = {
   title: string
   hint: string

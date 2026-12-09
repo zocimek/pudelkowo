@@ -166,6 +166,38 @@ it('offers only legacy destinations on the public shell and closes navigation on
   expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
 })
 
+it('names the compact account menu for the active profile and returns to the guest label after concealment', () => {
+  const props = {
+    publicNavigation: true,
+    locale: 'pl',
+    section: 'account',
+    links: { account: '#/access' },
+    onLocaleChange: vi.fn(),
+  } as const
+  const { rerender } = render(
+    <LearnerShell {...props} profileLabel="Orbita">
+      <h1>Orbita</h1>
+    </LearnerShell>,
+  )
+  const menu = screen.getByRole('button', { name: 'Nawigacja · Orbita' })
+  expect(menu.textContent).toBe('Orbita')
+  fireEvent.click(menu)
+  const account = screen.getByRole('link', { name: 'Orbita' })
+  expect(account.getAttribute('aria-current')).toBe('page')
+  expect(account.getAttribute('href')).toBe('#/access')
+  fireEvent.click(account)
+  expect(menu.getAttribute('aria-expanded')).toBe('false')
+
+  rerender(
+    <LearnerShell {...props}>
+      <h1>Zaloguj się</h1>
+    </LearnerShell>,
+  )
+  expect(menu).toBe(
+    screen.getByRole('button', { name: 'Nawigacja · Zaloguj się' }),
+  )
+})
+
 it('resumes the named session activity at its own material link', () => {
   render(
     <LearnerHome

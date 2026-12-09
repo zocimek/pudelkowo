@@ -100,12 +100,14 @@ for (const locale of ['pl', 'en'] as const) {
     await expect(result).toBeHidden()
     const exit = page.getByRole('link', { name: copy.exit, exact: true })
     await page.keyboard.press(tab)
+    await expect(exit).toBeFocused()
+    await expect(exit).toHaveCSS('outline-style', 'solid')
+    await page.keyboard.press(tab)
     await expect(
       page.getByRole('button', { name: /Spróbuj ponownie|Try again/ }),
     ).toBeFocused()
-    await page.keyboard.press(tab)
+    await page.keyboard.press(`Shift+${tab}`)
     await expect(exit).toBeFocused()
-    await expect(exit).toHaveCSS('outline-style', 'solid')
     await page.keyboard.press('Enter')
 
     await expect(page).toHaveURL(nestedApp + '#/home')

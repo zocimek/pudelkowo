@@ -400,7 +400,7 @@ test('two granted learners keep independent server languages across failure and 
         () =>
           main(page)
             .getByRole('group', { name: 'Profile language', exact: true })
-            .getByRole('button', { name: 'PL', exact: true })
+            .getByRole('button', { name: 'PL · Polski', exact: true })
             .click(),
         true,
       )

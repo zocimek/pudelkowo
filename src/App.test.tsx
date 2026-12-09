@@ -637,3 +637,82 @@ describe('a guest sign-in draft survives passive revalidation', () => {
     expect(emailNode).toHaveProperty('value', email)
   })
 })
+
+describe('a private view is concealed when its session is invalidated', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const failures = [
+    ['expired', Response.json({ code: 'session_required' }, { status: 401 })],
+    ['changed', Response.json({ code: 'context_changed' }, { status: 409 })],
+  ] as const
+  type Action = 'confirm' | 'revoke'
+
+  async function openAccount() {
+    const fetch = openAccess()
+    fetch.mockResolvedValueOnce(Response.json(individualSession))
+    fireEvent(window, new Event('focus'))
+    await screen.findByRole('heading', { name: 'Account' })
+    return fetch
+  }
+
+  function expectConcealedThroughBackForwardCache() {
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+    fireEvent(window, new Event('pagehide'))
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }))
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+  }
+
+  async function provePassword(fetch: ReturnType<typeof openAccess>) {
+    input('Current password', 'A')
+    fetch.mockResolvedValueOnce(
+      Response.json({
+        proof: 'fixture',
+        scope: 'account-security',
+        expiresAt: new Date(Date.now() + 300_000).toISOString(),
+      }),
+    )
+    submit('Confirm password')
+    await screen.findByRole('button', { name: 'Sign out other sessions' })
+  }
+
+  it.each(
+    failures.flatMap(([reason, response]) =>
+      (['confirm', 'revoke'] as const).map(
+        (action) => [action, reason, response] as const,
+      ),
+    ),
+  )(
+    'removes the Account controls at once when %s returns %s',
+    async (action: Action, _reason, response) => {
+      const fetch = await openAccount()
+      if (action === 'revoke') await provePassword(fetch)
+      // The failure reply is followed by a rediscovery that never settles.
+      fetch.mockResolvedValueOnce(response.clone())
+      fetch.mockImplementation(() => new Promise<Response>(() => {}))
+      input('Current password', 'A')
+      submit(
+        action === 'confirm' ? 'Confirm password' : 'Sign out other sessions',
+      )
+      await waitFor(() =>
+        expect(screen.queryByLabelText('Current password')).toBeNull(),
+      )
+      expectConcealedThroughBackForwardCache()
+    },
+  )
+
+  it('removes the Account controls at once on a peer changed notice', async () => {
+    const fetch = await openAccount()
+    fetch.mockImplementation(() => new Promise<Response>(() => {}))
+    const peer = new BroadcastChannel('pudelkowo-access')
+    try {
+      peer.postMessage('changed')
+      await waitFor(() =>
+        expect(screen.queryByLabelText('Current password')).toBeNull(),
+      )
+      expectConcealedThroughBackForwardCache()
+    } finally {
+      peer.close()
+    }
+  })
+})

@@ -210,10 +210,17 @@ export function createSession() {
       void revalidate(true)
   }
 
+  // True while private UI may be mounted: a bound session, a sign-in whose
+  // reply may still bind one, or an active view whose session was just cleared
+  // by an invalidation and has not been replaced by a settled status yet.
+  function privateShown() {
+    return session !== null || signingIn || state.status === 'active'
+  }
+
   function withdraw() {
-    // Only a bound private view, or a sign-in whose reply may still bind one,
-    // is concealed; a guest draft has nothing to hide and keeps its form.
-    const wasPrivate = session !== null || signingIn
+    // Only a private view is concealed; a guest draft has nothing to hide and
+    // keeps its form.
+    const wasPrivate = privateShown()
     transitions++
     cancelDiscovery()
     setSession(null)
@@ -342,7 +349,8 @@ export function createSession() {
     const read = new AbortController()
     discovery = read
     // A guest, unavailable or exiting view has no private state to conceal.
-    if (conceal && session) update({ status: 'checking' })
+    if (conceal && privateShown())
+      update({ status: 'checking', trusted: false })
     const result = await api.discover(read.signal)
     if (read.signal.aborted) return
     discovery = null

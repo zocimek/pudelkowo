@@ -650,3 +650,24 @@ it('discards a late login after another tab exits and restores nothing before re
   await settle()
   expect(account.getState().status).toBe('guest')
 })
+
+it.each([
+  ['expired', () => noSession()],
+  ['changed', () => response(409, 'context_changed')],
+])(
+  'conceals the private view at once when activity returns %s while rediscovery is pending',
+  async (_reason, failure) => {
+    fetch.mockResolvedValueOnce(Response.json(own))
+    const account = started()
+    await settle()
+    expect(account.getState().status).toBe('active')
+    fetch
+      .mockResolvedValueOnce(failure())
+      .mockReturnValueOnce(deferred<Response>().promise)
+    await account.activity(trustedInput)
+    expect(account.getState()).toMatchObject({
+      status: 'checking',
+      trusted: false,
+    })
+  },
+)

@@ -347,6 +347,9 @@ export function createSession() {
       beginExit(pendingNow, false)
       return
     }
+    // A reply that straddled the known deadline cannot keep the view mounted
+    // across it: conceal first and let a fresh discovery decide.
+    if (expireIfOverdue()) return
     if (result.ok && !arrived(result.deadline)) {
       setSession(result.value)
       adopt(result.value, result.deadline)
@@ -527,8 +530,8 @@ export function createSession() {
       const signal = context.signal
       const result = await api.activity(session, signal)
       if (signal.aborted) return
-      if (result.ok) void renew()
-      else privateFailure(result.reason)
+      if (!result.ok) privateFailure(result.reason)
+      else if (!expireIfOverdue()) void renew()
     },
     async confirm(password: string) {
       if (!session?.profileId || state.status !== 'active') return 'expired'
@@ -540,6 +543,7 @@ export function createSession() {
         privateFailure(result.reason)
         return result.reason
       }
+      if (expireIfOverdue()) return 'expired'
       void renew()
       const remaining = Date.parse(result.value.expiresAt) - Date.now()
       if (remaining <= 0) return 'proof'
@@ -559,6 +563,7 @@ export function createSession() {
         privateFailure(result.reason)
         return result.reason
       }
+      if (expireIfOverdue()) return 'expired'
       void renew()
       channel?.postMessage('changed')
       return 'success'

@@ -684,3 +684,69 @@ it('retires the previous session when a replacement login arrives past its own d
   expect(fetch.mock.calls.length).toBe(calls)
   expect(await account.confirm(password)).toBe('expired')
 })
+
+it('conceals before applying a poll reply that outlived the known deadline with a later one', async () => {
+  const account = await open(start + 30 * minute)
+  const replies = stall()
+  const seen: string[] = []
+  account.subscribe(() => seen.push(status(account)))
+  const poll = account.revalidate()
+  // The input task runs before the delayed expiry timer.
+  vi.setSystemTime(start + 31 * minute)
+  replies[0]!.resolve(live(own, start + 90 * minute))
+  await poll
+  await settle()
+  expect(seen).toContain('checking')
+  expect(status(account)).toBe('checking')
+  // A fresh discovery decides; only its live reply restores the view.
+  expect(replies).toHaveLength(2)
+  replies[1]!.resolve(live(own, start + 90 * minute))
+  await settle()
+  expect(status(account)).toBe('active')
+})
+
+type Entry = 'activity' | 'confirm' | 'revoke'
+it.each(['activity', 'confirm', 'revoke'] as Entry[])(
+  'conceals and publishes no proof when the %s acknowledgement arrives after the deadline',
+  async (entry) => {
+    const account = await open(start + 30 * minute)
+    serve()
+    if (entry === 'revoke')
+      expect(await account.confirm(password)).toBe('success')
+    await settle()
+    const ack = deferred<Response>()
+    const seen: Array<{ status: string; proof: unknown }> = []
+    fetch.mockImplementation(async (request) => {
+      if (request.method === 'POST') return ack.promise
+      seen.push({
+        status: status(account),
+        proof: account.getState().proof,
+      })
+      return new Promise<Response>(() => {})
+    })
+    const sent =
+      entry === 'activity'
+        ? account.activity(trustedInput)
+        : entry === 'confirm'
+          ? account.confirm(password)
+          : account.revoke(password)
+    await settle()
+    vi.setSystemTime(start + 31 * minute)
+    ack.resolve(
+      entry === 'confirm'
+        ? Response.json({
+            proof: 'fixture-security',
+            scope: 'account-security',
+            expiresAt: new Date(start + 36 * minute).toISOString(),
+          })
+        : new Response(null, { status: 204 }),
+    )
+    const outcome = await sent
+    await settle()
+    if (entry !== 'activity') expect(outcome).toBe('expired')
+    expect(account.getState().proof).toBeNull()
+    expect(status(account)).toBe('checking')
+    // Exactly one discovery, started after the view was concealed.
+    expect(seen).toEqual([{ status: 'checking', proof: null }])
+  },
+)

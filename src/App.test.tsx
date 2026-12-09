@@ -385,6 +385,44 @@ it.each(['timer', 'wake'] as const)(
   },
 )
 
+it('removes the private controls when a poll reply returns after the deadline with a later one', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const expiresAt = Date.now() + 30 * 60_000
+    const fetch = openAccess()
+    const mounted: boolean[] = []
+    const poll = deferred<Response>()
+    let phase: 'open' | 'poll' | 'after' = 'open'
+    fetch.mockImplementation(async () => {
+      if (phase === 'open')
+        return Response.json(individualSession, {
+          headers: advertised(expiresAt),
+        })
+      if (phase === 'poll') {
+        phase = 'after'
+        return poll.promise
+      }
+      mounted.push(Boolean(screen.queryByLabelText('Current password')))
+      return new Promise<Response>(() => {})
+    })
+    fireEvent(window, new Event('focus'))
+    await screen.findByRole('heading', { name: 'Account' })
+    await vi.advanceTimersByTimeAsync(30 * 60_000 - 90_000)
+    phase = 'poll'
+    await vi.advanceTimersByTimeAsync(60_000)
+    vi.setSystemTime(expiresAt + 1_000)
+    poll.resolve(
+      Response.json(individualSession, {
+        headers: advertised(expiresAt + 3_600_000),
+      }),
+    )
+    await waitFor(() => expect(mounted).toEqual([false]))
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('allows a session without an active profile to exit and reports a failed revocation on the guest surface', async () => {
   const fetch = openAccess('#/access?returnTo=%23%2Fhome')
   const { profileId: _, ...session } = individualSession

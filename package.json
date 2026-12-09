@@ -49,7 +49,7 @@
     "@dnd-kit/dom": "0.5.3",
     "@dnd-kit/react": "0.5.3",
     "@mdx-js/mdx": "3.1.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@radix-ui/react-tabs": "1.2.1",
     "@storybook/addon-a11y": "11.0.2",
     "@storybook/addon-docs": "11.0.2",

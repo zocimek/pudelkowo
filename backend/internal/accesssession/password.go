@@ -82,8 +82,9 @@ WHERE c.account_id = $1`, account).Scan(&passwordDigest, &profile)
 	if err := issueSession(ctx, tx, s, cookie, proof); err != nil {
 		return response{}, err
 	}
+	deadline := h.deadline(s)
 	return response{
-		status: http.StatusOK, cookie: sessionCookie(s, cookie, lifetime),
+		status: http.StatusOK, cookie: sessionCookie(s, cookie, lifetime), deadline: &deadline,
 		body: api.LoginResult{Session: s.privateContext(cookie), ManagementProof: proof},
 	}, nil
 }

@@ -17,9 +17,17 @@ export type AccessFailure =
   | 'changed'
   | 'expired'
   | 'proof'
-type Result<T> = { ok: true; value: T } | { ok: false; reason: AccessFailure }
+// Local bounds for the end of a session: a wall-clock instant and a reading of
+// the monotonic clock, both derived from when the request was sent.
+export type Deadline = { wall: number; mono: number }
+type Result<T> =
+  | { ok: true; value: T; deadline?: Deadline }
+  | { ok: false; reason: AccessFailure }
 
 const request = { 'X-Access-Request': 'same-origin' } as const
+const timestamp = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/
+// Date carries whole seconds, so the derived deadline gives one back.
+const dateMargin = 1000
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 
 function validSession(data: unknown): data is OwnSession {
@@ -74,17 +82,37 @@ function failure(status: number, problem?: Problem): AccessFailure {
   return 'unavailable'
 }
 
+function deadlineOf(
+  headers: Headers,
+  wall: number,
+  mono: number,
+): Deadline | undefined {
+  const advertised = headers.get('Session-Expires-At') ?? ''
+  const expires = timestamp.test(advertised) ? Date.parse(advertised) : NaN
+  const served = Date.parse(headers.get('Date') ?? '')
+  if (!Number.isFinite(expires) || !Number.isFinite(served)) return undefined
+  const remaining = expires - served - dateMargin
+  return { wall: wall + remaining, mono: mono + remaining }
+}
+
 async function submit<T>(
   send: () => Promise<{ response: Response; data?: unknown; error?: Problem }>,
   expected: number,
   decode: (data: unknown) => T | undefined,
+  timed = false,
 ): Promise<Result<T>> {
+  const wall = Date.now()
+  const mono = performance.now()
   try {
     const { response, data, error } = await send()
     if (response.status !== expected)
       return { ok: false, reason: failure(response.status, error) }
     const value = decode(data)
-    if (value !== undefined) return { ok: true, value }
+    const deadline = timed
+      ? deadlineOf(response.headers, wall, mono)
+      : undefined
+    if (value !== undefined)
+      return { ok: true, value, ...(deadline && { deadline }) }
   } catch {
     // Network failure and malformed responses both leave private access closed.
   }
@@ -160,6 +188,7 @@ export function createAccessClient() {
           const result = data as LoginResult | undefined
           return validSession(result?.session) ? result.session : undefined
         },
+        true,
       )
     },
     discover(signal: AbortSignal) {
@@ -167,6 +196,7 @@ export function createAccessClient() {
         () => api.GET('/api/v1/access/session', { signal }),
         200,
         (data) => (validSession(data) ? data : undefined),
+        true,
       )
     },
     activity(session: OwnSession, signal: AbortSignal) {

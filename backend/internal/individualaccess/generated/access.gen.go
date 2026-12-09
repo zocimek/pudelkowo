@@ -1479,8 +1479,9 @@ type LoginIndividualResponseObject interface {
 }
 
 type LoginIndividual200ResponseHeaders struct {
-	CacheControl string
-	SetCookie    string
+	CacheControl     string
+	SessionExpiresAt *time.Time
+	SetCookie        string
 }
 
 type LoginIndividual200JSONResponse struct {
@@ -1501,6 +1502,15 @@ func (response LoginIndividual200JSONResponse) VisitLoginIndividualResponse(w ht
 			return fmt.Errorf("error styling response header Cache-Control: %w", err)
 		}
 		w.Header().Set("Cache-Control", v)
+	}
+	if response.Headers.SessionExpiresAt != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Session-Expires-At", *response.Headers.SessionExpiresAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "date-time"})
+			if err != nil {
+				return fmt.Errorf("error styling response header Session-Expires-At: %w", err)
+			}
+			w.Header().Set("Session-Expires-At", v)
+		}
 	}
 	{
 		v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
@@ -1796,7 +1806,8 @@ type DiscoverOwnSessionResponseObject interface {
 }
 
 type DiscoverOwnSession200ResponseHeaders struct {
-	CacheControl string
+	CacheControl     string
+	SessionExpiresAt *time.Time
 }
 
 type DiscoverOwnSession200JSONResponse struct {
@@ -1817,6 +1828,15 @@ func (response DiscoverOwnSession200JSONResponse) VisitDiscoverOwnSessionRespons
 			return fmt.Errorf("error styling response header Cache-Control: %w", err)
 		}
 		w.Header().Set("Cache-Control", v)
+	}
+	if response.Headers.SessionExpiresAt != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Session-Expires-At", *response.Headers.SessionExpiresAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "date-time"})
+			if err != nil {
+				return fmt.Errorf("error styling response header Session-Expires-At: %w", err)
+			}
+			w.Header().Set("Session-Expires-At", v)
+		}
 	}
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)

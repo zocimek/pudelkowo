@@ -2,6 +2,7 @@ import { flushSync } from 'react-dom'
 import {
   createAccessClient,
   validSessionId,
+  type Deadline,
   type ManagementProof,
   type OwnSession,
 } from '../api/individual-access/client'
@@ -11,6 +12,15 @@ const probeKey = exitKey + '-probe'
 const channelName = 'pudelkowo-access'
 const activityInterval = 5 * 60_000
 const discoveryInterval = 60_000
+// Browsers cap one timer's delay near 24.8 days; trusted lifetimes can be longer.
+const expiryChunk = 60 * 60_000
+type Bound = Deadline & { id: string; version: string }
+function arrived(deadline: Deadline | undefined) {
+  return (
+    deadline !== undefined &&
+    (Date.now() >= deadline.wall || performance.now() >= deadline.mono)
+  )
+}
 
 type Status = 'checking' | 'guest' | 'active' | 'unavailable' | 'exiting'
 type State = {
@@ -72,6 +82,11 @@ export function createSession() {
   let context = new AbortController()
   let proofTimer: ReturnType<typeof setTimeout> | undefined
   let activityAfter = 0
+  // The known end of the current binding, replaced as a whole generation.
+  let known: Bound | null = null
+  let expiryGeneration = 0
+  let lastWall = 0
+  let lastMono = 0
   let signingIn = false
   let hidden = false
   // Counts cross-tab credential changes and exits; a login reply that
@@ -99,7 +114,132 @@ export function createSession() {
     update({ proof: null })
   }
 
+  function retire() {
+    known = null
+    expiryGeneration++
+  }
+
+  // Reads both clocks. A wall clock that moved backward or a monotonic reading
+  // that did not advance means the time since the last look cannot be trusted.
+  function overdue() {
+    if (!known) return false
+    const wall = Date.now()
+    const mono = performance.now()
+    const unverified = wall < lastWall || !(mono >= lastMono)
+    lastWall = wall
+    lastMono = mono
+    return unverified || wall >= known.wall || mono >= known.mono
+  }
+
+  function arm(bound: Bound) {
+    const generation = expiryGeneration
+    const remaining = Math.min(
+      bound.wall - Date.now(),
+      bound.mono - performance.now(),
+    )
+    setTimeout(
+      () => {
+        if (generation !== expiryGeneration) return
+        if (overdue()) expire()
+        else arm(bound)
+      },
+      Math.min(Math.max(remaining, 0), expiryChunk),
+    )
+  }
+
+  function begin(next: Bound) {
+    known = next
+    expiryGeneration++
+    lastWall = Date.now()
+    lastMono = performance.now()
+    arm(next)
+  }
+
+  // Adopts the deadline of a response for the session just applied. A new
+  // binding always replaces the old one; the same binding only moves later.
+  function adopt(next: OwnSession, deadline: Deadline | undefined) {
+    if (!deadline) {
+      retire()
+      return
+    }
+    const id = next.sessionInstanceId
+    const version = next.contextVersion
+    const current = known?.id === id && known.version === version ? known : null
+    if (current && deadline.wall <= current.wall) return
+    begin({ ...deadline, id, version })
+    if (current)
+      channel?.postMessage({
+        deadline: {
+          sessionInstanceId: id,
+          contextVersion: version,
+          wall: deadline.wall,
+        },
+      })
+  }
+
+  function adoptNotice(raw: unknown) {
+    const notice = raw as Record<string, unknown> | null | undefined
+    if (
+      !session ||
+      notice?.sessionInstanceId !== session.sessionInstanceId ||
+      notice.contextVersion !== session.contextVersion ||
+      typeof notice.wall !== 'number' ||
+      !Number.isFinite(notice.wall) ||
+      (known && notice.wall <= known.wall)
+    )
+      return
+    const { sessionInstanceId: id, contextVersion: version } = session
+    begin({
+      wall: notice.wall,
+      mono: performance.now() + (notice.wall - Date.now()),
+      id,
+      version,
+    })
+  }
+
+  // Conceal at the deadline without waiting for any request, then revalidate
+  // through the same passive discovery the other triggers use.
+  function expire() {
+    transitions++
+    cancelDiscovery()
+    setSession(null)
+    update({ status: 'checking', trusted: false })
+    if (document.visibilityState === 'visible' && navigator.onLine)
+      void revalidate(true)
+  }
+
+  function expireIfOverdue() {
+    const late = overdue()
+    if (late) expire()
+    return late
+  }
+
+  // One passive discovery after a renewing acknowledgement. It never repeats
+  // itself and adopts nothing but a later deadline for the same binding.
+  async function renew() {
+    if (!known) return
+    const bound = known
+    const signal = context.signal
+    const result = await api.discover(signal)
+    if (
+      signal.aborted ||
+      !result.ok ||
+      !result.deadline ||
+      result.value.sessionInstanceId !== bound.id ||
+      result.value.contextVersion !== bound.version
+    )
+      return
+    adopt(result.value, result.deadline)
+  }
+
   function setSession(next: OwnSession | null) {
+    if (
+      known &&
+      (!next ||
+        known.id !== next.sessionInstanceId ||
+        known.version !== next.contextVersion)
+    )
+      retire()
     if (
       session?.sessionInstanceId !== next?.sessionInstanceId ||
       session?.contextVersion !== next?.contextVersion ||
@@ -185,19 +325,19 @@ export function createSession() {
       beginExit(pendingNow, false)
       return
     }
-    if (result.ok) {
+    if (result.ok && !arrived(result.deadline)) {
       setSession(result.value)
+      adopt(result.value, result.deadline)
       update({
         status: 'active',
         trusted: result.value.trustedDevice,
         hasProfile: Boolean(result.value.profileId),
       })
     } else {
+      // A reply that outlived its own deadline is an expired session.
       setSession(null)
-      update({
-        status: result.reason === 'expired' ? 'guest' : 'unavailable',
-        trusted: false,
-      })
+      const expired = result.ok || result.reason === 'expired'
+      update({ status: expired ? 'guest' : 'unavailable', trusted: false })
     }
   }
 
@@ -211,7 +351,12 @@ export function createSession() {
 
   function start() {
     hidden = false
-    channel = new BroadcastChannel(channelName)
+    try {
+      channel = new BroadcastChannel(channelName)
+    } catch {
+      // Local expiry and revalidation still work without cross-tab notices.
+      channel = null
+    }
     function onMessage(event: MessageEvent) {
       const id: unknown = event.data?.exit
       if (typeof id === 'string' && validSessionId(id)) beginExit(id, false)
@@ -220,7 +365,7 @@ export function createSession() {
         // A newer session may exist; look for it after a pending exit ends.
         if (exit) rediscover = true
         void revalidate(true)
-      }
+      } else adoptNotice(event.data?.deadline)
     }
     function onStorage(event: StorageEvent) {
       if (
@@ -235,12 +380,14 @@ export function createSession() {
       flushSync(conceal)
     }
     function onShow(event: PageTransitionEvent) {
+      if (expireIfOverdue()) return
       if (event.persisted) {
         hidden = false
         void revalidate(true)
       }
     }
     function onFocus() {
+      if (expireIfOverdue()) return
       if (document.visibilityState === 'visible' && navigator.onLine)
         void revalidate(true)
     }
@@ -248,9 +395,10 @@ export function createSession() {
       if (session) onFocus()
     }
     function onOnline() {
+      if (expireIfOverdue()) return
       void revalidate(true)
     }
-    channel.addEventListener('message', onMessage)
+    channel?.addEventListener('message', onMessage)
     window.addEventListener('storage', onStorage)
     window.addEventListener('pagehide', onHide)
     window.addEventListener('pageshow', onShow)
@@ -317,7 +465,9 @@ export function createSession() {
         return result.ok ? 'unavailable' : result.reason
       }
       if (!result.ok) return result.reason
+      if (arrived(result.deadline)) return 'expired'
       setSession(result.value)
+      adopt(result.value, result.deadline)
       update({
         status: 'active',
         trusted: result.value.trustedDevice,
@@ -352,7 +502,9 @@ export function createSession() {
       activityAfter = Date.now() + activityInterval
       const signal = context.signal
       const result = await api.activity(session, signal)
-      if (!signal.aborted && !result.ok) privateFailure(result.reason)
+      if (signal.aborted) return
+      if (result.ok) void renew()
+      else privateFailure(result.reason)
     },
     async confirm(password: string) {
       if (!session?.profileId || state.status !== 'active') return 'expired'
@@ -363,6 +515,7 @@ export function createSession() {
         privateFailure(result.reason)
         return result.reason
       }
+      void renew()
       const remaining = Date.parse(result.value.expiresAt) - Date.now()
       if (remaining <= 0) return 'proof'
       clearProof()
@@ -380,6 +533,7 @@ export function createSession() {
         privateFailure(result.reason)
         return result.reason
       }
+      void renew()
       channel?.postMessage('changed')
       return 'success'
     },

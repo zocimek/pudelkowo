@@ -216,3 +216,68 @@ it('binds sensitive requests and activity to the current session', async () => {
   expect(exit.headers.has('x-csrf-token')).toBe(false)
   expect(await exit.text()).toBe('')
 })
+
+const served = 'Wed, 09 Dec 2026 12:00:00 GMT'
+const expiresHeader = '2026-12-09T12:30:00Z'
+
+function timed(headers: Record<string, string>) {
+  return Response.json(fixtureSession, { headers })
+}
+
+it('derives local deadlines from the request start and the response headers', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2030-01-01T00:00:00Z'))
+  const { fetch, client } = setup()
+  const start = Date.now()
+  const startMono = performance.now()
+  fetch.mockImplementation(async (req) => {
+    // Transit time and client clock skew must not move the derived deadline.
+    vi.advanceTimersByTime(5_000)
+    const headers = { 'Session-Expires-At': expiresHeader, Date: served }
+    return req.method === 'GET'
+      ? timed(headers)
+      : Response.json({ session: fixtureSession }, { headers })
+  })
+  const found = await client.discover(signal)
+  const login = await client.login(email, password, false)
+  vi.useRealTimers()
+  const remaining = 30 * 60_000 - 1000
+  expect(found).toEqual({
+    ok: true,
+    value: fixtureSession,
+    deadline: { wall: start + remaining, mono: startMono + remaining },
+  })
+  expect(login.ok && login.deadline?.wall).toBe(start + 5_000 + remaining)
+})
+
+it.each([
+  ['no deadline header', { Date: served }],
+  ['no Date header', { 'Session-Expires-At': expiresHeader }],
+  ['an invalid deadline', { 'Session-Expires-At': 'soon', Date: served }],
+  ['a lenient deadline', { 'Session-Expires-At': '2026', Date: served }],
+  [
+    'an invalid Date',
+    { 'Session-Expires-At': expiresHeader, Date: 'not a date' },
+  ],
+])('reports no deadline for %s', async (_name, headers) => {
+  const { fetch, client } = setup()
+  fetch.mockResolvedValue(timed(headers))
+  expect(await client.discover(signal)).toEqual({
+    ok: true,
+    value: fixtureSession,
+  })
+})
+
+it('reads the deadline only for login and discovery', async () => {
+  const { fetch, client } = setup()
+  fetch.mockResolvedValue(
+    new Response(null, {
+      status: 204,
+      headers: { 'Session-Expires-At': expiresHeader, Date: served },
+    }),
+  )
+  expect(await client.activity(fixtureSession, signal)).toEqual({
+    ok: true,
+    value: true,
+  })
+})

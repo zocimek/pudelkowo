@@ -49,7 +49,10 @@ function useAppRoute(enabled: boolean) {
     function onHashChange() {
       const source = window.location.hash
       const hash = scrubAccessToken(source)
-      setRoute({ hash, token: enabled ? accessToken(source) : null })
+      const token = enabled ? accessToken(source) : null
+      setRoute((previous) =>
+        previous.hash === hash && token === null ? previous : { hash, token },
+      )
       scrub(hash)
     }
     scrub(scrubAccessToken(window.location.hash))
@@ -72,10 +75,12 @@ const sectionByPage = {
 export default function App() {
   const individualAccessEnabled =
     import.meta.env.VITE_INDIVIDUAL_ACCESS === 'true' && window.isSecureContext
+  const familyAccessEnabled =
+    individualAccessEnabled && import.meta.env.VITE_FAMILY_ACCESS === 'true'
   const { hash, token } = useAppRoute(individualAccessEnabled)
   const page = pageFromHash(hash)
   const inAccess = page === 'access'
-  const [account] = useState(createSession)
+  const [account] = useState(() => createSession(familyAccessEnabled))
   const accountState = useSyncExternalStore(account.subscribe, account.getState)
   useEffect(() => {
     if (individualAccessEnabled) return account.start()
@@ -120,7 +125,7 @@ export default function App() {
       }
       profileLabel={
         accountState.status === 'active'
-          ? accountCopy[locale].account
+          ? (accountState.family?.profile?.alias ?? accountCopy[locale].account)
           : undefined
       }
       appearance={appearance}

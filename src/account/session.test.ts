@@ -57,8 +57,8 @@ const makeProof = (offset: number) => ({
   expiresAt: new Date(Date.now() + offset).toISOString(),
 })
 
-function started() {
-  const account = createSession()
+function started(family = false) {
+  const account = createSession(family)
   stop.push(account.start())
   return account
 }
@@ -393,4 +393,544 @@ it('notifies other tabs after a credential change and discovers session expiry',
   expect(Channel.current.postMessage).toHaveBeenCalledWith('changed')
   await settle()
   expect(account.getState().status).toBe('guest')
+})
+
+const { profileId: _, ...unselected } = own
+const orbit = { profileId, alias: 'Synthetic Orbit' }
+const comet = { profileId: newer, alias: 'Synthetic Comet' }
+const learner = { ...unselected, contextVersion: '2', activeProfile: orbit }
+const familyEmail = 'family@example.test'
+
+function pickerResponse(session = unselected, expiresIn = 300_000) {
+  return Response.json({
+    session,
+    managementProof: {
+      scope: 'profile-picker',
+      proof: 'synthetic-picker',
+      expiresAt: new Date(Date.now() + expiresIn).toISOString(),
+    },
+  })
+}
+
+async function familyLoginResponse(expiresIn = 300_000) {
+  return Response.json({
+    accountKind: 'family',
+    ...(await pickerResponse(unselected, expiresIn).json()),
+  })
+}
+
+function roster(profiles = [orbit]) {
+  return Response.json({ profiles })
+}
+
+async function startFamily(discover = unselected) {
+  fetch.mockResolvedValueOnce(Response.json(discover))
+  const account = started(true)
+  await settle()
+  return account
+}
+
+async function openFamily(initialProfiles = [orbit]) {
+  const account = await startFamily()
+  fetch
+    .mockResolvedValueOnce(pickerResponse())
+    .mockResolvedValueOnce(roster(initialProfiles))
+  expect(await account.confirmPicker(password)).toBe('success')
+  return account
+}
+
+const sentPaths = () => fetch.mock.calls.map(([r]) => new URL(r.url).pathname)
+const familyPath = '/api/v1/family-access/'
+const individualPath = '/api/v1/access/'
+
+it('discovers the family first and falls back after explicit absence only', async () => {
+  fetch
+    .mockResolvedValueOnce(noSession())
+    .mockResolvedValueOnce(Response.json(own))
+  const account = started(true)
+  await settle()
+  expect(sentPaths()).toEqual([
+    familyPath + 'session',
+    individualPath + 'session',
+  ])
+  expect(account.getState()).toMatchObject({ status: 'active', family: null })
+})
+
+it.each([
+  () => response(403, 'family_not_authorized'),
+  () => response(404, 'enrollment_closed'),
+  () => response(401, 'invalid_credentials'),
+  () =>
+    Response.json({ code: 'session_required', extra: true }, { status: 401 }),
+  () => new Response('broken', { status: 401 }),
+  () => Response.json({ csrfToken: 'partial' }),
+])(
+  'leaves family discovery closed without falling back on failed probe %#',
+  async (failure) => {
+    fetch.mockResolvedValueOnce(failure())
+    const account = started(true)
+    await settle()
+    expect(sentPaths()).toEqual([familyPath + 'session'])
+    expect(account.getState()).toMatchObject({
+      status: 'unavailable',
+      family: null,
+    })
+    expect(await account.confirmPicker(password)).toBe('expired')
+  },
+)
+
+it('checks pending exit again between probes', async () => {
+  const pending = deferred<Response>()
+  fetch.mockReturnValueOnce(pending.promise)
+  const account = started(true)
+  backingStorage.setItem(exitKey, own.sessionInstanceId)
+  fetch.mockResolvedValueOnce(ok())
+  pending.resolve(noSession())
+  await settle()
+  expect(sentPaths()).toEqual([
+    familyPath + 'session',
+    individualPath + 'session/logout',
+  ])
+  expect(account.getState().status).toBe('guest')
+})
+
+it('checks the same generation across both probes', async () => {
+  const old = deferred<Response>()
+  const fallback = deferred<Response>()
+  fetch.mockReturnValueOnce(old.promise)
+  const account = started(true)
+  fetch.mockResolvedValueOnce(noSession()).mockReturnValueOnce(fallback.promise)
+  const read = account.revalidate()
+  await settle()
+  expect(sentPaths()).toEqual([
+    familyPath + 'session',
+    familyPath + 'session',
+    individualPath + 'session',
+  ])
+  fetch.mockResolvedValueOnce(Response.json(learner))
+  await account.revalidate()
+  old.resolve(noSession())
+  fallback.resolve(Response.json(own))
+  await read
+  expect(fetch).toHaveBeenCalledTimes(4)
+  expect(account.getState().family).toMatchObject({
+    profile: orbit,
+    profiles: null,
+  })
+})
+
+it('does not use a successful login reply retired by a different tab', async () => {
+  const account = await startFamily()
+  const pending = deferred<Response>()
+  fetch.mockReturnValueOnce(pending.promise)
+  const login = account.login(familyEmail, password, false)
+  Channel.current.receive('changed')
+  fetch.mockResolvedValueOnce(Response.json(learner))
+  pending.resolve(await familyLoginResponse())
+  expect(await login).toBe('unavailable')
+  await settle()
+  expect(sentPaths()).toEqual([
+    familyPath + 'session',
+    familyPath + 'login',
+    familyPath + 'session',
+  ])
+  expect(account.getState().family).toMatchObject({
+    profile: orbit,
+    profiles: null,
+  })
+})
+
+it('starts a picker through explicit family login and discards an already expired proof', async () => {
+  fetch.mockResolvedValueOnce(noSession()).mockResolvedValueOnce(noSession())
+  const account = started(true)
+  await settle()
+  fetch.mockResolvedValueOnce(await familyLoginResponse(0))
+  expect(await account.login(familyEmail, password, false)).toBe('proof')
+  expect(account.getState().family).toMatchObject({
+    notice: 'proof',
+    profiles: null,
+  })
+  expect(sentPaths()).toEqual([
+    familyPath + 'session',
+    individualPath + 'session',
+    familyPath + 'login',
+  ])
+  expect(await fetch.mock.calls[2]![0].json()).toEqual({
+    email: familyEmail,
+    password,
+    trustDevice: false,
+  })
+  expect(await account.createAlias('Luna')).toBe('proof')
+  expect(await account.selectAlias(orbit.profileId)).toBe('proof')
+})
+
+it('retains the selected learner after denied confirmation or throttling', async () => {
+  const account = await startFamily(learner)
+  fetch
+    .mockResolvedValueOnce(response(401, 'invalid_credentials'))
+    .mockResolvedValueOnce(response(429, 'throttled'))
+  expect(await account.confirmPicker(password)).toBe('credentials')
+  expect(await account.confirmPicker(password)).toBe('throttled')
+  expect(account.getState().family).toMatchObject({
+    profile: orbit,
+    profiles: null,
+  })
+  expect(fetch.mock.calls[1]![0].headers.get('x-context-version')).toBe('2')
+  expect(await fetch.mock.calls[1]![0].json()).toEqual({
+    currentPassword: password,
+  })
+})
+
+it.each([
+  { ...unselected, sessionInstanceId: newer, contextVersion: '3' },
+  { ...unselected, accountId: newer, contextVersion: '3' },
+  { ...unselected, contextVersion: '2' },
+])(
+  'requires confirmation to return the same account, instance and expected next version %#',
+  async (wrongBinding) => {
+    const account = await startFamily(learner)
+    fetch
+      .mockResolvedValueOnce(pickerResponse(wrongBinding))
+      .mockResolvedValueOnce(Response.json(learner))
+    expect(await account.confirmPicker(password)).toBe('unavailable')
+    await settle()
+    expect(account.getState().family).toMatchObject({
+      profile: orbit,
+      profiles: null,
+    })
+    expect(sentPaths()).not.toContain(familyPath + 'profiles')
+  },
+)
+
+it('requires fresh proof after a same-version replacement in another tab during a list', async () => {
+  const account = await startFamily()
+  const pending = deferred<Response>()
+  fetch
+    .mockResolvedValueOnce(pickerResponse())
+    .mockReturnValueOnce(pending.promise)
+  const confirm = account.confirmPicker(password)
+  await settle()
+  expect(account.getState().family?.loading).toBe(true)
+  expect(await account.confirmPicker(password)).toBe('unavailable')
+  expect(await account.confirm(password)).toBe('unavailable')
+  await account.revalidate()
+  expect(fetch).toHaveBeenCalledTimes(3)
+  fetch.mockResolvedValueOnce(Response.json(unselected))
+  Channel.current.receive('changed')
+  await settle()
+  pending.resolve(roster([comet]))
+  expect(await confirm).toBe('changed')
+  expect(account.getState().family).toMatchObject({
+    profiles: null,
+    loading: false,
+  })
+})
+
+it('discards a pending confirmation after hiding and restores only the authorized learner', async () => {
+  const account = await startFamily(learner)
+  const waiting = deferred<Response>()
+  fetch.mockReturnValueOnce(waiting.promise)
+  const confirming = account.confirmPicker(password)
+  window.dispatchEvent(new PageTransitionEvent('pagehide'))
+  fetch.mockResolvedValueOnce(Response.json(learner))
+  dispatch('pageshow', { persisted: true })
+  waiting.resolve(pickerResponse({ ...unselected, contextVersion: '3' }))
+  expect(await confirming).toBe('changed')
+  await settle()
+  expect(account.getState().family).toMatchObject({
+    profile: orbit,
+    profiles: null,
+  })
+})
+
+it('reuses the creation key without an activity marker after mismatched proof and lost acknowledgement', async () => {
+  const account = await openFamily([])
+  expect(await account.createAlias('\u200d')).toBe('unavailable')
+  fetch.mockRejectedValueOnce(new Error('lost acknowledgement'))
+  expect(await account.createAlias('  ' + orbit.alias)).toBe('unavailable')
+  const first = fetch.mock.calls.at(-1)![0]
+  expect(first.headers.get('learner-activity')).toBe('interactive')
+  const creationKey = first.headers.get('idempotency-key')
+  expect(creationKey).toMatch(/^[a-f0-9-]{36}$/)
+  expect(await first.json()).toEqual({ alias: orbit.alias })
+  fetch.mockResolvedValueOnce(response(403, 'proof_required'))
+  expect(await account.createAlias(orbit.alias)).toBe('proof')
+  expect(account.getState().family).toMatchObject({
+    notice: 'proof',
+    profiles: null,
+  })
+  fetch
+    .mockResolvedValueOnce(pickerResponse())
+    .mockResolvedValueOnce(roster([orbit]))
+  expect(await account.confirmPicker(password)).toBe('success')
+  fetch
+    .mockResolvedValueOnce(Response.json(orbit))
+    .mockResolvedValueOnce(roster([comet, orbit]))
+  expect(await account.createAlias(orbit.alias)).toBe('success')
+  const replay = fetch.mock.calls.at(-2)![0]
+  expect(replay.headers.get('idempotency-key')).toBe(creationKey)
+  expect(replay.headers.get('learner-activity')).toBeNull()
+  expect(account.getState().family).toMatchObject({
+    profiles: [comet, orbit],
+    profile: undefined,
+  })
+})
+
+it('requires a new proof when the roster request is refused', async () => {
+  const account = await startFamily()
+  fetch
+    .mockResolvedValueOnce(pickerResponse())
+    .mockResolvedValueOnce(response(403, 'proof_required'))
+  expect(await account.confirmPicker(password)).toBe('proof')
+  expect(account.getState().family).toMatchObject({
+    notice: 'proof',
+    profiles: null,
+    loading: false,
+  })
+})
+
+it('ignores a create acknowledgement when its picker expires', async () => {
+  const account = await openFamily()
+  const delayed = deferred<Response>()
+  fetch.mockReturnValueOnce(delayed.promise)
+  const creating = account.createAlias(comet.alias)
+  expect(await account.createAlias('Another synthetic alias')).toBe(
+    'unavailable',
+  )
+  expect(await account.selectAlias(orbit.profileId)).toBe('unavailable')
+  fetch.mockImplementation(async () => Response.json(unselected))
+  await vi.advanceTimersByTimeAsync(300_000)
+  delayed.resolve(Response.json(comet))
+  expect(await creating).toBe('changed')
+  expect(account.getState().family).toMatchObject({
+    profiles: null,
+    notice: 'proof',
+  })
+  expect(backingStorage.length).toBe(0)
+})
+
+it('keeps the picker after a denied target and removes it only after explicit successful selection', async () => {
+  const account = await openFamily()
+  fetch.mockResolvedValueOnce(response(403, 'profile_denied'))
+  expect(await account.selectAlias(newer)).toBe('denied')
+  expect(account.getState().family).toMatchObject({ profiles: [orbit] })
+  fetch.mockResolvedValueOnce(Response.json(learner))
+  expect(await account.selectAlias(orbit.profileId)).toBe('success')
+  expect(account.getState().family).toMatchObject({
+    profile: orbit,
+    profiles: null,
+  })
+  expect(Channel.current.postMessage).toHaveBeenLastCalledWith('changed')
+  expect(await fetch.mock.calls.at(-1)![0].json()).toEqual({
+    profileId: orbit.profileId,
+  })
+  expect(fetch.mock.calls.at(-1)![0].headers.get('x-management-proof')).toBe(
+    'synthetic-picker',
+  )
+})
+
+it.each([
+  () => Response.json(unselected),
+  () => Response.json({ ...learner, contextVersion: '3' }),
+  () => Response.json({ ...learner, activeProfile: comet }),
+  () => response(409, 'context_changed'),
+])(
+  'recovers ambiguous or stale selection by discovering the active learner %#',
+  async (reply) => {
+    const account = await openFamily()
+    fetch
+      .mockResolvedValueOnce(reply())
+      .mockResolvedValueOnce(Response.json(learner))
+    expect(['unavailable', 'changed']).toContain(
+      await account.selectAlias(orbit.profileId),
+    )
+    await settle()
+    expect(account.getState().family).toMatchObject({
+      profile: orbit,
+      profiles: null,
+    })
+    expect(sentPaths().slice(-2)).toEqual([
+      familyPath + 'session/profile',
+      familyPath + 'session',
+    ])
+  },
+)
+
+it('never restores a stale selection response after another tab changes the session', async () => {
+  const account = await openFamily()
+  const waiting = deferred<Response>()
+  fetch.mockReturnValueOnce(waiting.promise)
+  const selecting = account.selectAlias(orbit.profileId)
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...learner, activeProfile: comet }),
+  )
+  Channel.current.receive('changed')
+  await settle()
+  waiting.resolve(Response.json(learner))
+  expect(await selecting).toBe('changed')
+  expect(account.getState().family).toMatchObject({
+    profile: comet,
+    profiles: null,
+  })
+})
+
+it('binds account security to a rediscovered empty family context, then revokes with the password again', async () => {
+  const account = await startFamily(learner)
+  fetch.mockResolvedValueOnce(response(401, 'invalid_credentials'))
+  expect(await account.confirm(password)).toBe('credentials')
+  expect(account.getState().family?.profile).toEqual(orbit)
+  fetch
+    .mockResolvedValueOnce(Response.json(makeProof(300_000)))
+    .mockResolvedValueOnce(
+      Response.json({ ...unselected, contextVersion: '3' }),
+    )
+  expect(await account.confirm(password)).toBe('success')
+  expect(account.getState().family).toMatchObject({
+    profile: undefined,
+    profiles: null,
+  })
+  expect(await account.selectAlias(orbit.profileId)).toBe('proof')
+  expect(sentPaths().slice(-2)).toEqual([
+    individualPath + 'session/management-proof',
+    familyPath + 'session',
+  ])
+  const pending = deferred<Response>()
+  fetch.mockReturnValueOnce(pending.promise)
+  const revoke = account.revoke(password)
+  expect(await account.revoke(password)).toBe('unavailable')
+  pending.resolve(ok())
+  expect(await revoke).toBe('success')
+  const req = fetch.mock.calls.at(-1)![0]
+  expect(req.headers.get('x-management-proof')).toBe('fixture-security')
+  expect(req.headers.get('x-context-version')).toBe('3')
+  expect(await req.json()).toEqual({ currentPassword: password })
+  account.dismissSecurity()
+  expect(await account.revoke(password)).toBe('proof')
+})
+
+it.each([
+  () => response(403, 'csrf_rejected'),
+  () => Response.json(learner),
+  () => Response.json({ ...unselected, contextVersion: '4' }),
+])(
+  'discards security proof without discovering the exact resulting empty context %#',
+  async (lookup) => {
+    const account = await startFamily(learner)
+    fetch
+      .mockResolvedValueOnce(Response.json(makeProof(300_000)))
+      .mockResolvedValueOnce(lookup())
+      .mockResolvedValueOnce(Response.json(learner))
+    expect(await account.confirm(password)).toBe('changed')
+    await settle()
+    expect(account.getState().proof).toBeNull()
+    expect(await account.revoke(password)).toBe('proof')
+  },
+)
+
+it('rejects a stale security confirmation when the context changes during its binding read', async () => {
+  const account = await startFamily(learner)
+  const waiting = deferred<Response>()
+  fetch
+    .mockResolvedValueOnce(Response.json(makeProof(300_000)))
+    .mockReturnValueOnce(waiting.promise)
+  const confirmation = account.confirm(password)
+  await settle()
+  fetch.mockResolvedValueOnce(Response.json(learner))
+  Channel.current.receive('changed')
+  waiting.resolve(Response.json({ ...unselected, contextVersion: '3' }))
+  expect(await confirmation).toBe('expired')
+  expect(account.getState().proof).toBeNull()
+})
+
+it('rediscoveries a possibly committed security confirmation without activating proof after transport failure', async () => {
+  const account = await startFamily(learner)
+  fetch
+    .mockRejectedValueOnce(new Error('lost response'))
+    .mockResolvedValueOnce(
+      Response.json({ ...unselected, contextVersion: '3' }),
+    )
+  expect(await account.confirm(password)).toBe('unavailable')
+  await settle()
+  expect(account.getState().family).toMatchObject({
+    profiles: null,
+    profile: undefined,
+  })
+  expect(account.getState().proof).toBeNull()
+})
+
+it('keeps an ambiguous creation key when an authorized roster refresh fails after creation', async () => {
+  const account = await openFamily([])
+  fetch
+    .mockResolvedValueOnce(Response.json(orbit))
+    .mockResolvedValueOnce(response(403, 'proof_required'))
+  expect(await account.createAlias(orbit.alias)).toBe('proof')
+  const key = fetch.mock.calls.at(-2)![0].headers.get('idempotency-key')
+  expect(account.getState().family).toMatchObject({ profiles: null })
+  fetch.mockResolvedValueOnce(pickerResponse()).mockResolvedValueOnce(roster())
+  expect(await account.confirmPicker(password)).toBe('success')
+  fetch
+    .mockResolvedValueOnce(Response.json(orbit))
+    .mockResolvedValueOnce(roster())
+  expect(await account.createAlias(orbit.alias)).toBe('success')
+  expect(fetch.mock.calls.at(-2)![0].headers.get('idempotency-key')).toBe(key)
+})
+
+it('opens an authenticated individual session with one family-aware sign-in submission', async () => {
+  fetch.mockResolvedValueOnce(noSession()).mockResolvedValueOnce(noSession())
+  const account = started(true)
+  await settle()
+  fetch.mockResolvedValueOnce(
+    Response.json({ accountKind: 'individual', session: own }),
+  )
+  expect(await account.login(email, password, true)).toBe('success')
+  expect(sentPaths()).toEqual([
+    familyPath + 'session',
+    individualPath + 'session',
+    familyPath + 'login',
+  ])
+  expect(account.getState()).toMatchObject({
+    status: 'active',
+    hasProfile: true,
+    trusted: true,
+    family: null,
+  })
+})
+
+it.each([
+  () => response(401, 'invalid_credentials'),
+  () => response(429, 'throttled'),
+  () => response(404, 'enrollment_closed'),
+  () => Response.json({ accountKind: 'other' }),
+])(
+  'never submits the password to another endpoint after unsuccessful unified sign-in %#',
+  async (makeFailure) => {
+    fetch.mockResolvedValueOnce(noSession()).mockResolvedValueOnce(noSession())
+    const account = started(true)
+    await settle()
+    fetch.mockResolvedValueOnce(makeFailure())
+    expect(await account.login(email, password, false)).not.toBe('success')
+    expect(sentPaths()).toEqual([
+      familyPath + 'session',
+      individualPath + 'session',
+      familyPath + 'login',
+    ])
+    expect(account.getState().status).toBe('guest')
+  },
+)
+
+it('restores a locked family after a guest sign-in reply arrives following pagehide and resume', async () => {
+  fetch.mockResolvedValueOnce(noSession()).mockResolvedValueOnce(noSession())
+  const account = started(true)
+  await settle()
+  const pending = deferred<Response>()
+  fetch.mockReturnValueOnce(pending.promise)
+  const login = account.login(familyEmail, password, false)
+  window.dispatchEvent(new PageTransitionEvent('pagehide'))
+  dispatch('pageshow', { persisted: true })
+  fetch.mockResolvedValueOnce(Response.json(unselected))
+  pending.resolve(await familyLoginResponse())
+  expect(await login).toBe('unavailable')
+  await settle()
+  expect(account.getState().family).toMatchObject({ profiles: null })
+  expect(sentPaths()).not.toContain(familyPath + 'profiles')
 })

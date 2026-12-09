@@ -255,12 +255,16 @@ for (const locale of ['pl', 'en'] as const) {
     const heading = (name: string) =>
       main.getByRole('heading', { name, exact: true, level: 1 })
     async function choose(label: string, option: string) {
-      await main.getByRole('combobox', { name: label }).press('Enter')
+      const select = main.getByRole('combobox', { name: label })
+      await select.press('Enter')
       await page.getByRole('option', { name: option, exact: true }).click()
+      await expect(page.getByRole('listbox', { name: label })).toHaveCount(0)
+      await expect(select).toHaveText(option)
+      await expect(select).toBeFocused()
     }
 
     await page.goto(nestedApp + '#/access')
-    await main.getByRole('link', { name: t.enroll }).click()
+    await main.getByRole('link', { name: t.enroll }).press('Enter')
     await expect(heading(t.enroll)).toBeFocused()
     await expect(main.getByRole('combobox')).toHaveCount(0)
     await field(t.email).fill(email)
@@ -271,7 +275,7 @@ for (const locale of ['pl', 'en'] as const) {
       nestedApp +
         '#/access/activate?token=synthetic-activation-proof&returnTo=%23%2Fhome',
     )
-    await expect(heading(t.activate)).toBeVisible()
+    await expect(heading(t.activate)).toBeFocused()
     expect(page.url()).not.toContain('synthetic-activation-proof')
     expect(api.actions).toEqual(['enrollment'])
     const kind = main.getByRole('combobox', { name: t.kind })
@@ -284,7 +288,8 @@ for (const locale of ['pl', 'en'] as const) {
     await page.keyboard.press('ArrowDown')
     await expect(page.getByRole('option', { name: t.family })).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(kind).toContainText(t.family)
+    await expect(page.getByRole('listbox', { name: t.kind })).toHaveCount(0)
+    await expect(kind).toHaveText(t.family)
     await expect(kind).toBeFocused()
     await field(t.newPassword).fill(password)
     await field(t.repeat).fill(password)

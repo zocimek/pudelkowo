@@ -32,6 +32,8 @@ When adding a styling channel such as an SVG icon, seed a literal through its pr
 
 When an external keyboard test drives a Storybook disclosure, start from a static closed story. Its interactive Playground runs its own play function and can toggle the same element while Playwright is checking native Enter and Space.
 
+For a keyboard test of Select's initial focus, reach it without a preceding pointer click. WebKit can deliver pointer movement with zero displacement when a popup opens under the cursor and highlight the option under it.
+
 For a domain-specific story, compare the rendered final effect with a hand-derived trace for that instruction. When a keyboard action removes its own control, verify the next active element after React commits both the removal and its recovery.
 
 When a content spec precedes its first public release, trace the populated browser acceptance build and the empty production build separately. Assign cross-release checks to the story that first consumes historical revisions.

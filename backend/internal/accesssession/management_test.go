@@ -132,7 +132,7 @@ func TestRequestRejections(t *testing.T) {
 		{"/login", `{"email":"","password":"test"}`, false, "", "", 400},
 		{"/login", `{"email":"e @example.test","password":"test"}`, false, "", "", 400},
 		{"/login", `{"email":"e@example.test","password":"one","trustDevice":null}`, false, "", "", 400},
-		{"/session", "", false, "Learner-Activity", "automatic", 400},
+		{"/session", "", false, "Learner-Activity", "automatic", 401},
 		{"/session", "", false, "", "", 401},
 		{"/session", "", false, "Cookie", cookieName + "=" + strings.Repeat("!", 43), 401},
 		{"/session/activity", "", false, "", "", 400},

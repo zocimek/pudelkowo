@@ -1,5 +1,7 @@
 # Lessons
 
+When one live region reports both a pending request and its acknowledgement, hold the fixture response while asserting the pending text. Release it and assert the expected completion text directly for each input. A status snapshot can capture either phase.
+
 For prototype account forms, try typing an unfamiliar fictional address from a blank form. Follow it through activation and explicit sign-in. Sample identities should help the reviewer fill the same editable fields.
 
 When adding a standalone browser fixture, run Playwright with the checkout-owned QA URL and confirm that it selects only shared tests and starts no local preview. Exercise the fixture separately with the QA URL unset.
@@ -60,3 +62,5 @@ Before publishing a versioned API, run its compatibility gate against known next
 For shared-device Back QA, record trusted `pageshow.persisted` before claiming a BFCache restore. On macOS, full Chromium restored the saved document after removing Playwright's disabling flag, while the headless shell reloaded it. Restart the checkout-owned database between full synthetic-account suites because they share the normal mail rate limit.
 
 For browser logout retry, recover the service without firing an online event. Deliver the peer notice before its storage event to verify that the warning updates when durability is confirmed.
+
+When a request header can renew idle time, send it to session discovery just before expiry and verify that the stored activity timestamp and original deadline hold.

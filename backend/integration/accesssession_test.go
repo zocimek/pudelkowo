@@ -242,16 +242,23 @@ func (f *accessSessionFixture) activity(t *testing.T) {
 	}
 
 	f.advance(29*time.Minute + 59*time.Second)
-	reply := f.request("/session", "", client, passive, nil)
-	accessSessionStatus(t, reply, 200, "")
-	var own api.OwnSession
-	requireOK(t, "decode passive discovery", json.Unmarshal(reply.Body.Bytes(), &own))
-	if !reflect.DeepEqual(own, passive.Session) || strings.Contains(reply.Body.String(), "managementProof") {
-		t.Fatal("passive session discovery returned unexpected private data")
+	interactive := map[string]string{"Learner-Activity": "interactive"}
+	for _, headers := range []map[string]string{nil, interactive, {"Learner-Activity": "automatic"}} {
+		reply := f.request("/session", "", client, passive, headers)
+		accessSessionStatus(t, reply, 200, "")
+		var own api.OwnSession
+		requireOK(t, "decode passive discovery", json.Unmarshal(reply.Body.Bytes(), &own))
+		if !reflect.DeepEqual(own, passive.Session) || strings.Contains(reply.Body.String(), "managementProof") {
+			t.Fatal("passive session discovery returned unexpected private data")
+		}
+		if got := f.times(t, passive); !got.last.Equal(got.issued) {
+			t.Fatal("session discovery advanced idle activity")
+		}
 	}
-	accessSessionStatus(t, f.request("/session", "", client, absolute, map[string]string{"Learner-Activity": "interactive"}), 200, "")
-	if !f.times(t, passive).last.Equal(f.clock().Add(-29*time.Minute-59*time.Second)) || !f.times(t, absolute).last.Equal(f.clock()) {
-		t.Fatal("passive and interactive reads did not maintain distinct idle behavior")
+	password := accessSessionBody(t, map[string]string{"currentPassword": sessionQAPassword})
+	accessSessionStatus(t, f.request("/session/management-proof", password, client, absolute, interactive), 200, "")
+	if !f.times(t, absolute).last.Equal(f.clock()) {
+		t.Fatal("interactive password confirmation did not advance idle activity")
 	}
 	accessSessionStatus(t, f.request("/session/activity", "", client, active, map[string]string{"X-CSRF-Token": "incorrect"}), 403, "csrf_rejected")
 	accessSessionStatus(t, f.request("/session/activity", "", client, active, map[string]string{"X-Context-Version": "2"}), 409, "context_changed")
@@ -293,7 +300,8 @@ CREATE TRIGGER count_session_signal_write AFTER UPDATE OF last_signal_at ON pude
 		t.Fatalf("unexpected activity and deadline state: %+v", got)
 	}
 	f.advance(time.Second)
-	accessSessionStatus(t, f.request("/session", "", client, passive, nil), 401, "session_required")
+	accessSessionStatus(t, f.request("/session", "", client, passive, interactive), 401, "session_required")
+	accessSessionStatus(t, f.request("/session", "", client, absolute, nil), 200, "")
 	accessSessionStatus(t, f.request("/session/activity", "", client, passive, nil), 401, "session_required")
 	f.advance(4*time.Minute + 58*time.Second)
 	accessSessionStatus(t, f.request("/session/activity", "", client, active, nil), 204, "")
@@ -307,7 +315,7 @@ CREATE TRIGGER count_session_signal_write AFTER UPDATE OF last_signal_at ON pude
 		t.Fatal("signal at five minutes did not advance idle")
 	}
 	f.advance(-time.Second)
-	accessSessionStatus(t, f.request("/session", "", client, active, map[string]string{"Learner-Activity": "interactive"}), 200, "")
+	accessSessionStatus(t, f.request("/session/management-proof", password, client, active, interactive), 200, "")
 	if !f.times(t, active).last.Equal(signaled) {
 		t.Fatal("activity moved backwards with the service clock")
 	}

@@ -5,8 +5,9 @@ const en = {
   checking: 'Checking your session…',
   retry: 'Try again',
   email: 'Email address',
-  qaEmail: 'Use a test address ending in .test.',
-  emailBounds: 'Enter a valid test email address ending in .test.',
+  qaEmail: 'Use a test address such as learner+qa@example.test.',
+  emailBounds:
+    'Enter a .test address of up to 254 characters. Before @, use up to 64 characters. Use letters A–Z, digits, underscores, plus signs or hyphens, with single dots between groups. After @, use labels of 1–63 letters A–Z, digits or hyphens, each starting and ending with a letter or digit.',
   password: 'Password',
   newPassword: 'New password',
   repeatPassword: 'Repeat new password',
@@ -74,8 +75,9 @@ export const accountCopy = {
     checking: 'Sprawdzanie sesji…',
     retry: 'Spróbuj ponownie',
     email: 'Adres e-mail',
-    qaEmail: 'Użyj adresu testowego z końcówką .test.',
-    emailBounds: 'Wpisz poprawny testowy adres e-mail z końcówką .test.',
+    qaEmail: 'Użyj adresu testowego, np. learner+qa@example.test.',
+    emailBounds:
+      'Wpisz adres z końcówką .test o długości do 254 znaków. Przed @ użyj do 64 znaków. Dozwolone są litery A–Z, cyfry, podkreślenia, plusy i łączniki, z pojedynczymi kropkami między grupami. Po @ użyj członów o długości 1–63 znaków z liter A–Z, cyfr lub łączników. Każdy człon zacznij i zakończ literą lub cyfrą.',
     password: 'Hasło',
     newPassword: 'Nowe hasło',
     repeatPassword: 'Powtórz nowe hasło',

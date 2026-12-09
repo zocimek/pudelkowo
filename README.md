@@ -273,6 +273,8 @@ To roll back the baseline, stop QA and development from each checkout that owns 
 
 ### Run the checkout-owned QA environment
 
+For `--accounts` QA, follow the [standalone Playwright command and hands-on synthetic account walkthrough](.ai/specs/capabilities/account-sessions-and-profile-isolation.md#verify-synthetic-account-access).
+
 Use the repository launchers from the checkout root. The first launch can install dependencies and build the frontend, API and migration operator. QA applies the [selected revision](backend/db/local-target) with the same operator as development before starting the API. To verify reuse, run the launcher again and confirm that the descriptor still reports the same run ID and URLs. The launcher reuses a healthy environment when its build, settings and freshness still match. The launchers print the descriptor path and web URL. Inspect the descriptor for the loopback web and API URLs, API readiness path, and PostgreSQL host and port. Its runtime database URL contains a password variable reference. The disposable runtime credential lives in the ignored file identified by `credentialsFile`. Keep that file and the ownership records private.
 
 ```sh

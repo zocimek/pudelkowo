@@ -210,10 +210,6 @@ func (h *Handler) LoginIndividual(c *echo.Context, params api.LoginIndividualPar
 }
 
 func (h *Handler) DiscoverOwnSession(c *echo.Context) error {
-	active, valid := interactive(c.Request())
-	if !valid {
-		return badRequest.send(c)
-	}
 	cookie := requestCookie(c.Request())
 	if cookie == "" {
 		return unauthenticated.send(c)
@@ -223,14 +219,8 @@ func (h *Handler) DiscoverOwnSession(c *echo.Context) error {
 		if err != nil {
 			return response{}, err
 		}
-		now := h.now()
-		if !h.live(s, now) {
+		if !h.live(s, h.now()) {
 			return unauthenticated, nil
-		}
-		if active {
-			if err := advanceActivity(ctx, tx, s, now, false); err != nil {
-				return response{}, err
-			}
 		}
 		return response{status: http.StatusOK, body: s.privateContext(cookie)}, nil
 	})

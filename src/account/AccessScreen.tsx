@@ -17,17 +17,10 @@ import type {
   EmailAction,
 } from '../api/individual-access/client'
 import { canTrustDevice, type Session } from './session'
+import { normalizeQaEmail } from './qaEmail'
 
 type Copy = typeof accountCopy.en
 type Outcome = AccessFailure | 'success'
-
-function qaEmail(value: string) {
-  const email = value.replace(/^ +| +$/g, '')
-  return email.length <= 254 &&
-    /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9.-]+\.test$/i.test(email)
-    ? email.toLowerCase()
-    : null
-}
 
 function validCurrentPassword(value: string) {
   // Each Unicode code point occupies at most four UTF-8 bytes.
@@ -40,12 +33,14 @@ function ActionForm({
   t,
   action,
   success,
+  noValidate,
   children,
 }: {
   label: string
   t: Copy
   action: (signal: AbortSignal) => Promise<Outcome> | undefined
   success?: string
+  noValidate?: boolean
   children: ReactNode
 }) {
   const request = useRef<AbortController | null>(null)
@@ -74,6 +69,7 @@ function ActionForm({
       className="grid gap-lab-subgroup"
       onSubmit={(event) => void submit(event)}
       aria-busy={busy}
+      noValidate={noValidate}
     >
       {children}
       <div>
@@ -102,8 +98,9 @@ function EmailForm({
     <ActionForm
       label={t.send}
       t={t}
+      noValidate
       action={(signal) => {
-        const address = qaEmail(email)
+        const address = normalizeQaEmail(email)
         if (!address) {
           setInvalidEmail(true)
           return
@@ -117,7 +114,8 @@ function EmailForm({
       <TextField
         label={t.email}
         name="email"
-        type="email"
+        type="text"
+        inputMode="email"
         autoComplete="email"
         required
         value={email}
@@ -221,14 +219,15 @@ function LoginForm({
     <ActionForm
       label={label}
       t={t}
+      noValidate
       action={() => {
-        if (!validCurrentPassword(password)) {
-          setInvalid(true)
-          return
-        }
-        const address = qaEmail(email)
+        const address = normalizeQaEmail(email)
         if (!address) {
           setInvalidEmail(true)
+          return
+        }
+        if (!validCurrentPassword(password)) {
+          setInvalid(true)
           return
         }
         setPassword('')
@@ -238,7 +237,8 @@ function LoginForm({
       <TextField
         label={t.email}
         name="email"
-        type="email"
+        type="text"
+        inputMode="email"
         autoComplete="username"
         required
         value={email}

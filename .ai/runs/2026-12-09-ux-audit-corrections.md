@@ -64,9 +64,17 @@ Status: in-progress
 
 - **Scope:**
   - The s02 question remounts per owner, so a restored guest attempt shows its correction.
-  - The s02 status is keyed by locale, so a language change is not announced as feedback.
+  - The s02 status is keyed by locale, so changing language replaces the status node and shows the translated correction (speech unmeasured).
   - The Storybook repeated-Enter test observes the clear and refill.
 - **Verification:**
   - `npm run check`, `npm run build` and prototype `tsc` pass.
   - The nine verify scripts pass; the implementer confirmed the new owner assertion fails without the key.
 - **Next:** Codex Astra round 5, then PR.
+
+## 2026-12-09 · Independent review approved
+
+- **Codex Astra round 5** (`-m gpt-6.2-astra`) approved 3850cde. It verified all round 4 fixes and found no new regressions.
+- **Follow-up checks:**
+  - Screen-reader speech for rejection, success and language switch.
+  - WebKit Tab from Lesson success.
+- **Next:** open the PR for owner review; header profile follow-up after #67 merges.

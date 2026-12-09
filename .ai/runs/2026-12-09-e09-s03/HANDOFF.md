@@ -30,4 +30,11 @@ Opus requested an executable individual-only rollback path at `1a4d366`. Sol is 
 
 ## Follow-up verification
 
-The dual-shell static suite at `db4e5fb` passed 57/57. The checkout launcher at `4336bae` passed the real individual-only rollback smoke with family-compatible routes still mounted. Chromium observed the original sign-in and discovery routes and no family requests from the shell. The keyboard fixture at `a424a02` passed 72 repeated activation and handoff journeys across three engines. Alias validation, monotonic picker timing and concealment before focus revalidation at `56939f3` passed frontend checks, 48 static E2E cases and 257 Storybook cases. These corrections are integrated at `8c54967`. Verify the combined checkout, publish the results in PR #65 and obtain a fresh Opus verdict before owner QA.
+| Correction | Pre-integration task commit | Integrated commit | Pre-integration verification |
+| --- | --- | --- | --- |
+| Dual-shell static coverage | `db4e5fb` | `88db890` | 57/57 static E2E cases |
+| Checkout rollback launcher | `4336bae` | `7ecde42` | Chromium used the original sign-in and discovery routes while the family API stayed mounted |
+| Keyboard and focus fixture | `a424a02` | `c30ed61` | 72 repeated activation and handoff journeys across three engines |
+| Alias validation, monotonic picker timing and concealment before focus revalidation | `56939f3` | `8c54967` | Frontend checks, 48 static E2E cases and 257 Storybook cases passed |
+
+The combined acceptance run at `ff438940b4af3cc18887c3548ec2298c916c7967b30f011de6f091bf4da814a8` passed the live family and individual suites, the Chromium rollback smoke, and the public and dual-shell gate. The [capability verification steps](../../specs/capabilities/account-sessions-and-profile-isolation.md#verify-synthetic-account-access) record the exact automated results. Manual owner acceptance remains pending.

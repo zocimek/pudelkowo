@@ -308,13 +308,14 @@ The build type-checks the source and writes static assets to `dist/`. Relative a
 
 ### Prepare a clean checkout for validation
 
-Use the Node version in [.nvmrc](.nvmrc) and the Go version in [backend/go.mod](backend/go.mod). Run from the checkout root.
+Use the Node version in [.nvmrc](.nvmrc) and the Go version in [backend/go.mod](backend/go.mod). Run from the checkout root with access to the repository's `origin` remote so the database check can fetch its pinned PostgreSQL fixture.
 
 ```sh
 npm ci
 npm run audit:dependencies
 npx playwright install chromium firefox webkit
 npm run install:api:tools
+node tools/db-checks/check.mjs --fetch-baseline
 ```
 
 On Linux CI, pass `--with-deps` to the same Playwright install command. The OpenAPI fixture reuses the installed Chromium. For fixture-only work, `npx playwright install chromium` is sufficient. On macOS Codex with the seatbelt sandbox, obtain native browser approval before launching browser checks.

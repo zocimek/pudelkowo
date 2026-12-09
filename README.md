@@ -300,7 +300,14 @@ npm run qa:env:up -- --accounts
 npm run qa:env -- status
 ```
 
-To verify session expiry in about two minutes, add `--session-idle <seconds>` (an integer from 60 to 1800) to `npm run qa:env:up -- --accounts`. This shortens the untrusted idle window for this checkout-owned environment only, records it as `sessionIdleSeconds` in the descriptor and restarts the service when it changes. Then run `npx playwright test -c tests/qa/session-expiry.config.ts`.
+To verify session expiry in about two minutes, add `--session-idle <seconds>` (an integer from 60 to 1800) to `npm run qa:env:up -- --accounts`. This shortens the untrusted idle window for this checkout-owned environment only, records it as `sessionIdleSeconds` in the descriptor and restarts the service when it changes. Then run `npx playwright test -c tests/qa/session-expiry.config.ts`. For example:
+
+```sh
+npm run qa:env:up -- --accounts --session-idle 120
+npx playwright test -c tests/qa/session-expiry.config.ts
+```
+
+The live test needs a window of at most 180 seconds and skips itself otherwise; its three cases share one window, so it takes about three minutes.
 
 Open `baseUrl` from the descriptor in a fresh Chromium session for this run. Pass the printed public-key pin to the browser provider so it accepts the run's certificate without changing system trust. Use a unique session name because browser cookies are scoped by host and can be shared across ports within a session.
 

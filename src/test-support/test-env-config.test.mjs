@@ -320,6 +320,13 @@ describe('QA lifecycle input decisions', () => {
     )
   })
 
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    'rejects the inherited object property %j as an up flag',
+    (flag) => {
+      expect(() => readUpOptions([flag])).toThrow('Usage:')
+    },
+  )
+
   it('lets operators extend lock wait for a slow cold build', () => {
     expect(readLockWaitSeconds({})).toBe(300)
     expect(readLockWaitSeconds({ TEST_ENV_LOCK_WAIT_SECONDS: '900' })).toBe(900)

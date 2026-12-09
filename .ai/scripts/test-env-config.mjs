@@ -127,7 +127,10 @@ export function readUpOptions(flags) {
   const seen = new Set()
   for (let index = 0; index < flags.length; index++) {
     const flag = flags[index]
-    if (seen.has(flag) || (!(flag in booleans) && flag !== '--session-idle'))
+    if (
+      seen.has(flag) ||
+      (!Object.hasOwn(booleans, flag) && flag !== '--session-idle')
+    )
       throw new Error(usage)
     seen.add(flag)
     if (flag === '--session-idle') {

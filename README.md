@@ -289,13 +289,35 @@ The individual-access rate limit records login attempts under the `account` dime
 
 If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry the launcher or run teardown. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting.
 
+### Run synthetic account QA
+
+Ensure OpenSSL is on PATH and use the checkout-owned database and HTTPS preview. This mode enables account entry and routes relative account API requests through the same browser origin to Go.
+
+```sh
+sh .ai/scripts/test-env-up.sh --accounts
+sh .ai/scripts/test-env-status.sh
+```
+
+Open `baseUrl` from the descriptor in a fresh Chromium session for this run. Pass the printed public-key pin to the browser provider so it accepts the run's certificate without changing system trust. Use a unique session name because browser cookies are scoped by host and can be shared across ports within a session.
+
+```sh
+qa_url=$(node -p "require('./.ai/qa/test-env.json').baseUrl")
+qa_pin=$(node -p "require('./.ai/qa/test-env.json').tls.spki")
+qa_browser=$(node -p "require('./.ai/qa/test-env.json').browser.command")
+qa_session=$(node -p "'qa-' + require('./.ai/qa/test-env.json').runId")
+AGENT_BROWSER_ARGS="--ignore-certificate-errors-spki-list=$qa_pin" \
+  "$qa_browser" --session "$qa_session" open "$qa_url"
+```
+
+Use the same `--accounts` flag on a repeat launch to reuse a healthy account run. Starting in the other mode replaces the active QA run in that checkout. If status is `unavailable`, run startup again to recover the checkout environment. The account QA session limits for an opted-in trusted device are one hour idle and 24 hours absolute. Use a fresh browser session after replacing the run so it picks up the new certificate and starts with an empty cookie jar.
+
 ### Read synthetic account mail during QA
 
-The [Go test-mail spool](backend/internal/testmail/spool.go) is ready for explicit QA wiring by the account handlers. Once wired, request enrollment or a password reset in your checkout's QA browser with a synthetic address such as `learner@classroom.test`.
+Use a fresh fictional `.test` address for each run, such as `learner-01@classroom.test`. After requesting enrollment or a password reset, read mail locally from the descriptor's `mailbox` directory. The QA service delivers directly to this directory.
 
-1. From the same checkout, run `ls -t .ai/qa/test-mail` to list completed messages. The directory uses owner-only access, so read it as the local user running the QA service.
-2. Open the newest `.json` file for your address in a local editor. Check the recipient and subject, then open the link from the message body in your QA browser. Keep mailbox contents out of logs, screenshots, and reports.
-3. After the QA service stops, delete that run's message files and any hidden `.pending-*` files from the same directory. Deleting a message also removes its delivery retry record.
+1. Run `ls -t .ai/qa/test-mail` and open the newest `.json` file for your address in a local editor.
+2. Open the link in the same QA browser session. Its origin should match the descriptor. Complete the form, then sign in explicitly. Keep proofs and credentials out of logs, screenshots, and reports.
+3. Close the browser session with `"$qa_browser" --session "$qa_session" close`, then run `sh .ai/scripts/test-env-down.sh`. This removes the run's database and TLS files. Delete only the messages and any hidden `.pending-*` files from your run after it stops. Deleting a message also removes its delivery retry record.
 
 ## Build and verify
 

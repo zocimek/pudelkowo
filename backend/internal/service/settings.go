@@ -14,6 +14,7 @@ type environment func(string) (string, bool)
 
 type settings struct {
 	address         string
+	access          accessSettings
 	pool            *pgxpool.Config
 	pingTimeout     time.Duration
 	shutdownTimeout time.Duration
@@ -28,6 +29,11 @@ func readSettings(lookup environment) (settings, error) {
 		return settings{}, errors.New("HTTP_ADDR must be an IP address with a nonzero port")
 	}
 
+	access, err := readAccessSettings(lookup, socket, qaLifeline)
+	if err != nil {
+		return settings{}, err
+	}
+
 	databaseURL, _ := lookup("DATABASE_URL")
 	parsed, err := url.Parse(databaseURL)
 	if err != nil || (parsed.Scheme != "postgres" && parsed.Scheme != "postgresql") ||
@@ -37,6 +43,9 @@ func readSettings(lookup environment) (settings, error) {
 	pool, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return settings{}, invalidDatabaseURL()
+	}
+	if access.origin != "" && (pool.ConnConfig.Host != "127.0.0.1" || len(pool.ConnConfig.Fallbacks) != 0) {
+		return settings{}, errors.New("DATABASE_URL must use a single IPv4 loopback endpoint for account QA")
 	}
 
 	maxConnections, err := strconv.ParseInt(valueOrDefault(lookup, "DB_MAX_CONNS", "4"), 10, 32)
@@ -57,7 +66,7 @@ func readSettings(lookup environment) (settings, error) {
 	pool.MinIdleConns = 0
 	pool.ConnConfig.ConnectTimeout = pingTimeout
 
-	return settings{address: address, pool: pool, pingTimeout: pingTimeout, shutdownTimeout: shutdownTimeout}, nil
+	return settings{address: address, access: access, pool: pool, pingTimeout: pingTimeout, shutdownTimeout: shutdownTimeout}, nil
 }
 
 func valueOrDefault(lookup environment, name, fallback string) string {

@@ -14,7 +14,7 @@ Source: [Accepted Accounts, Profiles & Application Shell](../../specs/2026-12-07
 | 1     | FAM-1              | Additive family contract and compatible migration                     | inline | done   | 7dbd2a0 |
 | 2     | FAM-2              | Family activation, creation, selection, re-confirmation and isolation | inline | done   | 1a4d366 |
 | 3     | FAM-3              | Accessible PL/EN family UI, synthetic QA and end-to-end evidence      | inline | done   | 8dffe4c |
-| 3     | FAM-3-review-fix   | Proof expiry boundary tests for Opus findings 1 and 2                 | inline | done   | a6ca1b9 |
+| 3     | FAM-3-review-fix   | Proof expiry tests (finding 1), focus note (finding 2)                | inline | done   | a6ca1b9 |
 | 3     | FAM-3-review-fix-2 | Wall-clock jump coverage and focus note for Codex sol findings        | inline | done   | d261846 |
 
 ## Acceptance

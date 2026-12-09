@@ -11,3 +11,5 @@
 2026-12-09: Codex `gpt-6.2-sol` approved `8dffe4c..a6ca1b9` with two minor findings. The previous entry's "tests for minor findings 1 and 2" was imprecise: the tests cover finding 1 and the HANDOFF update covers finding 2. Step FAM-3-review-fix-2 adds a wall-clock jump to the delayed-discovery tests and corrects the passive-resume focus description.
 
 2026-12-09: Final gate recorded in [final-gate-checks.md](final-gate-checks.md) at `d261846`. Local checks passed; e2e, Storybook, `check:go` and `check:api` rely on exact-head CI because the sandbox cannot run them. All Tasks rows are done. Owner QA and separate merge approval after #64 remain.
+
+2026-12-09: Codex `gpt-6.2-sol` round 2 approved `a6ca1b9..8eb5e86` with two minor documentation findings. Clarification of the previous entry: the passing CI jobs ran at `a6ca1b9`; CI for `8eb5e86` and later heads must be checked separately. The PLAN row for FAM-3-review-fix now attributes finding 1 to the tests and finding 2 to the focus note.

@@ -304,13 +304,14 @@ func TestLearnerEndpoints(t *testing.T) {
 		failedWrite   int
 	}{
 		{"passive discovery", "/session", joinedRow(s), "", "", 200, 0, 0},
-		{"interactive own read", "/session", joinedRow(s), "Learner-Activity", "interactive", 200, 1, 0},
-		{"activity store failure", "/session", joinedRow(s), "Learner-Activity", "interactive", 503, 1, 1},
+		{"discovery ignores interactive marker", "/session", joinedRow(s), "Learner-Activity", "interactive", 200, 0, 0},
+		{"discovery ignores unknown marker", "/session", joinedRow(s), "Learner-Activity", "automatic", 200, 0, 0},
 		{"read failure", "/session", row{errFixture}, "", "", 503, 0, 0},
 		{"unknown session", "/session", absent, "", "", 401, 0, 0},
 		{"idle boundary", "/session", joinedRow(expired), "", "", 401, 0, 0},
 		{"future issuance", "/session", joinedRow(future), "", "", 401, 0, 0},
 		{"activity", "/session/activity", joinedRow(s), "", "", 204, 1, 0},
+		{"activity store failure", "/session/activity", joinedRow(s), "", "", 503, 1, 1},
 		{"activity data unavailable", "/session/activity", row{errFixture}, "", "", 503, 0, 0},
 		{"activity throttled", "/session/activity", joinedRow(recent), "", "", 204, 0, 0},
 		{"activity stale context", "/session/activity", joinedRow(s), "X-Context-Version", "2", 409, 0, 0},

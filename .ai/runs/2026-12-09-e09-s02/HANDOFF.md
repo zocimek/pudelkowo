@@ -1,17 +1,22 @@
 # E09-S02 handoff
 
-Updated 2026-12-09 by `om-auto-continue-pr-loop` run `pr64-continue-99eb478a85114c92889f7d60c81a3e2b`, which took over [PR #64](https://github.com/zocimek/pudelkowo/pull/64) from run `astra-31-5d059ffc2404467a8fd929b5a23a7ab8` after the owner confirmed Astra had stopped. Earlier history is in Git (`git log -p -- .ai/runs/2026-12-09-e09-s02/HANDOFF.md`) and in NOTIFY.
+Updated 2026-12-09 by `om-auto-continue-pr-loop` run `claude-pr64-fc7ecae89c894bf88ec9143464e97253` (Claude Opus 5.5 coordinating, Sonnet and Haiku implementing). Earlier history is in Git and in NOTIFY.
 
 ## State
 
-- Branch `review/e09-s02`. ACC-1 to ACC-2.4 are implemented. At `96886e0` exact-head CI passed and Opus approved.
-- The independent GPT sol review (`gpt-6.2-sol` through `codex exec`) requested changes on client session races. Commits `6ecf1d0`, `a12e5b9`, `b15dcca`, `307125b` and `caa5c00` resolve every verified client finding from four review rounds except one, each with a regression test that fails without its fix. GPT sol verified the first four; `caa5c00` (acknowledged-exit set) passed every local gate but has not yet had an independent re-review. Results are in [final-gate-checks.md](final-gate-checks.md).
-- **Open blocker, owner decision:** `ACC-2.4-expiry`. An open account screen is concealed only when the next 60 s discovery completes, not at the service idle/absolute deadline. A complete fix adds the deadlines to `OwnSession`, which changes the approved contract blob. GPT sol confirmed that no client-only fix satisfies the spec and that escalation is the right disposition. The finding stays a major under `CODE_REVIEW.md`.
-- Recorded minor, not fixed: QA reset acknowledgement timing depends on the synchronous local spool write. The spool is QA-only and loopback-gated; public recovery must decouple delivery first.
-- Recorded nit, not fixed: `backend/go.mod` lists `github.com/google/uuid` as indirect although `accesssession` imports it. It was not changed because `go mod tidy` could not be verified offline.
+- Branch `review/e09-s02`, complete. All Phase 2 rows in PLAN are done.
+- **ACC-2.4-expiry.** The owner chose a single server-computed effective deadline.
+  - The service sends it in the `Session-Expires-At` response header on login and discovery. Response bodies are unchanged, so older and strict v1 clients keep working.
+  - The shell conceals the account view at a conservative local deadline, then revalidates through the existing path. Before revalidating, it also conceals on wake, on a backward clock jump, or when elapsed time is unverifiable.
+  - Timers are scoped to one binding and one generation, so an old timer never conceals a renewed or new session. Renewal is adopted through one passive discovery or the session channel.
+- **Spec and contract.** Revised in `.ai/specs/2026-12-07-accounts-profiles-application-shell.md`, the capability Delta and `contracts/individual-access/v1/openapi.yaml`. Astra approved them at `f039ed5` after three rounds.
+- **Implementation and review fixes.** Astra reviewed five rounds and approved at `9f6a9cc`. The fixes also corrected the previously unreviewed `caa5c00`, which now records superseded exit acknowledgements. See [checkpoint-acc-2.4-expiry.md](checkpoint-acc-2.4-expiry.md).
+- **QA-only window.** `npm run qa:env:up -- --accounts --session-idle <60..1800>` shortens untrusted idle only in the loopback account-QA mode. Production stays at 30 minutes. The live `tests/qa/session-expiry.spec.ts` covers the owner's three cases and passed at 60 s and 120 s.
+- **Main merged** in `c3a7057` (QA npm entry points from #69).
+- **QA status.** The stale `qa` label from `96886e0` was replaced with `review`. `needs-qa` stays, and owner QA is required on the current HEAD.
 
 ## Next
 
-1. Owner decides `ACC-2.4-expiry`: add deadlines to the contract (spec revision plus re-review), or accept the bounded window in this slice with a recorded reason.
-2. Then a fresh exact-head review, owner QA on the new head (`needs-qa`) and a separate merge decision.
-3. Stacked PRs #65 and #66 target this branch. `src/account/session.ts` changed here, so rebase or merge them onto the new head before their QA.
+1. Owner QA, following the browser path posted on PR #64.
+2. A separate owner merge decision for the current HEAD, keeping the order #64 → #65 → #67.
+3. Then sync #65 and #67 onto the merged base. `src/account/session.ts` changed here, so both need their own re-verification before QA.

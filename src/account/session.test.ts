@@ -898,29 +898,177 @@ it('does not use a successful login reply retired by a different tab', async () 
   })
 })
 
-it('starts a picker through explicit family login and discards an already expired proof', async () => {
+it('accepts a picker when the device is ahead of the service and honors a subsequent server denial', async () => {
   fetch.mockResolvedValueOnce(noSession()).mockResolvedValueOnce(noSession())
   const account = started(true)
   await settle()
-  fetch.mockResolvedValueOnce(await familyLoginResponse(0))
-  expect(await account.login(familyEmail, password, false)).toBe('proof')
-  expect(account.getState().family).toMatchObject({
-    notice: 'proof',
-    profiles: null,
-  })
+  fetch
+    .mockResolvedValueOnce(await familyLoginResponse(-600_000))
+    .mockResolvedValueOnce(roster())
+  expect(await account.login(familyEmail, password, false)).toBe('success')
+  expect(account.getState().family?.profiles).toEqual([orbit])
   expect(sentPaths()).toEqual([
     familyPath + 'session',
     individualPath + 'session',
     familyPath + 'login',
+    familyPath + 'profiles',
   ])
   expect(await fetch.mock.calls[2]![0].json()).toEqual({
     email: familyEmail,
     password,
     trustDevice: false,
   })
+  fetch.mockResolvedValueOnce(response(403, 'proof_required'))
   expect(await account.createAlias('Luna')).toBe('proof')
+  expect(account.getState().family).toMatchObject({
+    notice: 'proof',
+    profiles: null,
+  })
   expect(await account.selectAlias(orbit.profileId)).toBe('proof')
 })
+
+it.each(['focus', 'visibilitychange', 'popstate'])(
+  'conceals family data immediately on %s and restores only the authorized learner',
+  async (event) => {
+    const account = await startFamily(learner)
+    const reply = deferred<Response>()
+    fetch.mockReturnValueOnce(reply.promise)
+    const target = event === 'visibilitychange' ? document : window
+    target.dispatchEvent(new Event(event))
+    expect(account.getState().status).toBe('checking')
+    await account.activity(trustedInput)
+    reply.resolve(
+      Response.json({ ...learner, contextVersion: '4', activeProfile: comet }),
+    )
+    await settle()
+    expect(account.getState()).toMatchObject({
+      status: 'active',
+      family: { profile: comet, profiles: null },
+    })
+  },
+)
+
+it('waits for an in-flight creation before checking the cookie and picker authority', async () => {
+  const account = await openFamily()
+  const creation = deferred<Response>()
+  const discovery = deferred<Response>()
+  fetch
+    .mockReturnValueOnce(creation.promise)
+    .mockResolvedValueOnce(roster([orbit, comet]))
+    .mockReturnValueOnce(discovery.promise)
+    .mockResolvedValueOnce(roster([orbit, comet]))
+  const write = account.createAlias(comet.alias)
+  dispatch('focus')
+  expect(account.getState().status).toBe('checking')
+  expect(await account.createAlias('Another alias')).toBe('proof')
+  expect(await account.selectAlias(orbit.profileId)).toBe('proof')
+  expect(sentPaths().at(-1)).toBe(familyPath + 'profiles')
+
+  creation.resolve(Response.json(comet))
+  expect(await write).toBe('success')
+  await settle()
+  expect(account.getState().status).toBe('checking')
+  expect(sentPaths().at(-1)).toBe(familyPath + 'session')
+  discovery.resolve(Response.json(unselected))
+  await settle()
+  expect(account.getState()).toMatchObject({
+    status: 'active',
+    family: { profiles: [orbit, comet] },
+  })
+  expect(fetch.mock.calls.at(-1)![0].headers.get('learner-activity')).toBeNull()
+})
+
+it('keeps a just-selected learner concealed until the queued discovery finishes', async () => {
+  const account = await openFamily()
+  const selection = deferred<Response>()
+  const discovery = deferred<Response>()
+  fetch
+    .mockReturnValueOnce(selection.promise)
+    .mockReturnValueOnce(discovery.promise)
+  const selecting = account.selectAlias(orbit.profileId)
+  dispatch('focus')
+  selection.resolve(Response.json(learner))
+  expect(await selecting).toBe('success')
+  expect(account.getState().status).toBe('checking')
+  discovery.resolve(Response.json(learner))
+  await settle()
+  expect(account.getState()).toMatchObject({
+    status: 'active',
+    family: { profile: orbit, profiles: null },
+  })
+})
+
+it('uses the recovery lookup for an ambiguous confirmation while concealed', async () => {
+  const account = await startFamily(learner)
+  const confirmation = deferred<Response>()
+  fetch
+    .mockReturnValueOnce(confirmation.promise)
+    .mockResolvedValueOnce(Response.json(learner))
+  const confirming = account.confirmPicker(password)
+  dispatch('focus')
+  confirmation.resolve(response(503, 'unavailable'))
+  expect(await confirming).toBe('unavailable')
+  await settle()
+  expect(account.getState().status).toBe('active')
+  expect(sentPaths()).toEqual([
+    familyPath + 'session',
+    familyPath + 'session/picker-proof',
+    familyPath + 'session',
+  ])
+})
+
+it.each([
+  [403, 'proof_required'],
+  [409, 'context_changed'],
+])(
+  'retires concealed picker authority when the server responds %s',
+  async (status, code) => {
+    const account = await openFamily()
+    fetch
+      .mockResolvedValueOnce(Response.json(unselected))
+      .mockResolvedValueOnce(response(status, code))
+      .mockResolvedValueOnce(Response.json(learner))
+    dispatch('focus')
+    await settle()
+    expect(account.getState()).toMatchObject({
+      status: 'active',
+      family: {
+        profiles: null,
+        profile: status === 409 ? orbit : undefined,
+        notice: status === 409 ? null : 'proof',
+      },
+    })
+    expect(await account.selectAlias(orbit.profileId)).toBe('proof')
+  },
+)
+
+it.each(['exit', 'changed'])(
+  'ignores a pending roster on %s',
+  async (retirement) => {
+    const account = await openFamily()
+    const listing = deferred<Response>()
+    fetch
+      .mockResolvedValueOnce(Response.json(unselected))
+      .mockReturnValueOnce(listing.promise)
+    dispatch('popstate')
+    await settle()
+    expect(account.getState().status).toBe('checking')
+    if (retirement === 'exit') {
+      backingStorage.setItem(exitKey, unselected.sessionInstanceId)
+      fetch.mockResolvedValueOnce(ok())
+    } else {
+      fetch.mockResolvedValueOnce(Response.json(learner))
+      Channel.current.receive('changed')
+    }
+    listing.resolve(roster([comet]))
+    await settle()
+    expect(account.getState()).toMatchObject(
+      retirement === 'exit'
+        ? { status: 'guest', family: null }
+        : { status: 'active', family: { profile: orbit, profiles: null } },
+    )
+  },
+)
 
 it('retains the selected learner after denied confirmation or throttling', async () => {
   const account = await startFamily(learner)
@@ -1057,7 +1205,10 @@ it('ignores a create acknowledgement when its picker expires', async () => {
   )
   expect(await account.selectAlias(orbit.profileId)).toBe('unavailable')
   fetch.mockImplementation(async () => Response.json(unselected))
-  await vi.advanceTimersByTimeAsync(300_000)
+  vi.setSystemTime(Date.now() - 3_600_000)
+  await vi.advanceTimersByTimeAsync(299_999)
+  expect(account.getState().family?.profiles).toEqual([orbit])
+  await vi.advanceTimersByTimeAsync(1)
   delayed.resolve(Response.json(comet))
   expect(await creating).toBe('changed')
   expect(account.getState().family).toMatchObject({
@@ -1439,4 +1590,36 @@ it('retires the active learner preference binding before notifying aborted work 
   logout.resolve(ok())
   await settle()
   expect(account.preferenceContext()).toBeNull()
+})
+
+it('drops queued picker revalidation when a peer exits during a concealed creation', async () => {
+  const account = await openFamily()
+  const creation = deferred<Response>()
+  const logout = deferred<Response>()
+  fetch
+    .mockReturnValueOnce(creation.promise)
+    .mockReturnValueOnce(logout.promise)
+
+  const creating = account.createAlias(comet.alias)
+  dispatch('focus')
+  expect(account.getState().status).toBe('checking')
+
+  backingStorage.setItem(`${exitKey}:${id}`, 'pending')
+  Channel.current.receive({ exit: id })
+  expect(account.getState()).toMatchObject({ status: 'exiting', family: null })
+
+  creation.resolve(Response.json(comet))
+  expect(await creating).toBe('changed')
+  expect(sentPaths()).toEqual([
+    familyPath + 'session',
+    familyPath + 'session/picker-proof',
+    familyPath + 'profiles',
+    familyPath + 'profiles',
+    individualPath + 'session/logout',
+  ])
+
+  logout.resolve(ok())
+  await settle()
+  expect(account.getState()).toMatchObject({ status: 'guest', family: null })
+  expect(fetch).toHaveBeenCalledTimes(5)
 })

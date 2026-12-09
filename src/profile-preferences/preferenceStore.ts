@@ -11,6 +11,7 @@ export type ActivePreferenceContext = {
 
 export type PreferenceSession = {
   subscribe(listener: () => void): () => void
+  // Concealing discovery withholds the binding until the session is confirmed.
   preferenceContext(): ActivePreferenceContext | null
   rediscoverPreferences(): void
 }

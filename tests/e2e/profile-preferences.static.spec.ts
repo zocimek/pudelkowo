@@ -18,7 +18,11 @@ const comet: Profile = {
 }
 const profiles = [orbit, comet]
 
-async function fixture(context: BrowserContext, orbitLocale?: Locale) {
+async function fixture(
+  context: BrowserContext,
+  orbitLocale?: Locale,
+  kind: 'individual' | 'family' = 'family',
+) {
   const values = new Map([
     [orbit.profileId, orbitLocale],
     [comet.profileId, 'en' as const],
@@ -30,6 +34,8 @@ async function fixture(context: BrowserContext, orbitLocale?: Locale) {
   let nextSave: 'fail' | 'delay-commit' | 'delay-ack' | undefined
   let delayed: ReturnType<typeof delay> | undefined
   let logout: ReturnType<typeof delay> | undefined
+  let nextDiscovery: ReturnType<typeof delay> | undefined
+  let nextRead: ReturnType<typeof delay> | undefined
   const activities: Array<[string, string | undefined]> = []
   const decisions: string[] = []
   const versionHeader = () => String(version)
@@ -63,9 +69,16 @@ async function fixture(context: BrowserContext, orbitLocale?: Locale) {
     expect(search).toBe('')
     if (action === 'session') {
       expect(headers['learner-activity']).toBeUndefined()
-      return family && signedIn
-        ? respond(200, session())
-        : problem(401, 'session_required')
+      if (!signedIn || family !== (kind === 'family'))
+        return problem(401, 'session_required')
+      const hold = nextDiscovery
+      nextDiscovery = undefined
+      hold?.started.resolve()
+      if (hold) await hold.release.promise
+      return respond(
+        200,
+        family ? session() : { ...session(), profileId: orbit.profileId },
+      )
     }
     expect(headers['x-session-instance']).toBe(sessionId)
     if (action === 'session/logout') {
@@ -99,8 +112,16 @@ async function fixture(context: BrowserContext, orbitLocale?: Locale) {
         }
         if (!active || !signedIn) return await problem(401, 'session_required')
         expect(headers['x-csrf-token']).toBe(csrf())
-        if (method === 'GET')
+        if (method === 'GET') {
+          const heldRead = nextRead
+          nextRead = undefined
+          if (heldRead) {
+            heldRead.started.resolve()
+            await heldRead.release.promise
+            return await problem(503, 'synthetic_future_problem')
+          }
           return await respond(200, { locale: values.get(active.profileId) })
+        }
         if (mode === 'fail')
           return await problem(503, 'synthetic_future_problem')
 
@@ -155,6 +176,14 @@ async function fixture(context: BrowserContext, orbitLocale?: Locale) {
       logout = delay()
       return logout
     },
+    delayNextDiscovery() {
+      nextDiscovery = delay()
+      return nextDiscovery
+    },
+    delayNextFailedRead() {
+      nextRead = delay()
+      return nextRead
+    },
     failNextSave: () => {
       nextSave = 'fail'
     },
@@ -178,6 +207,58 @@ const headerChoice = (page: Page, locale: string) =>
   page.getByRole('banner').getByRole('button', { name: locale, exact: true })
 const activeLearner = (page: Page, alias: string) =>
   page.getByRole('heading', { name: alias, level: 1 })
+
+for (const kind of ['individual', 'family'] as const) {
+  test(`uses guest language through ${kind} focus discovery and a failed preference read`, async ({
+    context,
+    page,
+  }) => {
+    const api = await fixture(context, 'en', kind)
+    await page.goto(nestedApp + '#/access')
+    await expect(language(page)).toHaveAttribute('lang', 'en')
+    const profileSettings = page
+      .locator('summary')
+      .filter({ hasText: /^(Profile language|Język profilu)$/ })
+    await expect(profileSettings).toBeVisible()
+    const discovery = api.delayNextDiscovery()
+    const read = api.delayNextFailedRead()
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    try {
+      await discovery.started.promise
+      await expect(language(page)).toHaveAttribute('lang', 'pl')
+      await expect(profileSettings).toHaveCount(0)
+      await headerChoice(page, 'EN').press('Enter')
+      await expect(language(page)).toHaveAttribute('lang', 'en')
+      await headerChoice(page, 'PL').press('Enter')
+      await expect(language(page)).toHaveAttribute('lang', 'pl')
+      expect(api.activities).toEqual([['GET', undefined]])
+
+      discovery.release.resolve()
+      await read.started.promise
+      await expect(profileSettings).toBeVisible()
+      await expect(language(page)).toHaveAttribute('lang', 'pl')
+
+      read.release.resolve()
+      await expect(page.getByRole('alert')).toBeVisible()
+      await expect(language(page)).toHaveAttribute('lang', 'pl')
+      await page
+        .getByRole('button', { name: 'Spróbuj ponownie' })
+        .press('Enter')
+      await expect(language(page)).toHaveAttribute('lang', 'en')
+      expect(api.activities).toEqual([
+        ['GET', undefined],
+        ['GET', undefined],
+        ['GET', undefined],
+      ])
+      expect(
+        await page.evaluate(() => localStorage.getItem('pudelkowo-language')),
+      ).toBe('pl')
+    } finally {
+      discovery.release.resolve()
+      read.release.resolve()
+    }
+  })
+}
 
 async function switchLearner(page: Page, locale: Locale, alias: string) {
   const [change, current, open] =

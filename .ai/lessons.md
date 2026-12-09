@@ -1,5 +1,7 @@
 # Lessons
 
+When testing focus revalidation of a profile preference, hold session discovery and the subsequent preference read separately. Assert the guest locale at both boundaries, then release a failed read and confirm the old locale stays concealed until a successful retry.
+
 When one live region reports both a pending request and its acknowledgement, hold the fixture response while asserting the pending text. Release it and assert the expected completion text directly for each input. A status snapshot can capture either phase.
 
 For prototype account forms, try typing an unfamiliar fictional address from a blank form. Follow it through activation and explicit sign-in. Sample identities should help the reviewer fill the same editable fields.
@@ -31,6 +33,8 @@ When the catalog introduces a theme before the production shell migrates, test t
 When adding a styling channel such as an SVG icon, seed a literal through its props and a DOM write, then test the guard at its normal entry point. For scaled SVGs verify the stroke on the drawn geometry. Exercise the baseline on the second feature-branch push with a matching added row to expose an incorrect previous-tip comparison.
 
 When an external keyboard test drives a Storybook disclosure, start from a static closed story. Its interactive Playground runs its own play function and can toggle the same element while Playwright is checking native Enter and Space.
+
+For a keyboard test of Select's initial focus, reach it without a preceding pointer click. WebKit can deliver pointer movement with zero displacement when a popup opens under the cursor and highlight the option under it.
 
 For a domain-specific story, compare the rendered final effect with a hand-derived trace for that instruction. When a keyboard action removes its own control, verify the next active element after React commits both the removal and its recovery.
 
@@ -76,3 +80,5 @@ When adding a live region to a shared screen, test an existing action while the 
 When the checkout preview enables family access, run the legacy individual browser journey from enrollment. The family-aware shell uses the shared enrollment link and defaults the activation form to Individual.
 
 For a signed-in browser fixture, initialize the guest language before opening the app. Clicking the language toolbar after session discovery can save a profile preference and announce feedback alongside the action under test.
+
+When a concealed picker stays mounted, give it and the account controls distinct React keys. Exercise the transition after a roster loads and check that one picker and one security trigger remain.

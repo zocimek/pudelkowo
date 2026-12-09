@@ -782,6 +782,75 @@ it('restores a locked family, hides the roster after proof denial and keeps gues
   ).toBeDefined()
 })
 
+it('removes private picker controls while checking on Back and restores an authorized draft', async () => {
+  const fetch = openAccess('#/access', true, true)
+  fetch.mockResolvedValueOnce(Response.json(familySession))
+  fireEvent(window, new Event('focus'))
+  await screen.findByText(
+    'Confirm the family password to see learner profiles.',
+  )
+  input('Current password', testPassword)
+  const roster = () => Response.json({ profiles: [familyProfile] })
+  fetch.mockResolvedValueOnce(signedPicker()).mockResolvedValueOnce(roster())
+  submit('Open the family picker')
+  await screen.findByRole('combobox', { name: 'Choose a learner' })
+  choose('Choose a learner', familyProfile.alias)
+  input('Learner alias', 'Unsubmitted synthetic draft')
+  fireEvent.keyDown(
+    screen.getByRole('combobox', { name: 'Choose a learner' }),
+    {
+      key: 'Enter',
+    },
+  )
+  expect(
+    screen.getByRole('option', { name: familyProfile.alias }),
+  ).toBeDefined()
+
+  const discovery = deferred<Response>()
+  const listing = deferred<Response>()
+  fetch
+    .mockReturnValueOnce(discovery.promise)
+    .mockReturnValueOnce(listing.promise)
+  fireEvent(window, new Event('popstate'))
+  expect(screen.queryByText(familyProfile.alias)).toBeNull()
+  expect(screen.queryByLabelText('Learner alias')).toBeNull()
+  expect(screen.queryByRole('listbox')).toBeNull()
+  await act(async () => discovery.resolve(Response.json(familySession)))
+  expect(screen.queryByLabelText('Learner alias')).toBeNull()
+  await act(async () => listing.resolve(roster()))
+  expect(
+    (screen.getByLabelText('Learner alias') as HTMLInputElement).value,
+  ).toBe('Unsubmitted synthetic draft')
+  expect(
+    screen.getByRole('combobox', { name: 'Choose a learner' }).textContent,
+  ).toContain(familyProfile.alias)
+
+  fetch.mockResolvedValueOnce(
+    Response.json({
+      ...familySession,
+      sessionInstanceId: '30000000-0000-4000-8000-000000000004',
+    }),
+  )
+  fireEvent(window, new Event('focus'))
+  await screen.findByText(
+    'Confirm the family password to see learner profiles.',
+  )
+  fetch
+    .mockResolvedValueOnce(
+      signedPicker({
+        ...familySession,
+        sessionInstanceId: '30000000-0000-4000-8000-000000000004',
+      }),
+    )
+    .mockResolvedValueOnce(roster())
+  input('Current password', testPassword)
+  submit('Open the family picker')
+  await screen.findByLabelText('Learner alias')
+  expect(
+    (screen.getByLabelText('Learner alias') as HTMLInputElement).value,
+  ).toBe('')
+})
+
 it('requires fresh own-account security proof, then returns to the locked family picker', async () => {
   const fetch = openAccess('#/access', true, true)
   fetch.mockResolvedValueOnce(
@@ -948,14 +1017,17 @@ it('rediscovers the session before reading a replacement profile after a context
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-it('conceals the previous language during discovery and restores it if the same profile read fails', async () => {
+it('uses guest language until a current profile read succeeds after focus', async () => {
   vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
   vi.stubGlobal('isSecureContext', true)
   const discovery = deferred<Response>()
   const read = deferred<Response>()
+  const retry = deferred<Response>()
   let discoverCount = 0
   let readCount = 0
+  const activity: Array<string | null> = []
   vi.stubGlobal('fetch', async (request: Request) => {
+    activity.push(request.headers.get('learner-activity'))
     if (request.url.endsWith('/session')) {
       discoverCount++
       if (discoverCount === 1) return Response.json(individualSession)
@@ -963,7 +1035,7 @@ it('conceals the previous language during discovery and restores it if the same 
     }
     readCount++
     if (readCount === 1) return Response.json({ locale: 'en' })
-    return read.promise
+    return readCount === 2 ? read.promise : retry.promise
   })
   navigate('#/home')
   render(<App />)
@@ -971,12 +1043,22 @@ it('conceals the previous language during discovery and restores it if the same 
   fireEvent(window, new Event('focus'))
   expect(document.documentElement.lang).toBe('pl')
   fireEvent.click(screen.getByRole('button', { name: 'EN' }))
-  expect(localStorage.getItem('pudelkowo-language')).toBeNull()
+  expect(document.documentElement.lang).toBe('en')
+  expect(localStorage.getItem('pudelkowo-language')).toBe('en')
+  fireEvent.click(screen.getByRole('button', { name: 'PL' }))
+  expect(localStorage.getItem('pudelkowo-language')).toBe('pl')
+  expect(readCount).toBe(1)
 
-  discovery.resolve(Response.json(individualSession))
-  await waitFor(() => expect(document.documentElement.lang).toBe('en'))
+  await act(async () => discovery.resolve(Response.json(individualSession)))
+  expect(document.documentElement.lang).toBe('pl')
   expect(readCount).toBe(2)
   read.resolve(Response.json({ code: 'unavailable' }, { status: 503 }))
-  await screen.findByText('Could not load the profile language.')
+  await screen.findByRole('alert')
+  expect(document.documentElement.lang).toBe('pl')
+  expect(readCount).toBe(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+  expect(document.documentElement.lang).toBe('pl')
+  await act(async () => retry.resolve(Response.json({ locale: 'en' })))
   expect(document.documentElement.lang).toBe('en')
+  expect(activity).toEqual([null, null, null, null, null])
 })

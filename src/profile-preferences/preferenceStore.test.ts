@@ -58,7 +58,7 @@ function fixture() {
           }
     notify()
   }
-  return { store, client, publish, stop, source }
+  return { store, client, publish, stop, source, notify: () => notify() }
 }
 
 it('reads passively when a profile arrives and when the same context is rediscovered', async () => {
@@ -126,6 +126,38 @@ it('supersedes a passive read on settings open and refuses a late read after a s
   })
   store.save('en', true)
   expect(client.save).toHaveBeenCalledTimes(1)
+})
+
+it('clears the confirmed language and ignores a late read across same-context revalidation', async () => {
+  const { store, client, publish, notify } = fixture()
+  const old = deferred<PreferenceResult>()
+  const current = deferred<PreferenceResult>()
+  client.read
+    .mockResolvedValueOnce(confirmed('en'))
+    .mockReturnValueOnce(old.promise)
+    .mockReturnValueOnce(current.promise)
+  publish('1')
+  await Promise.resolve()
+  expect(store.getSnapshot()?.locale).toBe('en')
+  notify()
+  expect(client.read).toHaveBeenCalledTimes(1)
+
+  store.open(true)
+  publish(null, true)
+  expect(store.getSnapshot()).toBeNull()
+  expect(client.read.mock.calls[1]![1].signal.aborted).toBe(true)
+  publish('1', true)
+  expect(store.getSnapshot()?.locale).toBeUndefined()
+  current.resolve(unavailable)
+  await current.promise
+  old.resolve(confirmed('en'))
+  await old.promise
+  notify()
+  expect(store.getSnapshot()).toEqual({
+    feedback: { status: 'failed', operation: { kind: 'read' } },
+  })
+  expect(client.read).toHaveBeenCalledTimes(3)
+  expect(client.read.mock.calls[2]![1].interactive).toBe(false)
 })
 
 it('keeps the previous language when saving fails and retries the current edit passively', async () => {

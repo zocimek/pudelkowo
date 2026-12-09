@@ -20,15 +20,18 @@ type Result<T> = { ok: true; value: T } | { ok: false; reason: FamilyFailure }
 const request = { 'X-Access-Request': 'same-origin' } as const
 const interactive = { 'Learner-Activity': 'interactive' } as const
 
-export function canonicalAlias(alias: string) {
-  const name = alias.replace(/^ +| +$/g, '')
+function boundedAlias(alias: string) {
   if (
     [...alias].length > 40 ||
-    /[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/u.test(alias) ||
-    !/[\p{L}\p{N}\p{P}\p{S}]/u.test(name)
+    /[\p{Cc}\p{Cf}\p{Cs}]|(?! )\p{White_Space}/u.test(alias)
   )
     return undefined
-  return name
+  return alias.replace(/^ +| +$/g, '')
+}
+
+export function canonicalAlias(alias: string) {
+  const name = boundedAlias(alias)
+  if (name && /[\p{L}\p{N}\p{P}\p{S}]/u.test(name)) return name
 }
 
 function profile(data: unknown): data is AliasProfile {
@@ -37,7 +40,8 @@ function profile(data: unknown): data is AliasProfile {
     typeof value?.profileId === 'string' &&
     validSessionId(value.profileId) &&
     typeof value.alias === 'string' &&
-    canonicalAlias(value.alias) === value.alias
+    value.alias !== '' &&
+    boundedAlias(value.alias) === value.alias
   )
 }
 

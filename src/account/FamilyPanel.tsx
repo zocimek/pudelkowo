@@ -14,16 +14,19 @@ function Picker({
   locale,
   profiles,
   account,
+  concealed,
 }: {
   locale: Locale
   profiles: AliasProfile[]
   account: Session
+  concealed: boolean
 }) {
   const t = familyCopy[locale]
   const common = accountCopy[locale]
   const [alias, setAlias] = useState('')
   const [invalid, setInvalid] = useState(false)
   const [choice, setChoice] = useState('')
+  if (concealed) return null
   return (
     <>
       {profiles.length ? (
@@ -55,14 +58,14 @@ function Picker({
         t={common}
         failure={t.failure}
         success={t.added}
-        action={(signal) => {
+        action={() => {
           const value = canonicalAlias(alias)
           if (!value) {
             setInvalid(true)
             return
           }
           return account.createAlias(value).then((outcome) => {
-            if (!signal.aborted && outcome === 'success') setAlias('')
+            if (outcome === 'success') setAlias('')
             return outcome
           })
         }}
@@ -91,12 +94,14 @@ export function FamilyPanel({
   account,
   guestHref,
   elevated,
+  concealed,
 }: {
   locale: Locale
   view: NonNullable<ReturnType<Session['getState']>['family']>
   account: Session
   guestHref: string
   elevated: boolean
+  concealed: boolean
 }) {
   const t = familyCopy[locale]
   const common = accountCopy[locale]
@@ -108,14 +113,16 @@ export function FamilyPanel({
     ) as HTMLInputElement | null
 
   return (
-    <div ref={panel} className="grid gap-learning">
-      {view.notice && <p role="alert">{t.failure[view.notice]}</p>}
-      {view.profile && (
+    <div ref={panel} className="grid gap-learning" hidden={concealed}>
+      {!concealed && view.notice && (
+        <p role="alert">{t.failure[view.notice]}</p>
+      )}
+      {!concealed && view.profile && (
         <div>
           <a href={guestHref}>{t.resume}</a>
         </div>
       )}
-      {elevated ? (
+      {concealed ? null : elevated ? (
         <>
           <p>{common.revokeHint}</p>
           <PasswordForm
@@ -175,9 +182,7 @@ export function FamilyPanel({
         </>
       ) : view.loading ? (
         <p role="status">{t.loading}</p>
-      ) : view.profiles ? (
-        <Picker locale={locale} profiles={view.profiles} account={account} />
-      ) : (
+      ) : !view.profiles ? (
         <>
           <p>{t.locked}</p>
           <PasswordForm
@@ -188,8 +193,16 @@ export function FamilyPanel({
             action={account.confirmPicker}
           />
         </>
+      ) : null}
+      {!elevated && prompt !== 'security' && view.profiles && (
+        <Picker
+          locale={locale}
+          profiles={view.profiles}
+          account={account}
+          concealed={concealed}
+        />
       )}
-      {!elevated && prompt !== 'security' && !view.loading && (
+      {!concealed && !elevated && prompt !== 'security' && !view.loading && (
         <div>
           <Confirmation
             title={t.securityQuestion}

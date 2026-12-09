@@ -330,18 +330,20 @@ export function AccessScreen({
             {completed === 'activate' ? t.activated : t.resetDone}
           </p>
         )}
+      {mode === 'signin' && state.family && (
+        <FamilyPanel
+          key={state.family.contextKey}
+          locale={locale}
+          view={state.family}
+          account={account}
+          elevated={Boolean(state.proof)}
+          guestHref={guestHref}
+          concealed={!active}
+        />
+      )}
       {active ? (
         <div key={state.contextGeneration} className="grid gap-learning">
-          {familyActive ? (
-            <FamilyPanel
-              key={familyActive.profile?.profileId ?? 'picker'}
-              locale={locale}
-              view={familyActive}
-              account={account}
-              elevated={Boolean(state.proof)}
-              guestHref={guestHref}
-            />
-          ) : (
+          {!familyActive && (
             <>
               <p>
                 {!state.hasProfile

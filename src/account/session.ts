@@ -18,10 +18,12 @@ const exitKey = 'pudelkowo-pending-logout'
 const probeKey = exitKey + '-probe'
 const channelName = 'pudelkowo-access'
 const activityInterval = 5 * 60_000
+const pickerLifetime = 5 * 60_000
 const discoveryInterval = 60_000
 
 type Status = 'checking' | 'guest' | 'active' | 'unavailable' | 'exiting'
 type FamilyView = {
+  contextKey: string
   profile: AliasProfile | undefined
   profiles: AliasProfile[] | null
   loading: boolean
@@ -32,6 +34,15 @@ type BoundSession = OwnSession & { family?: FamilySession }
 
 function familyBinding(family: FamilySession): BoundSession {
   return { ...family, profileId: family.activeProfile?.profileId, family }
+}
+
+function sameContext(previous: BoundSession | null, next: BoundSession | null) {
+  return (
+    previous?.sessionInstanceId === next?.sessionInstanceId &&
+    previous?.contextVersion === next?.contextVersion &&
+    previous?.accountId === next?.accountId &&
+    previous?.profileId === next?.profileId
+  )
 }
 
 type State = {
@@ -100,6 +111,7 @@ export function createSession(familyEnabled = false) {
   let activityAfter = 0
   let signingIn = false
   let hidden = false
+  let familyResumePending = false
 
   function update(patch: Partial<State>) {
     state = { ...state, ...patch }
@@ -130,11 +142,7 @@ export function createSession(familyEnabled = false) {
     next: BoundSession | null,
     preserveCreationIntent = false,
   ) {
-    const changed =
-      session?.sessionInstanceId !== next?.sessionInstanceId ||
-      session?.contextVersion !== next?.contextVersion ||
-      session?.accountId !== next?.accountId ||
-      session?.profileId !== next?.profileId
+    const changed = !sameContext(session, next)
     if (changed || !next) {
       context.abort()
       context = new AbortController()
@@ -154,6 +162,12 @@ export function createSession(familyEnabled = false) {
       const current = changed ? null : state.family
       update({
         family: {
+          contextKey: [
+            next.sessionInstanceId,
+            next.accountId,
+            next.contextVersion,
+            next.profileId,
+          ].join(':'),
           profile: next.family.activeProfile,
           profiles: current?.profiles ?? null,
           loading: current?.loading ?? false,
@@ -166,7 +180,7 @@ export function createSession(familyEnabled = false) {
   function publishSession(next: BoundSession) {
     setSession(next)
     update({
-      status: 'active',
+      status: familyResumePending ? 'checking' : 'active',
       trusted: next.trustedDevice,
       hasProfile: Boolean(next.profileId),
     })
@@ -204,6 +218,7 @@ export function createSession(familyEnabled = false) {
   }
 
   function beginExit(id: string, announce: boolean) {
+    familyResumePending = false
     cancelDiscovery()
     setSession(null)
     exit = id
@@ -219,10 +234,17 @@ export function createSession(familyEnabled = false) {
       beginExit(pending, false)
       return
     }
+    if (conceal && session?.family) {
+      familyResumePending = true
+      update({ status: 'checking' })
+    }
     if (signingIn || familyRequest) return
     cancelDiscovery()
     const read = new AbortController()
     discovery = read
+    const resume =
+      familyResumePending || (state.status === 'checking' && session?.family)
+    familyResumePending = false
     if (conceal) update({ status: 'checking' })
     const family = familyApi && (await familyApi.discover(read.signal))
     if (read.signal.aborted) return
@@ -238,12 +260,31 @@ export function createSession(familyEnabled = false) {
           : family
         : await api.discover(read.signal)
     if (read.signal.aborted) return
-    discovery = null
     const pendingNow = pendingExit()
     if (pendingNow) {
       beginExit(pendingNow, false)
       return
     }
+    if (resume && result.ok && picker && sameContext(session, result.value)) {
+      const roster = await familyApi!.list(picker, read.signal)
+      if (read.signal.aborted) return
+      const pendingAfterRoster = pendingExit()
+      if (pendingAfterRoster) {
+        beginExit(pendingAfterRoster, false)
+        return
+      }
+      if (!roster.ok) {
+        clearPicker(roster.reason)
+        if (roster.reason === 'expired' || roster.reason === 'changed') {
+          setSession(null)
+          void revalidate(true)
+          return
+        }
+      } else {
+        update({ family: { ...state.family!, profiles: roster.value } })
+      }
+    }
+    discovery = null
     if (result.ok) {
       publishSession(result.value)
     } else {
@@ -257,6 +298,7 @@ export function createSession(familyEnabled = false) {
 
   function conceal() {
     hidden = true
+    familyResumePending = false
     cancelDiscovery()
     setSession(null)
     update({ status: 'checking', trusted: false })
@@ -272,7 +314,10 @@ export function createSession(familyEnabled = false) {
         if (familyApi) {
           cancelDiscovery()
           // Also retire proof and in-flight work when the server version is unchanged.
-          setSession(null, true)
+          flushSync(() => {
+            update({ status: 'checking' })
+            setSession(null, true)
+          })
         }
         void revalidate(true)
       }
@@ -296,8 +341,9 @@ export function createSession(familyEnabled = false) {
       }
     }
     function onFocus() {
-      if (document.visibilityState === 'visible' && navigator.onLine)
-        void revalidate(!session?.family)
+      if (document.visibilityState !== 'visible') return
+      if (session?.family) flushSync(() => void revalidate(true))
+      else if (navigator.onLine) void revalidate(true)
     }
     function onHistory() {
       if (session) onFocus()
@@ -352,6 +398,18 @@ export function createSession(familyEnabled = false) {
     return familyRequest
   }
 
+  function resumeAfterRequest() {
+    if (familyResumePending)
+      queueMicrotask(() => {
+        if (familyResumePending) void revalidate(true)
+      })
+  }
+
+  function finishFamilyRequest() {
+    familyRequest = null
+    resumeAfterRequest()
+  }
+
   function nextContext(
     next: FamilySession,
     previous: FamilySession,
@@ -370,23 +428,18 @@ export function createSession(familyEnabled = false) {
     clearPicker()
     publishSession(familyBinding(access.session))
     channel?.postMessage('changed')
-    const remaining = Date.parse(access.managementProof.expiresAt) - Date.now()
-    if (remaining <= 0) {
-      clearPicker('proof')
-      return 'proof'
-    }
     picker = access
-    pickerTimer = setTimeout(
-      () => {
-        cancelFamilyRequest()
-        clearPicker('proof')
-        // Selection may have succeeded before its response was interrupted.
-        void revalidate()
-      },
-      Math.min(remaining, activityInterval),
-    )
+    // The timer is relative to receipt. Only the server knows the actual deadline.
+    pickerTimer = setTimeout(() => {
+      cancelDiscovery()
+      cancelFamilyRequest()
+      clearPicker('proof')
+      // Selection may have succeeded before its response was interrupted.
+      void revalidate(state.status === 'checking')
+    }, pickerLifetime)
     update({
       family: {
+        ...state.family!,
         profile: undefined,
         profiles: null,
         loading: true,
@@ -399,7 +452,7 @@ export function createSession(familyEnabled = false) {
   async function readPicker(access: PickerAccess, controller: AbortController) {
     const result = await familyApi!.list(access, controller.signal)
     if (controller.signal.aborted) return 'changed'
-    familyRequest = null
+    finishFamilyRequest()
     if (!result.ok) {
       clearPicker(result.reason)
       privateFailure(result.reason)
@@ -407,6 +460,7 @@ export function createSession(familyEnabled = false) {
     }
     update({
       family: {
+        ...state.family!,
         profile: undefined,
         profiles: result.value,
         loading: false,
@@ -438,6 +492,7 @@ export function createSession(familyEnabled = false) {
         ? await familyApi.login(email, password, trustDevice)
         : await api.login(email, password, trustDevice)
       signingIn = false
+      resumeAfterRequest()
       if (hidden) return 'unavailable'
       if (current.aborted) {
         void revalidate(true)
@@ -459,7 +514,7 @@ export function createSession(familyEnabled = false) {
       if (!controller) return 'unavailable'
       const result = await familyApi.confirm(own, password, controller.signal)
       if (controller.signal.aborted) return 'changed'
-      familyRequest = null
+      finishFamilyRequest()
       if (
         result.ok &&
         nextContext(result.value.session, own, Boolean(own.activeProfile))
@@ -476,7 +531,8 @@ export function createSession(familyEnabled = false) {
       return reason
     },
     async createAlias(value: string) {
-      if (!familyApi || !picker || !state.family?.profiles) return 'proof'
+      if (!picker || state.status !== 'active' || !state.family?.profiles)
+        return 'proof'
       const alias = canonicalAlias(value)
       if (!alias) return 'unavailable'
       const controller = beginFamilyRequest()
@@ -485,7 +541,7 @@ export function createSession(familyEnabled = false) {
       const key = previous ?? crypto.randomUUID()
       creationSessionId = picker.session.sessionInstanceId
       creationKeys.set(alias, key)
-      const result = await familyApi.create(
+      const result = await familyApi!.create(
         picker,
         alias,
         key,
@@ -494,7 +550,7 @@ export function createSession(familyEnabled = false) {
       )
       if (controller.signal.aborted) return 'changed'
       if (!result.ok) {
-        familyRequest = null
+        finishFamilyRequest()
         familyFailure(result.reason)
         return result.reason
       }
@@ -503,17 +559,18 @@ export function createSession(familyEnabled = false) {
       return refreshed
     },
     async selectAlias(profileId: string) {
-      if (!familyApi || !picker || !state.family?.profiles) return 'proof'
+      if (!picker || state.status !== 'active' || !state.family?.profiles)
+        return 'proof'
       const controller = beginFamilyRequest()
       if (!controller) return 'unavailable'
       const access = picker
-      const result = await familyApi.select(
+      const result = await familyApi!.select(
         access,
         profileId,
         controller.signal,
       )
       if (controller.signal.aborted) return 'changed'
-      familyRequest = null
+      finishFamilyRequest()
       if (
         result.ok &&
         result.value.activeProfile?.profileId === profileId &&
@@ -546,6 +603,7 @@ export function createSession(familyEnabled = false) {
     async activity(event: Event) {
       if (
         !session?.profileId ||
+        (session.family && state.status !== 'active') ||
         !event.isTrusted ||
         document.visibilityState !== 'visible' ||
         !navigator.onLine ||
@@ -559,6 +617,7 @@ export function createSession(familyEnabled = false) {
     },
     dismissSecurity() {
       cancelFamilyRequest()
+      resumeAfterRequest()
       clearProof()
     },
     async confirm(password: string) {
@@ -571,7 +630,7 @@ export function createSession(familyEnabled = false) {
       const result = await api.confirm(own, password, signal)
       if (signal.aborted) return 'expired'
       if (!result.ok) {
-        if (controller) familyRequest = null
+        if (controller) finishFamilyRequest()
         privateFailure(result.reason)
         if (controller && result.reason === 'unavailable') {
           clearPicker()
@@ -584,7 +643,7 @@ export function createSession(familyEnabled = false) {
         channel?.postMessage('changed')
         const found = await familyApi!.discover(signal)
         if (signal.aborted) return 'expired'
-        familyRequest = null
+        finishFamilyRequest()
         if (
           !found.ok ||
           found.value.activeProfile ||
@@ -616,7 +675,7 @@ export function createSession(familyEnabled = false) {
       const signal = controller?.signal ?? context.signal
       const result = await api.revoke(session, state.proof, password, signal)
       if (signal.aborted) return 'expired'
-      if (controller) familyRequest = null
+      if (controller) finishFamilyRequest()
       if (!result.ok) {
         privateFailure(result.reason)
         return result.reason

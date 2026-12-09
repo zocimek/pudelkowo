@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  checkInstructionFile,
+  headingSlugs,
+} from '../../.ai/scripts/agent-routes.mjs'
+
+const IMPORT = '@AGENTS.md\n'
+
+function repo(files, directories = []) {
+  const dirs = new Set(directories)
+  return {
+    exists: (path) => path in files || dirs.has(path),
+    read: (path) => files[path],
+  }
+}
+
+function lines(count) {
+  return Array.from({ length: count }, (_, index) => `line ${index}`).join('\n')
+}
+
+describe('headingSlugs', () => {
+  it('derives GitHub anchors and ignores headings inside code fences', () => {
+    const markdown = [
+      '# Web client (`src/`)',
+      '## Pudełkowo: Run & verify',
+      '```sh',
+      '# not a heading',
+      '```',
+      '## Repeat',
+      '## Repeat',
+    ].join('\n')
+
+    expect([...headingSlugs(markdown)]).toEqual([
+      'web-client-src',
+      'pudełkowo-run--verify',
+      'repeat',
+      'repeat-1',
+    ])
+  })
+})
+
+describe('checkInstructionFile', () => {
+  it('accepts a root file whose routes, anchors and import resolve', () => {
+    const text = [
+      '# Root',
+      '[guide](docs/guide.md#start-here) [site](https://example.com)',
+      '[self](#root) [notes](.ai/notes/) [mail](mailto:a@b.c)',
+      '```md',
+      '[ignored](missing.md)',
+      '```',
+    ].join('\n')
+    const files = {
+      'AGENTS.md': text,
+      'CLAUDE.md': IMPORT,
+      'docs/guide.md': '# Guide\n## Start here\n',
+    }
+
+    expect(
+      checkInstructionFile({
+        file: 'AGENTS.md',
+        ...repo(files, ['.ai/notes']),
+      }),
+    ).toEqual([])
+  })
+
+  it('resolves unit routes relative to the unit directory', () => {
+    const files = {
+      'src/AGENTS.md': '[root](../AGENTS.md) [catalog](locales/pl.ts)\n',
+      'src/CLAUDE.md': IMPORT,
+      'AGENTS.md': '# Root\n',
+      'src/locales/pl.ts': '',
+    }
+
+    expect(
+      checkInstructionFile({ file: 'src/AGENTS.md', ...repo(files) }),
+    ).toEqual([])
+  })
+
+  it('reports missing paths, unknown anchors and paths outside the repository', () => {
+    const files = {
+      'AGENTS.md': [
+        '# Root',
+        '[gone](docs/gone.md)',
+        '[bad anchor](docs/guide.md#nowhere)',
+        '[self](#missing)',
+        '[escape](../outside.md)',
+      ].join('\n'),
+      'CLAUDE.md': IMPORT,
+      'docs/guide.md': '# Guide\n',
+    }
+
+    expect(checkInstructionFile({ file: 'AGENTS.md', ...repo(files) })).toEqual(
+      [
+        'AGENTS.md:2: route docs/gone.md does not exist',
+        'AGENTS.md:3: anchor #nowhere not found in docs/guide.md',
+        'AGENTS.md:4: anchor #missing not found in AGENTS.md',
+        'AGENTS.md:5: route ../outside.md leaves the repository',
+      ],
+    )
+  })
+
+  it('enforces the root and unit line budgets at their boundaries', () => {
+    const files = {
+      'AGENTS.md': lines(150),
+      'CLAUDE.md': IMPORT,
+      'a/AGENTS.md': `${lines(121)}\n`,
+      'a/CLAUDE.md': IMPORT,
+      'b/AGENTS.md': `${lines(120)}\n`,
+      'b/CLAUDE.md': IMPORT,
+    }
+    const check = (file) => checkInstructionFile({ file, ...repo(files) })
+
+    expect(check('AGENTS.md')).toEqual([])
+    expect(check('b/AGENTS.md')).toEqual([])
+    expect(check('a/AGENTS.md')).toEqual([
+      'a/AGENTS.md: 121 lines exceeds the unit budget of 120',
+    ])
+    expect(
+      checkInstructionFile({
+        file: 'AGENTS.md',
+        ...repo({ ...files, 'AGENTS.md': lines(151) }),
+      }),
+    ).toEqual(['AGENTS.md: 151 lines exceeds the root budget of 150'])
+  })
+
+  it('requires a sibling CLAUDE.md that only imports AGENTS.md', () => {
+    const missing = { 'x/AGENTS.md': '# X\n' }
+    const wrong = { ...missing, 'x/CLAUDE.md': '@AGENTS.md\nextra\n' }
+
+    expect(
+      checkInstructionFile({ file: 'x/AGENTS.md', ...repo(missing) }),
+    ).toEqual(['x/CLAUDE.md must contain only @AGENTS.md'])
+    expect(
+      checkInstructionFile({ file: 'x/AGENTS.md', ...repo(wrong) }),
+    ).toEqual(['x/CLAUDE.md must contain only @AGENTS.md'])
+  })
+})

@@ -9,8 +9,8 @@ The owner's overnight instruction authorizes phases 1 and 2 of the accepted spec
 
 | Phase | Step | Acceptance | Status |
 | --- | --- | --- | --- |
-| 1 | ACC-1 | Optional account entry and return to original guest route under production subpath, PL/EN and keyboard access with unavailable API or denied storage. | in-progress |
-| 2 | ACC-2.1 | Versioned individual identity API, generated bindings, additive schema, constraints and migration compatibility. | pending |
+| 1 | ACC-1 | Optional account entry and return to original guest route under production subpath, PL/EN and keyboard access with unavailable API or denied storage. | implemented, review pending at e2722bf |
+| 2 | ACC-2.1 | Versioned individual identity API, generated bindings, additive schema, constraints and migration compatibility. | in-progress |
 | 2 | ACC-2.2 | QA-only individual enrollment with test mail, atomic activation and reset, bounded attempts, concurrency, retries and revocation. Test against PostgreSQL. | pending |
 | 2 | ACC-2.3 | Password login, cookie and CSRF, own-profile discovery, idle/absolute and trust bounds, activity, exit and current-password revocation of other sessions. | pending |
 | 2 | ACC-2.4 | Production shell wired through the same-origin API to PostgreSQL in isolated QA. Verify activation, login, reset and revocation with synthetic accounts, preserve guest routes; record delivered Delta and full CI. | pending |

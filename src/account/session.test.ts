@@ -1002,6 +1002,9 @@ it.each([
     expect(account.getState().proof).toBeNull()
 
     vi.advanceTimersByTime(elapsed)
+    // The device clock moves back an hour while discovery is pending; proof
+    // lifetime must follow elapsed time, not the wall clock.
+    vi.setSystemTime(Date.now() - 3_600_000)
     discovery.resolve(Response.json({ ...unselected, contextVersion: '3' }))
     expect(await confirming).toBe(result)
     expect(account.getState().family).toMatchObject({ profile: undefined })

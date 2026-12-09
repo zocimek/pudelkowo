@@ -342,12 +342,19 @@ it('handles ignored messages, storage races and replaced cookie logout conflict'
   dispatch('storage', { key: exitKey, newValue: newer })
   expect(fetch).toHaveBeenCalledTimes(2)
   fetch.mockResolvedValueOnce(response(409, 'context_changed'))
+  // The conflict hands over to discovery, which first honors the stored
+  // marker for the older session before any private state can render.
+  fetch.mockResolvedValueOnce(ok())
+  fetch.mockResolvedValueOnce(noSession())
   revocation.resolve(ok())
   await settle()
   expect(account.getState().status).toBe('guest')
-  expect(fetch.mock.calls.at(-1)![0].headers.get('x-session-instance')).toBe(
-    newer,
-  )
+  expect(
+    fetch.mock.calls
+      .slice(2)
+      .map(([request]) => request.headers.get('x-session-instance')),
+  ).toEqual([newer, id, null])
+  expect(localStorage.getItem(exitKey)).toBeNull()
 })
 
 it('finishes online logout when storage is denied or becomes unwritable', async () => {
@@ -474,6 +481,54 @@ it('rediscovers a newer login once the overlapping exit of the older session is 
   await settle()
   expect(account.getState().status).toBe('guest')
   expect(fetch).toHaveBeenCalledTimes(5)
+})
+
+it('resumes deferred discovery when a login fails after a same-tab credential change', async () => {
+  fetch.mockResolvedValueOnce(noSession())
+  const account = started()
+  await settle()
+  const signIn = deferred<Response>()
+  fetch.mockReturnValueOnce(signIn.promise)
+  const result = account.login(email, password, false)
+  account.credentialsChanged()
+  expect(account.getState().status).toBe('checking')
+  fetch.mockResolvedValueOnce(noSession())
+  signIn.resolve(response(401, 'invalid_credentials'))
+  expect(await result).toBe('credentials')
+  await settle()
+  expect(account.getState().status).toBe('guest')
+})
+
+it('keeps a newer session when the service reports that a delayed exit no longer matches', async () => {
+  fetch.mockResolvedValueOnce(Response.json(own))
+  const account = started()
+  await settle()
+  fetch.mockResolvedValueOnce(response(409, 'context_changed'))
+  fetch.mockResolvedValueOnce(Response.json(own))
+  Channel.current.receive({ exit: newer })
+  expect(account.getState().status).toBe('exiting')
+  await settle()
+  expect(fetch.mock.calls[1]![0].headers.get('x-session-instance')).toBe(newer)
+  expect(account.getState()).toMatchObject({ status: 'active', trusted: true })
+})
+
+it('requires a live check before a pre-hide login reply after a BFCache restore', async () => {
+  fetch.mockResolvedValueOnce(noSession())
+  const account = started()
+  await settle()
+  const signIn = deferred<Response>()
+  fetch.mockReturnValueOnce(signIn.promise)
+  const result = account.login(email, password, false)
+  window.dispatchEvent(new PageTransitionEvent('pagehide'))
+  dispatch('pageshow', { persisted: true })
+  expect(account.getState().status).toBe('checking')
+  fetch.mockResolvedValueOnce(noSession())
+  signIn.resolve(Response.json({ session: own }))
+  expect(await result).toBe('unavailable')
+  expect(account.getState().status).toBe('checking')
+  await settle()
+  expect(account.getState().status).toBe('guest')
+  expect(fetch).toHaveBeenCalledTimes(3)
 })
 
 it('discards a login reply after a same-tab credential change', async () => {

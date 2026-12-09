@@ -133,8 +133,14 @@ export function createSession() {
         retryExit()
         return
       }
-      if (result.ok || result.reason === 'changed') finishExit(id)
-      else update({ status: 'exiting', exitIncomplete: true })
+      if (!result.ok && result.reason !== 'changed') {
+        update({ status: 'exiting', exitIncomplete: true })
+        return
+      }
+      // A conflict means the cookie now belongs to another live session.
+      // The older exit is complete; show whichever session the service has.
+      if (!result.ok) rediscover = true
+      finishExit(id)
     })
   }
 
@@ -187,6 +193,7 @@ export function createSession() {
 
   function conceal() {
     hidden = true
+    transitions++
     cancelDiscovery()
     setSession(null)
     update({ status: 'checking', trusted: false })
@@ -285,14 +292,19 @@ export function createSession() {
       const before = transitions
       const result = await api.login(email, password, trust && canTrustDevice())
       signingIn = false
-      if (hidden || current.aborted) return 'unavailable'
-      if (!result.ok) return result.reason
-      if (transitions !== before || pendingExit()) {
-        // Only the service knows whether this session survived the change.
+      if (
+        hidden ||
+        current.aborted ||
+        transitions !== before ||
+        pendingExit()
+      ) {
+        // Only the service knows whether a session survived the change, and
+        // any discovery deferred during sign-in still has to run.
         rediscover = true
         void revalidate(true)
-        return 'unavailable'
+        return result.ok ? 'unavailable' : result.reason
       }
+      if (!result.ok) return result.reason
       setSession(result.value)
       update({
         status: 'active',

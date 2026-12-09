@@ -48,7 +48,11 @@ const en = {
   exitIncomplete:
     'Device sign-out is incomplete. Reconnect and retry before handing over this device.',
   exitRestoreRisk:
-    'Reopening this page may restore your account before the session expires. A remembered session can last longer.',
+    'Reopening this page may restore your account before the session expires.',
+  exitRestoreRiskTrusted:
+    'Reopening this page may restore your account for the longer lifetime of this remembered session.',
+  exitRestoreRiskUntrusted:
+    'Reopening this page may restore your account until the session expires after 30 minutes of inactivity or 8 hours from sign-in, whichever comes first.',
   sending: 'Submitting…',
   failure: {
     unavailable: 'The account service is unavailable. Try again.',
@@ -113,7 +117,11 @@ export const accountCopy = {
     exitIncomplete:
       'Wylogowanie na tym urządzeniu nie jest zakończone. Połącz się z siecią i spróbuj ponownie przed przekazaniem urządzenia.',
     exitRestoreRisk:
-      'Ponowne otwarcie tej strony może przywrócić dostęp do konta przed wygaśnięciem sesji. Zapamiętana sesja może trwać dłużej.',
+      'Ponowne otwarcie tej strony może przywrócić dostęp do konta przed wygaśnięciem sesji.',
+    exitRestoreRiskTrusted:
+      'Ponowne otwarcie tej strony może przywrócić dostęp do konta przez dłuższy okres ważności tej zapamiętanej sesji.',
+    exitRestoreRiskUntrusted:
+      'Ponowne otwarcie tej strony może przywrócić dostęp do konta. Sesja wygasa po 30 minutach bezczynności lub po 8 godzinach od zalogowania, zależnie od tego, co nastąpi wcześniej.',
     sending: 'Wysyłanie…',
     failure: {
       unavailable: 'Usługa kont jest niedostępna. Spróbuj ponownie.',

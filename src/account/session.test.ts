@@ -341,6 +341,66 @@ it('blocks login and retries durable logout without any private discovery', asyn
   ])
 })
 
+it('retries while the service recovers without an online or focus event', async () => {
+  fetch
+    .mockResolvedValueOnce(Response.json(own))
+    .mockResolvedValueOnce(response(503, 'unavailable'))
+    .mockRejectedValueOnce(new Error('service still unavailable'))
+    .mockResolvedValueOnce(ok())
+  const account = started()
+  await settle()
+  storage.setItem.mockImplementation(() => {
+    throw new Error('denied')
+  })
+  account.logout()
+  await settle()
+  expect(account.getState().exitMemoryOnly).toBe(true)
+  await vi.advanceTimersByTimeAsync(59_999)
+  expect(fetch).toHaveBeenCalledTimes(2)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(account.getState().status).toBe('exiting')
+  expect(fetch).toHaveBeenCalledTimes(3)
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(account.getState().status).toBe('guest')
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(
+    fetch.mock.calls
+      .slice(1)
+      .map(([req]) => [
+        new URL(req.url).pathname,
+        req.headers.get('x-session-instance'),
+      ]),
+  ).toEqual(Array(3).fill(['/api/v1/access/session/logout', id]))
+})
+
+it('upgrades a peer intent when a later storage notice confirms persistence', async () => {
+  const marker = `${exitKey}:${id}`
+  const revocation = deferred<Response>()
+  fetch
+    .mockResolvedValueOnce(Response.json(own))
+    .mockReturnValueOnce(revocation.promise)
+  const account = started()
+  await settle()
+
+  Channel.current.receive({ exit: id })
+  expect(account.getState()).toMatchObject({
+    status: 'exiting',
+    exitMemoryOnly: true,
+  })
+  localStorage.setItem(marker, 'pending')
+  dispatch('storage', { key: marker, newValue: 'pending' })
+  expect(account.getState()).toMatchObject({
+    status: 'exiting',
+    exitMemoryOnly: false,
+  })
+  expect(fetch).toHaveBeenCalledTimes(2)
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(fetch).toHaveBeenCalledTimes(2)
+  revocation.resolve(ok())
+  await settle()
+  expect(account.getState().status).toBe('guest')
+})
+
 it('handles ignored messages, storage races and replaced cookie logout conflict', async () => {
   localStorage.setItem(exitKey, 'bogus-value')
   const delayed = deferred<Response>()
@@ -365,7 +425,7 @@ it('handles ignored messages, storage races and replaced cookie logout conflict'
   dispatch('storage', { key: `${exitKey}:${newer}`, newValue: 'pending' })
   Channel.current.receive({ exit: newer })
   expect(fetch).toHaveBeenCalledTimes(3)
-  revocation.resolve(ok())
+  revocation.resolve(response(409, 'context_changed'))
   await settle()
   expect(account.getState().status).toBe('exiting')
   expect(localStorage.getItem(exitKey)).toBeNull()
@@ -373,11 +433,10 @@ it('handles ignored messages, storage races and replaced cookie logout conflict'
   expect(fetch.mock.calls.at(-1)![0].headers.get('x-session-instance')).toBe(
     newer,
   )
-  const replacement = { ...own, sessionInstanceId: accountId }
-  fetch.mockResolvedValueOnce(Response.json(replacement))
-  nextExit.resolve(response(409, 'context_changed'))
+  nextExit.resolve(ok())
   await settle()
-  expect(account.getState().status).toBe('active')
+  expect(account.getState().status).toBe('guest')
+  expect(fetch).toHaveBeenCalledTimes(3)
   expect(localStorage.getItem(`${exitKey}:${newer}`)).toBeNull()
 })
 
@@ -419,9 +478,13 @@ it.each(['denied', 'silently unavailable'])(
     expect(account.getState()).toMatchObject({
       status: 'exiting',
       exitMemoryOnly: true,
+      exitTrustedDevice: true,
       proof: null,
     })
-    expect(Channel.current.postMessage).toHaveBeenCalledWith({ exit: id })
+    expect(Channel.current.postMessage).toHaveBeenCalledWith({
+      exit: id,
+      trustedDevice: true,
+    })
     await settle()
     fetch.mockRejectedValueOnce(new Error('still offline'))
     expect(await account.login(email, password, false)).toBe('unavailable')
@@ -441,6 +504,26 @@ it.each(['denied', 'silently unavailable'])(
     ).toBe(true)
   },
 )
+
+it('learns the mode from a peer when no matching session or storage is visible', async () => {
+  fetch.mockResolvedValueOnce(noSession())
+  const account = started()
+  await settle()
+  const revocation = deferred<Response>()
+  fetch.mockReturnValueOnce(revocation.promise)
+  Channel.current.receive({ exit: id, trustedDevice: 'invalid' })
+  expect(account.getState().exitTrustedDevice).toBeNull()
+  Channel.current.receive({ exit: id, trustedDevice: false })
+  expect(account.getState()).toMatchObject({
+    status: 'exiting',
+    exitMemoryOnly: true,
+    exitTrustedDevice: false,
+  })
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  revocation.resolve(response(503, 'unavailable'))
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(fetch).toHaveBeenCalledTimes(2)
+})
 
 it('notifies other tabs after a credential change and discovers session expiry', async () => {
   fetch
@@ -497,50 +580,53 @@ it('uses storage notices when BroadcastChannel is unavailable and ignores malfor
   expect(fetch).toHaveBeenCalledTimes(2)
 })
 
-it('ignores a delayed logout response from A after a peer confirms A and B signs in', async () => {
-  const b = { ...own, sessionInstanceId: newer }
-  fetch.mockImplementation(async () => Response.json(own))
-  const first = started()
-  const firstChannel = Channel.current
-  const second = started()
-  const secondChannel = Channel.current
-  await settle()
+it.each([204, 409])(
+  'ignores a delayed logout %s from A after a peer confirms A and B signs in',
+  async (status) => {
+    const b = { ...own, sessionInstanceId: newer }
+    fetch.mockImplementation(async () => Response.json(own))
+    const first = started()
+    const firstChannel = Channel.current
+    const second = started()
+    const secondChannel = Channel.current
+    await settle()
 
-  const lateA = deferred<Response>()
-  fetch.mockReturnValueOnce(lateA.promise).mockResolvedValueOnce(ok())
-  first.logout()
-  secondChannel.receive(firstChannel.postMessage.mock.lastCall![0])
-  expect(second.getState()).toMatchObject({
-    status: 'exiting',
-    exitMemoryOnly: false,
-  })
-  expect(
-    fetch.mock.calls
-      .slice(2)
-      .map(([req]) => req.headers.get('x-session-instance')),
-  ).toEqual([id, id])
-  await settle()
-  fetch.mockResolvedValueOnce(noSession())
-  firstChannel.receive('changed')
-  firstChannel.receive(secondChannel.postMessage.mock.lastCall![0])
-  await settle()
-  expect(first.getState().status).toBe('guest')
+    const lateA = deferred<Response>()
+    fetch.mockReturnValueOnce(lateA.promise).mockResolvedValueOnce(ok())
+    first.logout()
+    secondChannel.receive(firstChannel.postMessage.mock.lastCall![0])
+    expect(second.getState()).toMatchObject({
+      status: 'exiting',
+      exitMemoryOnly: false,
+    })
+    expect(
+      fetch.mock.calls
+        .slice(2)
+        .map(([req]) => req.headers.get('x-session-instance')),
+    ).toEqual([id, id])
+    await settle()
+    fetch.mockResolvedValueOnce(noSession())
+    firstChannel.receive('changed')
+    firstChannel.receive(secondChannel.postMessage.mock.lastCall![0])
+    await settle()
+    expect(first.getState().status).toBe('guest')
 
-  fetch.mockResolvedValueOnce(Response.json({ session: b }))
-  expect(await first.login(email, password, false)).toBe('success')
-  const before = fetch.mock.calls.length
-  firstChannel.receive({ exit: id })
-  lateA.resolve(ok())
-  firstChannel.receive({ exited: id })
-  await settle()
-  expect(fetch).toHaveBeenCalledTimes(before)
-  expect(first.getState().status).toBe('active')
-  fetch.mockResolvedValueOnce(Response.json(makeProof(1000)))
-  expect(await first.confirm(password)).toBe('success')
-  expect(fetch.mock.calls.at(-1)![0].headers.get('x-session-instance')).toBe(
-    newer,
-  )
-})
+    fetch.mockResolvedValueOnce(Response.json({ session: b }))
+    expect(await first.login(email, password, false)).toBe('success')
+    const before = fetch.mock.calls.length
+    firstChannel.receive({ exit: id })
+    lateA.resolve(status === 204 ? ok() : response(409, 'context_changed'))
+    firstChannel.receive({ exited: id })
+    await settle()
+    expect(fetch).toHaveBeenCalledTimes(before)
+    expect(first.getState().status).toBe('active')
+    fetch.mockResolvedValueOnce(Response.json(makeProof(1000)))
+    expect(await first.confirm(password)).toBe('success')
+    expect(fetch.mock.calls.at(-1)![0].headers.get('x-session-instance')).toBe(
+      newer,
+    )
+  },
+)
 
 it('fences a login reply if another tab begins exit while login is in flight', async () => {
   fetch.mockResolvedValueOnce(noSession())
@@ -568,11 +654,10 @@ it('fences a login reply if another tab begins exit while login is in flight', a
   expect(account.getState().status).toBe('active')
 })
 
-it('discovers again when a peer completed exit before its intent reached this tab', async () => {
+it('fences discovery of A when its peer acknowledgement arrives before its intent', async () => {
   const reading = deferred<Response>()
   fetch.mockReturnValueOnce(reading.promise)
   const account = started()
-  fetch.mockResolvedValueOnce(noSession())
   Channel.current.receive({ exited: id })
   reading.resolve(Response.json(own))
   await settle()
@@ -582,11 +667,9 @@ it('discovers again when a peer completed exit before its intent reached this ta
   fetch.mockResolvedValueOnce(Response.json(b))
   await account.revalidate()
   expect(account.getState().status).toBe('active')
-  fetch.mockResolvedValueOnce(noSession())
   Channel.current.receive({ exited: newer })
-  expect(account.getState().status).toBe('checking')
-  await settle()
   expect(account.getState().status).toBe('guest')
+  expect(fetch).toHaveBeenCalledTimes(2)
 })
 
 it('finds a new durable exit before releasing the sign-in barrier after an acknowledgement', async () => {

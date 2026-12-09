@@ -144,7 +144,13 @@ export default function App() {
                 : accountCopy[locale].exitPending}
             </p>
             {accountState.exitMemoryOnly && (
-              <p>{accountCopy[locale].exitRestoreRisk}</p>
+              <p>
+                {accountState.exitTrustedDevice === true
+                  ? accountCopy[locale].exitRestoreRiskTrusted
+                  : accountState.exitTrustedDevice === false
+                    ? accountCopy[locale].exitRestoreRiskUntrusted
+                    : accountCopy[locale].exitRestoreRisk}
+              </p>
             )}
           </div>
           <div>

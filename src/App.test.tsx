@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -415,45 +416,90 @@ it('announces reset success and renders an untrusted session with a valid profil
   await screen.findByText('You are signed in to your individual account.')
 })
 
-it('keeps the memory-only exit warning with guest work and blocks sign-in until retry is acknowledged', async () => {
-  const fetch = openAccess('#/home')
-  fireEvent.click(screen.getByRole('button', { name: 'Take one step' }))
-  navigate('#/access?returnTo=%23%2Fhome')
-  fetch.mockResolvedValueOnce(Response.json(individualSession))
-  fireEvent(window, new Event('focus'))
-  const exit = await screen.findByRole('button', { name: 'Sign out' })
-  const browserStorage = localStorage
-  vi.stubGlobal('localStorage', {
-    getItem: browserStorage.getItem.bind(browserStorage),
-    get length() {
-      return browserStorage.length
-    },
-    key: browserStorage.key.bind(browserStorage),
-    removeItem: browserStorage.removeItem.bind(browserStorage),
-    setItem() {
-      throw new Error('Storage denied')
-    },
-  })
-  fetch.mockRejectedValueOnce(new Error('offline'))
-  fireEvent.click(exit)
-  fireEvent.click(
-    screen
-      .getByRole('alertdialog')
-      .querySelector('[data-variant=destructive]')!,
-  )
-  await screen.findByText(/Device sign-out is incomplete/)
-  expect(
-    screen.getByText(/Reopening this page may restore your account/),
-  ).toBeDefined()
-  expect(screen.getByText('A = 3')).toBeDefined()
-  expect(document.documentElement.lang).toBe('en')
-  navigate('#/access?returnTo=%23%2Fhome')
-  expect(screen.queryByLabelText('Email address')).toBeNull()
-  fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
-  fireEvent(window, new Event('online'))
+it.each([
+  [
+    true,
+    /longer lifetime of this remembered session/,
+    /dłuższy okres ważności tej zapamiętanej sesji/,
+  ],
+  [
+    false,
+    /30 minutes of inactivity or 8 hours from sign-in/,
+    /30 minutach bezczynności lub po 8 godzinach od zalogowania/,
+  ],
+])(
+  'keeps guest work and shows the PL/EN memory-only warning for trust=%s',
+  async (trustedDevice, englishRisk, polishRisk) => {
+    const fetch = openAccess('#/home')
+    fireEvent.click(screen.getByRole('button', { name: 'Take one step' }))
+    navigate('#/access?returnTo=%23%2Fhome')
+    fetch.mockResolvedValueOnce(
+      Response.json({ ...individualSession, trustedDevice }),
+    )
+    fireEvent(window, new Event('focus'))
+    const exit = await screen.findByRole('button', { name: 'Sign out' })
+    const browserStorage = localStorage
+    vi.stubGlobal('localStorage', {
+      getItem: browserStorage.getItem.bind(browserStorage),
+      get length() {
+        return browserStorage.length
+      },
+      key: browserStorage.key.bind(browserStorage),
+      removeItem: browserStorage.removeItem.bind(browserStorage),
+      setItem() {
+        throw new Error('Storage denied')
+      },
+    })
+    fetch.mockRejectedValueOnce(new Error('offline'))
+    fireEvent.click(exit)
+    fireEvent.click(
+      screen
+        .getByRole('alertdialog')
+        .querySelector('[data-variant=destructive]')!,
+    )
+    await screen.findByText(/Device sign-out is incomplete/)
+    expect(screen.getByText(englishRisk)).toBeDefined()
+    expect(screen.getByText('A = 3')).toBeDefined()
+    expect(document.documentElement.lang).toBe('en')
+    fireEvent.click(screen.getByRole('button', { name: 'PL' }))
+    expect(screen.getByText(polishRisk)).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    navigate('#/access?returnTo=%23%2Fhome')
+    expect(screen.queryByLabelText('Email address')).toBeNull()
+    fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    fireEvent(window, new Event('online'))
+    await screen.findByLabelText('Email address')
+    expect(screen.queryByText(/Device sign-out is incomplete/)).toBeNull()
+    expect(browserStorage.getItem('pudelkowo-language')).toBe('en')
+  },
+)
+
+it('shows a generic restore warning when a peer cannot identify the sign-in mode', async () => {
+  class Channel extends EventTarget {
+    static current: Channel
+    constructor() {
+      super()
+      Channel.current = this
+    }
+    close() {}
+  }
+  vi.stubGlobal('BroadcastChannel', Channel)
+  const fetch = openAccess()
   await screen.findByLabelText('Email address')
-  expect(screen.queryByText(/Device sign-out is incomplete/)).toBeNull()
-  expect(browserStorage.getItem('pudelkowo-language')).toBe('en')
+  fetch.mockRejectedValueOnce(new Error('offline'))
+  await act(async () => {
+    Channel.current.dispatchEvent(
+      new MessageEvent('message', {
+        data: { exit: individualSession.sessionInstanceId },
+      }),
+    )
+  })
+  expect(
+    screen.getByText(
+      'Reopening this page may restore your account before the session expires.',
+    ),
+  ).toBeDefined()
+  expect(screen.queryByLabelText('Email address')).toBeNull()
 })
 
 it('removes private controls and a live confirmation dialog inside pagehide and revalidates before restoring', async () => {

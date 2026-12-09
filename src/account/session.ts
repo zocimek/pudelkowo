@@ -21,6 +21,7 @@ type State = {
   trusted: boolean
   hasProfile: boolean
   exitMemoryOnly: boolean
+  exitTrustedDevice: boolean | null
   contextGeneration: number
 }
 const initial: State = {
@@ -29,6 +30,7 @@ const initial: State = {
   trusted: false,
   hasProfile: false,
   exitMemoryOnly: false,
+  exitTrustedDevice: null,
   contextGeneration: 0,
 }
 
@@ -103,7 +105,10 @@ export function createSession() {
   let state = initial
   let session: OwnSession | null = null
   let channel: BroadcastChannel | null = null
-  const pending = new Map<string, boolean>()
+  const pending = new Map<
+    string,
+    { durable: boolean; trustedDevice: boolean | null }
+  >()
   const revoking = new Set<string>()
   const resolved = new Set<string>()
   let discoverAfterExit = false
@@ -150,16 +155,15 @@ export function createSession() {
     discovery = null
   }
 
-  function finishExit(id: string, discoverReplacement: boolean) {
+  function finishExit(id: string) {
     resolved.add(id)
     if (!pending.delete(id)) {
-      if (session?.sessionInstanceId === id || discovery) {
+      if (session?.sessionInstanceId === id) {
         setSession(null)
-        void revalidate(true)
+        update({ status: 'guest', trusted: false, hasProfile: false })
       }
       return
     }
-    discoverAfterExit ||= discoverReplacement
     if (pending.size) {
       showExit()
       return
@@ -167,7 +171,11 @@ export function createSession() {
     if (resumeExit()) return
     const restore = discoverAfterExit && !hidden
     discoverAfterExit = false
-    update({ status: restore ? 'checking' : 'guest', exitMemoryOnly: false })
+    update({
+      status: restore ? 'checking' : 'guest',
+      exitMemoryOnly: false,
+      exitTrustedDevice: null,
+    })
     if (restore) void revalidate()
   }
 
@@ -181,28 +189,56 @@ export function createSession() {
         if (result.ok || result.reason === 'changed') {
           removeStoredExit(id)
           channel?.postMessage({ exited: id })
-          // A conflict confirms a different live cookie. Rediscover before
-          // exposing it, and never retry logout with that session's ID.
-          finishExit(id, !result.ok)
+          // A conflict means this browser no longer holds the expected cookie.
+          // Resolve only that intent. Any replacement follows normal sign-in
+          // or discovery, independently of this logout result.
+          finishExit(id)
         }
       })
     }
   }
 
   function showExit() {
+    const restoreRisks = [...pending.values()]
+      .filter(({ durable }) => !durable)
+      .map(({ trustedDevice }) => trustedDevice)
     update({
       status: 'exiting',
       trusted: false,
       hasProfile: false,
-      exitMemoryOnly: [...pending.values()].includes(false),
+      exitMemoryOnly: restoreRisks.length > 0,
+      exitTrustedDevice: restoreRisks.includes(true)
+        ? true
+        : restoreRisks.includes(null)
+          ? null
+          : (restoreRisks[0] ?? null),
     })
   }
 
-  function recordExit(id: string, durable: boolean) {
-    if (resolved.has(id) || pending.has(id)) return
+  function recordExit(
+    id: string,
+    durable: boolean,
+    reportedTrust: unknown = null,
+  ) {
+    if (resolved.has(id)) return
+    const current = pending.get(id)
+    const trustedDevice =
+      current?.trustedDevice ??
+      (session?.sessionInstanceId === id ? session.trustedDevice : null) ??
+      (typeof reportedTrust === 'boolean' ? reportedTrust : null)
+    if (current) {
+      if (
+        (durable && !current.durable) ||
+        trustedDevice !== current.trustedDevice
+      ) {
+        pending.set(id, { durable: current.durable || durable, trustedDevice })
+        showExit()
+      }
+      return
+    }
     cancelDiscovery()
     setSession(null)
-    pending.set(id, durable)
+    pending.set(id, { durable, trustedDevice })
     showExit()
   }
 
@@ -258,10 +294,12 @@ export function createSession() {
       const id: unknown = event.data?.exit
       const exited: unknown = event.data?.exited
       if (typeof id === 'string' && validSessionId(id)) {
-        flushSync(() => recordExit(id, storedExits().has(id)))
+        flushSync(() =>
+          recordExit(id, storedExits().has(id), event.data?.trustedDevice),
+        )
         retryExit()
       } else if (typeof exited === 'string' && validSessionId(exited)) {
-        flushSync(() => finishExit(exited, true))
+        flushSync(() => finishExit(exited))
       } else if (event.data === 'changed') {
         if (pending.size) discoverAfterExit = true
         resume()
@@ -301,7 +339,11 @@ export function createSession() {
     window.addEventListener('online', resume)
     document.addEventListener('visibilitychange', onFocus)
     const timer = setInterval(() => {
-      if (session && document.visibilityState === 'visible') void revalidate()
+      if (pending.size) {
+        if (!hidden && navigator.onLine) resumeExit()
+      } else if (session && document.visibilityState === 'visible') {
+        void revalidate()
+      }
     }, discoveryInterval)
     void revalidate(true)
     return () => {
@@ -367,9 +409,9 @@ export function createSession() {
     },
     logout() {
       if (!session) return
-      const id = session.sessionInstanceId
+      const { sessionInstanceId: id, trustedDevice } = session
       recordExit(id, persistExit(id))
-      channel?.postMessage({ exit: id })
+      channel?.postMessage({ exit: id, trustedDevice })
       resumeExit()
     },
     async activity(event: Event) {

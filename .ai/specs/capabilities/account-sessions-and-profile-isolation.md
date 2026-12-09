@@ -127,17 +127,20 @@ The PostgreSQL tests cover transaction ordering, scoped access, rollback and act
 
 From the checkout root, use the [validation prerequisites](../../../README.md#prepare-a-clean-checkout-for-validation) and [account QA setup](../../../README.md#run-synthetic-account-qa). On macOS Codex with seatbelt, obtain native browser approval before launching Playwright.
 
-On a family-aware checkout, use the family suite for the current browser journey and its individual compatibility case. Run the #31 suite and manual walkthrough below from the original individual-only QA checkout at `ea3167bdfd5c0fccd29b568c5089fe0e33f881e083bda24c591cde9e848f07b0`. That preview uses **Create an individual account**. [Synthetic family QA](#verify-synthetic-family-access)
+Use a separate, stopped QA checkout of the #65 revision for the individual-only rehearsal. The launcher serves the original #31 shell with both APIs available. Changing the mode in an active checkout replaces its disposable database and TLS certificate. Follow the [ordered rollback rehearsal](../../../README.md#rehearse-the-ordered-rollback) before switching a running environment.
 
 ```sh
-sh .ai/scripts/test-env-up.sh --accounts
+PUDELKOWO_QA_FAMILY_ENROLLMENT=0 VITE_FAMILY_ACCESS=false \
+  sh .ai/scripts/test-env-up.sh --accounts
 npx playwright test -c tests/qa/individual-access.config.ts
 sh .ai/scripts/test-env-down.sh
 ```
 
-The standalone test uses the same checkout's HTTPS preview and mailbox. Chromium, Firefox and WebKit each completed the full journey at `ea3167bdfd5c0fccd29b568c5089fe0e33f881e083bda24c591cde9e848f07b0`. `npm run check` and `npm run build` passed on the preceding combined application head `868a4794d74e7535151051f70d4a3259a8522469bc7480870cb4f357d4ae8e0e` with the standalone test staged and 100% measured unit coverage. The separate [delivery gates](../../../SDLC.md#validation) cover standard browser suites, Go, OpenAPI, the database and service lifecycle. [QA launcher evidence](../../runs/2026-12-09-e09-s02/checkpoint-acc-2.4b-wiring.md)
+On a host with a mismatched `GOROOT`, prefix the launcher with `env -u GOROOT GOTOOLCHAIN=go1.27.4`. Start the HTTPS preview under native approval if browser TLS negotiation fails in the sandbox.
 
-For a manual check, start the HTTPS account preview and run the README's browser command twice with `--headed` and distinct session names. Choose EN in both sessions and use a fresh `.test` address and two disposable passwords of at least 15 characters.
+At `ff438940b4af3cc18887c3548ec2298c916c7967b30f011de6f091bf4da814a8`, the full individual journey passed in Chromium, Firefox and WebKit against checkout-owned HTTPS, Go and PostgreSQL. The [Chromium rollback smoke](../../../.ai/scripts/test-env-rollback-check.mjs) also passed. After the shell switch, the original #31 sign-in and discovery routes returned 200 for the same profile. The individual-only shell sent no family requests, and the compatibility family discovery route still returned `401 session_required` without a family session. For the individual compatibility case in the family-aware shell, run the [family suite](#verify-synthetic-family-access).
+
+For a manual check, start the individual-only HTTPS preview as shown above and run the README's browser command twice with `--headed` and distinct session names. Choose EN in both sessions and use a fresh `.test` address and two disposable passwords of at least 15 characters.
 
 1. In the first browser, visit **Progress**, choose **Sign in**, then **Create an individual account**. Request the email, open the matching [local activation link](../../../README.md#read-synthetic-account-mail-during-qa), submit a password, then explicitly sign in. Open the account route in a fresh tab and see **Account security**.
 2. Sign in with the same account in the second browser. In the first browser, use **Confirm password** then **Sign out other sessions**. Reload the second browser and confirm it requires sign-in. The first browser still shows the account.
@@ -148,12 +151,14 @@ For a manual check, start the HTTPS account preview and run the README's browser
 Use the checkout-owned HTTPS preview and local mailbox. On macOS Codex with seatbelt, obtain native browser approval before launching Playwright. With the FAM-3b QA files in the checkout, run the live family suite from its root. [QA setup](../../../README.md#run-synthetic-account-qa) · [Test source](../../../tests/qa/family-access.spec.ts)
 
 ```sh
-sh .ai/scripts/test-env-up.sh --accounts
+PUDELKOWO_QA_FAMILY_ENROLLMENT=1 VITE_FAMILY_ACCESS=true \
+  sh .ai/scripts/test-env-up.sh --accounts
 npx playwright test -c tests/qa/family-access.config.ts
-sh .ai/scripts/test-env-down.sh
 ```
 
-The live suite passed 6/6 in English, two cases each in Chromium, Firefox and WebKit. Application head `1a4d366269cefe6447f0bfd17c24658d884994e319f636ae303ebdda953bdfc1` ran with QA commit `a7985376f5e15758460ed834d7d6e53e2e9c403e4047b8df420018f7a0276240`. It verified activation with a grant, the empty picker, creation and selection of two aliases, cookie-only and stale-context denial across tabs, the password gate, switching, and fixture revocation. The second case verified ungranted family denial, legacy individual activation and login, and individual sign-in through the family-aware shell. PostgreSQL held three family accounts, six aliases and three revoked family sessions at the end of the run. Proof expiry, cross-account isolation and successful account-security operations are covered by the service tests.
+When the run is no longer needed, use the [checkout teardown](../../../README.md#read-synthetic-account-mail-during-qa).
+
+On `ff438940b4af3cc18887c3548ec2298c916c7967b30f011de6f091bf4da814a8`, the native family suite passed 6/6 in English against checkout-owned HTTPS, Go and PostgreSQL, two cases each in Chromium, Firefox and WebKit. It verified granted activation, the empty picker, creation and selection of two aliases, cookie-only and stale-context denial across tabs, the password gate, switching, and fixture revocation. The second case verified ungranted family denial, legacy individual activation and login, and individual sign-in through the family-aware shell. The public and dual-shell E2E gate passed 57/57, including the Polish and English static fixtures. The production build and `npm run check` passed with 100% measured frontend unit coverage. Proof expiry, cross-account isolation and successful account-security operations are covered by the service tests.
 
 For the owner's manual check, start the same HTTPS preview, open it in a fresh headed browser session, and choose EN. Use a fresh fictional `.test` address, two fictional aliases and a disposable password of at least 15 characters.
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../components/base/Button'
 import { Confirmation } from '../components/base/Confirmation'
 import { TextField } from '../components/base/TextField'
@@ -301,19 +301,82 @@ export function AccessScreen({
   const challenge = mode === 'activate' || mode === 'reset'
   const email = mode === 'enroll' || mode === 'resend' || mode === 'recover'
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
   const focusKey = familyActive
-    ? (familyActive.profile?.profileId ??
-      (state.proof ? 'security' : familyActive.profiles ? 'picker' : 'locked'))
+    ? familyActive.contextKey +
+      (state.proof
+        ? '/security'
+        : familyActive.profiles
+          ? '/picker'
+          : '/learner')
     : active
   const previous = useRef(focusKey)
-  useEffect(() => {
+  const paused = useRef<{ view: string | boolean; control?: string } | null>(
+    null,
+  )
+  const controls = () =>
+    Array.from(
+      sectionRef.current!.querySelectorAll<HTMLElement>(
+        '[data-family-controls] :is(button, input, a[href])',
+      ),
+    )
+  const controlKey = (element: HTMLElement) =>
+    [
+      element.tagName,
+      element.getAttribute('name') ??
+        element.getAttribute('href') ??
+        element.textContent,
+    ].join(':')
+
+  useLayoutEffect(() => {
+    if (!familyActive) return
+    return account.subscribe(() => {
+      if (account.getState().status !== 'checking' || paused.current) return
+      // Capture the control before the checking render removes the private DOM.
+      const focused = document.activeElement
+      const control = controls().find(
+        (element) =>
+          element === focused ||
+          document
+            .getElementById(element.getAttribute('aria-controls') ?? '')
+            ?.contains(focused),
+      )
+      paused.current = {
+        view: focusKey,
+        control: control && controlKey(control),
+      }
+    })
+  }, [account, familyActive, focusKey])
+
+  useLayoutEffect(() => {
+    const saved = paused.current
+    if (saved) {
+      if (state.status === 'checking') return
+      paused.current = null
+      previous.current = focusKey
+      if (saved.control && document.activeElement === document.body) {
+        const restored =
+          saved.view === focusKey
+            ? controls().find(
+                (element) => controlKey(element) === saved.control,
+              )
+            : undefined
+        const destination = restored ?? headingRef.current!
+        destination.focus()
+      }
+      return
+    }
     if (previous.current !== focusKey) {
       previous.current = focusKey
       headingRef.current!.focus()
     }
-  }, [focusKey])
+  }, [focusKey, state.status])
   return (
-    <section data-section-screen="" className="grid gap-learning">
+    <section
+      ref={sectionRef}
+      data-section-screen=""
+      className="grid gap-learning"
+    >
       <h1 tabIndex={-1} ref={headingRef}>
         {heading}
       </h1>
@@ -336,7 +399,10 @@ export function AccessScreen({
         />
       )}
       {active ? (
-        <div className="grid gap-learning">
+        <div
+          className="grid gap-learning"
+          data-family-controls={familyActive ? '' : undefined}
+        >
           {!familyActive && (
             <>
               <p>

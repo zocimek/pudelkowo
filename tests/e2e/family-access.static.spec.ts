@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext } from '@playwright/test'
 import axe from 'axe-core'
 import type { components } from '../../src/api/family-access/generated/schema'
+import { deferred } from '../fixtures/deferred'
 import { nestedApp } from './deployment'
 
 type Profile = components['schemas']['AliasProfile']
@@ -19,6 +20,7 @@ async function familyFixture(context: BrowserContext) {
   let securityProof = false
   let selected: Profile | undefined
   let expire: 'profile' | 'session' | undefined
+  let pausedResponse: { action: string; until: Promise<void> } | undefined
   const profiles: Profile[] = []
   const actions: string[] = []
   const session = () => ({
@@ -53,6 +55,7 @@ async function familyFixture(context: BrowserContext) {
       })
     const problem = (status: number, code: string) => respond(status, { code })
 
+    if (family && pausedResponse?.action === action) await pausedResponse.until
     if (action === 'session') {
       expect(headers['x-management-proof']).toBeUndefined()
       return family && loggedIn && expire !== 'session'
@@ -166,6 +169,14 @@ async function familyFixture(context: BrowserContext) {
   })
   return {
     actions,
+    pauseResponse(action: string) {
+      const paused = deferred<void>()
+      pausedResponse = { action, until: paused.promise }
+      return () => {
+        pausedResponse = undefined
+        paused.resolve()
+      }
+    },
     authorize: () => {
       authorized = true
     },
@@ -328,6 +339,25 @@ for (const locale of ['pl', 'en'] as const) {
       await expect(field(t.alias)).toHaveValue('')
       await expect(heading(t.picker)).toBeVisible()
     }
+
+    const aliasDraft = field(t.alias)
+    await aliasDraft.fill('Synthetic draft')
+    await expect(aliasDraft).toBeFocused()
+    const resumeDiscovery = api.pauseResponse('session')
+    try {
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(aliasDraft).toHaveCount(0)
+      await expect(heading(t.picker)).toHaveCount(0)
+    } finally {
+      resumeDiscovery()
+    }
+    await expect(aliasDraft).toBeFocused()
+    await expect(aliasDraft).toHaveValue('Synthetic draft')
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type('Updated synthetic draft')
+    await expect(aliasDraft).toHaveValue('Updated synthetic draft')
+    await aliasDraft.clear()
+
     await choose(t.picker, 'Synthetic Orbit')
     api.expireProof()
     await button(t.enter).press('Enter')
@@ -355,7 +385,15 @@ for (const locale of ['pl', 'en'] as const) {
     await dialog.getByRole('button', { name: t.switch }).press('Enter')
     await expect(field(t.current)).toBeFocused()
     await field(t.current).fill('wrong-synthetic-password')
-    await button(t.open).press('Enter')
+    const resumeConfirmation = api.pauseResponse('session/picker-proof')
+    try {
+      await button(t.open).press('Enter')
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(field(t.current)).toHaveCount(0)
+      await expect(main.getByRole('alert')).toHaveCount(0)
+    } finally {
+      resumeConfirmation()
+    }
     await expect(main.getByRole('alert')).toHaveText(t.invalid)
     await expect(heading('Synthetic Orbit')).toBeVisible()
 
@@ -376,6 +414,7 @@ for (const locale of ['pl', 'en'] as const) {
     await expect(heading('Synthetic Comet')).toBeFocused()
     await expect(main.getByText('Synthetic Orbit')).toHaveCount(0)
 
+    await page.clock.setFixedTime(new Date(Date.now() + 10 * 60_000))
     await button(t.security).press('Enter')
     await dialog.getByRole('button', { name: t.security }).press('Enter')
     await field(t.current).fill(password)

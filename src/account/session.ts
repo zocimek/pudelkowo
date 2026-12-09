@@ -20,7 +20,7 @@ const exitKey = 'pudelkowo-pending-logout'
 const probeKey = exitKey + '-probe'
 const channelName = 'pudelkowo-access'
 const activityInterval = 5 * 60_000
-const pickerLifetime = 5 * 60_000
+const proofLifetime = 5 * 60_000
 const discoveryInterval = 60_000
 
 type Status = 'checking' | 'guest' | 'active' | 'unavailable' | 'exiting'
@@ -463,7 +463,7 @@ export function createSession(familyEnabled = false) {
       clearPicker('proof')
       // Selection may have succeeded before its response was interrupted.
       void revalidate(state.status === 'checking')
-    }, pickerLifetime)
+    }, proofLifetime)
     update({
       family: {
         ...state.family!,
@@ -671,6 +671,7 @@ export function createSession(familyEnabled = false) {
         }
         return result.reason
       }
+      const receivedAt = performance.now()
       if (own.family) {
         clearPicker()
         channel?.postMessage('changed')
@@ -688,11 +689,13 @@ export function createSession(familyEnabled = false) {
         }
         publishSession(familyBinding(found.value))
       }
-      const remaining = Date.parse(result.value.expiresAt) - Date.now()
+      const remaining = own.family
+        ? proofLifetime - (performance.now() - receivedAt)
+        : Date.parse(result.value.expiresAt) - Date.now()
       if (remaining <= 0) return 'proof'
       clearProof()
       update({ proof: result.value })
-      proofTimer = setTimeout(clearProof, Math.min(remaining, activityInterval))
+      proofTimer = setTimeout(clearProof, Math.min(remaining, proofLifetime))
       return 'success'
     },
     async revoke(password: string) {

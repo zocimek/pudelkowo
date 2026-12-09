@@ -683,6 +683,9 @@ it('removes private picker controls while checking on Back and restores an autho
   expect(
     screen.getByRole('option', { name: familyProfile.alias }),
   ).toBeDefined()
+  fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
+  const draft = screen.getByLabelText('Learner alias')
+  draft.focus()
 
   const discovery = deferred<Response>()
   const listing = deferred<Response>()
@@ -690,18 +693,32 @@ it('removes private picker controls while checking on Back and restores an autho
     .mockReturnValueOnce(discovery.promise)
     .mockReturnValueOnce(listing.promise)
   fireEvent.popState(window, { state: history.state })
+  expect(document.activeElement).not.toBe(
+    screen.getByRole('heading', { level: 1 }),
+  )
   expect(screen.queryByText(familyProfile.alias)).toBeNull()
   expect(screen.queryByLabelText('Learner alias')).toBeNull()
   expect(screen.queryByRole('listbox')).toBeNull()
   await act(async () => discovery.resolve(Response.json(familySession)))
   expect(screen.queryByLabelText('Learner alias')).toBeNull()
   await act(async () => listing.resolve(roster()))
+  expect(document.activeElement).toBe(screen.getByLabelText('Learner alias'))
   expect(
     (screen.getByLabelText('Learner alias') as HTMLInputElement).value,
   ).toBe('Unsubmitted synthetic draft')
   expect(
     screen.getByRole('combobox', { name: 'Choose a learner' }).textContent,
   ).toContain(familyProfile.alias)
+
+  const resume = deferred<Response>()
+  fetch.mockReturnValueOnce(resume.promise).mockResolvedValueOnce(roster())
+  fireEvent(document, new Event('visibilitychange'))
+  const guest = screen.getByRole('link', { name: 'Continue as a guest' })
+  guest.focus()
+  await act(async () => resume.resolve(Response.json(familySession)))
+  expect(document.activeElement).toBe(guest)
+  expect(screen.getByLabelText('Learner alias')).toBeDefined()
+  screen.getByLabelText('Learner alias').focus()
 
   fetch.mockResolvedValueOnce(
     Response.json({
@@ -713,6 +730,7 @@ it('removes private picker controls while checking on Back and restores an autho
   await screen.findByText(
     'Confirm the family password to see learner profiles.',
   )
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
   fetch
     .mockResolvedValueOnce(
       signedPicker({
@@ -728,6 +746,69 @@ it('removes private picker controls while checking on Back and restores an autho
     (screen.getByLabelText('Learner alias') as HTMLInputElement).value,
   ).toBe('')
 })
+
+it.each([
+  ['Switch learner', 'Open the family picker', true],
+  ['Account security', 'Confirm password', true],
+  ['Switch learner', 'Open the family picker', false],
+] as const)(
+  'scopes delayed %s feedback to the confirmed family context (%s, %s)',
+  async (prompt, action, matches) => {
+    const fetch = openAccess('#/access', true, true)
+    const current = { ...familySession, activeProfile: familyProfile }
+    fetch.mockResolvedValueOnce(Response.json(current))
+    fireEvent(window, new Event('focus'))
+    await screen.findByRole('heading', { name: familyProfile.alias })
+    const restored = deferred<Response>()
+    fetch.mockReturnValueOnce(restored.promise)
+    fireEvent(window, new Event('focus'))
+    expect(screen.queryByRole('button', { name: 'Switch learner' })).toBeNull()
+    await act(async () => restored.resolve(Response.json(current)))
+    acknowledge(prompt)
+    input('Current password', 'Unsubmitted synthetic password')
+    fetch.mockResolvedValueOnce(Response.json(current))
+    fireEvent(window, new Event('focus'))
+    const restoredPassword = (await screen.findByLabelText(
+      'Current password',
+    )) as HTMLInputElement
+    expect(restoredPassword.value).toBe('')
+    input('Current password', 'Wrong synthetic password')
+    const confirmation = deferred<Response>()
+    const discovery = deferred<Response>()
+    fetch
+      .mockReturnValueOnce(confirmation.promise)
+      .mockReturnValueOnce(discovery.promise)
+    submit(action)
+    fireEvent(window, new Event('focus'))
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+    await act(async () =>
+      confirmation.resolve(
+        Response.json({ code: 'invalid_credentials' }, { status: 401 }),
+      ),
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+    await act(async () =>
+      discovery.resolve(
+        Response.json({
+          ...current,
+          contextVersion: matches ? current.contextVersion : '2',
+        }),
+      ),
+    )
+    if (matches) {
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'The email or password could not be verified.',
+      )
+      expect(
+        (screen.getByLabelText('Current password') as HTMLInputElement).value,
+      ).toBe('')
+    } else {
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.queryByLabelText('Current password')).toBeNull()
+    }
+  },
+)
 
 it('requires fresh own-account security proof, then returns to the locked family picker', async () => {
   const fetch = openAccess('#/access', true, true)

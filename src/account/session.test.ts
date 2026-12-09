@@ -965,13 +965,13 @@ it('never restores a stale selection response after another tab changes the sess
   })
 })
 
-it('binds account security to a rediscovered empty family context, then revokes with the password again', async () => {
+it('binds family security despite clock skew and honors server proof denial', async () => {
   const account = await startFamily(learner)
   fetch.mockResolvedValueOnce(response(401, 'invalid_credentials'))
   expect(await account.confirm(password)).toBe('credentials')
   expect(account.getState().family?.profile).toEqual(orbit)
   fetch
-    .mockResolvedValueOnce(Response.json(makeProof(300_000)))
+    .mockResolvedValueOnce(Response.json(makeProof(-600_000)))
     .mockResolvedValueOnce(
       Response.json({ ...unselected, contextVersion: '3' }),
     )
@@ -995,6 +995,9 @@ it('binds account security to a rediscovered empty family context, then revokes 
   expect(req.headers.get('x-management-proof')).toBe('fixture-security')
   expect(req.headers.get('x-context-version')).toBe('3')
   expect(await req.json()).toEqual({ currentPassword: password })
+  fetch.mockResolvedValueOnce(response(403, 'proof_required'))
+  expect(await account.revoke(password)).toBe('proof')
+  expect(account.getState().proof).toBeNull()
   account.dismissSecurity()
   expect(await account.revoke(password)).toBe('proof')
 })

@@ -80,6 +80,14 @@ export function createSession() {
   // A discarded login may have issued a newer session; look for it once the
   // overlapping exit of the older session resolves.
   let rediscover = false
+  // The service acknowledged this exit; a marker storage refused to remove
+  // must not send its revocation again from this document.
+  let acknowledged: string | null = null
+
+  function outstandingExit() {
+    const id = pendingExit()
+    return id === acknowledged ? null : id
+  }
 
   function update(patch: Partial<State>) {
     state = { ...state, ...patch }
@@ -119,6 +127,7 @@ export function createSession() {
         // This document has a confirmed exit even when storage became denied.
       }
     }
+    acknowledged = id
     exit = null
     update({ status: 'guest', exitIncomplete: false, trusted: false })
     if (rediscover) void revalidate(true)
@@ -156,7 +165,7 @@ export function createSession() {
 
   async function revalidate(conceal = false) {
     if (hidden) return
-    const pending = exit ?? pendingExit()
+    const pending = exit ?? outstandingExit()
     if (pending) {
       beginExit(pending, false)
       return
@@ -170,7 +179,7 @@ export function createSession() {
     const result = await api.discover(read.signal)
     if (read.signal.aborted) return
     discovery = null
-    const pendingNow = pendingExit()
+    const pendingNow = outstandingExit()
     if (pendingNow) {
       beginExit(pendingNow, false)
       return
@@ -207,6 +216,8 @@ export function createSession() {
       if (typeof id === 'string' && validSessionId(id)) beginExit(id, false)
       else if (event.data === 'changed') {
         transitions++
+        // A newer session may exist; look for it after a pending exit ends.
+        if (exit) rediscover = true
         void revalidate(true)
       }
     }
@@ -285,7 +296,7 @@ export function createSession() {
       }
     },
     async login(email: string, password: string, trust: boolean) {
-      if (signingIn || exit || pendingExit()) return 'unavailable'
+      if (signingIn || exit || outstandingExit()) return 'unavailable'
       signingIn = true
       cancelDiscovery()
       const current = context.signal
@@ -296,7 +307,7 @@ export function createSession() {
         hidden ||
         current.aborted ||
         transitions !== before ||
-        pendingExit()
+        outstandingExit()
       ) {
         // Only the service knows whether a session survived the change, and
         // any discovery deferred during sign-in still has to run.

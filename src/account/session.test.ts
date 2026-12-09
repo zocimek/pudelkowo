@@ -512,6 +512,42 @@ it('keeps a newer session when the service reports that a delayed exit no longer
   expect(account.getState()).toMatchObject({ status: 'active', trusted: true })
 })
 
+it('does not repeat an acknowledged exit when storage cannot remove its marker', async () => {
+  backingStorage.setItem(exitKey, id)
+  storage.removeItem.mockImplementation(() => {
+    throw new Error('denied')
+  })
+  fetch.mockResolvedValueOnce(response(409, 'context_changed'))
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...own, sessionInstanceId: newer }),
+  )
+  const account = started()
+  await settle()
+  expect(account.getState().status).toBe('active')
+  expect(fetch.mock.calls.map(([req]) => new URL(req.url).pathname)).toEqual([
+    '/api/v1/access/session/logout',
+    '/api/v1/access/session',
+  ])
+})
+
+it('rediscovers a session announced by another tab while an older exit is pending', async () => {
+  fetch.mockResolvedValueOnce(Response.json(own))
+  const account = started()
+  await settle()
+  const revocation = deferred<Response>()
+  fetch.mockReturnValueOnce(revocation.promise)
+  account.logout()
+  Channel.current.receive('changed')
+  expect(account.getState().status).toBe('exiting')
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...own, sessionInstanceId: newer }),
+  )
+  revocation.resolve(ok())
+  await settle()
+  expect(account.getState().status).toBe('active')
+  expect(fetch).toHaveBeenCalledTimes(3)
+})
+
 it('requires a live check before a pre-hide login reply after a BFCache restore', async () => {
   fetch.mockResolvedValueOnce(noSession())
   const account = started()

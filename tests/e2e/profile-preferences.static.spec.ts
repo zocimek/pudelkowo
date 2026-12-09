@@ -223,6 +223,45 @@ const headerChoice = (page: Page, locale: string) =>
 const activeLearner = (page: Page, alias: string) =>
   page.getByRole('heading', { name: alias, level: 1 })
 
+test('restores individual language disclosure and keyboard focus after a passive session check', async ({
+  context,
+  page,
+}) => {
+  const api = await fixture(context, 'en', 'individual', 'en')
+  await page.goto(nestedApp + '#/access')
+  const summary = page.locator('summary')
+  const password = page.getByLabel('Current password')
+  await password.fill('discard this draft')
+  await expect(summary).toHaveAccessibleName('Profile language')
+  await expect(summary).toHaveAccessibleDescription('EN · English')
+  await summary.press('Enter')
+  const options = page.getByRole('group', { name: 'Profile language' })
+  await expect(options).toBeVisible()
+  await expect(summary).toBeFocused()
+
+  const discovery = api.delayNextDiscovery()
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  )
+  try {
+    await discovery.started.promise
+    await expect(summary).toHaveCount(0)
+    await expect(password).toHaveCount(0)
+  } finally {
+    discovery.release.resolve()
+  }
+  await expect(summary).toBeFocused()
+  await expect(options).toBeVisible()
+  await expect(password).toHaveValue('')
+  await expect
+    .poll(() => api.activities)
+    .toEqual([
+      ['GET', undefined],
+      ['GET', 'interactive'],
+      ['GET', undefined],
+    ])
+})
+
 for (const kind of ['individual', 'family'] as const) {
   test(`uses guest language through ${kind} focus discovery and a failed preference read`, async ({
     context,

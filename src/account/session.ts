@@ -408,7 +408,7 @@ export function createSession(familyEnabled = false) {
         !conceal &&
         state.status === 'guest' &&
         !result.ok &&
-        result.reason === 'unavailable'
+        (result.reason === 'unavailable' || result.reason === 'throttled')
       )
         return
       setSession(null, {

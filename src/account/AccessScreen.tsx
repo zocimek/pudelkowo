@@ -314,13 +314,20 @@ export function AccessScreen({
           : '/learner')
     : active && `individual:${state.contextGeneration}`
   const previous = useRef(focusKey)
-  const paused = useRef<{ view: string | boolean; control?: string } | null>(
-    null,
-  )
+  const previouslyElevated = useRef(false)
+  const paused = useRef<{
+    view: string
+    control?: string
+    languageOpen?: boolean
+  } | null>(null)
+  const languageDisclosure = () =>
+    sectionRef.current!.querySelector<HTMLDetailsElement>(
+      '[data-language-settings] details',
+    )
   const controls = () =>
     Array.from(
       sectionRef.current!.querySelectorAll<HTMLElement>(
-        '[data-family-controls] :is(button, input, a[href], summary)',
+        ':is([data-family-controls], [data-individual-controls]) :is(button, input, a[href], summary)',
       ),
     )
   const controlKey = (element: HTMLElement) =>
@@ -328,12 +335,17 @@ export function AccessScreen({
       element.tagName,
       element.getAttribute('name') ??
         element.getAttribute('href') ??
+        element
+          .closest(
+            '[data-individual-controls="security"], [data-individual-controls="session"]',
+          )
+          ?.getAttribute('data-individual-controls') ??
         (element.tagName === 'SUMMARY' ? 'profile-language' : undefined) ??
         element.textContent,
     ].join(':')
 
   useLayoutEffect(() => {
-    if (!familyActive) return
+    if (!focusKey) return
     return account.subscribe(() => {
       if (account.getState().status !== 'checking' || paused.current) return
       // Capture the control before the checking render removes the private DOM.
@@ -348,16 +360,23 @@ export function AccessScreen({
       paused.current = {
         view: focusKey,
         control: control && controlKey(control),
+        languageOpen: !familyActive && languageDisclosure()?.open,
       }
     })
   }, [account, familyActive, focusKey])
 
   useLayoutEffect(() => {
+    const elevated = Boolean(state.proof)
+    const newlyElevated = elevated && !previouslyElevated.current
+    previouslyElevated.current = elevated
     const saved = paused.current
     if (saved) {
       if (state.status === 'checking') return
       paused.current = null
       previous.current = focusKey
+      if (saved.view === focusKey && saved.languageOpen) {
+        languageDisclosure()?.setAttribute('open', '')
+      }
       if (saved.control && document.activeElement === document.body) {
         const restored =
           saved.view === focusKey
@@ -376,7 +395,14 @@ export function AccessScreen({
       previous.current = focusKey
       headingRef.current!.focus()
     }
-  }, [focusKey, state.status])
+    if (newlyElevated && !familyActive) {
+      sectionRef
+        .current!.querySelector<HTMLInputElement>(
+          '[data-individual-controls="security"] input',
+        )
+        ?.focus()
+    }
+  }, [familyActive, focusKey, state.proof, state.status])
   return (
     <section
       ref={sectionRef}
@@ -414,6 +440,7 @@ export function AccessScreen({
       {active && (
         <div
           data-family-controls={familyActive ? '' : undefined}
+          data-individual-controls={familyActive ? undefined : ''}
           data-settings-profile=""
         >
           {profileSettings}
@@ -437,6 +464,7 @@ export function AccessScreen({
               aria-label={t.security}
               data-settings-card=""
               data-settings-columns=""
+              data-individual-controls="security"
             >
               <div data-settings-description="">
                 <h2>
@@ -449,7 +477,6 @@ export function AccessScreen({
               </div>
               <PasswordForm
                 key={state.proof ? 'elevated' : 'locked'}
-                focus={Boolean(state.proof)}
                 t={t}
                 label={state.proof ? t.revoke : t.confirm}
                 action={state.proof ? account.revoke : account.confirm}
@@ -463,6 +490,7 @@ export function AccessScreen({
             data-settings-card=""
             data-settings-session=""
             data-family-controls={familyActive ? '' : undefined}
+            data-individual-controls={familyActive ? undefined : 'session'}
           >
             <div data-settings-description="">
               <h2>

@@ -42,12 +42,14 @@ export function ProfileLanguage({
           <span data-settings-icon="">
             <Languages aria-hidden="true" />
           </span>
-          <div data-settings-language-summary="">
-            <h2 id={titleId}>{t.title}</h2>
+          <span data-settings-language-summary="">
+            <span id={titleId} role="heading" aria-level={2}>
+              {t.title}
+            </span>
             <span id={languageId} data-settings-language="" lang={locale}>
               {profileLanguageNames[locale]}
             </span>
-          </div>
+          </span>
           <ChevronDown aria-hidden="true" data-settings-chevron="" />
         </summary>
         <div data-language-options="">

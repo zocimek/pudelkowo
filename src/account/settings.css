@@ -34,7 +34,8 @@
   border-radius: var(--shape-group);
   padding: var(--inset-panel);
 }
-[data-settings-card] h2 {
+[data-settings-card] h2,
+[data-settings-language-summary] [role='heading'] {
   display: flex;
   align-items: center;
   gap: var(--layout-lab-group);

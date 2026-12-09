@@ -184,6 +184,7 @@ it('keeps the gate closed on insecure origins and strips the proof from the URL'
 it.each([
   ['online', 401, 'session_required'],
   ['focus', 503, 'unavailable'],
+  ['online', 429, 'throttled'],
 ] as const)(
   'preserves the guest sign-in draft and focus after %s discovery returns %s',
   async (event, status, code) => {
@@ -548,6 +549,45 @@ it('shows a generic restore warning when a peer cannot identify the sign-in mode
   expect(screen.queryByLabelText('Email address')).toBeNull()
 })
 
+it.each(['same', 'changed'] as const)(
+  'conceals individual settings and restores only eligible controls after %s context discovery',
+  async (result) => {
+    const fetch = openAccess()
+    fetch.mockResolvedValueOnce(Response.json(individualSession))
+    fireEvent(window, new Event('focus'))
+    const summary = (await screen.findByText('Profile language')).closest(
+      'summary',
+    )!
+    summary.closest('details')!.open = true
+    input('Current password', 'discard this draft')
+    summary.focus()
+
+    const discovery = deferred<Response>()
+    fetch.mockReturnValueOnce(discovery.promise)
+    fireEvent(document, new Event('visibilitychange'))
+    expect(screen.queryByText('Profile language')).toBeNull()
+    expect(document.querySelector('input[type=password]')).toBeNull()
+
+    await act(async () =>
+      discovery.resolve(
+        Response.json({
+          ...individualSession,
+          contextVersion: result === 'same' ? '1' : '2',
+        }),
+      ),
+    )
+    const restored = screen.getByText('Profile language').closest('summary')!
+    expect(restored.closest('details')!.open).toBe(result === 'same')
+    expect(document.activeElement).toBe(
+      result === 'same' ? restored : screen.getByRole('heading', { level: 1 }),
+    )
+    expect(screen.getByLabelText('Current password')).toHaveProperty(
+      'value',
+      '',
+    )
+  },
+)
+
 it('removes private controls and a live confirmation dialog inside pagehide and revalidates before restoring', async () => {
   const fetch = openAccess()
   fetch.mockResolvedValueOnce(Response.json(individualSession))
@@ -563,6 +603,16 @@ it('removes private controls and a live confirmation dialog inside pagehide and 
   )
   submit('Confirm password')
   await screen.findByRole('button', { name: 'Sign out other sessions' })
+  const disclosure = screen.getByText('Profile language').closest('details')!
+  disclosure.open = true
+  const refresh = deferred<Response>()
+  fetch.mockReturnValueOnce(refresh.promise)
+  disclosure.querySelector('summary')!.focus()
+  fireEvent(window, new Event('focus'))
+  await act(async () => refresh.resolve(Response.json(individualSession)))
+  const restored = screen.getByText('Profile language').closest('details')!
+  expect(restored.open).toBe(true)
+  expect(document.activeElement).toBe(restored.querySelector('summary'))
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
   expect(screen.getByRole('alertdialog')).toBeDefined()
 
@@ -579,6 +629,9 @@ it('removes private controls and a live confirmation dialog inside pagehide and 
   expect(document.body.textContent).not.toContain('Account security')
   check.resolve(Response.json(individualSession))
   await screen.findByRole('button', { name: 'Confirm password' })
+  expect(screen.getByText('Profile language').closest('details')!.open).toBe(
+    false,
+  )
   expect(
     screen.queryByRole('button', { name: 'Sign out other sessions' }),
   ).toBeNull()

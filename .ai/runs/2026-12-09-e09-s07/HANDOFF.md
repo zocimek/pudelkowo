@@ -95,4 +95,16 @@ Verification passed 507 unit and 11 integration tests with 100% measured coverag
 
 2026-12-09 — Reproduced three preference recovery failures on `88d5565b60bf1bda0f577b6c1e2386e0e75af416ca8ef14ef22beaca51b416a0`. The [access title group](../../../src/account/AccessScreen.tsx) now uses a `div`, leaving the global navigation as the sole banner and retaining the styled heading and learning return.
 `npm run check` passed with 520 unit tests, 11 integration tests and 100% coverage on all four measures, including the #67 preference recovery and #66 family and guest draft regressions. `npm run test:e2e` passed the production build and all 90 standalone cases across Chromium, Firefox and WebKit on ports 4173, 4183 and 4184.
-Astra owns the independent live run, publication and review.
+Astra subsequently completed exact-head live QA on published `feed0a7ae87a940c36ee05e5f4df210f604fae527bddd0243a37e8c609c08867` against #67 at `8b1f10eb028d302c2bc99f2953181c40b0caf8783fd1e386453e93474f3c897a`. Fresh HTTPS/Go/PostgreSQL environments passed 3 individual-access, 8 family-access, 12 profile-preferences and 15 shared-device-exit cases. Four native tab-switch cases were intentionally skipped in Firefox and WebKit. Fresh Chromium sessions verified the Orbita path and mobile alias, with zero differing pixels against the accepted build at 1366 × 840 and 390 × 840. [Published exact-head evidence](https://github.com/zocimek/pudelkowo/pull/66#issuecomment-7547489755)
+
+## Published Opus follow-up
+
+2026-12-09 — Claude Opus 5.5 (`claude-opus-5-5`) approved `feed0a7a` with two minor findings and one markup nit. This single follow-up addresses all three.
+
+- **Minor 1, fixed.** Checking still removes private controls. The individual account screen remembers the focused control and the disclosure's open state until discovery resolves. The screen restores these after the same context returns and preserves focus if the learner moved it while checking. Password forms remount with empty fields. After context invalidation the disclosure starts closed.
+- **Minor 2, fixed.** Passive guest discovery preserves the existing sign-in form and focus on a temporary `429 throttled` response. Confirmed sessions and pending exit still take precedence. An App regression holds the 429 response and checks both field values and focus.
+- **Markup nit, fixed.** The native disclosure uses phrasing elements in its summary. The heading level, accessible name and current-language description remain available, with the original flex and narrow-screen grid styling.
+
+The focused App and session suites passed 140 tests. `npm run check` passed 523 unit tests and 11 integration tests with 100% measured statements, branches, functions and lines. `npm run test:e2e -- --workers=3` passed the production build and all 93 static browser cases across Chromium, Firefox and WebKit. It verified individual disclosure focus, the current-language description, password clearance, and the existing Polish and English mobile family journeys.
+
+The accepted family path remains active Orbita → profile language → return to learning. The shared summary markup is the sole presentation change on that path. Astra owns the exact signed-head comparison and review. The live results above apply to `feed0a7a`.

@@ -283,6 +283,10 @@ Open `baseUrl` with the configured browser provider and check the API at the des
 
 When finished, run `sh .ai/scripts/test-env-down.sh` from the same checkout. Teardown uses checkout ownership and the `local.pudelkowo.qa-run` Docker label to remove the disposable database, volume and network. The developer volume and password remain available.
 
+Use synthetic identities for individual-access QA. A pending enrollment placeholder lets subsequent challenges for the same normalized address reuse one account row. It conveys no credential or access before activation. Teardown removes these rows with the disposable QA database. Retention and disposal for real data remain with the owner and operator under [Q06](.ai/specs/2026-12-07-accounts-profiles-application-shell.md#q05q06-decision-boundaries).
+
+The individual-access rate limit records login attempts under the `account` dimension using the normalized submitted address digest, including when the address is unknown. Password confirmation keys that dimension by the authenticated account. See the [schema](backend/db/migrations/20261209000000_individual_access.sql).
+
 If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry the launcher or run teardown. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting.
 
 ### Read synthetic account mail during QA
@@ -330,24 +334,31 @@ On Linux CI, pass `--with-deps` to the same Playwright install command. The Open
 
 The audit checks both npm lockfiles including development dependencies. The [tool installer](tools/openapi/toolchain.sh) verifies the SHA-256 checksum of the pinned oasdiff archive, installs the pinned Go generator and runs a separate clean install of the [TypeScript generator package](tools/openapi-typescript/package.json). The published generator needs a TypeScript 5 peer. The root package keeps the TypeScript 7 compiler and typed HTTP client. The [dependency updater](.github/dependabot.yml) covers both npm directories.
 
-### Verify the OpenAPI fixture
+<a id="verify-the-openapi-fixture"></a>
 
-After editing the fixture, regenerate both outputs from the checkout root.
+### Verify the OpenAPI contracts
+
+After editing either contract, regenerate the Go and TypeScript bindings from the checkout root.
 
 ```sh
 npm run generate:api:go
 npm run generate:api:ts
 ```
 
-Delete files that the generators no longer write in `backend/internal/contractfixture/generated/` and `tests/fixtures/openapi/generated/`. The drift check reports leftover files as deletions. Commit the fixture and generated changes together.
+| Contract | Generated Go | Generated TypeScript |
+| --- | --- | --- |
+| [Interop fixture](contracts/fixtures/interop/openapi.yaml) | `backend/internal/contractfixture/generated/` | `tests/fixtures/openapi/generated/` |
+| [Individual access v1](contracts/individual-access/v1/openapi.yaml) | `backend/internal/individualaccess/generated/` | `src/api/individual-access/generated/` |
 
-Run the gate from a clean working tree with the PR base available locally. It regenerates both outputs in detached worktrees and compares them with the current commit. Set `API_BASE_REF` to compare with a fetched PR base other than the default `origin/main`.
+Remove files the generators no longer write. The drift check reports leftover files as deletions. Commit the contract and generated changes together.
+
+Run the gate from a clean working tree with the comparison ref available locally. It regenerates all four output trees in detached worktrees and compares them with the current commit. See the [v1 compatibility criteria](BACKWARD_COMPATIBILITY.md) for the comparison ref. Set `API_BASE_REF` when the required ref differs from the default `origin/main`.
 
 ```sh
 npm run check:api
 ```
 
-Run `npm run test:api:http` to repeat the Go wire matrix and typed HTTP client checks. Run `npm run test:api:browser` to repeat the same-origin credential check on an isolated loopback port. These commands start their own fixture and require no database or shared QA preview.
+Run `npm run test:api:http` for the interop wire matrix, typed HTTP client and individual-access loopback contract tests. Run `npm run test:api:browser` for the interop same-origin credential check on an isolated loopback port. Both use local test servers. The checkout-owned QA environment serves the separate application journeys.
 
 Run `npm run metadata:api` to inspect installed tool versions. To also report the fixture build metadata and the selected decoder, build the test binary and pass its absolute path.
 

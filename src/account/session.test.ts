@@ -627,6 +627,24 @@ it('notifies other tabs after a credential change and discovers session expiry',
   expect(account.getState().status).toBe('guest')
 })
 
+it('keeps a pending exit on screen when credentials change before it is acknowledged', async () => {
+  fetch.mockResolvedValueOnce(Response.json(own))
+  const account = started()
+  await settle()
+  const revocation = deferred<Response>()
+  fetch.mockReturnValueOnce(revocation.promise)
+  account.logout()
+  account.credentialsChanged()
+  expect(account.getState()).toMatchObject({
+    status: 'exiting',
+    hasProfile: false,
+  })
+  expect(Channel.current.postMessage).toHaveBeenCalledWith('changed')
+  revocation.resolve(ok())
+  await settle()
+  expect(account.getState().status).toBe('guest')
+})
+
 it('records independent logout intents without overwriting another session', async () => {
   fetch.mockResolvedValueOnce(Response.json(own))
   const account = started()

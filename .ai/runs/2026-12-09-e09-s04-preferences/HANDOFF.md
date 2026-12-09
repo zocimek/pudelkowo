@@ -1,6 +1,6 @@
 # E09-S04 preference handoff
 
-The owner authorized active-profile preferences from #33. All Steps (PREF-1 to PREF-3) are done. PR #67 is complete and waits only for human QA (`needs-qa`) and the owner's separate approval to merge the exact HEAD, after #64 and #65.
+The owner authorized active-profile preferences from #33. All Steps (PREF-1 to PREF-3) are done. PR #67 is complete and was synced with `main` after #64 and #65 merged (see the 2026-12-09 autopilot entry in [NOTIFY.md](NOTIFY.md)). It waits for exact-head CI, an independent re-review of the sync merge, fresh human QA (`needs-qa`), and the owner's separate approval to merge the exact HEAD.
 
 ## PREF-1 contract
 
@@ -17,9 +17,10 @@ The owner authorized active-profile preferences from #33. All Steps (PREF-1 to P
 
 ## Next
 
-1. A human QA reviewer follows the manual QA instructions on PR #67 and adds `qa-approved` or `qa-failed`.
-2. The owner merges #64 and #65 first, then gives a separate merge authorization for the exact HEAD of #67.
-3. Leave #33 open for learning records, history and material revision dependencies.
+1. An independent reviewer re-reviews the sync merge, especially `src/account/session.ts`.
+2. A human QA reviewer follows the manual QA instructions on PR #67 again on the new HEAD and adds `qa-approved` or `qa-failed`.
+3. The owner gives a separate merge authorization for the exact new HEAD of #67.
+4. Leave #33 open for learning records, history and material revision dependencies.
 
 Known environment notes:
 

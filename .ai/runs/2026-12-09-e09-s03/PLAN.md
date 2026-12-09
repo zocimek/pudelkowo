@@ -16,6 +16,8 @@ Source: [Accepted Accounts, Profiles & Application Shell](../../specs/2026-12-07
 | 3     | FAM-3              | Accessible PL/EN family UI, synthetic QA and end-to-end evidence      | inline | done   | 8dffe4c |
 | 3     | FAM-3-review-fix   | Proof expiry tests (finding 1), focus note (finding 2)                | inline | done   | a6ca1b9 |
 | 3     | FAM-3-review-fix-2 | Wall-clock jump coverage and focus note for Codex sol findings        | inline | done   | d261846 |
+| 4     | SYNC-1             | Retarget to main and merge late #64 session expiry                    | inline | done   | 0355f09 |
+| 4     | SYNC-1-fix         | Arm session expiry after family-aware sign-in                         | inline | done   | 00336af |
 
 ## Acceptance
 

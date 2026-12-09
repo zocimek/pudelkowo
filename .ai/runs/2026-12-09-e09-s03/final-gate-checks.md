@@ -18,3 +18,7 @@ Integration suite: the live family and individual browser suites last passed at 
 Style pass: no UI or design-token change in this resume; `check:tokens` passed.
 
 Independent review: Codex `gpt-6.2-sol` approved `8dffe4c..a6ca1b9` with two minor findings, both fixed in `d261846`. The fix was verified by mutation: replacing `performance.now()` with `Date.now()` in `src/account/session.ts` fails all three delayed-discovery cases.
+
+## Re-gate after the main sync (head `00336af`)
+
+Run unsandboxed with the owner's permission. All passed: `npm run check` (568 unit tests at 100% coverage, 11 integration), `npm run build`, `npm run test:e2e` (57), `npm run test:storybook` (257), `npm run check:go` (100% statements), `npm run check:api`, `npm run check:db`, Go PostgreSQL integration. Live suites: family 6/6, individual-only 3/3, and session expiry 1/1 in both the individual-only and the family-aware shell.

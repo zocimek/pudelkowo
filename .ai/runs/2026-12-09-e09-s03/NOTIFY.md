@@ -13,3 +13,5 @@
 2026-12-09: Final gate recorded in [final-gate-checks.md](final-gate-checks.md) at `d261846`. Local checks passed; e2e, Storybook, `check:go` and `check:api` rely on exact-head CI because the sandbox cannot run them. All Tasks rows are done. Owner QA and separate merge approval after #64 remain.
 
 2026-12-09: Codex `gpt-6.2-sol` round 2 approved `a6ca1b9..8eb5e86` with two minor documentation findings. Clarification of the previous entry: the passing CI jobs ran at `a6ca1b9`; CI for `8eb5e86` and later heads must be checked separately. The PLAN row for FAM-3-review-fix now attributes finding 1 to the tests and finding 2 to the focus note.
+
+2026-12-09: `om-auto-fix-pr` retargeted PR #65 to `main` after #64's squash-merge and merged #64's late session-expiry work (`0355f09`, `41158af`). The live expiry suite failed in the family-aware shell because family sign-in armed no expiry timer; fixed in `00336af` with a failing-first session test. All local gates and the family, individual-only and session-expiry live suites pass on the synced head. The owner authorized merging after green CI.

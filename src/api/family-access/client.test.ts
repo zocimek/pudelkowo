@@ -244,6 +244,58 @@ it('decodes an authorized individual session through the same sign-in endpoint',
   })
 })
 
+it('derives the sign-in deadline from the response headers for either account kind', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2030-01-01T00:00:00Z'))
+  const start = Date.now()
+  const startMono = performance.now()
+  const headers = {
+    'Session-Expires-At': '2026-12-09T12:30:00Z',
+    Date: 'Wed, 09 Dec 2026 12:00:00 GMT',
+  }
+  const individual = {
+    accountKind: 'individual',
+    session: { ...session, profileId: profile.profileId },
+  }
+  fetch.mockImplementation(async (req) => {
+    // Transit time and client clock skew must not move the derived deadline.
+    vi.advanceTimersByTime(5_000)
+    return new URL(req.url).pathname === '/api/v1/family-access/session'
+      ? Response.json(session, { headers })
+      : Response.json(individual, { headers })
+  })
+  const client = createFamilyClient()
+  const login = await client.login('fixture@example.test', 'synthetic', false)
+  const found = await client.discover(signal)
+  vi.useRealTimers()
+  // Date carries whole seconds, so one second is given back.
+  const remaining = 30 * 60_000 - 1000
+  expect(login).toEqual({
+    ok: true,
+    value: individual,
+    deadline: { wall: start + remaining, mono: startMono + remaining },
+  })
+  // Family discovery binds no individual session, so it reads no deadline.
+  expect(found).toEqual({ ok: true, value: session })
+})
+
+it('signs in without a deadline when the headers do not establish one', async () => {
+  const individual = {
+    accountKind: 'individual',
+    session: { ...session, profileId: profile.profileId },
+  }
+  fetch.mockResolvedValue(
+    Response.json(individual, { headers: { 'Session-Expires-At': 'soon' } }),
+  )
+  expect(
+    await createFamilyClient().login(
+      'fixture@example.test',
+      'synthetic',
+      false,
+    ),
+  ).toEqual({ ok: true, value: individual })
+})
+
 it('distinguishes malformed payloads and network failure from session absence', async () => {
   const { discover } = createFamilyClient()
   fetch.mockResolvedValueOnce(

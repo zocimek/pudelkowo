@@ -149,6 +149,31 @@ it('conceals the open account at its deadline with polling and fetch stalled', a
   expect(status(account)).toBe('active')
 })
 
+it('conceals an individual signed in through the family-aware shell at its deadline', async () => {
+  // Family discovery finds no family session; individual discovery finds none either.
+  fetch.mockImplementation(async () => noSession())
+  const account = createSession(true)
+  stop.push(account.start())
+  await settle()
+  expect(status(account)).toBe('guest')
+  fetch.mockResolvedValueOnce(
+    live({ accountKind: 'individual', session: own }, start + 30 * minute),
+  )
+  expect(await account.login('fixture@example.test', password, false)).toBe(
+    'success',
+  )
+  expect(new URL(fetch.mock.calls.at(-1)![0].url).pathname).toBe(
+    '/api/v1/family-access/login',
+  )
+  expect(status(account)).toBe('active')
+  // From here nothing answers: only the sign-in deadline can conceal the view.
+  fetch.mockImplementation(() => deferred<Response>().promise)
+  await vi.advanceTimersByTimeAsync(30 * minute - 1000 - 1)
+  expect(status(account)).toBe('active')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(status(account)).toBe('checking')
+})
+
 it('shows a guest when the revalidation after expiry finds no session', async () => {
   const account = await open(start + 30 * minute)
   fetch.mockResolvedValue(noSession())

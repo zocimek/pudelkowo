@@ -100,7 +100,7 @@ function httpDate(value: string) {
   return Number.isFinite(ms) && new Date(ms).toUTCString() === value ? ms : NaN
 }
 
-function deadlineOf(
+export function deadlineOf(
   headers: Headers,
   wall: number,
   mono: number,

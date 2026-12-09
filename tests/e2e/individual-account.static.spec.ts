@@ -330,15 +330,27 @@ test('Polish generic recovery, expired mail link and session expiry', async ({
 test('account forms retain their labels and contrast in both languages on mobile', async ({
   page,
 }) => {
-  await fixture(page)
+  const api = await fixture(page)
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto(nestedApp + '#/access')
   const main = page.getByRole('main')
   await expect(main.getByLabel('Adres e-mail')).toBeVisible()
   await page.addScriptTag({ content: axe.source })
-  for (const [locale, theme, label] of [
-    ['pl', 'dark', 'Adres e-mail'],
-    ['en', 'light', 'Email address'],
+  for (const [locale, theme, label, signIn, guidance] of [
+    [
+      'pl',
+      'dark',
+      'Adres e-mail',
+      'Zaloguj się',
+      'z pojedynczymi kropkami między grupami',
+    ],
+    [
+      'en',
+      'light',
+      'Email address',
+      'Sign in',
+      'with single dots between groups',
+    ],
   ] as const) {
     await page.emulateMedia({ colorScheme: theme })
     if (locale === 'en') {
@@ -346,8 +358,14 @@ test('account forms retain their labels and contrast in both languages on mobile
       await page.getByRole('button', { name: 'EN' }).click()
       await page.keyboard.press('Escape')
     }
-    await expect(main.getByLabel(label)).toBeVisible()
+    const emailField = main.getByLabel(label)
+    await expect(emailField).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', locale)
+    await emailField.fill(locale === 'pl' ? 'a.@example.test' : 'x@-.test')
+    await expect(main.getByRole('alert')).toHaveCount(0)
+    await main.getByRole('button', { name: signIn }).click()
+    await expect(main.getByRole('alert')).toContainText(guidance)
+    expect(api.actions).toEqual([])
     const findings = await page.evaluate(async () => {
       await document.fonts.ready
       const { violations, incomplete } = await window.axe.run(document, {

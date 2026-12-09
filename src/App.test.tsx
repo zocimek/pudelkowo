@@ -365,7 +365,7 @@ it('normalizes the QA address, applies bounds and uses a uniform fallback for un
   input('Password', 'A')
   submit('Sign in')
   expect(screen.getByRole('alert').textContent).toContain(
-    'valid test email address',
+    'single dots between groups',
   )
   expect(fetch).toHaveBeenCalledTimes(1)
   input('Email address', 'K@example.test')
@@ -382,7 +382,7 @@ it('normalizes the QA address, applies bounds and uses a uniform fallback for un
   input('Email address', 'person@' + 'x'.repeat(250) + '.test')
   submit('Send email')
   expect(screen.getByRole('alert').textContent).toContain(
-    'valid test email address',
+    'single dots between groups',
   )
   input('Email address', email)
   fetch.mockResolvedValueOnce(new Response(null, { status: 202 }))
@@ -414,3 +414,21 @@ it('announces reset success and renders an untrusted session with a valid profil
   submit('Sign in')
   await screen.findByText('You are signed in to your individual account.')
 })
+
+it.each([
+  ['#/access/enroll', 'Send email', 'a.@example.test'],
+  ['#/access/resend', 'Send email', "o'brien@example.test"],
+  ['#/access/recover', 'Send email', 'x@-.test'],
+  ['#/access', 'Sign in', 'x@' + 'a'.repeat(64) + '.test'],
+])(
+  'rejects invalid QA addresses on %s before sending a request',
+  async (hash, action, address) => {
+    const fetch = openAccess(hash)
+    await screen.findByRole('button', { name: action })
+    input('Email address', address)
+    if (action === 'Sign in') input('Password', 'synthetic-password')
+    submit(action)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('alert').textContent).toContain('.test')
+  },
+)

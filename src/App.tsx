@@ -116,6 +116,8 @@ export default function App() {
   useEffect(() => preferences.start(), [preferences])
   const profilePreferences =
     accountState.status === 'active' ? preferenceSnapshot : null
+  const profileLanguageAvailable =
+    profilePreferences && !profilePreferences.accessDenied
   const locale = profilePreferences?.locale ?? guestLocale
   const feedback = profilePreferences?.feedback
   const saving =
@@ -150,7 +152,7 @@ export default function App() {
     document.title = catalogs[locale].pages[page].title + ' · AlgoLab'
   }, [page, locale])
   function changeLanguage(next: Locale, interactive: boolean) {
-    if (activePreferenceContext()) {
+    if (activePreferenceContext() && !preferences.getSnapshot()?.accessDenied) {
       preferences.save(next, interactive)
       return
     }
@@ -177,9 +179,9 @@ export default function App() {
       onLocaleChange={changeLanguage}
       languagePending={saving || undefined}
     >
-      {((sessionOnly && !profilePreferences) || sessionTheme) && (
+      {((sessionOnly && !profileLanguageAvailable) || sessionTheme) && (
         <div role="status">
-          {sessionOnly && !profilePreferences && (
+          {sessionOnly && !profileLanguageAvailable && (
             <p>{catalogs[locale].sessionLanguage}</p>
           )}
           {sessionTheme && <p>{catalogs[locale].sessionTheme}</p>}
@@ -231,7 +233,7 @@ export default function App() {
             }}
           />
         ))}
-      {inAccess && profilePreferences && (
+      {inAccess && profileLanguageAvailable && (
         <ProfileLanguage
           locale={locale}
           saving={saving}
@@ -243,6 +245,7 @@ export default function App() {
         <ProfileLanguageFeedback
           locale={locale}
           feedback={feedback}
+          accessDenied={profilePreferences.accessDenied}
           retry={preferences.retry}
         />
       )}

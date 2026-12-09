@@ -4,6 +4,7 @@ type Copy = {
   title: string
   hint: string
   retry: string
+  accessDenied: string
   success: { read: string; save: string }
   pending: { read: string; save: string }
   failed: { read: string; save: string }
@@ -14,6 +15,7 @@ export const profilePreferencesCopy = {
     title: 'Język profilu',
     hint: 'Ten wybór obowiązuje tylko w tym profilu.',
     retry: 'Spróbuj ponownie',
+    accessDenied: 'Język profilu jest niedostępny.',
     success: {
       read: 'Wczytano język profilu.',
       save: 'Zapisano język profilu.',
@@ -31,6 +33,7 @@ export const profilePreferencesCopy = {
     title: 'Profile language',
     hint: 'This choice applies only to this profile.',
     retry: 'Try again',
+    accessDenied: 'Profile language is unavailable.',
     success: {
       read: 'Profile language loaded.',
       save: 'Profile language saved.',

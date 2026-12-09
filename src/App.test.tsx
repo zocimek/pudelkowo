@@ -689,7 +689,7 @@ it('removes private picker controls while checking on Back and restores an autho
   fetch
     .mockReturnValueOnce(discovery.promise)
     .mockReturnValueOnce(listing.promise)
-  fireEvent(window, new Event('popstate'))
+  fireEvent.popState(window, { state: history.state })
   expect(screen.queryByText(familyProfile.alias)).toBeNull()
   expect(screen.queryByLabelText('Learner alias')).toBeNull()
   expect(screen.queryByRole('listbox')).toBeNull()
@@ -939,4 +939,49 @@ it('uses guest language until a current profile read succeeds after focus', asyn
   await act(async () => retry.resolve(Response.json({ locale: 'en' })))
   expect(document.documentElement.lang).toBe('en')
   expect(activity).toEqual([null, null, null, null, null])
+})
+
+it('explains preference denial while keeping guest language usable and offering passive recovery', async () => {
+  vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
+  vi.stubGlobal('isSecureContext', true)
+  const failedRetry = deferred<Response>()
+  const recovery = deferred<Response>()
+  const requests: Request[] = []
+  vi.stubGlobal('fetch', async (request: Request) => {
+    requests.push(request)
+    if (request.url.endsWith('/session'))
+      return Response.json(individualSession)
+    if (requests.length === 2)
+      return Response.json({ code: 'csrf_rejected' }, { status: 403 })
+    return requests.length === 4 ? failedRetry.promise : recovery.promise
+  })
+  navigate('#/access')
+  render(<App />)
+  await screen.findByText('Język profilu jest niedostępny.')
+  expect(
+    screen.queryByText('Język profilu', { selector: 'summary' }),
+  ).toBeNull()
+  expect(requests).toHaveLength(3)
+  vi.spyOn(preference, 'saveLocale').mockReturnValueOnce(false)
+  fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+  expect(document.documentElement.lang).toBe('en')
+  expect(screen.getByText('Profile language is unavailable.')).toBeDefined()
+  expect(screen.getByText(/only in this tab/)).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(screen.queryByRole('alert')).toBeNull()
+  await act(async () => failedRetry.resolve(Response.json({}, { status: 503 })))
+  expect(screen.getByText('Could not load the profile language.')).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  await act(async () => recovery.resolve(Response.json({ locale: 'pl' })))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(document.documentElement.lang).toBe('pl')
+  expect(
+    screen.getByText('Język profilu', { selector: 'summary' }),
+  ).toBeDefined()
+  expect(requests.map((request) => request.method)).toEqual(
+    Array(5).fill('GET'),
+  )
+  expect(
+    requests.every((request) => !request.headers.has('learner-activity')),
+  ).toBe(true)
 })

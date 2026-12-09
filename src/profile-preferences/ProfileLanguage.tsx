@@ -53,10 +53,12 @@ export function ProfileLanguage({
 export function ProfileLanguageFeedback({
   locale,
   feedback,
+  accessDenied,
   retry,
 }: {
   locale: Locale
   feedback: PreferenceView['feedback']
+  accessDenied: PreferenceView['accessDenied']
   retry(): void
 }) {
   const region = useRef<HTMLDivElement>(null)
@@ -65,11 +67,17 @@ export function ProfileLanguageFeedback({
     feedback && feedback.status !== 'failed'
       ? t[feedback.status][feedback.operation.kind]
       : undefined
+  const error =
+    feedback?.status === 'failed'
+      ? t.failed[feedback.operation.kind]
+      : accessDenied && !feedback
+        ? t.accessDenied
+        : undefined
   return (
     <div ref={region} tabIndex={-1} className="grid gap-lab-subgroup">
-      {feedback?.status === 'failed' && (
+      {error && (
         <>
-          <p role="alert">{t.failed[feedback.operation.kind]}</p>
+          <p role="alert">{error}</p>
           <div>
             <Button
               label={t.retry}

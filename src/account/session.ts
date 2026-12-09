@@ -320,6 +320,15 @@ export function createSession(familyEnabled = false) {
   function start() {
     hidden = false
     channel = new BroadcastChannel(channelName)
+    function markHistoryEntry() {
+      try {
+        history.replaceState({ ...history.state, pudelkowoVisited: true }, '')
+        return true
+      } catch {
+        return false
+      }
+    }
+    let tracksHistory = markHistoryEntry()
     function onMessage(event: MessageEvent) {
       const id: unknown = event.data?.exit
       if (typeof id === 'string' && validSessionId(id)) beginExit(id, false)
@@ -355,11 +364,16 @@ export function createSession(familyEnabled = false) {
     }
     function onFocus() {
       if (document.visibilityState !== 'visible') return
-      if (session?.family) flushSync(() => void revalidate(true))
-      else if (navigator.onLine) void revalidate(true)
+      if (session || navigator.onLine) flushSync(() => void revalidate(true))
     }
-    function onHistory() {
-      if (session) onFocus()
+    function onHistory(event: PopStateEvent) {
+      // New fragment entries have no state. Back and Forward restore the
+      // marker recorded when this document first visited the entry.
+      if (tracksHistory && !event.state?.pudelkowoVisited) {
+        tracksHistory = markHistoryEntry()
+        if (tracksHistory) return
+      }
+      if (session) flushSync(() => void revalidate(true))
     }
     function onOnline() {
       void revalidate(true)

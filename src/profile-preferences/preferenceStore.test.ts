@@ -225,6 +225,79 @@ it('retries a failed read passively and confirms recovery', async () => {
   ).toEqual([false, false])
 })
 
+it('restores a failed save only after reconfirming the same binding and reading its language', async () => {
+  const { store, client, publish } = fixture()
+  const current = deferred<PreferenceResult>()
+  client.read
+    .mockResolvedValueOnce(confirmed('pl'))
+    .mockReturnValueOnce(current.promise)
+  client.save
+    .mockResolvedValueOnce(unavailable)
+    .mockResolvedValueOnce(confirmed('en'))
+  publish('1')
+  await Promise.resolve()
+  store.save('en', true)
+  await Promise.resolve()
+  publish(null, true)
+  expect(store.getSnapshot()).toBeNull()
+  publish('1', true)
+  expect(store.getSnapshot()).toEqual({})
+  current.resolve(confirmed('pl'))
+  await current.promise
+  expect(store.getSnapshot()).toEqual({
+    locale: 'pl',
+    feedback: { status: 'failed', operation: { kind: 'save', locale: 'en' } },
+  })
+  store.retry()
+  await Promise.resolve()
+  expect(client.save.mock.lastCall?.[2].interactive).toBe(false)
+  expect(store.getSnapshot()?.locale).toBe('en')
+})
+
+it('clears a failed save once the current read confirms the originally requested language', async () => {
+  const { store, client, publish } = fixture()
+  client.read
+    .mockResolvedValueOnce(confirmed('pl'))
+    .mockResolvedValueOnce(confirmed('en'))
+  client.save.mockResolvedValueOnce(unavailable)
+  publish('1')
+  await Promise.resolve()
+  store.save('en', true)
+  await Promise.resolve()
+  publish(null, true)
+  publish('1', true)
+  await Promise.resolve()
+  expect(store.getSnapshot()?.locale).toBe('en')
+  expect(store.getSnapshot()?.feedback).toBeUndefined()
+  store.retry()
+  expect(client.save).toHaveBeenCalledTimes(1)
+})
+
+it.each(['privacy boundary', 'context change', 'credential change'])(
+  'discards the failed save at a %s',
+  async (change) => {
+    const { store, client, publish } = fixture()
+    client.read.mockResolvedValue(confirmed('pl'))
+    client.save.mockResolvedValueOnce(unavailable)
+    publish('1')
+    await Promise.resolve()
+    store.save('en', true)
+    await Promise.resolve()
+    expect(store.getSnapshot()?.feedback?.status).toBe('failed')
+    publish(null, change !== 'privacy boundary')
+    publish(
+      change === 'context change' ? '2' : '1',
+      true,
+      change === 'credential change' ? 'rotated-token' : undefined,
+    )
+    await Promise.resolve()
+    expect(store.getSnapshot()?.locale).toBe('pl')
+    expect(store.getSnapshot()?.feedback).toBeUndefined()
+    store.retry()
+    expect(client.save).toHaveBeenCalledTimes(1)
+  },
+)
+
 it('removes pending and failed edits at a handoff, even if a response arrives afterwards', async () => {
   const { store, client, publish } = fixture()
   const old = deferred<PreferenceResult>()
@@ -252,10 +325,11 @@ it('removes pending and failed edits at a handoff, even if a response arrives af
   expect(store.getSnapshot()).toBeNull()
 })
 
-it('conceals a denied scope, rediscovering once until the credentials change', async () => {
+it('reports repeated denial with no rediscovery loop and recovers after credentials change', async () => {
   const { store, client, publish, source } = fixture()
   client.read
     .mockResolvedValueOnce(confirmed('en'))
+    .mockResolvedValueOnce(denied)
     .mockResolvedValueOnce(confirmed('pl'))
   client.save.mockResolvedValueOnce(denied)
   publish('1')
@@ -266,9 +340,17 @@ it('conceals a denied scope, rediscovering once until the credentials change', a
   expect(source.rediscoverPreferences).toHaveBeenCalledTimes(1)
   publish(null)
   publish('1')
+  expect(store.getSnapshot()).toEqual({ accessDenied: true })
   store.save('en', true)
   expect(client.read).toHaveBeenCalledTimes(1)
   expect(client.save).toHaveBeenCalledTimes(1)
+  store.retry()
+  store.retry()
+  await Promise.resolve()
+  expect(client.read).toHaveBeenCalledTimes(2)
+  expect(client.read.mock.lastCall?.[1].interactive).toBe(false)
+  expect(source.rediscoverPreferences).toHaveBeenCalledTimes(1)
+  expect(store.getSnapshot()).toEqual({ accessDenied: true })
   publish(null)
   publish('1', false, 'rotated-token')
   await Promise.resolve()

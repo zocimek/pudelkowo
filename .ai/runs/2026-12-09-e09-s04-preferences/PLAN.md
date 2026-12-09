@@ -5,7 +5,7 @@ Refs #33 (partial). Integrated base: PR #65 at ff438940b4af3cc18887c3548ec2298c9
 | Step | Acceptance | Status |
 | --- | --- | --- |
 | PREF-1 | Versioned profile-scoped read/write, additive migration, atomic expected session/context and authorized active profile checks. Individual and family support. | verified, Go lint and migration inventory corrected, final review pending |
-| PREF-2 | PL/EN UI with guest fallback and separate guest storage, visible pending/success/error/retry, stale-response rejection, actual permitted user activity. | implemented, see [frontend checks](checkpoint-pref-2-checks.md), focus correction verified on integrated head, final review pending |
+| PREF-2 | PL/EN UI with guest fallback and separate guest storage, visible pending/success/error/retry, stale-response rejection, actual permitted user activity. | review corrections verified in the [frontend checks](checkpoint-pref-2-checks.md#pr-67-final-review-corrections), exact-head re-review pending |
 | PREF-3 | Real browser-to-database tests across two profiles and two tabs for failure and delayed acknowledgement. Record delivered Delta and obtain independent exact-head review. | 9/9 real browser cases passed, Delta updated, final review pending |
 
 Leave #33 open for learning records, history and material revision dependencies. Use disposable synthetic accounts only. No live retention or guardian decisions. Merge only after #65 with separate owner approval.

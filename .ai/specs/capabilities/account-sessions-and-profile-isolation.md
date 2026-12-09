@@ -102,6 +102,8 @@ Delivered for the language preference slice of [#33](https://github.com/zocimek/
 
 - WHEN a language save is pending or fails transiently
 - THEN the shell keeps the last confirmed language, shows pending or error feedback, and offers a retry for an edit still in the same context. A matching successful save applies the language and confirms it.
+- WHEN a learner follows a fragment link or the app assigns a new fragment in the current document
+- THEN the shell retains the profile language and pending or failed save state without rediscovery.
 - WHEN an authorized learner opens settings or first saves a choice
 - THEN a successful operation marked interactive may renew idle time. Boot, retries and revalidation stay passive.
 
@@ -113,9 +115,11 @@ Delivered for the language preference slice of [#33](https://github.com/zocimek/
 ### Scenario: Conceal language during focus or resume revalidation
 
 - WHEN a tab regains focus, returns through browser history or resumes from the back-forward cache and must revalidate private access
-- THEN the shell uses guest language while the active context and its preference are unconfirmed. It applies a private language only after a successful read in the current authorized context. Denial or a handoff keeps the previous profile's language and feedback out of the new context.
+- THEN the shell uses guest language while the active context and its preference are unconfirmed. A successful read restores the profile language. The shell restores a failed save only for the same reconfirmed binding and only if the read still differs from the requested value. Pagehide retires the binding. Denial or learner handoff clears its failed save.
+- WHEN a preference request is denied and discovery confirms the same credentials
+- THEN the shell shows that profile language is unavailable, keeps the guest language control usable and offers a passive retry. Repeated denial on retry stays visible without starting another discovery loop.
 
-The live individual and family cases dispatch an explicit window `FocusEvent` and hold the session and preference responses separately. The shell showed guest EN and hid the private heading and language setting during discovery. It kept guest EN with no prior save confirmation while the preference response was held. Releasing the passive read for the same session and context restored PL and preserved guest EN. This evidence covers the window-focus path. Native tab activation, browser history and back-forward cache restoration are separate checks. [Live focus cases at dfd91e0](https://github.com/zocimek/pudelkowo/blob/dfd91e06ecdfcbbfc475ea78fd522e4411ad5eded6f2e53e8e8bf5ff89a9b59d/tests/qa/profile-preferences.spec.ts#L607) · [Approved revalidation and restart behavior](../2026-12-07-accounts-profiles-application-shell.md#restart-and-offline-boundaries)
+The live individual and family cases dispatch a window `FocusEvent` and hold the session and preference responses separately. Guest EN remains visible until the current read restores PL. The static suite uses a real link, fragment assignment, Back and Forward in Chromium, Firefox and WebKit. It also dispatches the pagehide and persisted pageshow lifecycle events to exercise concealment and resume. Native tab activation and actual back-forward cache admission remain owner QA checks. [Live focus cases at dfd91e0](https://github.com/zocimek/pudelkowo/blob/dfd91e06ecdfcbbfc475ea78fd522e4411ad5eded6f2e53e8e8bf5ff89a9b59d/tests/qa/profile-preferences.spec.ts#L607) · [Static preference fixtures](../../../tests/e2e/profile-preferences.static.spec.ts) · [Approved revalidation and restart behavior](../2026-12-07-accounts-profiles-application-shell.md#restart-and-offline-boundaries)
 
 The PostgreSQL tests cover transaction ordering, scoped access, rollback and activity. The browser fixtures cover localized recovery, guest restoration and both handoff races. [PostgreSQL tests](../../../backend/integration/profile_preferences_test.go) · [Browser fixtures](../../../tests/e2e/profile-preferences.static.spec.ts)
 

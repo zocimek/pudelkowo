@@ -1,5 +1,7 @@
 # Lessons
 
+A fragment link or assignment can dispatch `popstate`. Verify ordinary fragment changes and Back and Forward through real browser actions before using history events as a session revalidation boundary.
+
 When testing focus revalidation of a profile preference, hold session discovery and the subsequent preference read separately. Assert the guest locale at both boundaries, then release a failed read and confirm the old locale stays concealed until a successful retry.
 
 When one live region reports both a pending request and its acknowledgement, hold the fixture response while asserting the pending text. Release it and assert the expected completion text directly for each input. A status snapshot can capture either phase.

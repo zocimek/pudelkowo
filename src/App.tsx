@@ -97,14 +97,23 @@ export default function App() {
   const guestHash = inAccess ? guestReturnHref(hash) : hash
   const guestPage = pageFromHash(guestHash)
   const [guestLocale, setGuestLocale] = useState(readLocale)
-  const [preferences] = useState(() => createPreferenceStore(account))
+  function activePreferenceContext() {
+    return account.getState().status === 'active'
+      ? account.preferenceContext()
+      : null
+  }
+  const [preferences] = useState(() =>
+    createPreferenceStore({
+      subscribe: account.subscribe,
+      preferenceContext: activePreferenceContext,
+      rediscoverPreferences: account.rediscoverPreferences,
+    }),
+  )
   const preferenceSnapshot = useSyncExternalStore(
     preferences.subscribe,
     preferences.getSnapshot,
   )
   useEffect(() => preferences.start(), [preferences])
-  // Discovery conceals private UI. Only a matching live binding can reuse the
-  // last confirmed language once the shell publishes the session again.
   const profilePreferences =
     accountState.status === 'active' ? preferenceSnapshot : null
   const locale = profilePreferences?.locale ?? guestLocale
@@ -141,9 +150,8 @@ export default function App() {
     document.title = catalogs[locale].pages[page].title + ' · AlgoLab'
   }, [page, locale])
   function changeLanguage(next: Locale, interactive: boolean) {
-    if (account.preferenceContext()) {
-      if (account.getState().status === 'active')
-        preferences.save(next, interactive)
+    if (activePreferenceContext()) {
+      preferences.save(next, interactive)
       return
     }
     setGuestLocale(next)

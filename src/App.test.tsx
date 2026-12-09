@@ -826,14 +826,17 @@ it('rediscovers the session before reading a replacement profile after a context
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-it('conceals the previous language during discovery and restores it if the same profile read fails', async () => {
+it('uses guest language until a current profile read succeeds after focus', async () => {
   vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
   vi.stubGlobal('isSecureContext', true)
   const discovery = deferred<Response>()
   const read = deferred<Response>()
+  const retry = deferred<Response>()
   let discoverCount = 0
   let readCount = 0
+  const activity: Array<string | null> = []
   vi.stubGlobal('fetch', async (request: Request) => {
+    activity.push(request.headers.get('learner-activity'))
     if (request.url.endsWith('/session')) {
       discoverCount++
       if (discoverCount === 1) return Response.json(individualSession)
@@ -841,7 +844,7 @@ it('conceals the previous language during discovery and restores it if the same 
     }
     readCount++
     if (readCount === 1) return Response.json({ locale: 'en' })
-    return read.promise
+    return readCount === 2 ? read.promise : retry.promise
   })
   navigate('#/home')
   render(<App />)
@@ -849,12 +852,22 @@ it('conceals the previous language during discovery and restores it if the same 
   fireEvent(window, new Event('focus'))
   expect(document.documentElement.lang).toBe('pl')
   fireEvent.click(screen.getByRole('button', { name: 'EN' }))
-  expect(localStorage.getItem('pudelkowo-language')).toBeNull()
+  expect(document.documentElement.lang).toBe('en')
+  expect(localStorage.getItem('pudelkowo-language')).toBe('en')
+  fireEvent.click(screen.getByRole('button', { name: 'PL' }))
+  expect(localStorage.getItem('pudelkowo-language')).toBe('pl')
+  expect(readCount).toBe(1)
 
-  discovery.resolve(Response.json(individualSession))
-  await waitFor(() => expect(document.documentElement.lang).toBe('en'))
+  await act(async () => discovery.resolve(Response.json(individualSession)))
+  expect(document.documentElement.lang).toBe('pl')
   expect(readCount).toBe(2)
   read.resolve(Response.json({ code: 'unavailable' }, { status: 503 }))
-  await screen.findByText('Could not load the profile language.')
+  await screen.findByRole('alert')
+  expect(document.documentElement.lang).toBe('pl')
+  expect(readCount).toBe(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+  expect(document.documentElement.lang).toBe('pl')
+  await act(async () => retry.resolve(Response.json({ locale: 'en' })))
   expect(document.documentElement.lang).toBe('en')
+  expect(activity).toEqual([null, null, null, null, null])
 })

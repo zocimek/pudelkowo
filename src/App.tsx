@@ -38,7 +38,7 @@ import {
 import { accountCopy } from './locales/account'
 import type { ChallengeAction } from './api/individual-access/client'
 
-function useAppRoute(enabled: boolean) {
+function useAppRoute(enabled: boolean, onNavigate: () => void) {
   function readRoute() {
     const source = window.location.hash
     return {
@@ -54,6 +54,8 @@ function useAppRoute(enabled: boolean) {
       }
     }
     function onHashChange() {
+      // Invalidate before the new route renders, so no card claims focus.
+      onNavigate()
       const source = window.location.hash
       const hash = scrubAccessToken(source)
       const token = enabled ? accessToken(source) : null
@@ -65,7 +67,7 @@ function useAppRoute(enabled: boolean) {
     scrub(scrubAccessToken(window.location.hash))
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [enabled])
+  }, [enabled, onNavigate])
   return route
 }
 
@@ -84,10 +86,14 @@ export default function App() {
     import.meta.env.VITE_INDIVIDUAL_ACCESS === 'true' && window.isSecureContext
   const familyAccessEnabled =
     individualAccessEnabled && import.meta.env.VITE_FAMILY_ACCESS === 'true'
-  const { hash, token } = useAppRoute(individualAccessEnabled)
+  const [account] = useState(() => createSession(familyAccessEnabled))
+  const [preferences] = useState(() => createPreferenceStore(account))
+  const { hash, token } = useAppRoute(
+    individualAccessEnabled,
+    preferences.cancelRecoveryFocus,
+  )
   const page = pageFromHash(hash)
   const inAccess = page === 'access'
-  const [account] = useState(() => createSession(familyAccessEnabled))
   const accountState = useSyncExternalStore(account.subscribe, account.getState)
   useEffect(() => {
     if (individualAccessEnabled) return account.start()
@@ -98,7 +104,6 @@ export default function App() {
   const guestHash = inAccess ? guestReturnHref(hash) : hash
   const guestPage = pageFromHash(guestHash)
   const [guestLocale, setGuestLocale] = useState(readLocale)
-  const [preferences] = useState(() => createPreferenceStore(account))
   const preferenceSnapshot = useSyncExternalStore(
     preferences.subscribe,
     preferences.getSnapshot,
@@ -119,10 +124,9 @@ export default function App() {
   useEffect(() => {
     if (previous.current !== hash) {
       previous.current = hash
-      preferences.cancelRecoveryFocus()
       document.querySelector<HTMLElement>('[data-learner-main] h1')!.focus()
     }
-  }, [hash, preferences])
+  }, [hash])
   useEffect(() => applyAppearance(appearance), [appearance])
   function changeAppearance(next: Appearance) {
     setAppearance(next)

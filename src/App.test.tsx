@@ -1695,3 +1695,49 @@ it('does not focus the language control when a new context replaces the pending 
   await act(async () => passive.resolve(Response.json({ locale: 'pl' })))
   expect(document.activeElement).not.toBe(profileLanguageSummary())
 })
+
+it('moves focus only to the destination heading when navigation follows a retry that recovered on a learning route', async () => {
+  const api = denialFixture()
+  navigate('#/home')
+  render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+  await screen.findByText('Język profilu jest niedostępny.')
+  const recovery = deferred<Response>()
+  api.reply(() => recovery.promise)
+  const retry = screen.getByRole('button', { name: 'Spróbuj ponownie' })
+  retry.focus()
+  fireEvent.click(retry)
+  await act(async () => recovery.resolve(Response.json({ locale: 'pl' })))
+  const focused: Element[] = []
+  const record = (event: FocusEvent) => focused.push(event.target as Element)
+  document.addEventListener('focusin', record)
+  await act(async () => {
+    navigate('#/access')
+  })
+  document.removeEventListener('focusin', record)
+  const summary = await waitFor(profileLanguageSummary)
+  expect(focused).not.toContain(summary)
+  expect(document.activeElement).toBe(
+    document.querySelector('[data-learner-main] h1'),
+  )
+})
+
+it('restores focus after a second retry succeeds when the first retry failed to load while still denied', async () => {
+  const api = denialFixture()
+  navigate('#/access')
+  render(<App />)
+  await screen.findByText('Język profilu jest niedostępny.')
+  api.reply(async () => Response.json({}, { status: 503 }))
+  await act(async () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' })),
+  )
+  await screen.findByText('Nie udało się wczytać języka profilu.')
+  const recovery = deferred<Response>()
+  api.reply(() => recovery.promise)
+  fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+  await act(async () => recovery.resolve(Response.json({ locale: 'pl' })))
+  expect(document.activeElement).toBe(profileLanguageSummary())
+})

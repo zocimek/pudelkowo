@@ -438,8 +438,6 @@ it('does not report recovery focus after a cancel, failure, repeated denial or p
   }
   await settled(unavailable)
   expect(store.claimRecoveryFocus()).toBe(false)
-  await settled(confirmed('pl'))
-  expect(store.claimRecoveryFocus()).toBe(false)
   client.read.mockResolvedValueOnce(confirmed('pl'))
   publish('1', false, 'rotated-again')
   await flush()
@@ -472,4 +470,34 @@ it('does not report recovery focus for a repeated denial', async () => {
   await flush()
   expect(store.getSnapshot()).toEqual({ accessDenied: true })
   expect(store.claimRecoveryFocus()).toBe(false)
+})
+
+it('arms a fresh intent for a second explicit retry while still denied after a failed load', async () => {
+  const { store, client } = await denialState()
+  client.read.mockResolvedValueOnce(unavailable)
+  store.retry()
+  await flush()
+  expect(store.getSnapshot()).toMatchObject({
+    accessDenied: true,
+    feedback: { status: 'failed' },
+  })
+  client.read.mockResolvedValueOnce(confirmed('pl'))
+  store.retry()
+  await flush()
+  expect(store.claimRecoveryFocus()).toBe(true)
+})
+
+it('does not arm an intent for an ordinary failed-load retry without a denial', async () => {
+  const harness = fixture()
+  harness.client.read.mockResolvedValueOnce(unavailable)
+  harness.publish('1')
+  await flush()
+  expect(harness.store.getSnapshot()).toMatchObject({
+    feedback: { status: 'failed' },
+  })
+  harness.client.read.mockResolvedValueOnce(confirmed('pl'))
+  harness.store.retry()
+  await flush()
+  expect(harness.store.getSnapshot()).toMatchObject({ locale: 'pl' })
+  expect(harness.store.claimRecoveryFocus()).toBe(false)
 })

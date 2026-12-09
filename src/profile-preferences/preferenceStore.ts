@@ -218,14 +218,15 @@ export function createPreferenceStore(
     },
     retry() {
       const feedback = view?.feedback
+      // Any explicit retry while denied is the learner's own recovery attempt.
+      const token = view?.accessDenied ? {} : undefined
       if (feedback?.status === 'failed') {
-        void request(feedback.operation, false, true)
+        void request(feedback.operation, false, true, token)
       } else if (view?.accessDenied && !pending) {
-        const token = {}
         void request({ kind: 'read' }, false, true, token)
-        // request() clears any earlier intent, so bind this one afterwards.
-        focusIntent = token
       }
+      // request() clears any earlier intent, so bind this one afterwards.
+      if (token) focusIntent = token
     },
     // True once, and only if the learner's denial retry just succeeded.
     claimRecoveryFocus() {

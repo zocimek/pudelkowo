@@ -157,6 +157,40 @@ func TestIdentityHTTPPostgres(t *testing.T) {
 	t.Run("parallel mail and independent completion limits", func(t *testing.T) {
 		testIdentityConcurrentLimits(t, pool)
 	})
+	t.Run("reset requires an activated account with a credential", func(t *testing.T) {
+		const email = "credential-missing@class.test"
+		const ip = "192.0.2.64:12345"
+		box := &identityMailbox{box: map[string][]identity.MailMessage{}}
+		config := identity.Config{QAEnabled: true, PublicBaseURL: identityOrigin + "/app/"}
+		app, _ := identityApps(t, pool, config, box)
+		raw := [32]byte{1, 2, 3}
+		digest := sha256.Sum256(raw[:])
+		_, err := pool.Exec(ctx, `
+WITH account AS (
+    INSERT INTO pudelkowo.accounts (id, normalized_email, verified_at)
+    VALUES (gen_random_uuid(), $1, statement_timestamp()) RETURNING id
+)
+INSERT INTO pudelkowo.email_challenges (token_digest, purpose, account_id, issued_at, expires_at)
+SELECT $2, 'password_reset', id, statement_timestamp(), statement_timestamp() + interval '15 minutes'
+FROM account`, email, digest[:])
+		requireOK(t, "seed synthetic activated account missing a credential", err)
+		requireIdentityReply(t, identityPOST(app, "password-reset", ip, map[string]string{"email": email}), 202, "")
+		if len(box.messages(email)) != 0 {
+			t.Fatal("account missing a credential received reset mail")
+		}
+		requireIdentityReply(t, identityPOST(app, "password-reset/complete", ip, map[string]string{
+			"challengeProof": base64.RawURLEncoding.EncodeToString(raw[:]),
+			"newPassword":    "synthetic reset password",
+		}), 400, "invalid_challenge")
+		var unchanged bool
+		err = pool.QueryRow(ctx, `
+SELECT consumed_at IS NULL FROM pudelkowo.email_challenges WHERE token_digest = $1`, digest[:]).Scan(&unchanged)
+		requireOK(t, "check recovery state", err)
+		if !unchanged {
+			t.Fatal("rejected reset consumed its proof")
+		}
+	})
+
 }
 
 func testIdentityLifecycle(t *testing.T, ctx context.Context, admin *pgx.Conn, pool *pgxpool.Pool) {
@@ -214,6 +248,7 @@ SELECT EXISTS (SELECT FROM pudelkowo.accounts WHERE normalized_email = $1 AND ve
 		t.Fatal("pending enrollment received reset mail")
 	}
 	requireIdentityReply(t, complete(app, "password-reset/complete", first, oldPassword, ip), 400, "invalid_challenge")
+	requireIdentityReply(t, complete(app, "enrollment/activate", first, "short", ip), 400, "password_rejected")
 	runRace := func(route, firstProof, secondProof, passwordA, passwordB string) string {
 		t.Helper()
 		start := make(chan struct{})

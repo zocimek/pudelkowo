@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -224,7 +225,11 @@ func TestMailRequestValidation(t *testing.T) {
 		if err := enroll(h, c, "same-origin"); err != nil {
 			t.Fatal(err)
 		}
-		assertHTTP(t, response, http.StatusBadRequest, "invalid_request")
+		status := http.StatusBadRequest
+		if len(tc.body) > 16*1024 {
+			status = http.StatusRequestEntityTooLarge
+		}
+		assertHTTP(t, response, status, "invalid_request")
 	}
 	c, response := requestContext(`{"email":"learner@class.test"}`)
 	c.Request().RemoteAddr = "invalid"
@@ -310,8 +315,11 @@ func TestCompletionValidationAndOutcomes(t *testing.T) {
 		status             int
 	}{
 		{"{}", "", "invalid_request", 400},
-		{completeBody(proof, ""), "", "invalid_request", 400},
-		{completeBody(proof, strings.Repeat("ą", 129)), "", "invalid_request", 400},
+		{`{"challengeProof":"` + proof + `","newPassword":null}`, "", "invalid_request", 400},
+		{completeBody(proof, ""), "", "password_rejected", 400},
+		{completeBody(proof, strings.Repeat("ą", 129)), "", "password_rejected", 400},
+		{completeBody(strings.Repeat("ą", 512), testPassword), "", "invalid_challenge", 400},
+		{completeBody(strings.Repeat("ą", 513), testPassword), "", "invalid_request", 400},
 		{completeBody("", testPassword), "", "invalid_request", 400},
 		{completeBody("short", testPassword), "", "invalid_challenge", 400},
 		{completeBody(strings.Repeat("A", 42)+"B", testPassword), "", "invalid_challenge", 400},
@@ -363,4 +371,30 @@ func TestNewPasswordLengthUsesUnicodeCodePoints(t *testing.T) {
 			t.Fatalf("new password with %d code points accepted = %t", length, got)
 		}
 	}
+}
+
+type failingBody struct{}
+
+func (failingBody) Read([]byte) (int, error) { return 0, io.ErrUnexpectedEOF }
+func (failingBody) Close() error             { return nil }
+
+func TestCompletionRejectsIncompleteAndOversizedBody(t *testing.T) {
+	t.Parallel()
+	base, err := url.Parse(testBase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &Handler{base: base}
+	c, response := requestContext("")
+	c.Request().Body = failingBody{}
+	if err := completeReset(h, c, "same-origin"); err != nil {
+		t.Fatal(err)
+	}
+	assertHTTP(t, response, http.StatusBadRequest, "invalid_request")
+	c, response = requestContext("{" + strings.Repeat(" ", 16*1024))
+	c.Request().ContentLength = -1
+	if err := completeReset(h, c, "same-origin"); err != nil {
+		t.Fatal(err)
+	}
+	assertHTTP(t, response, http.StatusRequestEntityTooLarge, "invalid_request")
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	json "encoding/json/v2"
 	"errors"
+	"io"
 	"mime"
 	"net/http"
 	"net/netip"
@@ -75,11 +76,11 @@ func (h *Handler) CompletePasswordReset(c *echo.Context, p access.CompletePasswo
 func (h *Handler) authorizePOST(c *echo.Context, accessRequest string) (int, access.ProblemCode) {
 	c.Response().Header().Set("Cache-Control", "private, no-store")
 	if h.base == nil {
-		return http.StatusNotFound, access.ProblemCodeEnrollmentClosed
+		return http.StatusNotFound, "enrollment_closed"
 	}
 	origins := c.Request().Header.Values("Origin")
 	if accessRequest != "same-origin" || len(origins) != 1 || origins[0] != h.base.Scheme+"://"+h.base.Host {
-		return http.StatusForbidden, access.ProblemCodeCsrfRejected
+		return http.StatusForbidden, "csrf_rejected"
 	}
 	return 0, ""
 }
@@ -88,21 +89,17 @@ func (h *Handler) request(c *echo.Context, accessRequest string, reason purpose)
 	if status, code := h.authorizePOST(c, accessRequest); status != 0 {
 		return problem(c, status, code)
 	}
-	// Decode the literal address. The generated Email type accepts RFC 5322
-	// display names and extracts a mailbox that the QA form does not accept.
-	var body struct {
-		Email string `json:"email"`
-	}
-	if !decodeBody(c, &body) {
-		return problem(c, http.StatusBadRequest, access.ProblemCodeInvalidRequest)
+	var body access.EmailRequest
+	if status := decodeBody(c, &body); status != 0 {
+		return problem(c, status, "invalid_request")
 	}
 	email, ok := NormalizeEmail(body.Email)
 	if !ok {
-		return problem(c, http.StatusBadRequest, access.ProblemCodeInvalidRequest)
+		return problem(c, http.StatusBadRequest, "invalid_request")
 	}
 	client, ok := clientIP(c.Request())
 	if !ok {
-		return problem(c, http.StatusServiceUnavailable, access.ProblemCodeUnavailable)
+		return problem(c, http.StatusServiceUnavailable, "unavailable")
 	}
 
 	var raw [32]byte
@@ -113,7 +110,7 @@ func (h *Handler) request(c *echo.Context, accessRequest string, reason purpose)
 	defer cancel()
 	send, err := h.store.issue(ctx, reason, email, client, digest)
 	if err != nil {
-		return problem(c, http.StatusServiceUnavailable, access.ProblemCodeUnavailable)
+		return problem(c, http.StatusServiceUnavailable, "unavailable")
 	}
 	if send {
 		// Delivery follows commit. Keep the public acknowledgement uniform even
@@ -127,31 +124,39 @@ func (h *Handler) complete(c *echo.Context, accessRequest string, reason purpose
 	if status, code := h.authorizePOST(c, accessRequest); status != 0 {
 		return problem(c, status, code)
 	}
-	var body access.ChallengeCompletion
-	if !decodeBody(c, &body) || !validNewPassword(body.NewPassword) ||
-		body.ChallengeProof == "" {
-		return problem(c, http.StatusBadRequest, access.ProblemCodeInvalidRequest)
+	var body struct {
+		ChallengeProof access.Secret       `json:"challengeProof"`
+		NewPassword    *access.NewPassword `json:"newPassword"`
+	}
+	if status := decodeBody(c, &body); status != 0 {
+		return problem(c, status, "invalid_request")
+	}
+	if body.NewPassword == nil || body.ChallengeProof == "" || utf8.RuneCountInString(body.ChallengeProof) > 512 {
+		return problem(c, http.StatusBadRequest, "invalid_request")
+	}
+	if !validNewPassword(*body.NewPassword) {
+		return problem(c, http.StatusBadRequest, "password_rejected")
 	}
 	if len(body.ChallengeProof) != base64.RawURLEncoding.EncodedLen(32) {
-		return problem(c, http.StatusBadRequest, access.ProblemCodeInvalidChallenge)
+		return problem(c, http.StatusBadRequest, "invalid_challenge")
 	}
 	raw, err := base64.RawURLEncoding.Strict().DecodeString(body.ChallengeProof)
 	if err != nil || len(raw) != 32 {
-		return problem(c, http.StatusBadRequest, access.ProblemCodeInvalidChallenge)
+		return problem(c, http.StatusBadRequest, "invalid_challenge")
 	}
 	client, ok := clientIP(c.Request())
 	if !ok {
-		return problem(c, http.StatusServiceUnavailable, access.ProblemCodeUnavailable)
+		return problem(c, http.StatusServiceUnavailable, "unavailable")
 	}
 	ctx, cancel := context.WithTimeout(c.Request().Context(), requestTimeout)
 	defer cancel()
-	switch err := h.store.complete(ctx, reason, client, sha256.Sum256(raw), body.NewPassword); {
+	switch err := h.store.complete(ctx, reason, client, sha256.Sum256(raw), *body.NewPassword); {
 	case errors.Is(err, errChallenge):
-		return problem(c, http.StatusBadRequest, access.ProblemCodeInvalidChallenge)
+		return problem(c, http.StatusBadRequest, "invalid_challenge")
 	case errors.Is(err, errThrottled):
-		return problem(c, http.StatusTooManyRequests, access.ProblemCodeThrottled)
+		return problem(c, http.StatusTooManyRequests, "throttled")
 	case err != nil:
-		return problem(c, http.StatusServiceUnavailable, access.ProblemCodeUnavailable)
+		return problem(c, http.StatusServiceUnavailable, "unavailable")
 	default:
 		return c.NoContent(http.StatusNoContent)
 	}
@@ -167,14 +172,24 @@ func (h *Handler) message(reason purpose, email, proof string) MailMessage {
 	return MailMessage{To: email, Subject: subject, Body: link.String()}
 }
 
-func decodeBody[T any](c *echo.Context, body *T) bool {
+func decodeBody[T any](c *echo.Context, body *T) int {
 	request := c.Request()
+	if request.ContentLength > maxJSONBytes {
+		return http.StatusRequestEntityTooLarge
+	}
 	mediaType, _, err := mime.ParseMediaType(request.Header.Get("Content-Type"))
-	if err != nil || mediaType != "application/json" || request.ContentLength > maxJSONBytes {
-		return false
+	if err != nil || mediaType != "application/json" {
+		return http.StatusBadRequest
 	}
 	reader := http.MaxBytesReader(c.Response(), request.Body, maxJSONBytes)
-	return json.UnmarshalRead(reader, body, json.RejectUnknownMembers(true)) == nil
+	data, err := io.ReadAll(reader)
+	if _, oversized := errors.AsType[*http.MaxBytesError](err); oversized {
+		return http.StatusRequestEntityTooLarge
+	}
+	if err != nil || json.Unmarshal(data, body, json.RejectUnknownMembers(true)) != nil {
+		return http.StatusBadRequest
+	}
+	return 0
 }
 
 // NormalizeEmail validates an ASCII QA mailbox and canonicalizes its case.

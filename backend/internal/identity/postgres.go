@@ -68,8 +68,12 @@ ON CONFLICT (normalized_email) DO NOTHING`, email)
 		var accountID string
 		var verified bool
 		err = tx.QueryRow(ctx, `
-SELECT id::text, verified_at IS NOT NULL FROM pudelkowo.accounts
-WHERE normalized_email = $1 AND kind = 'individual' FOR UPDATE`, email).Scan(&accountID, &verified)
+SELECT account.id::text, account.verified_at IS NOT NULL FROM pudelkowo.accounts AS account
+WHERE account.normalized_email = $1 AND account.kind = 'individual'
+  AND (NOT $2 OR EXISTS (
+      SELECT FROM pudelkowo.password_credentials WHERE account_id = account.id
+  ))
+FOR UPDATE`, email, reason == passwordReset).Scan(&accountID, &verified)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -110,6 +114,9 @@ WHERE account.id = (
     WHERE token_digest = $1 AND purpose = $2 AND consumed_at IS NULL
       AND expires_at > clock_timestamp()
 ) AND account.kind = 'individual' AND (account.verified_at IS NOT NULL) = $3
+  AND (NOT $3 OR EXISTS (
+      SELECT FROM pudelkowo.password_credentials WHERE account_id = account.id
+  ))
 FOR UPDATE`, digest[:], reason, reason == passwordReset).Scan(&accountID, &email)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errChallenge

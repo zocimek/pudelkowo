@@ -14,7 +14,9 @@ it('shows a single example step, resets it and links to the public Lab', () => {
   )
   expect(box()).toBe('2')
   expect(screen.queryByText(/Poprzednio/)).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Wykonaj krok' }))
+  const stepButton = screen.getByRole('button', { name: 'Wykonaj krok' })
+  stepButton.focus()
+  fireEvent.click(stepButton)
   expect(box()).toBe('3')
   expect(
     screen.getByText('A: 2 → 3. Instrukcja dodała 1 do pudełka A.'),
@@ -25,9 +27,8 @@ it('shows a single example step, resets it and links to the public Lab', () => {
   expect(
     screen.queryByRole('link', { name: 'Zacznij pierwszą lekcję' }),
   ).toBeNull()
-  expect(document.activeElement).not.toBe(
-    screen.queryByRole('link', { name: 'Zacznij pierwszą lekcję' }),
-  )
+  expect(stepButton.textContent).toBe('Zacznij od nowa')
+  expect(document.activeElement).toBe(stepButton)
   fireEvent.click(screen.getByRole('button', { name: 'Zacznij od nowa' }))
   expect(box()).toBe('2')
   expect(

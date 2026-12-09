@@ -245,6 +245,7 @@ test('Results show the local check only after a check has run', async ({
   await expect(page.locator('[data-labor-provenance]')).toHaveCount(0)
   await page.getByRole('button', { name: 'Check all cases' }).click()
   await expect(page.getByText('Checked on this device.')).toBeVisible()
+  await expect(page.locator('footer', { hasText: 'Storybook' })).toHaveCount(1)
   await expect(page.locator('[data-labor-provenance] summary')).toHaveText(
     'What does this mean?',
   )

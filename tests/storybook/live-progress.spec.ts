@@ -81,6 +81,7 @@ for (const example of [
     localized: 'Instrukcja dodała 1 do pudełka A.',
     next: 'Zacznij od nowa',
     after: 'Pudełko A',
+    box: '2',
   },
 ]) {
   test(
@@ -120,6 +121,12 @@ for (const example of [
         .getByRole('button', { name: example.next, exact: true })
         .click()
       await expect(live).toContainText(example.after)
+      if (example.box) {
+        await expect(live.locator('[data-box="A"] strong')).toHaveText(
+          example.box,
+        )
+        await expect(live.locator('dd span')).toHaveCount(0)
+      }
       expect(await current.evaluate((entry) => entry.connected())).toBe(true)
       expect(
         await current.evaluate((entry) => entry.changes()),
@@ -176,4 +183,39 @@ test('a solved lesson cannot be reverted and keeps its continuation', async ({
     page.getByRole('link', { name: 'Build a program in the Laboratory' }),
   ).toBeVisible()
   await expect(page.getByText('B = 4')).toHaveCount(0)
+})
+
+test('a solved lesson moves focus to its feedback for Enter and the button, and an edit clears a stale correction', async ({
+  page,
+}) => {
+  const open = () =>
+    page.goto(
+      catalog +
+        'iframe.html?id=screens-learning--lesson&viewMode=story&globals=locale:en;theme:light',
+    )
+  await open()
+  const field = page.getByRole('textbox', { name: 'Your answer' })
+  const status = page.locator('[data-prediction]')
+  await field.fill('12')
+  await field.press('Enter')
+  await expect(status).toContainText('4 counters')
+  await field.fill('8')
+  await expect(status).toHaveText('')
+  await field.press('Enter')
+  await expect(status).toBeFocused()
+  // WebKit does not Tab to buttons by default, so only check the order elsewhere.
+  if (test.info().project.name !== 'webkit') {
+    await page.keyboard.press('Tab')
+    await expect(
+      page.getByRole('button', { name: 'Show a hint' }),
+    ).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(
+      page.getByRole('link', { name: 'Build a program in the Laboratory' }),
+    ).toBeFocused()
+  }
+  await open()
+  await page.getByRole('textbox', { name: 'Your answer' }).fill('8')
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await expect(page.locator('[data-prediction]')).toBeFocused()
 })

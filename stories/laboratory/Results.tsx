@@ -46,7 +46,6 @@ export function DraftStatus({
   )
 }
 type ResultsProps = {
-  provenance?: string
   summary?: string
   locale: Locale
   cases: Case[] | null
@@ -58,7 +57,6 @@ type ResultsProps = {
   onRestore: () => void
 }
 export function Results({
-  provenance,
   summary,
   locale,
   cases,
@@ -90,7 +88,6 @@ export function Results({
           </details>
         </>
       )}
-      {provenance && <p data-labor-footer="">{provenance}</p>}
       {stale && (
         <p key={locale} role="status" data-caution="">
           {t.stale}

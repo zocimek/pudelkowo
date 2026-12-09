@@ -83,6 +83,10 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
   const [answer, setAnswer] = useState('')
   const [outcome, setOutcome] = useState<Attempt['result']>(null)
   const solved = outcome === 'correct'
+  const feedback = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (solved) feedback.current?.focus()
+  }, [solved])
   const collected = solved ? 2 : 1
   const check = () => {
     const value = answer.trim()
@@ -150,8 +154,7 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
                 }
                 onChange={(value) => {
                   setAnswer(value)
-                  if (outcome === 'blank' || outcome === 'invalid')
-                    setOutcome(null)
+                  setOutcome(null)
                 }}
                 checkLabel={t.checkShort}
                 onCheck={check}
@@ -161,6 +164,8 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
           result={
             <p
               key={locale}
+              ref={feedback}
+              tabIndex={-1}
               role="status"
               data-prediction={solved ? 'correct' : 'retry'}
             >

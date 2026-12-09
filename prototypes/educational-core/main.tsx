@@ -655,7 +655,10 @@ function App() {
               value=""
               onChange={(e) => {
                 const [mode, next] = e.target.value.split('|')
-                if (mode === 'firstVisit') setAttempts({})
+                if (mode === 'firstVisit') {
+                  setAttempts({})
+                  setLetters({})
+                }
                 j.preset(mode!)
                 show(next!, mode!)
               }}
@@ -740,6 +743,7 @@ function App() {
           <button
             onClick={() => {
               setAttempts({})
+              setLetters({})
               j.reset()
               show(paths.home, 'full')
             }}

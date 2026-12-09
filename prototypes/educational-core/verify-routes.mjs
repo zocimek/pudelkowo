@@ -67,7 +67,8 @@ try {
   for (const value of ['Policz żetony taca po tacy: 4 + 4 + 4 = 12', 'A + A + A = 12'])
     await expect(s.getByText(value, { exact: true })).toBeVisible()
   await press('Sprawdź')
-  await expect(s.getByRole('status').filter({ hasText: 'Wpisz odpowiedź' })).toBeVisible()
+  await expect(s.locator('#letter-message')).toHaveText('Wpisz odpowiedź i sprawdź ją.')
+  await expect(s.getByRole('status').filter({ hasText: 'Wpisz odpowiedź' })).toHaveCount(0)
   await expect(field()).toBeFocused()
   await field().fill('5')
   await press('Sprawdź')
@@ -76,9 +77,15 @@ try {
   ).toBeVisible()
   await expect(field()).toHaveValue('5')
   await expect(field()).toBeFocused()
+  await expect(field()).toHaveAttribute('aria-invalid', 'true')
+  await expect(
+    s.locator('[aria-live], [role=status], [role=alert]').filter({
+      hasText: 'Spójrz na jedną tacę',
+    }),
+  ).toHaveCount(0)
   await expect(field()).toHaveAttribute(
     'aria-describedby',
-    'letter-question letter-result',
+    'letter-question letter-message',
   )
   await field().fill('6')
   await field().press('Enter')
@@ -91,7 +98,27 @@ try {
   await expect(
     s.getByText(/Tak! A to 4 .* trafia do pudełka A\./),
   ).toBeVisible()
-  await expect(s.locator('#letter-result')).toBeFocused()
+  await expect(s.locator('#letter-message')).toBeFocused()
+  await expect(field()).toHaveAttribute('aria-invalid', 'false')
+  await expect(s.locator('[aria-live], [role=status], [role=alert]').filter({ hasText: /Tak! A to 4/ })).toHaveCount(0)
+  await field().fill('5')
+  await field().fill('4')
+  await press('Sprawdź')
+  await expect(s.locator('#letter-message')).toBeFocused()
+  for (const restart of ['Reset simulation', 'P01 · First visit']) {
+    await field().fill('7731')
+    await press('Sprawdź')
+    await expect(s.getByText('Spójrz na jedną tacę. Ile leży na niej żetonów?')).toBeVisible()
+    await tools()
+    if (restart === 'Reset simulation')
+      await page.getByRole('button', { name: restart, exact: true }).click()
+    else await preset(restart)
+    await preset('Full scenario')
+    await see('s02')
+    await expect(field()).toHaveValue('')
+    await expect(s.getByText('Spójrz na jedną tacę. Ile leży na niej żetonów?')).toHaveCount(0)
+    await expect(s.locator('#letter-message')).toHaveText('')
+  }
   await s.getByRole('link', { name: /Ile żetonów/ }).click()
   await field().fill('11')
   await press('Sprawdź')

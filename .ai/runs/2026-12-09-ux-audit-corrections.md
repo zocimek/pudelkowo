@@ -32,3 +32,17 @@ Status: in-progress
   - The implementer reports `test:storybook` 281 and `test:e2e` 18 passing.
   - Prototype: nine verify scripts, `tsc` and vitest at 100%.
 - **Next:** Codex Astra round 2, then PR.
+
+## 2026-12-09 · Codex Astra round 2 fixes
+
+- **Scope:**
+  - The simulation reset and First visit now clear guest scenario answers.
+  - The s02 correction is announced once, and the field gets `aria-invalid`.
+  - Focus moves to the success message after a solved Storybook lesson, and editing clears stale feedback.
+  - One simulation footer in Results.
+  - Stronger focus and reset assertions.
+- **Verification:**
+  - `npm run check`, `npm run build` and prototype `tsc` pass.
+  - The implementer reports `test:storybook` 284 and `test:e2e` 18 passing; the prototype's nine verify scripts and vitest pass.
+  - WebKit skips the Tab-order part of the lesson focus test, because it does not Tab to buttons by default.
+- **Next:** Codex Astra round 3, then PR.

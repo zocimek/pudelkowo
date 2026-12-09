@@ -752,7 +752,6 @@ export function Workspace({
               <Results
                 locale={locale}
                 cases={cases}
-                provenance={live ? String(footer) : undefined}
                 summary={
                   live && cases
                     ? t.summary +

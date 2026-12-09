@@ -3,7 +3,6 @@ import type { Locale } from '../../src/locales'
 import { Button } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
 import { TextField } from '../../src/components/base/TextField'
-import { Feedback } from '../../src/components/product/Feedback'
 import { copy } from './journey-copy'
 import { pl, en } from './messages'
 import { judgeInteger, type Verdict } from './typedAnswer'
@@ -29,20 +28,24 @@ export function ScenarioQuestion({
   const tx = copy(locale),
     t = locale === 'pl' ? pl : en
   const { raw, verdict } = attempt
+  const rejected = !!verdict && verdict !== 'success'
   const form = useRef<HTMLFormElement>(null)
-  const result = useRef<HTMLDivElement>(null)
+  const message = useRef<HTMLParagraphElement>(null)
   const [submits, setSubmits] = useState(0)
   useLayoutEffect(() => {
-    form.current
-      ?.querySelector('input')
-      ?.setAttribute('aria-describedby', 'letter-question letter-result')
+    // TextField's error prop adds a live alert. The single announcement path is
+    // the description read when focus returns to the input, so the message is
+    // not a live region.
+    const input = form.current?.querySelector('input')
+    input?.setAttribute('aria-describedby', 'letter-question letter-message')
+    input?.setAttribute('aria-invalid', String(rejected))
   })
   useLayoutEffect(() => {
     if (!submits) return
-    if (verdict === 'success') result.current?.focus()
+    if (verdict === 'success') message.current?.focus()
     else form.current?.querySelector('input')?.focus()
   }, [submits])
-  const message =
+  const text =
     verdict === 'blank'
       ? t.blank
       : verdict === 'integer'
@@ -76,14 +79,15 @@ export function ScenarioQuestion({
           onChange={(next) => onChange({ raw: next, verdict: null })}
         />
         <Button label={t.check} type="submit" />
-        <div id="letter-result" ref={result} tabIndex={-1}>
-          <Feedback
-            locale={locale}
-            state={
-              verdict === 'success' ? 'success' : verdict ? 'error' : 'empty'
-            }
-            message={message}
-          />
+        <div
+          id="letter-result"
+          data-feedback={
+            verdict === 'success' ? 'success' : verdict ? 'error' : 'empty'
+          }
+        >
+          <p id="letter-message" ref={message} tabIndex={-1}>
+            {text}
+          </p>
         </div>
       </form>
       <Disclosure label={tx('hint')}>

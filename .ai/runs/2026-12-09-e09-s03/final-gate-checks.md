@@ -22,3 +22,7 @@ Independent review: Codex `gpt-6.2-sol` approved `8dffe4c..a6ca1b9` with two min
 ## Re-gate after the main sync (head `00336af`)
 
 Run unsandboxed with the owner's permission. All passed: `npm run check` (568 unit tests at 100% coverage, 11 integration), `npm run build`, `npm run test:e2e` (57), `npm run test:storybook` (257), `npm run check:go` (100% statements), `npm run check:api`, `npm run check:db`, Go PostgreSQL integration. Live suites: family 6/6, individual-only 3/3, and session expiry 1/1 in both the individual-only and the family-aware shell.
+
+## Re-gate after the sync review (head `1ce1341`)
+
+`npm run check` 582 unit tests at 100% coverage and 11 integration; `check:go` 100% statements at `8b7e281` (no Go change since); `check:api`, `check:db`, build, e2e 57, Storybook 257 and Go PostgreSQL integration at `2b4a677`/`8b7e281`. Live: family 6/6 and session expiry in the family-aware shell at `acea122`; individual-only 3/3 at `8b7e281`.

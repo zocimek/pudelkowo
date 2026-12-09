@@ -51,3 +51,7 @@ The owner authorized a takeover of the stopped `astra-accounts-65` lock. Exact-h
 ## Sync with main after #64 (om-auto-fix-pr)
 
 #64 was squash-merged to `main`, so the PR now targets `main`. `0355f09` merges #64's final `review/e09-s02` tip, and `41158af` records `main` (identical tree) without content change. [session.ts](../../../src/account/session.ts) keeps the family picker and adds #64's expiry engine; family discovery carries no deadline, so only individual bindings arm the timer. The live session-expiry suite exposed that a family-aware sign-in armed no timer; `00336af` reads the sign-in deadline in the family client and lets the QA fixture enrol in either shell. The new head needs fresh QA because the sync replaced the QA-pinned `23b56c7`. Next: green exact-head CI, then the owner-authorized merge.
+
+## Sync review (Codex gpt-6.2-sol, four rounds)
+
+The sync review found that family views had no expiry concealment once #64's engine landed. Family discovery, picker confirmation and selection now send `Session-Expires-At` (optional in the v1 [contract](../../../contracts/family-access/v1/openapi.yaml)), and [session.ts](../../../src/account/session.ts) adopts it per family context. A same-session context change carries the learned deadline forward, and transitions past their reported or carried deadline are refused before they render. Rounds 1–3 requested changes; round 4 approved `9e3652a..acea122` with one minor, fixed in `1ce1341`. Next: green exact-head CI, then the owner-authorized merge.

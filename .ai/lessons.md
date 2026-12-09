@@ -64,3 +64,5 @@ When separate discovery endpoints share one cookie, specify probe order, the exa
 When a request header can renew idle time, send it to session discovery just before expiry and verify that the stored activity timestamp and original deadline hold.
 
 When a sign-in form serves multiple account kinds, trace one credential submission through verifier and backoff accounting. Check the same shell against the rollout and rollback service versions, including closure of any one enrollment path.
+
+When adding a live region to a shared screen, test an existing action while the new region is idle. Empty status roles can compete with the action’s status even when they add no visible text.

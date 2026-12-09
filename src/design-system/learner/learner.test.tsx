@@ -52,7 +52,7 @@ it('uses route, menu, language and theme controls in the public shell', () => {
     screen.getByRole('link', { name: 'Library' }).getAttribute('aria-current'),
   ).toBe('location')
   fireEvent.click(screen.getByRole('button', { name: 'PL' }))
-  expect(changed).toHaveBeenCalledWith('pl')
+  expect(changed).toHaveBeenCalledWith('pl', false)
   fireEvent.keyDown(screen.getByRole('combobox', { name: 'Theme' }), {
     key: 'ArrowDown',
   })

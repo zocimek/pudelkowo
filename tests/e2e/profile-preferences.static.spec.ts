@@ -1,0 +1,312 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { deferred } from '../fixtures/deferred'
+import type { components } from '../../src/api/family-access/generated/schema'
+import type { Locale } from '../../src/locales'
+import { nestedApp } from './deployment'
+
+const sessionId = '30000000-0000-4000-8000-000000000033'
+const accountId = '30000000-0000-4000-8000-000000000034'
+const password = 'Synthetic-family-password-33'
+type Profile = components['schemas']['AliasProfile']
+const orbit: Profile = {
+  profileId: '30000000-0000-4000-8000-000000000035',
+  alias: 'Synthetic Orbit',
+}
+const comet: Profile = {
+  profileId: '30000000-0000-4000-8000-000000000036',
+  alias: 'Synthetic Comet',
+}
+const profiles = [orbit, comet]
+
+async function fixture(context: BrowserContext, orbitLocale?: Locale) {
+  const values = new Map([
+    [orbit.profileId, orbitLocale],
+    [comet.profileId, 'en' as const],
+  ])
+  let active: Profile | undefined = orbit
+  let version = 1
+  let signedIn = true
+  let picker = false
+  let nextSave: 'fail' | 'delay-commit' | 'delay-ack' | undefined
+  let delayed: ReturnType<typeof delay> | undefined
+  const activities: Array<[string, string | undefined]> = []
+  const decisions: string[] = []
+  const versionHeader = () => String(version)
+  const csrf = () => 'synthetic-context-' + versionHeader()
+  const session = () => ({
+    accountId,
+    sessionInstanceId: sessionId,
+    contextVersion: versionHeader(),
+    csrfToken: csrf(),
+    trustedDevice: false,
+    activeProfile: active,
+  })
+
+  await context.addInitScript(() => {
+    localStorage.setItem('pudelkowo-language', 'pl')
+  })
+  await context.route(/\/api\/v1\/(?:family-)?access\//, async (route) => {
+    const req = route.request()
+    const { pathname, search, origin } = new URL(req.url())
+    const headers = await req.allHeaders()
+    const family = pathname.startsWith('/api/v1/family-access/')
+    const action = pathname.split('/').slice(4).join('/')
+    const respond = (status: number, json?: unknown) =>
+      route.fulfill({
+        status,
+        json,
+        headers: { 'cache-control': 'private, no-store' },
+      })
+    const problem = (status: number, code: string) => respond(status, { code })
+    const inScope = () => headers['x-context-version'] === versionHeader()
+    expect(search).toBe('')
+    if (action === 'session') {
+      expect(headers['learner-activity']).toBeUndefined()
+      return family && signedIn
+        ? respond(200, session())
+        : problem(401, 'session_required')
+    }
+    expect(headers['x-session-instance']).toBe(sessionId)
+    if (action === 'session/logout') {
+      signedIn = false
+      active = undefined
+      return respond(204)
+    }
+    if (action === 'profile/preferences') {
+      const method = req.method()
+      activities.push([method, headers['learner-activity']])
+      if (method === 'POST') {
+        expect(headers.origin).toBe(origin)
+        expect(req.postDataJSON()).toEqual({
+          locale: expect.stringMatching(/^(en|pl)$/),
+        })
+      } else {
+        expect(method).toBe('GET')
+        expect(req.postData()).toBeNull()
+      }
+      const mode = method === 'POST' ? nextSave : undefined
+      if (mode) nextSave = undefined
+      const hold = mode && mode !== 'fail' ? delayed! : undefined
+      hold?.started.resolve()
+      if (mode === 'delay-commit') await hold!.release.promise
+      try {
+        if (!inScope()) {
+          decisions.push('stale ' + headers['x-context-version'])
+          return await problem(409, 'context_changed')
+        }
+        if (!active || !signedIn) return await problem(401, 'session_required')
+        expect(headers['x-csrf-token']).toBe(csrf())
+        if (method === 'GET')
+          return await respond(200, { locale: values.get(active.profileId) })
+        if (mode === 'fail')
+          return await problem(503, 'synthetic_future_problem')
+
+        const { locale } = req.postDataJSON() as { locale: Locale }
+        decisions.push(active.alias + ' ' + locale)
+        values.set(active.profileId, locale)
+        if (mode === 'delay-ack') await hold!.release.promise
+        return await respond(200, { locale })
+      } finally {
+        hold?.responded.resolve()
+      }
+    }
+
+    expect(inScope()).toBe(true)
+    if (action === 'session/activity') {
+      throw new Error(
+        'Settings must only mark activity on the preference request',
+      )
+    }
+    if (req.method() === 'POST') expect(headers['x-csrf-token']).toBe(csrf())
+    if (action === 'session/picker-proof') {
+      expect(req.postDataJSON()).toEqual({ currentPassword: password })
+      if (active) version++
+      active = undefined
+      picker = true
+      return respond(200, {
+        session: session(),
+        managementProof: {
+          proof: 'synthetic-picker-proof',
+          scope: 'profile-picker',
+          expiresAt: new Date(Date.now() + 300_000).toISOString(),
+        },
+      })
+    }
+    expect(picker).toBe(true)
+    expect(headers['x-management-proof']).toBe('synthetic-picker-proof')
+    if (action === 'profiles') return respond(200, { profiles })
+    expect(action).toBe('session/profile')
+    active = profiles.find(
+      ({ profileId }) => profileId === req.postDataJSON().profileId,
+    )
+    expect(active).toBeDefined()
+    picker = false
+    version++
+    return respond(200, session())
+  })
+  return {
+    decisions,
+    activities,
+    values,
+    failNextSave: () => {
+      nextSave = 'fail'
+    },
+    delayNextSave(mode: 'delay-commit' | 'delay-ack') {
+      nextSave = mode
+      delayed = delay()
+      return delayed
+    },
+  }
+}
+
+function delay() {
+  return {
+    started: deferred<void>(),
+    release: deferred<void>(),
+    responded: deferred<void>(),
+  }
+}
+const language = (page: Page) => page.locator('html')
+const headerChoice = (page: Page, locale: string) =>
+  page.getByRole('banner').getByRole('button', { name: locale, exact: true })
+const activeLearner = (page: Page, alias: string) =>
+  page.getByRole('heading', { name: alias, level: 1 })
+
+async function switchLearner(page: Page, locale: Locale, alias: string) {
+  const [change, current, open] =
+    locale === 'en'
+      ? ([
+          'Switch learner',
+          'Current password',
+          'Open the family picker',
+        ] as const)
+      : (['Zmień ucznia', 'Aktualne hasło', 'Otwórz wybór ucznia'] as const)
+  const main = page.getByRole('main')
+  await main.getByRole('button', { name: change, exact: true }).press('Enter')
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: change, exact: true })
+    .press('Enter')
+  await main.getByLabel(current, { exact: true }).fill(password)
+  await main.getByRole('button', { name: open, exact: true }).press('Enter')
+  // Opening the manager picker clears the active profile and restores guest PL.
+  await main.getByRole('combobox', { name: 'Wybierz ucznia' }).press('Enter')
+  await page.getByRole('option', { name: alias, exact: true }).click()
+  await main
+    .getByRole('button', {
+      name: 'Przejdź do profilu ucznia',
+      exact: true,
+    })
+    .press('Enter')
+  await expect(activeLearner(page, alias)).toBeVisible()
+}
+
+test('saves the profile locale, retries passively, and restores guest PL across tabs', async ({
+  context,
+  page,
+}) => {
+  const api = await fixture(context)
+  await page.setViewportSize({ width: 390, height: 640 })
+  const second = await context.newPage()
+  await page.goto(nestedApp + '#/access')
+  await second.goto(nestedApp + '#/access')
+  await expect(activeLearner(page, orbit.alias)).toBeVisible()
+  await expect(activeLearner(second, orbit.alias)).toBeVisible()
+  await expect(language(page)).toHaveAttribute('lang', 'pl')
+  await expect.poll(() => api.activities.length).toBeGreaterThanOrEqual(2)
+  expect(
+    api.activities.every(
+      ([method, activity]) => method === 'GET' && activity === undefined,
+    ),
+  ).toBe(true)
+
+  await page.getByText('Język profilu', { exact: true }).press('Enter')
+  await expect.poll(() => api.activities).toContainEqual(['GET', 'interactive'])
+  api.failNextSave()
+  const choice = page
+    .getByRole('group', { name: 'Język profilu' })
+    .getByRole('button', { name: 'EN' })
+  await choice.press('Enter')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Nie udało się zapisać języka profilu.',
+  )
+  await expect(language(page)).toHaveAttribute('lang', 'pl')
+  await expect(choice).toBeFocused()
+  await page.getByRole('button', { name: 'Spróbuj ponownie' }).press('Enter')
+  await expect(page.getByText('Profile language saved.')).toBeVisible()
+  await expect(language(page)).toHaveAttribute('lang', 'en')
+  expect(api.activities.filter(([method]) => method === 'POST')).toEqual([
+    ['POST', 'interactive'],
+    ['POST', undefined],
+  ])
+  expect(
+    await page.evaluate(() => localStorage.getItem('pudelkowo-language')),
+  ).toBe('pl')
+
+  await second.bringToFront()
+  await second.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(language(second)).toHaveAttribute('lang', 'en')
+  expect(
+    api.activities.filter(
+      ([method, activity]) => method === 'GET' && activity === 'interactive',
+    ),
+  ).toHaveLength(1)
+  await second
+    .getByRole('button', { name: 'Sign out', exact: true })
+    .press('Enter')
+  await second
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Sign out', exact: true })
+    .press('Enter')
+  for (const tab of [page, second]) {
+    await expect(language(tab)).toHaveAttribute('lang', 'pl')
+    await expect(tab.getByText('Profile language saved.')).toHaveCount(0)
+    expect(
+      await tab.evaluate(() => localStorage.getItem('pudelkowo-language')),
+    ).toBe('pl')
+  }
+})
+
+test('drops late acknowledgements and rejects stale writes across a two-tab learner handoff', async ({
+  context,
+  page,
+}) => {
+  const api = await fixture(context, 'en')
+  const second = await context.newPage()
+  await page.goto(nestedApp + '#/access')
+  await second.goto(nestedApp + '#/access')
+  await expect(language(page)).toHaveAttribute('lang', 'en')
+  await expect(language(second)).toHaveAttribute('lang', 'en')
+
+  const late = api.delayNextSave('delay-ack')
+  await headerChoice(page, 'PL').press('Enter')
+  await late.started.promise
+  await expect(page.getByText('Saving profile language…')).toBeVisible()
+  await expect(headerChoice(page, 'PL')).toBeDisabled()
+  await expect(headerChoice(page, 'PL')).toBeFocused()
+  await switchLearner(second, 'en', comet.alias)
+  await expect(activeLearner(page, comet.alias)).toBeVisible()
+  await expect(language(page)).toHaveAttribute('lang', 'en')
+  late.release.resolve()
+  await late.responded.promise
+  await expect.poll(() => api.decisions).toEqual(['Synthetic Orbit pl'])
+  await expect(page.getByText('Profile language saved.')).toHaveCount(0)
+  await expect(language(page)).toHaveAttribute('lang', 'en')
+
+  const stale = api.delayNextSave('delay-commit')
+  await headerChoice(page, 'PL').press('Enter')
+  await stale.started.promise
+  await switchLearner(second, 'en', orbit.alias)
+  await expect(activeLearner(page, orbit.alias)).toBeVisible()
+  await expect(language(page)).toHaveAttribute('lang', 'pl')
+  stale.release.resolve()
+  await stale.responded.promise
+  await expect
+    .poll(() => api.decisions)
+    .toEqual(['Synthetic Orbit pl', 'stale 3'])
+  expect(api.values.get(comet.profileId)).toBe('en')
+  await expect(page.getByText('Zapisano język profilu.')).toHaveCount(0)
+  await expect(
+    page.getByText('Nie udało się zapisać języka profilu.'),
+  ).toHaveCount(0)
+})

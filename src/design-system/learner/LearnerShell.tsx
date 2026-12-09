@@ -9,7 +9,8 @@ export type { Appearance, LearnerLinks, LearnerSection } from './navigation'
 export type LearnerShellProps = {
   section: LearnerSection
   locale: Locale
-  onLocaleChange: (locale: Locale) => void
+  onLocaleChange: (locale: Locale, interactive: boolean) => void
+  languagePending?: boolean
   children: ReactNode
   appearance?: Appearance
   onAppearanceChange?: (appearance: Appearance) => void
@@ -21,6 +22,7 @@ export function LearnerShell({
   section,
   locale,
   onLocaleChange,
+  languagePending,
   children,
   appearance,
   onAppearanceChange,
@@ -39,6 +41,7 @@ export function LearnerShell({
         publicNavigation={publicNavigation}
         locale={locale}
         onLanguageChange={onLocaleChange}
+        languagePending={languagePending}
         links={links}
         profileLabel={profileLabel}
         appearanceControl={

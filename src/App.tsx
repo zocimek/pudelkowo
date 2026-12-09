@@ -11,6 +11,7 @@ import { LearnerHome } from './design-system/learner/LearnerHome'
 import { catalogs, type Locale } from './locales'
 import {
   applyAppearance,
+  guestLocaleKey,
   readAppearance,
   saveAppearance,
   readLocale,
@@ -28,6 +29,11 @@ import {
 import { SectionScreen } from './screens/SectionScreen'
 import { AccessScreen } from './account/AccessScreen'
 import { createSession } from './account/session'
+import { createPreferenceStore } from './profile-preferences/preferenceStore'
+import {
+  ProfileLanguage,
+  ProfileLanguageFeedback,
+} from './profile-preferences/ProfileLanguage'
 import { accountCopy } from './locales/account'
 import type { ChallengeAction } from './api/individual-access/client'
 
@@ -90,7 +96,21 @@ export default function App() {
 
   const guestHash = inAccess ? guestReturnHref(hash) : hash
   const guestPage = pageFromHash(guestHash)
-  const [locale, setLocale] = useState(readLocale)
+  const [guestLocale, setGuestLocale] = useState(readLocale)
+  const [preferences] = useState(() => createPreferenceStore(account))
+  const preferenceSnapshot = useSyncExternalStore(
+    preferences.subscribe,
+    preferences.getSnapshot,
+  )
+  useEffect(() => preferences.start(), [preferences])
+  // Discovery conceals private UI. Only a matching live binding can reuse the
+  // last confirmed language once the shell publishes the session again.
+  const profilePreferences =
+    accountState.status === 'active' ? preferenceSnapshot : null
+  const locale = profilePreferences?.locale ?? guestLocale
+  const feedback = profilePreferences?.feedback
+  const saving =
+    feedback?.status === 'pending' && feedback.operation.kind === 'save'
   const [appearance, setAppearance] = useState(readAppearance)
   const [sessionTheme, setSessionTheme] = useState(false)
   const previous = useRef(hash)
@@ -107,11 +127,26 @@ export default function App() {
   }
   const [sessionOnly, setSessionOnly] = useState(false)
   useEffect(() => {
+    function refreshGuestLocale(event: StorageEvent) {
+      if (event.key === guestLocaleKey) {
+        setGuestLocale(readLocale())
+        setSessionOnly(false)
+      }
+    }
+    window.addEventListener('storage', refreshGuestLocale)
+    return () => window.removeEventListener('storage', refreshGuestLocale)
+  }, [])
+  useLayoutEffect(() => {
     document.documentElement.lang = locale
     document.title = catalogs[locale].pages[page].title + ' · AlgoLab'
   }, [page, locale])
-  function changeLanguage(next: Locale) {
-    setLocale(next)
+  function changeLanguage(next: Locale, interactive: boolean) {
+    if (account.preferenceContext()) {
+      if (account.getState().status === 'active')
+        preferences.save(next, interactive)
+      return
+    }
+    setGuestLocale(next)
     setSessionOnly(!saveLocale(next))
   }
   return (
@@ -132,10 +167,13 @@ export default function App() {
       onAppearanceChange={changeAppearance}
       locale={locale}
       onLocaleChange={changeLanguage}
+      languagePending={saving || undefined}
     >
-      {(sessionOnly || sessionTheme) && (
+      {((sessionOnly && !profilePreferences) || sessionTheme) && (
         <div role="status">
-          {sessionOnly && <p>{catalogs[locale].sessionLanguage}</p>}
+          {sessionOnly && !profilePreferences && (
+            <p>{catalogs[locale].sessionLanguage}</p>
+          )}
           {sessionTheme && <p>{catalogs[locale].sessionTheme}</p>}
         </div>
       )}
@@ -185,6 +223,21 @@ export default function App() {
             }}
           />
         ))}
+      {inAccess && profilePreferences && (
+        <ProfileLanguage
+          locale={locale}
+          saving={saving}
+          open={preferences.open}
+          save={preferences.save}
+        />
+      )}
+      {profilePreferences && (
+        <ProfileLanguageFeedback
+          locale={locale}
+          feedback={feedback}
+          retry={preferences.retry}
+        />
+      )}
       <Activity mode={inAccess ? 'hidden' : 'visible'}>
         {guestPage === 'home' ? (
           <div

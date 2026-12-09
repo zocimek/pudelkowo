@@ -14,6 +14,8 @@ import {
   type OwnSession,
 } from '../api/individual-access/client'
 
+import type { ActivePreferenceContext } from '../profile-preferences/preferenceStore'
+
 const exitKey = 'pudelkowo-pending-logout'
 const probeKey = exitKey + '-probe'
 const channelName = 'pudelkowo-access'
@@ -96,6 +98,7 @@ export function createSession(familyEnabled = false) {
   let revoking: Promise<void> | null = null
   let discovery: AbortController | null = null
   let context = new AbortController()
+  let preferenceBinding: ActivePreferenceContext | null = null
   let proofTimer: ReturnType<typeof setTimeout> | undefined
   let activityAfter = 0
   let signingIn = false
@@ -150,6 +153,16 @@ export function createSession(familyEnabled = false) {
       creationSessionId = undefined
     }
     session = next
+    preferenceBinding = next?.profileId
+      ? {
+          credentials: {
+            sessionInstanceId: next.sessionInstanceId,
+            contextVersion: next.contextVersion,
+            csrfToken: next.csrfToken,
+          },
+          signal: context.signal,
+        }
+      : null
     if (next?.family) {
       const current = changed ? null : state.family
       update({
@@ -422,6 +435,12 @@ export function createSession(familyEnabled = false) {
     start,
     revalidate,
     getState: () => state,
+    preferenceContext() {
+      return preferenceBinding?.signal.aborted ? null : preferenceBinding
+    },
+    rediscoverPreferences() {
+      void revalidate(true)
+    },
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => {

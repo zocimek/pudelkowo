@@ -60,6 +60,15 @@ async function familyFixture(context: BrowserContext) {
         : problem(401, 'session_required')
     }
 
+    if (action === 'profile/preferences') {
+      expect(req.method()).toBe('GET')
+      expect(headers['learner-activity']).toBeUndefined()
+      if (headers['x-context-version'] !== String(version))
+        return problem(409, 'context_changed')
+      return loggedIn && selected && expire !== 'session'
+        ? respond(200, {})
+        : problem(401, 'session_required')
+    }
     actions.push(action === 'profiles' ? req.method() + ' profiles' : action)
     if (action === 'enrollment') {
       expect(req.postDataJSON()).toEqual({ email })

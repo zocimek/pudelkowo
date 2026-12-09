@@ -46,6 +46,13 @@ async function fixture(page: Page) {
         ? respond(200, ownSession)
         : respond(401, { code: 'session_required' })
     }
+    if (path === 'profile/preferences') {
+      expect(req.method()).toBe('GET')
+      expect(headers['learner-activity']).toBeUndefined()
+      return active
+        ? respond(200, {})
+        : respond(401, { code: 'session_required' })
+    }
     actions.push(path)
     expect(req.method()).toBe('POST')
     if (!path.startsWith('session') || path === 'session/logout') {

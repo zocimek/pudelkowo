@@ -13,7 +13,7 @@ const expiryHeader = "Session-Expires-At"
 
 func expiryLogin(t *testing.T, trusted bool) (*script, string, api.LoginResult) {
 	t.Helper()
-	tx := &script{rows: []row{absent, absent, {accountID}, {"synthetic", profileID}}}
+	tx := &script{rows: []row{absent, absent, {accountID, "individual"}, {"synthetic", profileID}}}
 	h, router := setup(t, tx)
 	if trusted {
 		h.config.TrustedIdle, h.config.TrustedLifetime = time.Hour, 24*time.Hour

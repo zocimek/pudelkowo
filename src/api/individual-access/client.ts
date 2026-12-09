@@ -32,7 +32,7 @@ const imfFixdate =
 const dateMargin = 1000
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 
-function validSession(data: unknown): data is OwnSession {
+export function validSession(data: unknown): data is OwnSession {
   if (!data || typeof data !== 'object') return false
   const session = data as Partial<OwnSession>
   return (
@@ -62,7 +62,7 @@ function validProof(data: unknown): data is ManagementProof {
   )
 }
 
-function sessionHeaders(session: OwnSession) {
+export function sessionHeaders(session: OwnSession) {
   return {
     'X-Session-Instance': session.sessionInstanceId,
     'X-Context-Version': session.contextVersion,
@@ -70,7 +70,7 @@ function sessionHeaders(session: OwnSession) {
   }
 }
 
-function failure(status: number, problem?: Problem): AccessFailure {
+export function failure(status: number, problem?: Problem): AccessFailure {
   if (status === 429 && problem?.code === 'throttled') return 'throttled'
   if (status === 409 && problem?.code === 'context_changed') return 'changed'
   if (status === 404 && problem?.code === 'enrollment_closed') return 'closed'
@@ -100,7 +100,7 @@ function httpDate(value: string) {
   return Number.isFinite(ms) && new Date(ms).toUTCString() === value ? ms : NaN
 }
 
-function deadlineOf(
+export function deadlineOf(
   headers: Headers,
   wall: number,
   mono: number,

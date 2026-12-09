@@ -21,6 +21,7 @@ import (
 type session struct {
 	id, account, profile api.Identifier
 	version              int64
+	alias                *string
 	trusted              bool
 	issued, expires      time.Time
 	lastActivity         time.Time
@@ -120,8 +121,8 @@ func (h *Handler) authorize(s session, now time.Time, cookie string, want expect
 	return response{}
 }
 
-func (s session) allowsProof(proof string, now time.Time) bool {
-	return s.proofScope != nil && *s.proofScope == string(api.AccountSecurity) &&
+func (s session) allowsProof(proof, scope string, now time.Time) bool {
+	return validSecret(proof) && s.proofScope != nil && *s.proofScope == scope &&
 		s.proofVersion != nil && *s.proofVersion == s.version &&
 		s.proofExpires != nil && !now.Before(s.proofExpires.Add(-proofLifetime)) &&
 		now.Before(*s.proofExpires) && subtle.ConstantTimeCompare(s.proofDigest, digest(proof)) == 1
@@ -168,19 +169,26 @@ func revokeCookie(ctx context.Context, tx pgx.Tx, cookie string, now time.Time) 
 	return err
 }
 
-func issueSession(ctx context.Context, tx pgx.Tx, s session, cookie string, proof *api.ManagementProof) error {
+func issueSession(ctx context.Context, tx pgx.Tx, s session, cookie string, proof *api.ManagementProof, familyAccount bool) error {
 	var proofDigest []byte
 	var scope, proofVersion, proofExpiry any
 	if proof != nil {
 		proofDigest = digest(proof.Proof)
 		scope, proofVersion, proofExpiry = string(proof.Scope), s.version, proof.ExpiresAt
 	}
-	_, err := tx.Exec(ctx, `
+	const columns = `
 INSERT INTO pudelkowo.sessions
     (id, account_id, profile_id, cookie_digest, context_version, trusted_device, issued_at, expires_at, last_activity_at,
-     management_proof_digest, management_scope, management_context_version, management_expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $7, $9, $10, $11, $12)`,
-		s.id, s.account, s.profile, digest(cookie), s.version, s.trusted, s.issued, s.expires,
+     management_proof_digest, management_scope, management_context_version, management_expires_at`
+	const values = `VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $7, $9, $10, $11, $12`
+	query := columns + ") " + values + ")"
+	var profile any = s.profile
+	if familyAccount {
+		query = columns + ", account_kind) " + values + ", 'family')"
+		profile = nil
+	}
+	_, err := tx.Exec(ctx, query,
+		s.id, s.account, profile, digest(cookie), s.version, s.trusted, s.issued, s.expires,
 		proofDigest, scope, proofVersion, proofExpiry)
 	return err
 }

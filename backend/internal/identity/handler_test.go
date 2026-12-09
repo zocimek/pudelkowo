@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/labstack/echo/v5"
+	family "github.com/zocimek/pudelkowo/backend/internal/familyaccess/generated"
 	access "github.com/zocimek/pudelkowo/backend/internal/individualaccess/generated"
 )
 
@@ -96,15 +97,19 @@ func TestPublicBase(t *testing.T) {
 }
 
 type stubStore struct {
-	onIssue    func(context.Context, purpose, string, string, [32]byte) (bool, error)
-	onComplete func(context.Context, purpose, string, [32]byte, string) error
+	onIssue          func(context.Context, purpose, string, string, [32]byte) (bool, error)
+	onComplete       func(context.Context, purpose, string, [32]byte, string) error
+	onFamilyComplete func(bool) error
 }
 
 func (s stubStore) issue(ctx context.Context, reason purpose, email, client string, digest [32]byte) (bool, error) {
 	return s.onIssue(ctx, reason, email, client, digest)
 }
 
-func (s stubStore) complete(ctx context.Context, reason purpose, client string, digest [32]byte, password string) error {
+func (s stubStore) complete(ctx context.Context, reason purpose, client string, digest [32]byte, password string, isFamily bool) error {
+	if s.onFamilyComplete != nil {
+		return s.onFamilyComplete(isFamily)
+	}
 	return s.onComplete(ctx, reason, client, digest, password)
 }
 
@@ -397,4 +402,48 @@ func TestCompletionRejectsIncompleteAndOversizedBody(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertHTTP(t, response, http.StatusRequestEntityTooLarge, "invalid_request")
+}
+
+func TestExplicitAccountActivation(t *testing.T) {
+	base, err := url.Parse(testBase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const prefix = `{"challengeProof":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","newPassword":"A disposable synthetic password", "accountKind":`
+	for _, tc := range []struct {
+		name, body, code string
+		status           int
+		enabled, family  bool
+		expectCall       bool
+		storeError       error
+	}{
+		{name: "disabled", body: prefix + `"family"}`, status: 404, code: "enrollment_closed"},
+		{name: "malformed", body: "{", enabled: true, status: 400, code: "invalid_request"},
+		{name: "no kind", body: strings.TrimSuffix(prefix, `,"newPassword":"A disposable synthetic password", "accountKind":`) + "}", enabled: true, status: 400, code: "invalid_request"},
+		{name: "unknown kind", body: prefix + `"other"}`, enabled: true, status: 400, code: "invalid_request"},
+		{name: "individual choice", body: prefix + `"individual"}`, enabled: true, expectCall: true, status: 204},
+		{name: "family choice", body: prefix + `"family"}`, enabled: true, family: true, expectCall: true, status: 204},
+		{name: "closed family enrollment", body: prefix + `"family"}`, enabled: true, family: true, expectCall: true, status: 404, code: "enrollment_closed", storeError: errFamilyEnrollmentClosed},
+		{name: "grant denial", body: prefix + `"family"}`, enabled: true, family: true, expectCall: true, status: 403, code: "family_not_authorized", storeError: errFamilyGrant},
+		{name: "enrollment backoff", body: prefix + `"family"}`, enabled: true, family: true, expectCall: true, status: 429, code: "throttled", storeError: errThrottled},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			called := false
+			h := &Handler{base: base, syntheticFamilies: tc.enabled, retryAfter: 1500 * time.Millisecond, store: stubStore{onFamilyComplete: func(familyAccount bool) error {
+				called = true
+				if familyAccount != tc.family {
+					t.Fatal("wrong activation kind")
+				}
+				return tc.storeError
+			}}}
+			c, reply := requestContext(tc.body)
+			if err := h.ActivateAccount(c, family.ActivateAccountParams{XAccessRequest: "same-origin"}); err != nil {
+				t.Fatal(err)
+			}
+			assertHTTP(t, reply, tc.status, tc.code)
+			if called != tc.expectCall || (tc.status == 429 && reply.Header().Get("Retry-After") != "2") {
+				t.Fatal("wrong activation attempt or cooldown")
+			}
+		})
+	}
 }

@@ -195,12 +195,27 @@ func requestCookie(r *http.Request) string {
 }
 
 func (h *Handler) LoginIndividual(c *echo.Context, params api.LoginIndividualParams) error {
+	return h.loginRequest(c, string(params.XAccessRequest), false)
+}
+
+func (h *Handler) loginRequest(c *echo.Context, accessRequest string, familyAware bool) error {
 	r := c.Request()
-	if !h.sameOrigin(r) || params.XAccessRequest != "same-origin" {
+	if !h.sameOrigin(r) || accessRequest != "same-origin" {
 		return badCSRF.send(c)
 	}
 	var input loginPayload
-	if rejected := readBody(c, &input); rejected.status != 0 {
+	if familyAware {
+		// The shared sign-in accepts credentials and trust opt-in only.
+		var body struct {
+			Email       string      `json:"email"`
+			Password    string      `json:"password"`
+			TrustDevice requestBool `json:"trustDevice"`
+		}
+		if rejected := readBody(c, &body); rejected.status != 0 {
+			return rejected.send(c)
+		}
+		input = loginPayload{Email: body.Email, Password: body.Password, TrustDevice: body.TrustDevice}
+	} else if rejected := readBody(c, &input); rejected.status != 0 {
 		return rejected.send(c)
 	}
 	if !validPassword(input.Password) {
@@ -213,7 +228,7 @@ func (h *Handler) LoginIndividual(c *echo.Context, params api.LoginIndividualPar
 		return badRequest.send(c)
 	}
 	return h.transact(c, func(ctx context.Context, tx pgx.Tx) (response, error) {
-		return h.login(ctx, tx, input, ip.Unmap().WithZone("").String(), requestCookie(r))
+		return h.login(ctx, tx, input, ip.Unmap().WithZone("").String(), requestCookie(r), familyAware)
 	})
 }
 
@@ -257,13 +272,9 @@ func (h *Handler) SignalOwnActivity(c *echo.Context, params api.SignalOwnActivit
 	}
 	expected := expectedContext{params.XSessionInstance, params.XContextVersion, params.XCSRFToken}
 	return h.transact(c, func(ctx context.Context, tx pgx.Tx) (response, error) {
-		s, err := loadSession(ctx, tx, cookie)
-		if err != nil {
-			return response{}, err
-		}
-		now := h.now()
-		if denied := h.authorize(s, now, cookie, expected); denied.status != 0 {
-			return denied, nil
+		s, now, denied, err := h.authorizeLearner(ctx, tx, cookie, expected)
+		if err != nil || denied.status != 0 {
+			return denied, err
 		}
 		if s.lastSignal != nil && now.Before(s.lastSignal.Add(signalInterval)) {
 			return completed, nil
@@ -285,7 +296,7 @@ func (h *Handler) LogoutOwnSession(c *echo.Context, params api.LogoutOwnSessionP
 		return completed.send(c)
 	}
 	return h.transact(c, func(ctx context.Context, tx pgx.Tx) (response, error) {
-		s, err := loadSession(ctx, tx, cookie)
+		s, err := h.loadSharedSession(ctx, tx, cookie)
 		if err != nil {
 			return response{}, err
 		}
@@ -333,4 +344,54 @@ func (h *Handler) manage(c *echo.Context, expected expectedContext, revoke bool,
 	return h.transact(c, func(ctx context.Context, tx pgx.Tx) (response, error) {
 		return h.authorizeManagement(ctx, tx, cookie, expected, input.CurrentPassword, active, revoke, proof)
 	})
+}
+
+// WithLearner runs a learner-scoped operation under the same authorization and
+// locks as activity. The callback must constrain its records to both IDs.
+func (h *Handler) WithLearner(c *echo.Context, instance uuid.UUID, version, csrf string, active bool, use func(context.Context, pgx.Tx, uuid.UUID, uuid.UUID) (any, error)) error {
+	r := c.Request()
+	if (r.Method != http.MethodGet || len(r.Header.Values("Origin")) != 0) && !h.sameOrigin(r) {
+		return badCSRF.send(c)
+	}
+	if denied := validateFamilyVersion(version); denied.status != 0 {
+		return denied.send(c)
+	}
+	cookie := requestCookie(r)
+	if cookie == "" {
+		return unauthenticated.send(c)
+	}
+	return h.transact(c, func(ctx context.Context, tx pgx.Tx) (response, error) {
+		s, now, denied, err := h.authorizeLearner(ctx, tx, cookie, expectedContext{instance, version, csrf})
+		if err != nil || denied.status != 0 {
+			return denied, err
+		}
+		data, err := use(ctx, tx, s.account, s.profile)
+		if err != nil {
+			return response{}, err
+		}
+		if active {
+			if err := advanceActivity(ctx, tx, s, now, false); err != nil {
+				return response{}, err
+			}
+		}
+		if data == nil {
+			return completed, nil
+		}
+		return response{status: http.StatusOK, body: data}, nil
+	})
+}
+
+func (h *Handler) authorizeLearner(ctx context.Context, tx pgx.Tx, cookie string, expected expectedContext) (session, time.Time, response, error) {
+	s, err := h.loadSharedSession(ctx, tx, cookie)
+	if err != nil {
+		return session{}, time.Time{}, response{}, err
+	}
+	now := h.now()
+	if denied := h.authorize(s, now, cookie, expected); denied.status != 0 {
+		return session{}, now, denied, nil
+	}
+	if s.profile == uuid.Nil {
+		return session{}, now, unauthenticated, nil
+	}
+	return s, now, response{}, nil
 }

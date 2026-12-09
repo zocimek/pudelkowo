@@ -78,7 +78,7 @@ func TestUntrustedIdleOverrideControlsDeadlineAndLiveness(t *testing.T) {
 }
 
 func TestLoginAdvertisesOverriddenDeadline(t *testing.T) {
-	tx := &script{rows: []row{absent, absent, {accountID}, {"synthetic", profileID}}}
+	tx := &script{rows: []row{absent, absent, {accountID, "individual"}, {"synthetic", profileID}}}
 	h, router := setup(t, tx)
 	h.config.QAEnabled, h.config.QAUntrustedIdle = true, 90*time.Second
 	reply := doRequest(t, router, "/login", loginBody[:len(loginBody)-1]+`,"trustDevice":false,"requestManagementProof":false}`, 200, nil)

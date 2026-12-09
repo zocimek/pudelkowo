@@ -31,6 +31,8 @@ type Backoff struct {
 }
 
 type Config struct {
+	// SyntheticFamilies is set only by the supervised, checkout-owned QA service.
+	SyntheticFamilies   bool
 	Origin              string
 	DummyPasswordDigest string
 	Clock               func() time.Time

@@ -40,9 +40,10 @@ func qaDelivery(spool *testmail.Spool) identity.DeliverFunc {
 	}
 }
 
-func newAccountRoutes(pool *pgxpool.Pool, access accessSettings, hash func(string) (string, error), deliver identity.DeliverFunc) (*accountRoutes, error) {
+func newAccountRoutes(pool *pgxpool.Pool, config accessSettings, hash func(string) (string, error), deliver identity.DeliverFunc) (*accountRoutes, error) {
 	enrollment, err := identity.NewHandler(pool, identity.Config{
-		QAEnabled: true, PublicBaseURL: access.origin,
+		QAEnabled: true, PublicBaseURL: config.origin, SyntheticFamilies: true,
+		FamilyEnrollmentClosed: config.familyEnrollmentClosed,
 	}, deliver)
 	if err != nil {
 		return nil, err
@@ -52,14 +53,15 @@ func newAccountRoutes(pool *pgxpool.Pool, access accessSettings, hash func(strin
 		return nil, errors.New("could not initialize the QA password timing control")
 	}
 	sessions, err := accesssession.New(pool, accesssession.Config{
-		Origin:              access.origin,
+		Origin:              config.origin,
+		SyntheticFamilies:   true,
 		DummyPasswordDigest: dummyDigest,
 		NormalizeEmail:      identity.NormalizeEmail,
 		// Finite synthetic QA limits for explicit trusted-device opt-in.
 		TrustedIdle:     time.Hour,
 		TrustedLifetime: 24 * time.Hour,
 		QAEnabled:       true,
-		QAUntrustedIdle: access.untrustedIdle,
+		QAUntrustedIdle: config.untrustedIdle,
 	}, passwordcredential.Matches)
 	if err != nil {
 		return nil, err

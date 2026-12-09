@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request an individual enrollment challenge in QA */
+        /** Request an enrollment challenge in QA */
         post: operations["requestEnrollment"];
         delete?: never;
         options?: never;
@@ -31,7 +31,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Request another individual enrollment challenge in QA
+         * Request another enrollment challenge in QA
          * @description Shares both the normalized-address and client limits with enrollment.
          */
         post: operations["resendEnrollment"];
@@ -75,7 +75,10 @@ export interface paths {
         put?: never;
         /**
          * Sign in with an individual password
-         * @description On successful authentication, revoke the session identified by any
+         * @description This individual-only operation remains available to individual clients.
+         *     Clients in the family-aware QA shell submit credentials once to
+         *     POST /api/v1/family-access/login for either account kind.
+         *     On successful authentication, revoke the session identified by any
          *     presented live session cookie and issue a new session credential.
          *     A failed sign-in does not revoke the previous session. Apply the same
          *     normalized submitted-address and client backoff to known and unknown
@@ -100,10 +103,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Request an individual password reset challenge
-         * @description Issue reset mail only for an activated individual account with an
-         *     existing password credential. For every other address return the same
-         *     202 acknowledgement without sending mail.
+         * Request an own-account password reset challenge in QA
+         * @description Issue reset mail only to the verified mailbox of an activated account
+         *     with an existing password credential. Family eligibility requires an
+         *     enabled synthetic QA environment and a live fixture grant. For every
+         *     other address use the same 202 acknowledgement without sending mail
+         *     within QA. A learner alias or third-party identity cannot be a reset target.
          */
         post: operations["requestPasswordReset"];
         delete?: never;
@@ -123,10 +128,13 @@ export interface paths {
         put?: never;
         /**
          * Replace the password using an emailed reset proof
-         * @description Require an activated individual account with an existing credential.
-         *     Atomically consume the unexpired reset challenge, replace that credential,
-         *     revoke all sessions and invalidate other outstanding reset challenges.
-         *     A link visit has no side effect. Require explicit sign-in after success.
+         * @description Require an activated account with an existing credential and the proof
+         *     from its own verified mailbox. For a family, recheck synthetic QA
+         *     eligibility and the live fixture grant at completion. Atomically consume
+         *     the unexpired challenge, replace that account's credential, revoke all
+         *     its sessions and clear their proofs, and invalidate its outstanding reset
+         *     challenges. A link visit has no side effect. Require explicit sign-in
+         *     after success. No third-party or learner-alias recovery is available.
          */
         post: operations["completePasswordReset"];
         delete?: never;
@@ -145,6 +153,11 @@ export interface paths {
         /**
          * Discover the current individual's session and active profile
          * @description Passive discovery never advances activity or returns a management proof.
+         *     Only a live individual session can succeed. An absent, expired, revoked
+         *     or family cookie returns 401 session_required without private metadata.
+         *     A family-aware client with an unknown cookie kind probes
+         *     GET /api/v1/family-access/session first and calls this operation only on
+         *     explicit 401 session_required.
          */
         get: operations["discoverOwnSession"];
         put?: never;
@@ -218,6 +231,11 @@ export interface paths {
          * @description Check the expected instance and context against the live session. Replace
          *     any previous proof for this session. Keep the opaque proof only in the
          *     requesting document's memory. Its deadline is five minutes from issuance.
+         *     For an eligible synthetic family manager, successful confirmation from
+         *     a selected learner clears it and bumps the context version atomically
+         *     with proof replacement. An unselected context keeps its version.
+         *     Rediscover through family access to bind the proof to the resulting
+         *     context. Failure does not alter the previous context.
          *     On 401 invalid_credentials, preserve the current learner and allow a
          *     password retry. On 401 session_required, conceal private content and
          *     require fresh sign-in.
@@ -243,7 +261,10 @@ export interface paths {
          * @description Require a matching live session, context, account-security proof and the
          *     current password in this request. Check authority at execution and revoke
          *     every other session, including trusted sessions, while keeping the current
-         *     session valid. No reusable authorization for this action is issued.
+         *     session valid. Eligible synthetic family managers can use this operation
+         *     only in an unselected context with an account-security proof. A picker
+         *     proof cannot authorize revocation. No reusable authorization for this
+         *     action is issued.
          *     On 401 invalid_credentials, preserve the current learner and allow a
          *     password retry. On 401 session_required, conceal private content and
          *     require fresh sign-in.
@@ -318,7 +339,7 @@ export interface components {
             sessionInstanceId: components["schemas"]["Identifier"];
             contextVersion: components["schemas"]["ContextVersion"];
             accountId: components["schemas"]["Identifier"];
-            /** @description Always present for individual accounts. Omitted when no active profile is selected. */
+            /** @description Present on individual v1 session responses. Family discovery uses its separate family v1 response. */
             profileId?: components["schemas"]["Identifier"];
             trustedDevice: boolean;
             csrfToken: components["schemas"]["Secret"];
@@ -330,7 +351,7 @@ export interface components {
         ManagementProof: {
             proof: components["schemas"]["Secret"];
             /**
-             * @description Individual access only issues account-security proofs. Profile-picker is reserved for family access.
+             * @description These operations issue account-security proofs. The reserved profile-picker scope is issued by family v1 and cannot authorize account-security actions.
              * @enum {string}
              */
             scope: "account-security" | "profile-picker";

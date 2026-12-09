@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { nestedApp } from './tests/e2e/deployment'
+import { individualOnlyApp, nestedApp } from './tests/e2e/deployment'
 
 const sharedPreview = process.env.PUDELKOWO_QA_URL
 if (sharedPreview && !/^https?:\/\/127\.0\.0\.1:\d+\/?$/.test(sharedPreview)) {
@@ -16,10 +16,20 @@ export default defineConfig({
     baseURL: sharedPreview || 'http://127.0.0.1:4173',
     ignoreHTTPSErrors: sharedPreview?.startsWith('https://'),
   },
-  projects: (['chromium', 'firefox', 'webkit'] as const).map((browserName) => ({
-    name: browserName,
-    use: { browserName },
-  })),
+  projects: (['chromium', 'firefox', 'webkit'] as const).flatMap(
+    (browserName) => [
+      { name: browserName, use: { browserName } },
+      ...(!sharedPreview
+        ? [
+            {
+              name: browserName + '-individual-only',
+              testMatch: '**/individual-account.static.spec.ts',
+              use: { browserName, baseURL: individualOnlyApp },
+            },
+          ]
+        : []),
+    ],
+  ),
   webServer: sharedPreview
     ? undefined
     : [
@@ -30,8 +40,14 @@ export default defineConfig({
         },
         {
           command: `node tests/storybook/serve-production.mjs ${nestedApp} --build`,
-          env: { VITE_INDIVIDUAL_ACCESS: 'true' },
+          env: { VITE_INDIVIDUAL_ACCESS: 'true', VITE_FAMILY_ACCESS: 'true' },
           url: nestedApp,
+          gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
+        },
+        {
+          command: `node tests/storybook/serve-production.mjs ${individualOnlyApp} --build`,
+          env: { VITE_INDIVIDUAL_ACCESS: 'true', VITE_FAMILY_ACCESS: 'false' },
+          url: individualOnlyApp,
           gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
         },
       ],

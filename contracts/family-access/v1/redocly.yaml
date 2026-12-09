@@ -1,0 +1,5 @@
+apis:
+  family-access@v1:
+    root: ./openapi.yaml
+    x-openapi-ts:
+      output: ../../../src/api/family-access/generated/schema.ts

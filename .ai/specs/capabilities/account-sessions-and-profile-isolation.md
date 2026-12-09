@@ -70,22 +70,79 @@ The shell SHALL return the learner to the originating guest route after confirme
 
 Verified by [online logout in real browsers](../../../tests/qa/individual-access.spec.ts) and [session revocation and replacement tests](../../../backend/integration/accesssession_test.go).
 
-Family handoff and sibling authorization belong to [#32](https://github.com/zocimek/pudelkowo/issues/32). Profile preferences and their stale-write behavior belong to [#33](https://github.com/zocimek/pudelkowo/issues/33). Full shared-device exit, including pending learning work, offline handoff and browser history, belongs to [#36](https://github.com/zocimek/pudelkowo/issues/36). [Approved phasing](../2026-12-07-accounts-profiles-application-shell.md#phasing-and-implementation-plan)
+## Requirement: Activate an explicitly authorized synthetic family
+
+Delivered for [#32](https://github.com/zocimek/pudelkowo/issues/32), phase 3 of the approved specification. The service SHALL require checkout-owned QA, verified control of a synthetic `.test` mailbox and a live, account-specific fixture grant. Q05 still governs real guardian grants and recovery on someone else's behalf. Q06 still governs retention and erasure of real data. [Policy boundaries](../2026-12-07-accounts-profiles-application-shell.md#q05q06-decision-boundaries)
+
+### Scenario: Activate and explicitly sign in
+
+- WHEN the mailbox holder opens the activation link and submits **Test family** with a password
+- THEN opening the link alone leaves the holder signed out. A live grant permits activation with an empty roster. Without a grant, family activation is denied and the same valid challenge can still complete individual activation.
+- WHEN the holder signs in through the family-aware shell
+- THEN one email and password submission yields the authorized account kind. Passive discovery tries the family endpoint first and falls back to individual discovery only on a valid `401 session_required` problem. Closing family enrollment preserves existing eligible family access and individual entry. The original #31 individual routes remain available to old clients.
+
+Verified by the [corrected family contract](../../../contracts/family-access/v1/README.md), [PostgreSQL upgrade tests](../../../backend/integration/family_access_test.go), [live service tests](../../../backend/integration/family_lifecycle_test.go), and [browser acceptance](#verify-synthetic-family-access). Follow the contract's service-first rollout and shell-first rollback sequence.
+
+## Requirement: Restrict family access to the selected context
+
+The service SHALL require a live grant and scoped password proof for picker and management operations. A selected learner's context SHALL expose only that learner.
+
+### Scenario: Create aliases and hand off to a learner
+
+- WHEN the credential holder uses the empty picker to create aliases
+- THEN the aliases belong to that family and carry no login credentials. Retrying the same creation key with the same canonical alias returns the original profile. Changing the alias with that key is rejected. Selecting a learner advances the context version and clears management proof.
+- WHEN another tab shares the cookie, or a locked learner requests sibling or management access
+- THEN the cookie alone carries no picker authority. Revalidation reflects the shared selected learner, stale context requests are rejected, and denied requests expose no sibling or management data. A foreign or missing profile is denied even with valid picker proof.
+- WHEN the holder confirms the family password
+- THEN a wrong password preserves the selected learner. Correct confirmation can open the picker or account security with separate five-minute proof scopes. The credential holder can revoke other sessions under account-security proof with the current password or reset their own credential through the verified test mailbox. Withdrawing the fixture grant revokes the family's sessions and clears their proofs.
+
+Verified by [live service tests](../../../backend/integration/family_lifecycle_test.go), [PL/EN browser fixtures](../../../tests/e2e/family-access.static.spec.ts), and [browser acceptance](#verify-synthetic-family-access). Profile preferences and their stale-write behavior belong to [#33](https://github.com/zocimek/pudelkowo/issues/33). Full shared-device exit, including pending learning work, offline handoff and browser history, belongs to [#36](https://github.com/zocimek/pudelkowo/issues/36). [Approved phasing](../2026-12-07-accounts-profiles-application-shell.md#phasing-and-implementation-plan)
 
 ## Verify synthetic account access
 
 From the checkout root, use the [validation prerequisites](../../../README.md#prepare-a-clean-checkout-for-validation) and [account QA setup](../../../README.md#run-synthetic-account-qa). On macOS Codex with seatbelt, obtain native browser approval before launching Playwright.
 
+Use a separate, stopped QA checkout of the #65 revision for the individual-only rehearsal. The launcher serves the original #31 shell with both APIs available. Changing the mode in an active checkout replaces its disposable database and TLS certificate. Follow the [ordered rollback rehearsal](../../../README.md#rehearse-the-ordered-rollback) before switching a running environment.
+
 ```sh
-sh .ai/scripts/test-env-up.sh --accounts
+PUDELKOWO_QA_FAMILY_ENROLLMENT=0 VITE_FAMILY_ACCESS=false \
+  sh .ai/scripts/test-env-up.sh --accounts
 npx playwright test -c tests/qa/individual-access.config.ts
 sh .ai/scripts/test-env-down.sh
 ```
 
-The standalone test uses the same checkout's HTTPS preview and mailbox. Chromium, Firefox and WebKit each completed the full journey at `ea3167bdfd5c0fccd29b568c5089fe0e33f881e083bda24c591cde9e848f07b0`. `npm run check` and `npm run build` passed on the preceding combined application head `868a4794d74e7535151051f70d4a3259a8522469bc7480870cb4f357d4ae8e0e` with the standalone test staged and 100% measured unit coverage. The separate [delivery gates](../../../SDLC.md#validation) cover standard browser suites, Go, OpenAPI, the database and service lifecycle. [QA launcher evidence](../../runs/2026-12-09-e09-s02/checkpoint-acc-2.4b-wiring.md)
+On a host with a mismatched `GOROOT`, prefix the launcher with `env -u GOROOT GOTOOLCHAIN=go1.27.4`. Start the HTTPS preview under native approval if browser TLS negotiation fails in the sandbox.
 
-For a manual check, start the HTTPS account preview and run the README's browser command twice with `--headed` and distinct session names. Choose EN in both sessions and use a fresh `.test` address and two disposable passwords of at least 15 characters.
+At `ff438940b4af3cc18887c3548ec2298c916c7967b30f011de6f091bf4da814a8`, the full individual journey passed in Chromium, Firefox and WebKit against checkout-owned HTTPS, Go and PostgreSQL. The [Chromium rollback smoke](../../../.ai/scripts/test-env-rollback-check.mjs) also passed. After the shell switch, the original #31 sign-in and discovery routes returned 200 for the same profile. The individual-only shell sent no family requests, and the compatibility family discovery route still returned `401 session_required` without a family session. For the individual compatibility case in the family-aware shell, run the [family suite](#verify-synthetic-family-access).
+
+For a manual check, start the individual-only HTTPS preview as shown above and run the README's browser command twice with `--headed` and distinct session names. Choose EN in both sessions and use a fresh `.test` address and two disposable passwords of at least 15 characters.
 
 1. In the first browser, visit **Progress**, choose **Sign in**, then **Create an individual account**. Request the email, open the matching [local activation link](../../../README.md#read-synthetic-account-mail-during-qa), submit a password, then explicitly sign in. Open the account route in a fresh tab and see **Account security**.
 2. Sign in with the same account in the second browser. In the first browser, use **Confirm password** then **Sign out other sessions**. Reload the second browser and confirm it requires sign-in. The first browser still shows the account.
 3. In the second browser, request **Reset your password**, open the matching local reset link and submit the new password. Confirm the first browser requires sign-in on reload and that the old password fails. From **Progress**, sign in with the new password and confirm **Sign out** returns to guest **Progress**. Close both browser sessions and follow the README teardown.
+
+## Verify synthetic family access
+
+Use the checkout-owned HTTPS preview and local mailbox. On macOS Codex with seatbelt, obtain native browser approval before launching Playwright. With the FAM-3b QA files in the checkout, run the live family suite from its root. [QA setup](../../../README.md#run-synthetic-account-qa) · [Test source](../../../tests/qa/family-access.spec.ts)
+
+```sh
+PUDELKOWO_QA_FAMILY_ENROLLMENT=1 VITE_FAMILY_ACCESS=true \
+  sh .ai/scripts/test-env-up.sh --accounts
+npx playwright test -c tests/qa/family-access.config.ts
+```
+
+When the run is no longer needed, use the [checkout teardown](../../../README.md#read-synthetic-account-mail-during-qa).
+
+On `ff438940b4af3cc18887c3548ec2298c916c7967b30f011de6f091bf4da814a8`, the native family suite passed 6/6 in English against checkout-owned HTTPS, Go and PostgreSQL, two cases each in Chromium, Firefox and WebKit. It verified granted activation, the empty picker, creation and selection of two aliases, cookie-only and stale-context denial across tabs, the password gate, switching, and fixture revocation. The second case verified ungranted family denial, legacy individual activation and login, and individual sign-in through the family-aware shell. The public and dual-shell E2E gate passed 57/57, including the Polish and English static fixtures. The production build and `npm run check` passed with 100% measured frontend unit coverage. Proof expiry, cross-account isolation and successful account-security operations are covered by the service tests.
+
+For the owner's manual check, start the same HTTPS preview, open it in a fresh headed browser session, and choose EN. Use a fresh fictional `.test` address, two fictional aliases and a disposable password of at least 15 characters.
+
+1. Open **Sign in**, choose **Create a test account**, and submit the address with **Send email**. After that request and before submitting activation, run the following command from the owning checkout. Replace the example address with the one you just enrolled. Expect `QA family grant active`.
+
+   ```sh
+   node .ai/scripts/test-env.mjs family-grant family-01@classroom.test
+   ```
+
+2. Open the matching [local activation link](../../../README.md#read-synthetic-account-mail-during-qa). Select **Test family** under **Account type**, set the password and activate. Explicitly sign in. Check that the picker starts empty, add two aliases with **Add learner**, then select one and choose **Continue with this learner**.
+3. Open the same access URL in a second tab of the same browser session. Both tabs should show only the selected alias. Creating learners and using account-security operations require password confirmation. In the first tab choose **Switch learner** and confirm the prompt. Enter a wrong password and choose **Open the family picker**. Check that the current learner remains selected. Repeat with the correct password, select the other alias and choose **Continue with this learner**. Focus or reload the second tab and check that it shows only the new learner.
+4. Run `node .ai/scripts/test-env.mjs family-revoke family-01@classroom.test` with the same enrolled address. This withdraws that fixture's authority and revokes its sessions. Reload both tabs, check that sign-in replaces the private view, and choose **Continue as a guest** to return to learning. Close the browser and follow the [mail and environment teardown](../../../README.md#read-synthetic-account-mail-during-qa).

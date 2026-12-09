@@ -13,11 +13,13 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/labstack/echo/v5"
+	family "github.com/zocimek/pudelkowo/backend/internal/familyaccess/generated"
 	access "github.com/zocimek/pudelkowo/backend/internal/individualaccess/generated"
 )
 
@@ -34,23 +36,27 @@ const (
 )
 
 var (
-	errChallenge     = errors.New("invalid challenge")
-	errThrottled     = errors.New("challenge completion throttled")
-	hostName         = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$`)
-	syntheticAddress = regexp.MustCompile(`^[a-zA-Z0-9_+-]+(?:\.[a-zA-Z0-9_+-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[tT][eE][sS][tT]$`)
+	errChallenge              = errors.New("invalid challenge")
+	errFamilyEnrollmentClosed = errors.New("family enrollment is closed")
+	errFamilyGrant            = errors.New("family fixture not authorized")
+	errThrottled              = errors.New("challenge completion throttled")
+	hostName                  = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$`)
+	syntheticAddress          = regexp.MustCompile(`^[a-zA-Z0-9_+-]+(?:\.[a-zA-Z0-9_+-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[tT][eE][sS][tT]$`)
 )
 
 type challengeStore interface {
 	issue(context.Context, purpose, string, string, [32]byte) (bool, error)
-	complete(context.Context, purpose, string, [32]byte, string) error
+	complete(context.Context, purpose, string, [32]byte, string, bool) error
 }
 
 // Handler implements the five identity operations in the generated non-strict
 // server interface. Service wiring composes it with the session operations.
 type Handler struct {
-	store   challengeStore
-	base    *url.URL
-	deliver DeliverFunc
+	store             challengeStore
+	base              *url.URL
+	deliver           DeliverFunc
+	retryAfter        time.Duration
+	syntheticFamilies bool
 }
 
 func (h *Handler) RequestEnrollment(c *echo.Context, p access.RequestEnrollmentParams) error {
@@ -62,7 +68,7 @@ func (h *Handler) ResendEnrollment(c *echo.Context, p access.ResendEnrollmentPar
 }
 
 func (h *Handler) ActivateIndividual(c *echo.Context, p access.ActivateIndividualParams) error {
-	return h.complete(c, string(p.XAccessRequest), enrollment)
+	return h.complete(c, string(p.XAccessRequest), enrollment, false)
 }
 
 func (h *Handler) RequestPasswordReset(c *echo.Context, p access.RequestPasswordResetParams) error {
@@ -70,7 +76,7 @@ func (h *Handler) RequestPasswordReset(c *echo.Context, p access.RequestPassword
 }
 
 func (h *Handler) CompletePasswordReset(c *echo.Context, p access.CompletePasswordResetParams) error {
-	return h.complete(c, string(p.XAccessRequest), passwordReset)
+	return h.complete(c, string(p.XAccessRequest), passwordReset, false)
 }
 
 func (h *Handler) authorizePOST(c *echo.Context, accessRequest string) (int, access.ProblemCode) {
@@ -120,7 +126,15 @@ func (h *Handler) request(c *echo.Context, accessRequest string, reason purpose)
 	return c.NoContent(http.StatusAccepted)
 }
 
-func (h *Handler) complete(c *echo.Context, accessRequest string, reason purpose) error {
+func (h *Handler) ActivateAccount(c *echo.Context, p family.ActivateAccountParams) error {
+	if !h.syntheticFamilies {
+		c.Response().Header().Set("Cache-Control", "private, no-store")
+		return problem(c, http.StatusNotFound, "enrollment_closed")
+	}
+	return h.complete(c, string(p.XAccessRequest), enrollment, true)
+}
+
+func (h *Handler) complete(c *echo.Context, accessRequest string, reason purpose, chooseKind bool) error {
 	if status, code := h.authorizePOST(c, accessRequest); status != 0 {
 		return problem(c, status, code)
 	}
@@ -128,7 +142,26 @@ func (h *Handler) complete(c *echo.Context, accessRequest string, reason purpose
 		ChallengeProof access.Secret       `json:"challengeProof"`
 		NewPassword    *access.NewPassword `json:"newPassword"`
 	}
-	if status := decodeBody(c, &body); status != 0 {
+	var familyAccount bool
+	if chooseKind {
+		var activation struct {
+			ChallengeProof access.Secret                       `json:"challengeProof"`
+			NewPassword    *access.NewPassword                 `json:"newPassword"`
+			AccountKind    family.ActivationRequestAccountKind `json:"accountKind"`
+		}
+		if status := decodeBody(c, &activation); status != 0 {
+			return problem(c, status, "invalid_request")
+		}
+		switch activation.AccountKind {
+		case family.Family:
+			familyAccount = true
+		case family.Individual:
+		default:
+			return problem(c, http.StatusBadRequest, "invalid_request")
+		}
+		body.ChallengeProof = activation.ChallengeProof
+		body.NewPassword = activation.NewPassword
+	} else if status := decodeBody(c, &body); status != 0 {
 		return problem(c, status, "invalid_request")
 	}
 	if body.NewPassword == nil || body.ChallengeProof == "" || utf8.RuneCountInString(body.ChallengeProof) > 512 {
@@ -150,10 +183,17 @@ func (h *Handler) complete(c *echo.Context, accessRequest string, reason purpose
 	}
 	ctx, cancel := context.WithTimeout(c.Request().Context(), requestTimeout)
 	defer cancel()
-	switch err := h.store.complete(ctx, reason, client, sha256.Sum256(raw), *body.NewPassword); {
+	switch err := h.store.complete(ctx, reason, client, sha256.Sum256(raw), *body.NewPassword, familyAccount); {
 	case errors.Is(err, errChallenge):
 		return problem(c, http.StatusBadRequest, "invalid_challenge")
+	case errors.Is(err, errFamilyEnrollmentClosed):
+		return problem(c, http.StatusNotFound, "enrollment_closed")
+	case errors.Is(err, errFamilyGrant):
+		return problem(c, http.StatusForbidden, "family_not_authorized")
 	case errors.Is(err, errThrottled):
+		if chooseKind {
+			c.Response().Header().Set("Retry-After", strconv.FormatInt(int64((h.retryAfter+time.Second-1)/time.Second), 10))
+		}
 		return problem(c, http.StatusTooManyRequests, "throttled")
 	case err != nil:
 		return problem(c, http.StatusServiceUnavailable, "unavailable")

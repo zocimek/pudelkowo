@@ -166,10 +166,15 @@ export async function registerAccount(
 ) {
   await page.goto(protectedRoute)
   await page.getByRole('button', { name: 'EN', exact: true }).click()
+  // The individual-only shell and the family-aware shell label enrollment
+  // differently; both activate an individual account by default.
+  const enroll = main(page).getByRole('link', {
+    name: /^Create (an individual|a test) account$/,
+  })
   await requestMail(
     page,
     email,
-    'Create an individual account',
+    (await enroll.innerText()).trim(),
     'If this address can be used, an activation link will be sent.',
   )
   const action = 'Activate your account'

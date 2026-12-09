@@ -44,6 +44,21 @@ func (s postgresStore) reserve(ctx context.Context, db executor, reason purpose,
 	return tag.RowsAffected() == 1, err
 }
 
+func (s postgresStore) allowsFamilyReset(reason purpose) bool {
+	return s.config.SyntheticFamilies && reason == passwordReset
+}
+
+// The caller holds the account row lock. Read the grant in a new statement
+// so a revocation committed during lock acquisition is immediately visible.
+func eligibleFamilyReset(ctx context.Context, tx pgx.Tx, accountID string) (bool, error) {
+	var eligible bool
+	err := tx.QueryRow(ctx, `
+SELECT a.kind = 'individual' OR EXISTS (
+ SELECT FROM pudelkowo.synthetic_family_authorizations g WHERE g.account_id = a.id AND g.revoked_at IS NULL
+) FROM pudelkowo.accounts a WHERE a.id = $1::uuid`, accountID).Scan(&eligible)
+	return eligible, err
+}
+
 func (s postgresStore) issue(ctx context.Context, reason purpose, email, client string, digest [32]byte) (bool, error) {
 	send := false
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
@@ -69,16 +84,22 @@ ON CONFLICT (normalized_email) DO NOTHING`, email)
 		var verified bool
 		err = tx.QueryRow(ctx, `
 SELECT account.id::text, account.verified_at IS NOT NULL FROM pudelkowo.accounts AS account
-WHERE account.normalized_email = $1 AND account.kind = 'individual'
+WHERE account.normalized_email = $1 AND (account.kind = 'individual' OR ($3 AND account.kind = 'family'))
   AND (NOT $2 OR EXISTS (
       SELECT FROM pudelkowo.password_credentials WHERE account_id = account.id
   ))
-FOR UPDATE`, email, reason == passwordReset).Scan(&accountID, &verified)
+FOR UPDATE`, email, reason == passwordReset, s.allowsFamilyReset(reason)).Scan(&accountID, &verified)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
 		if err != nil || verified != (reason == passwordReset) {
 			return err
+		}
+		if s.allowsFamilyReset(reason) {
+			eligible, err := eligibleFamilyReset(ctx, tx, accountID)
+			if err != nil || !eligible {
+				return err
+			}
 		}
 		lifetime := 30
 		if reason == passwordReset {
@@ -94,7 +115,7 @@ VALUES ($1, $2, $3::uuid, statement_timestamp(), statement_timestamp() + $4 * in
 	return send && err == nil, err
 }
 
-func (s postgresStore) complete(ctx context.Context, reason purpose, client string, digest [32]byte, password string) error {
+func (s postgresStore) complete(ctx context.Context, reason purpose, client string, digest [32]byte, password string, familyAccount bool) error {
 	// Keep the completion budget independent of mail and charge invalid or
 	// replayed proof attempts even when the challenge transaction rolls back.
 	allowed, err := s.reserve(ctx, s.db, reason, "client", "complete:"+client, s.config.ClientLimit)
@@ -113,11 +134,11 @@ WHERE account.id = (
     SELECT account_id FROM pudelkowo.email_challenges
     WHERE token_digest = $1 AND purpose = $2 AND consumed_at IS NULL
       AND expires_at > clock_timestamp()
-) AND account.kind = 'individual' AND (account.verified_at IS NOT NULL) = $3
+) AND (account.kind = 'individual' OR ($4 AND account.kind = 'family')) AND (account.verified_at IS NOT NULL) = $3
   AND (NOT $3 OR EXISTS (
       SELECT FROM pudelkowo.password_credentials WHERE account_id = account.id
   ))
-FOR UPDATE`, digest[:], reason, reason == passwordReset).Scan(&accountID, &email)
+FOR UPDATE`, digest[:], reason, reason == passwordReset, s.allowsFamilyReset(reason)).Scan(&accountID, &email)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errChallenge
 		}
@@ -139,13 +160,46 @@ WHERE token_digest = $1 AND account_id = $2::uuid AND purpose = $3
 		if tag.RowsAffected() != 1 {
 			return errChallenge
 		}
+		if familyAccount {
+			if s.config.FamilyEnrollmentClosed {
+				return errFamilyEnrollmentClosed
+			}
+			var granted bool
+			err := tx.QueryRow(ctx, `
+SELECT EXISTS (
+ SELECT FROM pudelkowo.synthetic_family_authorizations WHERE account_id = $1::uuid AND revoked_at IS NULL
+)`, accountID).Scan(&granted)
+			if err != nil {
+				return err
+			}
+			if !granted {
+				return errFamilyGrant
+			}
+		}
+		if s.allowsFamilyReset(reason) {
+			eligible, err := eligibleFamilyReset(ctx, tx, accountID)
+			if err != nil {
+				return err
+			}
+			if !eligible {
+				return errChallenge
+			}
+		}
 		passwordDigest, err := passwordcredential.Hash(password)
 		if err != nil {
 			return err
 		}
-		if reason == enrollment {
+		switch {
+		case familyAccount:
+			_, err = tx.Exec(ctx, `
+WITH verified AS (
+ UPDATE pudelkowo.accounts SET kind = 'family', verified_at = statement_timestamp()
+ WHERE id = $1::uuid RETURNING id
+)
+INSERT INTO pudelkowo.password_credentials (account_id, password_digest) SELECT id, $2 FROM verified`, accountID, passwordDigest)
+		case reason == enrollment:
 			err = activate(ctx, tx, accountID, passwordDigest)
-		} else {
+		default:
 			err = reset(ctx, tx, accountID, passwordDigest)
 		}
 		if err != nil {

@@ -11,8 +11,9 @@ import (
 )
 
 type accessSettings struct {
-	origin   string
-	checkout string
+	origin                 string
+	checkout               string
+	familyEnrollmentClosed bool
 	// untrustedIdle is zero unless the checkout-owned QA environment shortens it.
 	untrustedIdle time.Duration
 }
@@ -58,9 +59,15 @@ func readAccessSettings(lookup environment, socket netip.AddrPort, lifeline stri
 	if !filepath.IsAbs(checkout) {
 		return accessSettings{}, errors.New("PUDELKOWO_QA_CHECKOUT must be an absolute checkout path")
 	}
+	enrollment, set := lookup("PUDELKOWO_QA_FAMILY_ENROLLMENT")
+	if set && enrollment != "0" && enrollment != "1" {
+		return accessSettings{}, errors.New("PUDELKOWO_QA_FAMILY_ENROLLMENT must be 0 or 1")
+	}
 	idle, err := readQASessionIdle(lookup)
 	if err != nil {
 		return accessSettings{}, err
 	}
-	return accessSettings{origin: origin, checkout: checkout, untrustedIdle: idle}, nil
+	return accessSettings{
+		origin: origin, checkout: checkout, familyEnrollmentClosed: enrollment == "0", untrustedIdle: idle,
+	}, nil
 }

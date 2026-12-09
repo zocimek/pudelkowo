@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"slices"
 	"testing"
 	"time"
 
@@ -75,9 +76,13 @@ func TestFreshProductionSchema(t *testing.T) {
 	requireOK(t, "load embedded production schema", err)
 	// The production release excludes the historical rehearsal files.
 	const initialRevision int64 = 20261208000000
-	sources := provider.ListSources()
-	if len(sources) != 2 || sources[0].Version != initialRevision || sources[1].Version != individualAccess {
-		t.Fatalf("embedded production migration sources = %+v, want revisions %d and %d", sources, initialRevision, individualAccess)
+	var revisions []int64
+	for _, source := range provider.ListSources() {
+		revisions = append(revisions, source.Version)
+	}
+	expected := []int64{initialRevision, individualAccess, familyAccess, familyAccountSecurity}
+	if !slices.Equal(revisions, expected) {
+		t.Fatalf("embedded production migration sources = %v, want %v", revisions, expected)
 	}
 	binary := t.TempDir() + "/migrate"
 	build := exec.CommandContext(ctx, "go", "build", "-o", binary, "../cmd/migrate")

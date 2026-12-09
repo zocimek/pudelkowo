@@ -320,7 +320,37 @@ AGENT_BROWSER_ARGS="--ignore-certificate-errors-spki-list=$qa_pin" \
   "$qa_browser" --session "$qa_session" open "$qa_url"
 ```
 
-Use the same `--accounts` flag on a repeat launch to reuse a healthy account run. Starting in the other mode replaces the active QA run in that checkout. If status is `unavailable`, run startup again to recover the checkout environment. The account QA session limits for an opted-in trusted device are one hour idle and 24 hours absolute. Use a fresh browser session after replacing the run so it picks up the new certificate and starts with an empty cookie jar.
+With `--accounts`, the HTTPS preview defaults to the family-aware shell. Set `VITE_FAMILY_ACCESS=false` to serve the individual-only #31 shell while keeping both account APIs mounted. The launcher enables `VITE_INDIVIDUAL_ACCESS` with `--accounts` and disables both UI flags in guest mode. Exported Vite flags accept `true` or `false`. `VITE_FAMILY_ACCESS=true` requires `--accounts`. An explicit `VITE_INDIVIDUAL_ACCESS` must match whether `--accounts` was set. Set `PUDELKOWO_QA_FAMILY_ENROLLMENT=0` to close new family activation. The default `1` permits activation for granted fixtures. Closing enrollment preserves individual activation, shared sign-in and both discovery routes. Existing family managers can still sign in while their grants remain active.
+
+Repeat startup with the same effective settings to reuse a healthy run. Changing the shell or enrollment setting replaces the checkout's disposable QA run, including its database and TLS certificate. Open a fresh browser session after replacement. If status is `unavailable`, rerun startup. The account QA session limits for an opted-in trusted device are one hour idle and 24 hours absolute.
+
+#### Grant and revoke a family fixture
+
+1. Start the family-aware QA shell with enrollment open. Request enrollment for a fictional `.test` mailbox to create the pending account.
+2. Run the grant command from the owning checkout with the enrolled address. Open the link from the local mailbox, choose **Test family** under **Account type** and submit the password.
+
+   ```sh
+   node .ai/scripts/test-env.mjs family-grant manager@classroom.test
+   ```
+
+3. Revoke the same address when finished. Revocation blocks family sign-in and revokes existing sessions and clears their management proofs.
+
+   ```sh
+   node .ai/scripts/test-env.mjs family-revoke manager@classroom.test
+   ```
+
+#### Rehearse the ordered rollback
+
+With the compatible service still running, close family enrollment. Revoke the active family grants to stop new family sign-ins and revoke existing family sessions and proofs. Serve the individual-only shell while both APIs remain available, then verify individual sign-in and discovery on `/api/v1/access/login` and `/api/v1/access/session`. Allow already-open family-aware pages to reload or drain before withdrawing the compatible service. Retain the additive schema. Follow the [rollout order in the family access contract](contracts/family-access/v1/README.md#integration-and-rollout).
+
+In the checkout rehearsal, revoke fixtures in the current run before replacing it. This command replaces the disposable database and starts the individual-only HTTPS preview with family enrollment closed.
+
+```sh
+PUDELKOWO_QA_FAMILY_ENROLLMENT=0 VITE_FAMILY_ACCESS=false \
+  sh .ai/scripts/test-env-up.sh --accounts
+```
+
+To verify the switch and both #31 browser requests from a stopped checkout, run `node .ai/scripts/test-env-rollback-check.mjs` with Docker and Playwright Chromium available. The smoke starts and tears down its own synthetic runs.
 
 ### Read synthetic account mail during QA
 

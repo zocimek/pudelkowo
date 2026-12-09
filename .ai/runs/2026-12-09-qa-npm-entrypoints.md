@@ -13,3 +13,6 @@ Verified with `npm run format`, `npm run check`, `npm run build`, JSON parsing a
 Pitfall: `PUDELKOWO_QA_URL` is still passed as an environment prefix, which a whitelist cannot match. Agents use dedicated `-c` configs in the meantime.
 
 Remaining: commit, open the PR, wait for CI, run the Codex review.
+
+Codex (`gpt-6.2-sol`) reviewed `d4fa345` and requested changes. P1: shared exclusions with auto-approval allow an agent to escape the sandbox through an edited script. The owner accepted that risk as maintainer, and SDLC now records the decision. P2: SDLC states that the `PUDELKOWO_QA_URL` form needs explicit approval and what happens without it. P3: the README describes single commands as a convention, not a sandbox guarantee.
+Remaining: Codex re-review, CI, owner merge decision.

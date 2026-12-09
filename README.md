@@ -394,7 +394,7 @@ npm run test:browser -- close
 
 Stop the preview with Ctrl+C.
 
-Agents must call the QA entry points (`npm run qa:env:up`, `qa:env:down`, `qa:env`, `test:browser`, `test:playwright`, `test:e2e` and `test:storybook`) as single plain commands, without an environment prefix, pipe or `&&`. The shared [`.claude/settings.json`](.claude/settings.json) whitelists exactly these commands and runs them outside the Claude Code sandbox, which cannot launch browsers or reach Docker. A prefixed, piped or chained command does not match and fails inside the sandbox.
+Agents call the QA entry points (`npm run qa:env:up`, `qa:env:down`, `qa:env`, `test:browser`, `test:playwright`, `test:e2e` and `test:storybook`) as separate single commands, without an environment prefix, pipe or `&&`. The shared [`.claude/settings.json`](.claude/settings.json) runs exactly these commands outside the Claude Code sandbox, which cannot launch browsers or reach Docker. An environment-prefixed command does not match and stays sandboxed. Keep calls separate by convention so each one is matched and reviewed on its own; see the accepted risk in [shared browser QA](SDLC.md#shared-browser-qa).
 
 ## Architecture and directory guide
 

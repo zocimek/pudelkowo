@@ -67,6 +67,7 @@ export function Header({
         lab: catalogs[locale].pages.playground.title,
         library: catalogs[locale].pages.exercises.title,
         progress: catalogs[locale].pages.progress.title,
+        account: catalogs[locale].signIn,
       }
     : t
   const primary = publicNavigation
@@ -141,6 +142,7 @@ export function Header({
       <div data-header-items={open ? 'open' : 'closed'} id={id}>
         <nav aria-label={t.navigation} data-learner-nav="">
           {primary.map(navLink)}
+          {publicNavigation && links?.account && navLink('account')}
           {!publicNavigation && (
             <DropdownMenu.Root modal={false}>
               <DropdownMenu.Trigger

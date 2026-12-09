@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  Activity,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { LearnerShell } from './design-system/learner/LearnerShell'
 import { LearnerHome } from './design-system/learner/LearnerHome'
 import { catalogs, type Locale } from './locales'
@@ -10,7 +16,7 @@ import {
   saveLocale,
 } from './localePreference'
 import type { Appearance } from './design-system/learner/navigation'
-import { pageFromHash } from './routes'
+import { accessHref, guestReturnHref, pageFromHash } from './routes'
 import { SectionScreen } from './screens/SectionScreen'
 
 function subscribe(listener: () => void) {
@@ -24,21 +30,26 @@ const sectionByPage = {
   progress: 'progress',
   exercise: 'exercise',
   missing: 'missing',
+  access: 'account',
 } as const
-const currentPage = () => pageFromHash(window.location.hash)
+const currentHash = () => window.location.hash
 
 export default function App() {
-  const page = useSyncExternalStore(subscribe, currentPage)
+  const hash = useSyncExternalStore(subscribe, currentHash)
+  const page = pageFromHash(hash)
+  const inAccess = page === 'access'
+  const guestHash = inAccess ? guestReturnHref(hash) : hash
+  const guestPage = pageFromHash(guestHash)
   const [locale, setLocale] = useState(readLocale)
   const [appearance, setAppearance] = useState(readAppearance)
   const [sessionTheme, setSessionTheme] = useState(false)
-  const previous = useRef(page)
+  const previous = useRef(hash)
   useEffect(() => {
-    if (previous.current !== page) {
-      previous.current = page
+    if (previous.current !== hash) {
+      previous.current = hash
       document.querySelector<HTMLElement>('[data-learner-main] h1')!.focus()
     }
-  }, [page])
+  }, [hash])
   useEffect(() => applyAppearance(appearance), [appearance])
   function changeAppearance(next: Appearance) {
     setAppearance(next)
@@ -57,6 +68,7 @@ export default function App() {
     <LearnerShell
       publicNavigation
       section={sectionByPage[page]}
+      links={{ account: inAccess ? hash : accessHref(hash) }}
       appearance={appearance}
       onAppearanceChange={changeAppearance}
       locale={locale}
@@ -68,11 +80,31 @@ export default function App() {
           {sessionTheme && <p>{catalogs[locale].sessionTheme}</p>}
         </div>
       )}
-      {page === 'home' ? (
-        <LearnerHome locale={locale} publicNavigation />
-      ) : (
-        <SectionScreen page={page} locale={locale} />
+      {inAccess && (
+        <SectionScreen
+          page="access"
+          locale={locale}
+          returnLink={{
+            href: guestHash,
+            label: catalogs[locale].continueAsGuest,
+          }}
+        />
       )}
+      <Activity mode={inAccess ? 'hidden' : 'visible'}>
+        {guestPage === 'home' ? (
+          <LearnerHome locale={locale} publicNavigation />
+        ) : (
+          <SectionScreen
+            page={guestPage}
+            locale={locale}
+            returnLink={
+              guestPage === 'missing'
+                ? { href: '#/playground', label: catalogs[locale].back }
+                : undefined
+            }
+          />
+        )}
+      </Activity>
     </LearnerShell>
   )
 }

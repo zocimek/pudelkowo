@@ -61,6 +61,33 @@ it('renders the learner home inside a single public main landmark', () => {
   expect(screen.getByText('A = 3')).toBeDefined()
 })
 
+it('returns from unavailable sign-in with the guest step and language intact', () => {
+  window.history.replaceState(null, '', '#/home')
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Wykonaj krok' }))
+  const entry = screen.getByRole('link', { name: 'Zaloguj się' })
+  window.history.pushState(null, '', entry.getAttribute('href')!)
+  fireEvent(window, new Event('hashchange'))
+
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  expect(document.activeElement).toBe(
+    screen.getByRole('heading', { name: 'Logowanie' }),
+  )
+  expect(screen.queryByRole('button', { name: 'Zacznij od nowa' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+  const exit = screen.getByRole('link', { name: 'Continue as a guest' })
+  expect(exit.getAttribute('href')).toBe('#/home')
+  window.history.pushState(null, '', exit.getAttribute('href')!)
+  fireEvent(window, new Event('hashchange'))
+
+  expect(window.location.hash).toBe('#/home')
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
+  expect(screen.getByRole('button', { name: 'Start again' })).toBeDefined()
+  expect(screen.getByText('A = 3')).toBeDefined()
+  expect(document.documentElement.lang).toBe('en')
+  localStorage.removeItem('pudelkowo-language')
+})
+
 it('saves an explicit theme or explains its session-only fallback independently of the language', () => {
   vi.spyOn(preference, 'saveAppearance')
     .mockReturnValueOnce(false)

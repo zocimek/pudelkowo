@@ -4,9 +4,11 @@ import type { Page } from '../routes'
 export function SectionScreen({
   page,
   locale,
+  returnLink,
 }: {
   page: Page
   locale: Locale
+  returnLink?: { href: string; label: string }
 }) {
   const { title, description } = catalogs[locale].pages[page]
   return (
@@ -17,9 +19,9 @@ export function SectionScreen({
       <div className="grid gap-lab-subgroup">
         <h1 tabIndex={-1}>{title}</h1>
         <p>{description}</p>
-        {page === 'missing' && (
-          <a data-return="" href="#/playground">
-            {catalogs[locale].back}
+        {returnLink && (
+          <a data-return="" href={returnLink.href}>
+            {returnLink.label}
           </a>
         )}
       </div>

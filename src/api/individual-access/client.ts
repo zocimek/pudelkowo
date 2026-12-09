@@ -26,6 +26,8 @@ type Result<T> =
 
 const request = { 'X-Access-Request': 'same-origin' } as const
 const timestamp = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/
+const imfFixdate =
+  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d\d (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d\d:\d\d:\d\d GMT$/
 // Date carries whole seconds, so the derived deadline gives one back.
 const dateMargin = 1000
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
@@ -82,14 +84,29 @@ function failure(status: number, problem?: Problem): AccessFailure {
   return 'unavailable'
 }
 
+// Date.parse is lenient: it accepts a bare year and rolls February 31 over
+// into March. Accept only the strict syntax whose calendar fields survive a
+// round trip through the parsed instant.
+function rfc3339(value: string) {
+  const ms = timestamp.test(value) ? Date.parse(value) : NaN
+  const whole = value.slice(0, 19)
+  return Number.isFinite(ms) && new Date(ms).toISOString().startsWith(whole)
+    ? ms
+    : NaN
+}
+
+function httpDate(value: string) {
+  const ms = imfFixdate.test(value) ? Date.parse(value) : NaN
+  return Number.isFinite(ms) && new Date(ms).toUTCString() === value ? ms : NaN
+}
+
 function deadlineOf(
   headers: Headers,
   wall: number,
   mono: number,
 ): Deadline | undefined {
-  const advertised = headers.get('Session-Expires-At') ?? ''
-  const expires = timestamp.test(advertised) ? Date.parse(advertised) : NaN
-  const served = Date.parse(headers.get('Date') ?? '')
+  const expires = rfc3339(headers.get('Session-Expires-At') ?? '')
+  const served = httpDate(headers.get('Date') ?? '')
   if (!Number.isFinite(expires) || !Number.isFinite(served)) return undefined
   const remaining = expires - served - dateMargin
   return { wall: wall + remaining, mono: mono + remaining }

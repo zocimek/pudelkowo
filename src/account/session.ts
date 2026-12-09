@@ -184,10 +184,13 @@ export function createSession() {
       notice?.sessionInstanceId !== session.sessionInstanceId ||
       notice.contextVersion !== session.contextVersion ||
       typeof notice.wall !== 'number' ||
-      !Number.isFinite(notice.wall) ||
-      (known && notice.wall <= known.wall)
+      !Number.isFinite(notice.wall)
     )
       return
+    // A notice queued behind the delayed timer must not replace an old
+    // deadline that has already passed.
+    if (expireIfOverdue()) return
+    if (known && notice.wall <= known.wall) return
     const { sessionInstanceId: id, contextVersion: version } = session
     begin({
       wall: notice.wall,
@@ -200,12 +203,23 @@ export function createSession() {
   // Conceal at the deadline without waiting for any request, then revalidate
   // through the same passive discovery the other triggers use.
   function expire() {
+    // Commit the concealment before the request so no private control is
+    // still mounted when discovery starts.
+    flushSync(withdraw)
+    if (document.visibilityState === 'visible' && navigator.onLine)
+      void revalidate(true)
+  }
+
+  function withdraw() {
     transitions++
     cancelDiscovery()
     setSession(null)
     update({ status: 'checking', trusted: false })
-    if (document.visibilityState === 'visible' && navigator.onLine)
-      void revalidate(true)
+  }
+
+  function conceal() {
+    hidden = true
+    withdraw()
   }
 
   function expireIfOverdue() {
@@ -229,6 +243,7 @@ export function createSession() {
       result.value.contextVersion !== bound.version
     )
       return
+    if (expireIfOverdue()) return
     adopt(result.value, result.deadline)
   }
 
@@ -259,7 +274,9 @@ export function createSession() {
     discovery = null
   }
 
-  function finishExit(id: string) {
+  // Records an exit the service acknowledged, whether or not it is still the
+  // current one, so its marker can never trigger a second revocation.
+  function acknowledge(id: string) {
     if (pendingExit() === id) {
       try {
         localStorage.removeItem(exitKey)
@@ -268,6 +285,9 @@ export function createSession() {
       }
     }
     acknowledged.add(id)
+  }
+
+  function finishExit() {
     exit = null
     update({ status: 'guest', exitIncomplete: false, trusted: false })
     if (rediscover) void revalidate(true)
@@ -278,18 +298,20 @@ export function createSession() {
     const id = exit
     revoking = api.logout(id).then((result) => {
       revoking = null
+      const done = result.ok || result.reason === 'changed'
+      if (done) acknowledge(id)
       if (exit !== id) {
         retryExit()
         return
       }
-      if (!result.ok && result.reason !== 'changed') {
+      if (!done) {
         update({ status: 'exiting', exitIncomplete: true })
         return
       }
       // A conflict means the cookie now belongs to another live session.
       // The older exit is complete; show whichever session the service has.
       if (!result.ok) rediscover = true
-      finishExit(id)
+      finishExit()
     })
   }
 
@@ -339,14 +361,6 @@ export function createSession() {
       const expired = result.ok || result.reason === 'expired'
       update({ status: expired ? 'guest' : 'unavailable', trusted: false })
     }
-  }
-
-  function conceal() {
-    hidden = true
-    transitions++
-    cancelDiscovery()
-    setSession(null)
-    update({ status: 'checking', trusted: false })
   }
 
   function start() {
@@ -465,7 +479,16 @@ export function createSession() {
         return result.ok ? 'unavailable' : result.reason
       }
       if (!result.ok) return result.reason
-      if (arrived(result.deadline)) return 'expired'
+      if (arrived(result.deadline)) {
+        // The cookie already belongs to this reply: retire the old binding
+        // and tell other tabs, but render nothing private.
+        transitions++
+        retire()
+        setSession(null)
+        update({ status: 'guest', trusted: false })
+        channel?.postMessage('changed')
+        return 'expired'
+      }
       setSession(result.value)
       adopt(result.value, result.deadline)
       update({
@@ -499,6 +522,7 @@ export function createSession() {
         Date.now() < activityAfter
       )
         return
+      if (expireIfOverdue()) return
       activityAfter = Date.now() + activityInterval
       const signal = context.signal
       const result = await api.activity(session, signal)
@@ -508,6 +532,7 @@ export function createSession() {
     },
     async confirm(password: string) {
       if (!session?.profileId || state.status !== 'active') return 'expired'
+      if (expireIfOverdue()) return 'expired'
       const signal = context.signal
       const result = await api.confirm(session, password, signal)
       if (signal.aborted) return 'expired'
@@ -526,6 +551,7 @@ export function createSession() {
     async revoke(password: string) {
       if (!session?.profileId || state.status !== 'active' || !state.proof)
         return 'proof'
+      if (expireIfOverdue()) return 'expired'
       const signal = context.signal
       const result = await api.revoke(session, state.proof, password, signal)
       if (signal.aborted) return 'expired'

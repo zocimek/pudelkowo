@@ -255,6 +255,18 @@ it.each([
   ['no Date header', { 'Session-Expires-At': expiresHeader }],
   ['an invalid deadline', { 'Session-Expires-At': 'soon', Date: served }],
   ['a lenient deadline', { 'Session-Expires-At': '2026', Date: served }],
+  ['a lenient Date', { 'Session-Expires-At': expiresHeader, Date: '2026' }],
+  [
+    'an impossible Date',
+    {
+      'Session-Expires-At': expiresHeader,
+      Date: 'Sat, 31 Feb 2026 12:00:00 GMT',
+    },
+  ],
+  [
+    'a deadline on an impossible calendar day',
+    { 'Session-Expires-At': '2026-02-31T12:00:00Z', Date: served },
+  ],
   [
     'an invalid Date',
     { 'Session-Expires-At': expiresHeader, Date: 'not a date' },

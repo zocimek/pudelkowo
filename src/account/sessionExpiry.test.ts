@@ -595,3 +595,92 @@ it('closes private access without claiming expiry when discovery is unavailable'
   await settle()
   expect(status(account)).toBe('unavailable')
 })
+
+function stall() {
+  const replies: Array<ReturnType<typeof deferred<Response>>> = []
+  fetch.mockImplementation(() => {
+    replies.push(deferred<Response>())
+    return replies.at(-1)!.promise
+  })
+  return replies
+}
+
+it('conceals and revalidates instead of adopting a notice that arrives after the old deadline', async () => {
+  const account = await open(start + 30 * minute)
+  stall()
+  // The input task runs before the delayed expiry timer.
+  vi.setSystemTime(start + 31 * minute)
+  const before = discoveries()
+  notice(start + 90 * minute)
+  expect(status(account)).toBe('checking')
+  expect(discoveries()).toBe(before + 1)
+})
+
+it('conceals and revalidates instead of adopting a renewal reply that arrives after the old deadline', async () => {
+  const account = await open(start + 30 * minute)
+  let reads = 0
+  fetch.mockImplementation(async (request) => {
+    if (request.method === 'POST') return new Response(null, { status: 204 })
+    reads++
+    if (reads > 1) return new Promise<Response>(() => {})
+    vi.setSystemTime(start + 31 * minute)
+    return live(own, start + 90 * minute)
+  })
+  await account.activity(trustedInput)
+  await settle()
+  expect(reads).toBe(2)
+  expect(status(account)).toBe('checking')
+})
+
+it.each(['activity', 'confirm', 'revoke'] as const)(
+  'sends no private request from %s after the deadline and before the expiry callback',
+  async (entry) => {
+    const account = await open(start + 30 * minute)
+    serve()
+    expect(await account.confirm(password)).toBe('success')
+    await settle()
+    stall()
+    vi.setSystemTime(start + 31 * minute)
+    const posts = () =>
+      fetch.mock.calls.filter(([request]) => request.method === 'POST').length
+    const before = posts()
+    const reads = discoveries()
+    if (entry === 'activity') await account.activity(trustedInput)
+    else if (entry === 'confirm')
+      expect(await account.confirm(password)).toBe('expired')
+    else expect(await account.revoke(password)).toBe('expired')
+    expect(posts()).toBe(before)
+    expect(status(account)).toBe('checking')
+    expect(discoveries()).toBe(reads + 1)
+  },
+)
+
+it('retires the previous session when a replacement login arrives past its own deadline', async () => {
+  const account = await open(start + 30 * minute)
+  const peer = vi.fn()
+  new Bus().addEventListener('message', (event) =>
+    peer((event as MessageEvent).data),
+  )
+  const generation = account.getState().generation
+  fetch.mockResolvedValueOnce(
+    Response.json(
+      { session: { ...own, sessionInstanceId: otherInstance } },
+      {
+        headers: {
+          'Session-Expires-At': new Date(start + 500).toISOString(),
+          Date: new Date(start).toUTCString(),
+        },
+      },
+    ),
+  )
+  expect(await account.login('a@example.test', password, false)).toBe('expired')
+  expect(status(account)).toBe('guest')
+  expect(account.getState().generation).toBeGreaterThan(generation)
+  expect(peer).toHaveBeenCalledWith('changed')
+  // The old timer and proof are gone: nothing happens at the old deadline.
+  const calls = fetch.mock.calls.length
+  await vi.advanceTimersByTimeAsync(40 * minute)
+  expect(status(account)).toBe('guest')
+  expect(fetch.mock.calls.length).toBe(calls)
+  expect(await account.confirm(password)).toBe('expired')
+})

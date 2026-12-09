@@ -339,6 +339,52 @@ it('clears a typed current password when passive discovery replaces the account'
   }
 })
 
+function advertised(expiresAt: number) {
+  return {
+    'Session-Expires-At': new Date(expiresAt).toISOString(),
+    Date: new Date().toUTCString(),
+  }
+}
+
+it.each(['timer', 'wake'] as const)(
+  'removes the private account controls from the page before revalidation starts on the %s path',
+  async (path) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const expiresAt = Date.now() + 30 * 60_000
+      const fetch = openAccess()
+      let armed = false
+      const mounted: boolean[] = []
+      fetch.mockImplementation(async () => {
+        if (armed) {
+          mounted.push(Boolean(screen.queryByLabelText('Current password')))
+          return new Promise<Response>(() => {})
+        }
+        return Response.json(individualSession, {
+          headers: advertised(expiresAt),
+        })
+      })
+      fireEvent(window, new Event('focus'))
+      await screen.findByRole('heading', { name: 'Account' })
+      expect(screen.getByLabelText('Current password')).toBeTruthy()
+      if (path === 'timer') {
+        // Regular polling keeps answering until shortly before the deadline.
+        await vi.advanceTimersByTimeAsync(30 * 60_000 - 5_000)
+        armed = true
+        await vi.advanceTimersByTimeAsync(5_000)
+      } else {
+        armed = true
+        vi.setSystemTime(expiresAt + 60_000)
+        fireEvent(window, new Event('focus'))
+      }
+      expect(mounted).toEqual([false])
+      expect(screen.queryByLabelText('Current password')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  },
+)
+
 it('allows a session without an active profile to exit and reports a failed revocation on the guest surface', async () => {
   const fetch = openAccess('#/access?returnTo=%23%2Fhome')
   const { profileId: _, ...session } = individualSession

@@ -32,3 +32,18 @@ RED was recorded by running the new tests against unchanged production code (onl
 - No spec deviation. `Session-Expires-At` is floored to the second. The poll still runs only while a session exists, so a stalled revalidation after expiry waits for its own result (unchanged behavior for `changed`).
 - `overdue()` also fires on non-finite monotonic readings (treated as an unverifiable suspension).
 - `tools/openapi-typescript/node_modules` was installed with `npm ci --offline` (ignored by git).
+
+## Astra review of f92aa18
+
+Verdict: REQUEST CHANGES (6 findings, all confirmed and fixed; uncommitted).
+
+1. Overlapping exits (caa5c00, `session.ts`): a superseded exit's acknowledgement was discarded. Fix: `acknowledge(id)` records every `ok`/`changed` reply (and removes the marker when possible) before the current-exit check; only the current exit finishes the UI transition. Test: `handles ignored messages, storage races and replaced cookie logout conflict` now requires one logout per session ID (`[id, newer, null]`), an unremovable A marker, and a successful sign-in. RED on f92aa18, GREEN.
+2. Overdue renewal adoption: `adoptNotice` and `renew` call `expireIfOverdue()` before adopting. Tests: `conceals and revalidates instead of adopting a notice that arrives after the old deadline`, `... a renewal reply that arrives after the old deadline`. RED, GREEN.
+3. Private entry points: `activity`, `confirm`, `revoke` call `expireIfOverdue()` (both bounds, backward clock) and send no private POST. Tests: `sends no private request from {activity,confirm,revoke} after the deadline and before the expiry callback`. RED (timed out on a stalled request), GREEN.
+4. Synchronous concealment: `expire()` now runs `flushSync(withdraw)` (the `pagehide` mechanism, without setting `hidden`) before revalidation. Tests in `src/App.test.tsx`: `removes the private account controls from the page before revalidation starts on the {timer,wake} path` assert the DOM when fetch is called. RED, GREEN (also re-confirmed RED by reverting only the `flushSync`).
+5. Late replacement login: retires binding/timer, clears the session and proof, shows the guest view, posts `changed`, returns `expired`. Test: `retires the previous session when a replacement login arrives past its own deadline`. RED, GREEN.
+6. Strict wire dates (`client.ts`): `Date` must match IMF-fixdate and round-trip through `toUTCString`; `Session-Expires-At` must match RFC 3339 and its calendar fields must round-trip through `toISOString`. Tests: `reports no deadline for a lenient Date / an impossible Date / a deadline on an impossible calendar day`. RED, GREEN.
+
+RED run on f92aa18 production code: 12 failed, 155 passed (account, App and client suites). GREEN: all pass.
+
+Verification: `npm run format`; `npm run check` exit 0 with 401 unit tests, 100% statements/branches/functions/lines (1121/1121, 1059/1059, 278/278, 1021/1021), 11 integration tests; `npm run build` passes. No Go changes, so no Go tests were run. Browsers, QA environment and `check:api` were not run.

@@ -342,19 +342,25 @@ it('handles ignored messages, storage races and replaced cookie logout conflict'
   dispatch('storage', { key: exitKey, newValue: newer })
   expect(fetch).toHaveBeenCalledTimes(2)
   fetch.mockResolvedValueOnce(response(409, 'context_changed'))
-  // The conflict hands over to discovery, which first honors the stored
-  // marker for the older session before any private state can render.
-  fetch.mockResolvedValueOnce(ok())
   fetch.mockResolvedValueOnce(noSession())
+  // The older exit is acknowledged even though the newer one superseded it,
+  // and storage cannot remove its marker.
+  storage.removeItem.mockImplementation(() => {
+    throw new Error('read-only')
+  })
   revocation.resolve(ok())
   await settle()
   expect(account.getState().status).toBe('guest')
+  // Exactly one revocation per session, then discovery of the replaced cookie.
   expect(
     fetch.mock.calls
-      .slice(2)
+      .slice(1)
       .map(([request]) => request.headers.get('x-session-instance')),
-  ).toEqual([newer, id, null])
-  expect(localStorage.getItem(exitKey)).toBeNull()
+  ).toEqual([id, newer, null])
+  expect(localStorage.getItem(exitKey)).toBe(id)
+  // The surviving marker must not block the next sign-in.
+  fetch.mockResolvedValueOnce(Response.json({ session: own }))
+  expect(await account.login(email, password, false)).toBe('success')
 })
 
 it('finishes online logout when storage is denied or becomes unwritable', async () => {

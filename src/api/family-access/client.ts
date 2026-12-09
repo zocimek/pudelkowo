@@ -1,9 +1,11 @@
 import createClient from 'openapi-fetch'
 import {
+  deadlineOf,
   failure,
   sessionHeaders,
   validSession,
   validSessionId,
+  type Deadline,
 } from '../individual-access/client'
 import type { components, paths } from './generated/schema'
 
@@ -15,7 +17,9 @@ export type PickerAccess = Schemas['PickerAccess']
 type SignInResult = Schemas['AccountSignInResult']
 export type FamilyFailure =
   ReturnType<typeof failure> | 'unauthorized' | 'denied' | 'conflict'
-type Result<T> = { ok: true; value: T } | { ok: false; reason: FamilyFailure }
+type Result<T> =
+  | { ok: true; value: T; deadline?: Deadline }
+  | { ok: false; reason: FamilyFailure }
 
 const request = { 'X-Access-Request': 'same-origin' } as const
 const interactive = { 'Learner-Activity': 'interactive' } as const
@@ -150,12 +154,20 @@ async function submit<T>(
   }>,
   expected: number,
   decode: (data: unknown) => T | undefined,
+  timed = false,
 ): Promise<Result<T>> {
+  const wall = Date.now()
+  const mono = performance.now()
   try {
     const { response, data, error } = await send()
     if (response.status === expected) {
       const value = decode(data)
-      if (value !== undefined) return { ok: true, value }
+      // Sign-in, discovery, picker confirmation and selection carry the effective session deadline for the expiry timer.
+      const deadline = timed
+        ? deadlineOf(response.headers, wall, mono)
+        : undefined
+      if (value !== undefined)
+        return { ok: true, value, ...(deadline && { deadline }) }
     } else {
       const { status } = response
       if (status === 403 && error?.code === 'family_not_authorized')
@@ -222,6 +234,7 @@ export function createFamilyClient() {
           }),
         200,
         signIn,
+        true,
       )
     },
     discover(signal: AbortSignal) {
@@ -229,6 +242,7 @@ export function createFamilyClient() {
         () => api.GET('/api/v1/family-access/session', { signal }),
         200,
         session,
+        true,
       )
     },
     confirm(
@@ -245,6 +259,7 @@ export function createFamilyClient() {
           }),
         200,
         picker,
+        true,
       )
     },
     list(access: PickerAccess, signal: AbortSignal) {
@@ -293,6 +308,7 @@ export function createFamilyClient() {
           }),
         200,
         session,
+        true,
       )
     },
   }

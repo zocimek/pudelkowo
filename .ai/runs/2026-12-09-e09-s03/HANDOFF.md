@@ -30,11 +30,28 @@ Opus requested an executable individual-only rollback path at `1a4d366`. Sol is 
 
 ## Follow-up verification
 
-| Correction | Pre-integration task commit | Integrated commit | Pre-integration verification |
+| Correction | Pre-integration task commit | Integrated commit | Verification |
 | --- | --- | --- | --- |
 | Dual-shell static coverage | `db4e5fb` | `88db890` | 57/57 static E2E cases |
 | Checkout rollback launcher | `4336bae` | `7ecde42` | Chromium used the original sign-in and discovery routes while the family API stayed mounted |
 | Keyboard and focus fixture | `a424a02` | `c30ed61` | 72 repeated activation and handoff journeys across three engines |
 | Alias validation, monotonic picker timing and concealment before focus revalidation | `56939f3` | `8c54967` | Frontend checks, 48 static E2E cases and 257 Storybook cases passed |
+| Focus restoration, monotonic family security proof, delayed feedback and individual-only QA recipe | — | `8dffe4c` | GitHub verified the SSH signature. Application checks, 57 E2E cases, 257 Storybook cases, OpenAPI, database, Go and PostgreSQL integration passed. [PR CI](https://github.com/zocimek/pudelkowo/actions/runs/48260503949) and [branch CI](https://github.com/zocimek/pudelkowo/actions/runs/48260493040) passed. |
 
-The combined acceptance run at `ff438940b4af3cc18887c3548ec2298c916c7967b30f011de6f091bf4da814a8` passed the live family and individual suites, the Chromium rollback smoke, and the public and dual-shell gate. The [capability verification steps](../../specs/capabilities/account-sessions-and-profile-isolation.md#verify-synthetic-account-access) record the exact automated results. Manual owner acceptance remains pending.
+The combined acceptance run at `ff438940b4af3cc18887c3548ec2298c916c7967b30f011de6f091bf4da814a8` passed the live family and individual suites, the Chromium rollback smoke, and the public and dual-shell gate. The [capability verification steps](../../specs/capabilities/account-sessions-and-profile-isolation.md#verify-synthetic-account-access) record those results.
+
+Opus 5.5 approved `8dffe4c` with no blocker or major findings. The local follow-up tests finding 1. Family security proof stays active at 299,999 ms and expires at 300,000 ms after receipt. Discovery at 299,999 ms leaves one millisecond of proof lifetime. Discovery at or after 300,000 ms returns `proof`. This handoff and the PLAN and NOTIFY updates address finding 2. After passive same-context revalidation, focus that was on a family control and fell to the page body returns to that control when the view is unchanged, and to the accessible heading when the control is gone or the view changed. Focus outside the family controls, or focus the user moved during revalidation, is left alone ([AccessScreen.tsx](../../../src/account/AccessScreen.tsx)). Individual proof timing remains outside FAM-3. Owner acceptance and separate merge approval for PR #65 remain pending after #64.
+
+Local follow-up verification passed with 446 unit tests at 100% measured coverage, 11 integration tests, the production build, 57 E2E cases and 257 Storybook cases.
+
+## Resume and final gate (om-auto-continue-pr-loop)
+
+The owner authorized a takeover of the stopped `astra-accounts-65` lock. Exact-head CI passed at `a6ca1b9` for push and pull_request. Codex `gpt-6.2-sol` approved `8dffe4c..a6ca1b9` with two minor findings. Step FAM-3-review-fix-2 resolves both: the delayed-discovery cases move the wall clock back an hour while discovery is pending and fail when proof timing uses `Date.now()`; the focus note above now matches the code. Final gate results are in [final-gate-checks.md](final-gate-checks.md). Round 2 (`gpt-6.2-sol`) approved `a6ca1b9..8eb5e86`; its two documentation findings are fixed in the following commit. Next: confirm green CI on the final head, then owner QA and separate merge approval after #64.
+
+## Sync with main after #64 (om-auto-fix-pr)
+
+#64 was squash-merged to `main`, so the PR now targets `main`. `0355f09` merges #64's final `review/e09-s02` tip, and `41158af` records `main` (identical tree) without content change. [session.ts](../../../src/account/session.ts) keeps the family picker and adds #64's expiry engine; family discovery carries no deadline, so only individual bindings arm the timer. The live session-expiry suite exposed that a family-aware sign-in armed no timer; `00336af` reads the sign-in deadline in the family client and lets the QA fixture enrol in either shell. The new head needs fresh QA because the sync replaced the QA-pinned `23b56c7`. Next: green exact-head CI, then the owner-authorized merge.
+
+## Sync review (Codex gpt-6.2-sol, four rounds)
+
+The sync review found that family views had no expiry concealment once #64's engine landed. Family discovery, picker confirmation and selection now send `Session-Expires-At` (optional in the v1 [contract](../../../contracts/family-access/v1/openapi.yaml)), and [session.ts](../../../src/account/session.ts) adopts it per family context. A same-session context change carries the learned deadline forward, and transitions past their reported or carried deadline are refused before they render. Rounds 1–3 requested changes; round 4 approved `9e3652a..acea122` with one minor, fixed in `1ce1341`. Next: green exact-head CI, then the owner-authorized merge.

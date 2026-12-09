@@ -112,7 +112,8 @@ WHERE c.account_id = $1`, account).Scan(&passwordDigest, &profile)
 	if err := issueSession(ctx, tx, s, cookie, proof, familyAccount); err != nil {
 		return response{}, err
 	}
-	result := response{status: http.StatusOK, cookie: sessionCookie(s, cookie, lifetime)}
+	deadline := h.deadline(s)
+	result := response{status: http.StatusOK, cookie: sessionCookie(s, cookie, lifetime), deadline: &deadline}
 	switch {
 	case !familyAware:
 		result.body = api.LoginResult{Session: s.privateContext(cookie), ManagementProof: proof}

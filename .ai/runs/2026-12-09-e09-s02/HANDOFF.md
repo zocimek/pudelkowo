@@ -1,21 +1,22 @@
 # E09-S02 handoff
 
-The owner approved the two specification phases in PLAN. ACC-1 is assigned to Herdr terminal sol-31 (t14), branch feat/31-individual-access, worktree /private/tmp/pudelkowo-31-individual-access at the approved base. Integration worktree is /private/tmp/pudelkowo-31-integration.
+Updated 2026-12-09 by `om-auto-continue-pr-loop` run `claude-pr64-fc7ecae89c894bf88ec9143464e97253` (Claude Opus 5.5 coordinating, Sonnet and Haiku implementing). Earlier history is in Git and in NOTIFY.
 
-[Draft PR #64](https://github.com/zocimek/pudelkowo/pull/64) owns run astra-31-5d059ffc2404467a8fd929b5a23a7ab8. Verified refs/om-locks/pr-64 at 07e914339c17d59860e484264ae84a3f08e324d6f41fda063c5c0d580bdbd99a and [PR claim](https://github.com/zocimek/pudelkowo/pull/64#issuecomment-7535998808), then released [issue claim](https://github.com/zocimek/pudelkowo/issues/31#issuecomment-7535974304) by SHA lease. ACC-1 executor commit 0a897c2 integrated at e2722bf. Astra repeated check (208 unit, 11 integration), build and E2E (30 passing). Herdr opus-31-phase1 (t16) reviews 6de0383..e2722bf in a detached worktree. Independent contract/schema task ACC-2.1 is assigned to sol-31-contract (t15) at 6de0383 in /private/tmp/pudelkowo-31-contract. Next: reconcile review, then verify the contract and database commit before assigning dependent handler tasks.
+## State
 
-Opus 5.5 approved ACC-1 at e2722bf with minor shared QA preview and rollout findings plus test cleanup and history notes. Sol t14 is addressing them. ACC-2.2a, a synthetic-only test mail sink, is assigned to sol-31-mail (t17) at 1766a25 in /private/tmp/pudelkowo-31-mail. The contract, mail and guest corrections have separate ownership.
+- Branch `review/e09-s02`, complete. All Phase 2 rows in PLAN are done.
+- **ACC-2.4-expiry.** The owner chose a single server-computed effective deadline.
+  - The service sends it in the `Session-Expires-At` response header on login and discovery. Response bodies are unchanged, so older and strict v1 clients keep working.
+  - The shell conceals the account view at a conservative local deadline, then revalidates through the existing path. Before revalidating, it also conceals on wake, on a backward clock jump, or when elapsed time is unverifiable.
+  - Timers are scoped to one binding and one generation, so an old timer never conceals a renewed or new session. Renewal is adopted through one passive discovery or the session channel.
+- **Spec and contract.** Revised in `.ai/specs/2026-12-07-accounts-profiles-application-shell.md`, the capability Delta and `contracts/individual-access/v1/openapi.yaml`. Astra approved them at `f039ed5` after three rounds.
+- **Implementation and review fixes.** Astra reviewed five rounds and approved at `9f6a9cc`. The fixes also corrected the previously unreviewed `caa5c00`, which now records superseded exit acknowledgements. See [checkpoint-acc-2.4-expiry.md](checkpoint-acc-2.4-expiry.md).
+- **QA-only window.** `npm run qa:env:up -- --accounts --session-idle <60..1800>` shortens untrusted idle only in the loopback account-QA mode. Production stays at 30 minutes. The live `tests/qa/session-expiry.spec.ts` covers the owner's three cases and passed at 60 s and 120 s.
+- **Main merged** in `c3a7057` (QA npm entry points from #69).
+- **QA status.** The stale `qa` label from `96886e0` was replaced with `review`. `needs-qa` stays, and owner QA is required on the current HEAD.
 
-Owner approved full specification. See PLAN for dependent #32, partial #33 and partial #36. Prioritize individual browser-to-database acceptance. ACC-1 corrections f499ea7 integrated at 5405ffe.
+## Next
 
-At 9297b7e the fresh Opus guest re-review passed. ACC-2.1 c6fc8bc, integrated at a5def5f plus 7ff90b7, passed check, build, Go/API/DB, PostgreSQL integration, old-service readiness and lifecycle tests in Sol's worktree. ACC-2.2a 5c611eb integrated at 710ea7e. Synthetic mail is local only. Herdr tasks in progress: sol-31-account-ui t19, sol-31-identity t1b, sol-31-sessions t1c (base a5def5f), and sol-31-qa-wiring t1d (base 7ff90b7). Each task has a matching /private/tmp/pudelkowo-31-* worktree. QA links use #/access/activate?token=... and #/access/reset?token=... under the deployed base. Next: verify current CI, integrate handlers before testing wiring, then independently verify real browser/DB flows.
-
-Identity c7c4af1 includes the contract corrections from 16d5118. Full CI passed at 85b867e; check the current head independently. Non-interactive read-only Opus reviews use detached worktrees matching the exact HEAD, independently inspect Git and sources against CODE_REVIEW.md, and report a verdict plus permission gaps. Current contract reviews cover c6fc8bc and its correction 16d5118. Do not start downstream implementation until their material findings are resolved.
-
-At a137898, #31 contains the session handlers and browser journeys. Astra repeated TestAccessSessionPostgreSQL using real PostgreSQL. All cases passed. Sol's 42 browser fixture tests passed. The QA wiring worktree subsequently passed a complete Chromium activation, trusted login/restore, revocation of a second session, password reset and guest return. Await committed wiring before integrated owner QA. Coverage and bound-to-HEAD Opus review are still required for final delivery.
-
-Contract: non-interactive Opus requested changes at c6fc8bc and independently verified an oasdiff enum addition is breaking. At 16d5118, Opus read the corrected sources and callers, reran the scoped Go contract test and returned APPROVE. Remaining low-cost findings go back to Sol. PR #65 (#32) and PR #66 (partial #36) target review/e09-s02 at initial base a137898. Each requires its own updated-base QA, review and owner merge decision. #33 preference work follows the #32 context contract.
-
-At ea3167b Astra repeated the complete Chromium, Firefox and WebKit journey against the checkout-owned HTTPS/Go/PostgreSQL stack (3/3 pass). The current implementation also contains passive session discovery at 501bda6, matching client and server synthetic address grammars at 540ddc3, and deterministic pending/completion assertions fixing the failed Firefox CI case at 16ebf32. [Delivered capability](../../specs/capabilities/account-sessions-and-profile-isolation.md). Opus approved the full phase at 868a479 with two minor findings addressed by these changes. Await final review, exact-head CI and owner QA. PR #67 (partial #33) is stacked on #65.
-
-At `bd8eb99`, the Opus re-review identified a stale activity claim in the delivered capability. The archive now records passive discovery and the three qualifying operations. `TestAccessSessionPostgreSQL` passed all six cases against PostgreSQL. Astra reported 3/3 real browser journeys in 12.0 s at `bd8eb99`. The local browser CLI confirmed `--headed`, and the approved spec hash matches the PLAN.
+1. Owner QA, following the browser path posted on PR #64.
+2. A separate owner merge decision for the current HEAD, keeping the order #64 → #65 → #67.
+3. Then sync #65 and #67 onto the merged base. `src/account/session.ts` changed here, so both need their own re-verification before QA.

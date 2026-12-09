@@ -69,6 +69,15 @@ func (h *Handler) loadSharedSession(ctx context.Context, tx pgx.Tx, cookie strin
 	return s, err
 }
 
+// touched mirrors the SQL activity update GREATEST(last_activity_at, now) for
+// interactive requests, so the advertised deadline matches the stored row.
+func touched(s session, active bool, now time.Time) session {
+	if active && now.After(s.lastActivity) {
+		s.lastActivity = now
+	}
+	return s
+}
+
 // Called with the account and session locked, after checking context and password.
 func replaceFamilyProof(ctx context.Context, tx pgx.Tx, s session, scope string, now time.Time, active bool) (session, api.ManagementProof, error) {
 	proof := api.ManagementProof{Proof: newSecret(), Scope: api.ManagementProofScope(scope), ExpiresAt: now.Add(proofLifetime)}
@@ -76,6 +85,7 @@ func replaceFamilyProof(ctx context.Context, tx pgx.Tx, s session, scope string,
 		s.version++
 		s.profile, s.alias = uuid.Nil, nil
 	}
+	s = touched(s, active, now)
 	_, err := tx.Exec(ctx, `
 UPDATE pudelkowo.sessions SET profile_id = NULL, context_version = $2,
        management_proof_digest = $3, management_scope = $4,

@@ -373,6 +373,7 @@ export interface components {
         Session: {
             headers: {
                 "Cache-Control": components["headers"]["PrivateNoStore"];
+                "Session-Expires-At": components["headers"]["SessionExpiresAt"];
                 [name: string]: unknown;
             };
             content: {
@@ -420,6 +421,14 @@ export interface components {
         };
     };
     headers: {
+        /**
+         * @description Effective session deadline, as in the individual access contract: the
+         *     earlier of the idle and absolute deadlines for this session, on the
+         *     service clock when this response was generated, as an RFC 3339 UTC
+         *     timestamp. Advisory for client concealment only; the service still
+         *     rejects every request at its own deadlines. Optional within v1.
+         */
+        SessionExpiresAt: string;
         PrivateNoStore: "private, no-store";
     };
     pathItems: never;
@@ -471,6 +480,7 @@ export interface operations {
             200: {
                 headers: {
                     "Cache-Control": components["headers"]["PrivateNoStore"];
+                    "Session-Expires-At": components["headers"]["SessionExpiresAt"];
                     /**
                      * @description Set __Host-session with Path=/, Secure, HttpOnly, SameSite=Lax
                      *     and no Domain. Omit Max-Age and Expires unless trust was
@@ -532,6 +542,7 @@ export interface operations {
             200: {
                 headers: {
                     "Cache-Control": components["headers"]["PrivateNoStore"];
+                    "Session-Expires-At": components["headers"]["SessionExpiresAt"];
                     [name: string]: unknown;
                 };
                 content: {

@@ -15,6 +15,7 @@ export default defineConfig({
         '.ai/scripts/test-env-config.mjs',
         '.ai/scripts/dev-env-config.mjs',
         '.ai/scripts/local-postgres.mjs',
+        '.ai/scripts/agent-routes.mjs',
       ],
       exclude: ['src/**/*.test.{mjs,ts,tsx}', 'src/**/*.d.ts', 'src/main.tsx'],
       reporter: ['text', 'html', 'lcov'],

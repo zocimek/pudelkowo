@@ -221,6 +221,7 @@ FROM pudelkowo.sessions WHERE id = $1`, login.Session.SessionInstanceId).
 func TestAccessSessionPostgreSQL(t *testing.T) {
 	f := newAccessSessionFixture(t)
 	t.Run("discovery and activity deadlines", f.activity)
+	t.Run("advertised session deadline", f.deadline)
 	t.Run("account security and logout", f.security)
 	t.Run("concurrent revocations keep one session", f.concurrentRevoke)
 	t.Run("bounded password attempts", f.backoff)
@@ -337,6 +338,62 @@ CREATE TRIGGER count_session_signal_write AFTER UPDATE OF last_signal_at ON pude
 		accessSessionStatus(t, f.request("/session/activity", "", client, test.login, nil), 204, "")
 		f.advance(time.Second)
 		accessSessionStatus(t, f.request("/session/activity", "", client, test.login, nil), 401, "session_required")
+	}
+}
+
+func (f *accessSessionFixture) deadline(t *testing.T) {
+	const client = "192.0.2.7"
+	f.account(t, "deadline@example.test")
+	header := func(reply *httptest.ResponseRecorder) time.Time {
+		t.Helper()
+		got, err := time.Parse(time.RFC3339, reply.Header().Get("Session-Expires-At"))
+		requireOK(t, "parse Session-Expires-At", err)
+		return got
+	}
+	start := f.clock()
+	untrusted := f.login(t, client, "deadline@example.test", false, false, nil)
+	trusted := f.login(t, client, "deadline@example.test", true, false, nil)
+	loginReply := f.request("/login", accessSessionBody(t, map[string]any{"email": "deadline@example.test", "password": sessionQAPassword, "trustDevice": false, "requestManagementProof": false}), client, nil, nil)
+	if got := header(loginReply); !got.Equal(start.Add(30 * time.Minute)) {
+		t.Fatalf("login deadline %v, expected idle deadline %v", got, start.Add(30*time.Minute))
+	}
+	first := f.request("/session", "", client, untrusted, nil)
+	accessSessionStatus(t, first, 200, "")
+	if got := header(first); !got.Equal(start.Add(30 * time.Minute)) {
+		t.Fatalf("untrusted discovery deadline %v", got)
+	}
+	trustedReply := f.request("/session", "", client, trusted, nil)
+	if got := header(trustedReply); !got.Equal(start.Add(2 * time.Hour)) {
+		t.Fatalf("trusted discovery deadline %v, expected the trusted idle deadline", got)
+	}
+
+	f.advance(10 * time.Minute)
+	if got := header(f.request("/session", "", client, untrusted, nil)); !got.Equal(start.Add(30 * time.Minute)) {
+		t.Fatalf("discovery moved the deadline to %v", got)
+	}
+	accessSessionStatus(t, f.request("/session/activity", "", client, untrusted, nil), 204, "")
+	if got := header(f.request("/session", "", client, untrusted, nil)); !got.Equal(start.Add(40 * time.Minute)) {
+		t.Fatalf("an accepted signal left the deadline at %v", got)
+	}
+	f.advance(10 * time.Minute)
+	password := accessSessionBody(t, map[string]string{"currentPassword": sessionQAPassword})
+	accessSessionStatus(t, f.request("/session/management-proof", password, client, untrusted, map[string]string{"Learner-Activity": "interactive"}), 200, "")
+	if got := header(f.request("/session", "", client, untrusted, nil)); !got.Equal(start.Add(50 * time.Minute)) {
+		t.Fatalf("an interactive operation left the deadline at %v", got)
+	}
+
+	f.now.Store(f.times(t, untrusted).issued.Add(8*time.Hour - 5*time.Minute).UnixMicro())
+	_, err := f.pool.Exec(f.ctx, "UPDATE pudelkowo.sessions SET last_activity_at = $2 WHERE id = $1", untrusted.Session.SessionInstanceId, f.clock())
+	requireOK(t, "place the session near its absolute bound", err)
+	capped := f.request("/session", "", client, untrusted, nil)
+	if got, limit := header(capped), f.times(t, untrusted).expires; !got.Equal(limit) {
+		t.Fatalf("deadline %v passed the absolute expiry %v", got, limit)
+	}
+	f.advance(5 * time.Minute)
+	expired := f.request("/session", "", client, untrusted, nil)
+	accessSessionStatus(t, expired, 401, "session_required")
+	if expired.Header().Get("Session-Expires-At") != "" {
+		t.Fatal("a rejected discovery advertised a deadline")
 	}
 }
 

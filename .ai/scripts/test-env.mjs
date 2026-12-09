@@ -29,6 +29,7 @@ import {
   readLockWaitSeconds,
   readTestAccountSettings,
   readTestEnvironmentAction,
+  readUpOptions,
   readTestEnvironmentSettings,
 } from './test-env-config.mjs'
 
@@ -575,16 +576,22 @@ async function listen(server, port) {
 }
 
 function startService(databaseUrl, config, accountsOrigin) {
+  const environment = {
+    ...serviceEnvironment(databaseUrl),
+    HTTP_ADDR: host + ':' + config.api,
+    PUDELKOWO_QA_LIFELINE: '1',
+    PUDELKOWO_QA_ACCOUNTS: accountsOrigin ? '1' : '0',
+    PUDELKOWO_QA_ORIGIN: accountsOrigin ?? '',
+    PUDELKOWO_QA_FAMILY_ENROLLMENT: config.familyEnrollment,
+    PUDELKOWO_QA_CHECKOUT: root,
+  }
+  // Never inherit an operator's shell value; only the launcher flag may set it.
+  delete environment.PUDELKOWO_QA_SESSION_IDLE_SECONDS
+  if (config.sessionIdle) {
+    environment.PUDELKOWO_QA_SESSION_IDLE_SECONDS = String(config.sessionIdle)
+  }
   const child = spawn(appBinary, [], {
-    env: {
-      ...serviceEnvironment(databaseUrl),
-      HTTP_ADDR: host + ':' + config.api,
-      PUDELKOWO_QA_LIFELINE: '1',
-      PUDELKOWO_QA_ACCOUNTS: accountsOrigin ? '1' : '0',
-      PUDELKOWO_QA_ORIGIN: accountsOrigin ?? '',
-      PUDELKOWO_QA_FAMILY_ENROLLMENT: config.familyEnrollment,
-      PUDELKOWO_QA_CHECKOUT: root,
-    },
+    env: environment,
     stdio: ['pipe', 'ignore', 'pipe'],
   })
   // Closing this pipe also stops the API when the supervisor itself is killed.
@@ -963,6 +970,10 @@ async function start(owner, config) {
       status: 'running',
       mode: 'discovered',
       accounts: config.accounts,
+      // Effective untrusted idle window; the service default is 30 minutes.
+      ...(config.accounts && {
+        sessionIdleSeconds: config.sessionIdle ?? 1800,
+      }),
       startedByThisRepo: true,
       baseUrl,
       startScript: '.ai/scripts/test-env-up.sh',
@@ -1070,18 +1081,21 @@ async function status() {
 }
 
 async function up() {
+  const options = readUpOptions(args.slice(1))
   const config = {
     ...readTestEnvironmentSettings(process.env),
-    ...readTestAccountSettings(process.env, args.includes('--accounts')),
+    ...readTestAccountSettings(process.env, options.accounts),
+    // Part of the serialized settings, so changing it replaces the environment.
+    ...(options.sessionIdle !== null && { sessionIdle: options.sessionIdle }),
   }
   const daemon = dockerId()
   docker(['compose', 'version'], 'Docker Compose v2 is unavailable.')
-  const build = await prepare(config, args.includes('--force-rebuild'))
+  const build = await prepare(config, options.forceRebuild)
   const priorOwner = await readOwnership()
   const priorEnv = await publishedDescriptor()
   if (
     canReuseTestEnvironment(priorOwner, priorEnv, {
-      force: build.needed || args.includes('--force'),
+      force: build.needed || options.force,
       checkout,
       daemon,
       build: build.fingerprint,

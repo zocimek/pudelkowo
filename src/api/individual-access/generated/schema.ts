@@ -477,6 +477,17 @@ export interface components {
         };
     };
     headers: {
+        /**
+         * @description Effective session deadline: the earlier of the idle and absolute
+         *     deadlines for this session's trust choice, on the service clock when
+         *     this response was generated, as an RFC 3339 UTC timestamp. It is
+         *     advisory for client concealment only; the service still rejects every
+         *     request at its own deadlines. Derive a conservative local deadline from
+         *     the request start, this value, the response Date header and one second
+         *     of Date precision. Optional within v1: clients keep their discovery
+         *     bound when it is absent.
+         */
+        SessionExpiresAt: string;
         PrivateNoStore: "private, no-store";
     };
     pathItems: never;
@@ -558,6 +569,7 @@ export interface operations {
             200: {
                 headers: {
                     "Cache-Control": components["headers"]["PrivateNoStore"];
+                    "Session-Expires-At": components["headers"]["SessionExpiresAt"];
                     /**
                      * @description Set __Host-session with Path=/, Secure, HttpOnly and SameSite=Lax.
                      *     Omit Domain. Omit Max-Age and Expires unless trust was explicitly
@@ -624,6 +636,7 @@ export interface operations {
             200: {
                 headers: {
                     "Cache-Control": components["headers"]["PrivateNoStore"];
+                    "Session-Expires-At": components["headers"]["SessionExpiresAt"];
                     [name: string]: unknown;
                 };
                 content: {

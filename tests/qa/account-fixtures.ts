@@ -2,9 +2,9 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type BrowserContext, type Page } from '@playwright/test'
 
-const protectedRoute = '/#/access?returnTo=%23%2Fprogress'
-const mailbox = '.ai/qa/test-mail'
-const mail = {
+export const protectedRoute = '/#/access?returnTo=%23%2Fprogress'
+export const mailbox = '.ai/qa/test-mail'
+export const mail = {
   activate: 'Verify your QA account',
   reset: 'Reset your QA account password',
 }
@@ -65,13 +65,17 @@ export async function submitLogin(page: Page, email: string, password: string) {
 
 export async function openAccess(context: BrowserContext) {
   const page = await context.newPage()
+  await openProtectedRoute(page)
+  return page
+}
+
+async function openProtectedRoute(page: Page) {
   await page.addInitScript(() => {
     if (!localStorage.getItem('pudelkowo-language')) {
       localStorage.setItem('pudelkowo-language', 'en')
     }
   })
   await page.goto(protectedRoute)
-  return page
 }
 
 export async function requestMail(
@@ -168,4 +172,28 @@ export async function completeMailChallenge(
   await main(page).getByRole('button', { name: title, exact: true }).click()
   await expect(main(page).getByRole('status')).toHaveText(confirmation)
   await expectGuest(page)
+}
+
+export async function registerAccount(
+  page: Page,
+  email: string,
+  password: string,
+) {
+  await openProtectedRoute(page)
+  // The individual-only shell and the family-aware shell label enrollment
+  // differently; both activate an individual account by default.
+  await requestMail(
+    page,
+    email,
+    individualEnrollmentLink,
+    'If this address can be used, an activation link will be sent.',
+  )
+  const action = 'Activate your account'
+  await openMail(page, email, 'activate', action)
+  await completeMailChallenge(
+    page,
+    action,
+    password,
+    'Your account is ready. Sign in with the password you just chose.',
+  )
 }

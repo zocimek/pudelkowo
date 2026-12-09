@@ -36,7 +36,10 @@ func (h *Handler) SignInAccount(c *echo.Context, params family.SignInAccountPara
 
 func (h *Handler) DiscoverFamilySession(c *echo.Context) error {
 	return h.familySession(c, nil, nil, func(_ context.Context, _ pgx.Tx, s session, cookie string, _ time.Time, _ bool) (response, error) {
-		return response{status: http.StatusOK, body: s.familyContext(cookie)}, nil
+		// Like individual discovery, advertise the effective deadline so the shell
+		// can conceal a family view without waiting for another request.
+		deadline := h.deadline(s)
+		return response{status: http.StatusOK, body: s.familyContext(cookie), deadline: &deadline}, nil
 	})
 }
 
@@ -58,7 +61,10 @@ func (h *Handler) ConfirmFamilyPicker(c *echo.Context, params family.ConfirmFami
 			return denied, err
 		}
 		s, proof, err := replaceFamilyProof(ctx, tx, s, pickerScope, now, active)
-		return response{status: http.StatusOK, body: s.pickerAccess(cookie, proof.Proof, proof.ExpiresAt)}, err
+		deadline := h.deadline(s)
+		return response{
+			status: http.StatusOK, body: s.pickerAccess(cookie, proof.Proof, proof.ExpiresAt), deadline: &deadline,
+		}, err
 	})
 }
 
@@ -163,7 +169,8 @@ UPDATE pudelkowo.sessions SET profile_id = $2, context_version = $3,
        management_context_version = NULL, management_expires_at = NULL,
        last_activity_at = CASE WHEN $4 THEN GREATEST(last_activity_at, $5) ELSE last_activity_at END
 WHERE id = $1`, s.id, s.profile, s.version, active, now)
-		return response{status: http.StatusOK, body: s.familyContext(cookie)}, err
+		deadline := h.deadline(touched(s, active, now))
+		return response{status: http.StatusOK, body: s.familyContext(cookie), deadline: &deadline}, err
 	})
 }
 

@@ -60,6 +60,8 @@ func newAccountRoutes(pool *pgxpool.Pool, config accessSettings, hash func(strin
 		// Finite synthetic QA limits for explicit trusted-device opt-in.
 		TrustedIdle:     time.Hour,
 		TrustedLifetime: 24 * time.Hour,
+		QAEnabled:       true,
+		QAUntrustedIdle: config.untrustedIdle,
 	}, passwordcredential.Matches)
 	if err != nil {
 		return nil, err

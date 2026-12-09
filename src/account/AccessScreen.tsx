@@ -306,7 +306,7 @@ export function AccessScreen({
   const headingRef = useRef<HTMLHeadingElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
   const focusKey = familyActive
-    ? familyActive.contextKey +
+    ? familyActive.identity +
       (state.proof
         ? '/security'
         : familyActive.profiles
@@ -377,9 +377,11 @@ export function AccessScreen({
       if (saved.view === focusKey && saved.languageOpen) {
         languageDisclosure()?.setAttribute('open', '')
       }
-      if (saved.control && document.activeElement === document.body) {
+      // Focus left on the body falls back to the heading, whether or not a
+      // control was saved, since the paused view skipped the generation fallback.
+      if (document.activeElement === document.body) {
         const restored =
-          saved.view === focusKey
+          saved.control && saved.view === focusKey
             ? controls().find(
                 (element) => controlKey(element) === saved.control,
               )

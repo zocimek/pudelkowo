@@ -87,7 +87,37 @@ The service SHALL require a live grant and scoped password proof for picker and 
 - WHEN the holder confirms the family password
 - THEN a wrong password preserves the selected learner. Correct confirmation can open the picker or account security with separate five-minute proof scopes. The credential holder can revoke other sessions under account-security proof with the current password or reset their own credential through the verified test mailbox. Withdrawing the fixture grant revokes the family's sessions and clears their proofs.
 
-Verified by [live service tests](../../../backend/integration/family_lifecycle_test.go), [PL/EN browser fixtures](../../../tests/e2e/family-access.static.spec.ts), and [browser acceptance](#verify-synthetic-family-access). Profile preferences and their stale-write behavior belong to [#33](https://github.com/zocimek/pudelkowo/issues/33). Full shared-device exit, including pending learning work, offline handoff and browser history, belongs to [#36](https://github.com/zocimek/pudelkowo/issues/36). [Approved phasing](../2026-12-07-accounts-profiles-application-shell.md#phasing-and-implementation-plan)
+Verified by [live service tests](../../../backend/integration/family_lifecycle_test.go), [PL/EN browser fixtures](../../../tests/e2e/family-access.static.spec.ts), and [browser acceptance](#verify-synthetic-family-access). The [active-profile language](#requirement-isolate-active-profile-language) uses this same learner context. Full shared-device exit, including pending learning work, offline handoff and browser history, belongs to [#36](https://github.com/zocimek/pudelkowo/issues/36). [Approved phasing](../2026-12-07-accounts-profiles-application-shell.md#phasing-and-implementation-plan)
+
+## Requirement: Isolate active-profile language
+
+Delivered for the language preference slice of [#33](https://github.com/zocimek/pudelkowo/issues/33) in checkout-owned QA with synthetic individual accounts and explicitly granted synthetic families. The service and shell SHALL apply PL/EN only to the learner authorized by the live session. #33 remains open for learning records, history and material revision dependencies. Public enrollment remains closed. [Preference contract](../../../contracts/profile-preferences/v1/README.md) · [Approved scope](../2026-12-07-accounts-profiles-application-shell.md#phasing-and-implementation-plan)
+
+### Scenario: Save a language independently of guest use
+
+- WHEN a session selects an eligible learner or the active learner chooses PL or EN
+- THEN a saved language applies to that profile alone. An unset profile uses the current guest language. The learner can change their own language in a locked family session without opening the picker. Private saves leave `pudelkowo-language` untouched, and leaving private access restores the guest language.
+
+### Scenario: Recover from a failed save
+
+- WHEN a language save is pending or fails transiently
+- THEN the shell keeps the last confirmed language, shows pending or error feedback, and offers a retry for an edit still in the same context. A matching successful save applies the language and confirms it.
+- WHEN an authorized learner opens settings or first saves a choice
+- THEN a successful operation marked interactive may renew idle time. Boot, retries and revalidation stay passive.
+
+### Scenario: Switch learners with a save in flight
+
+- WHEN another tab in the same browser session selects learner B while learner A has a pending save
+- THEN an already committed save belongs to A. B keeps its own language, both tabs use B's authorized context after revalidation, and a delayed acknowledgement from A cannot change B's language or show success. A stale write fails with `409 context_changed` before any update. The shell rediscovers the context on conflict.
+
+### Scenario: Conceal language during focus or resume revalidation
+
+- WHEN a tab regains focus, returns through browser history or resumes from the back-forward cache and must revalidate private access
+- THEN the shell uses guest language while the active context and its preference are unconfirmed. It applies a private language only after a successful read in the current authorized context. Denial or a handoff keeps the previous profile's language and feedback out of the new context.
+
+Focus concealment through the preference read remains an acceptance check. At the application head tested below, family focus can retain the previous language during discovery, and same-context discovery can restore cached language before the preference read completes. [Approved revalidation and restart behavior](../2026-12-07-accounts-profiles-application-shell.md#restart-and-offline-boundaries) · [Session focus handler](../../../src/account/session.ts) · [Shell locale binding](../../../src/App.tsx)
+
+The PostgreSQL tests cover transaction ordering, scoped access, rollback and activity. The browser fixtures cover localized recovery, guest restoration and both handoff races. [PostgreSQL tests](../../../backend/integration/profile_preferences_test.go) · [Browser fixtures](../../../tests/e2e/profile-preferences.static.spec.ts)
 
 ## Verify synthetic account access
 
@@ -132,3 +162,15 @@ For the owner's manual check, start the same HTTPS preview, open it in a fresh h
 2. Open the matching [local activation link](../../../README.md#read-synthetic-account-mail-during-qa). Select **Test family** under **Account type**, set the password and activate. Explicitly sign in. Check that the picker starts empty, add two aliases with **Add learner**, then select one and choose **Continue with this learner**.
 3. Open the same access URL in a second tab of the same browser session. Both tabs should show only the selected alias. Creating learners and using account-security operations require password confirmation. In the first tab choose **Switch learner** and confirm the prompt. Enter a wrong password and choose **Open the family picker**. Check that the current learner remains selected. Repeat with the correct password, select the other alias and choose **Continue with this learner**. Focus or reload the second tab and check that it shows only the new learner.
 4. Run `node .ai/scripts/test-env.mjs family-revoke family-01@classroom.test` with the same enrolled address. This withdraws that fixture's authority and revokes its sessions. Reload both tabs, check that sign-in replaces the private view, and choose **Continue as a guest** to return to learning. Close the browser and follow the [mail and environment teardown](../../../README.md#read-synthetic-account-mail-during-qa).
+
+## Verify active-profile language
+
+The live PREF-3 suite passed 6/6 in Chromium, Firefox and WebKit on application head `453a5369b56415feb94ed7867e817f088180e963ce7b1714c57aefa1a9fa29aa` with QA commit `8bc1259b1b96c9cb0dd209d0c1843c94b0b134bc2ceba362beaf62b28ea79156`. It exercised two learners sharing a session across tabs, failure and passive retry, a committed save with a delayed acknowledgement, a rejected stale write, and guest restoration. PostgreSQL held PL for the first learner and EN for the second in each browser run. The individual focus case verified guest fallback while session discovery was pending and PL after the preference read. [PREF-3 tracking](../../runs/2026-12-09-e09-s04-preferences/PLAN.md)
+
+Start the checkout-owned HTTPS preview and open it in a fresh headed browser session. Set guest language to EN and use the synthetic family setup to create two fictional learners. Keep both tabs in that browser session. [Preview setup](../../../README.md#run-synthetic-account-qa) · [Synthetic family setup](#verify-synthetic-family-access)
+
+1. Select the first learner and confirm the unset language uses guest EN. Open **Profile language**, choose **PL**, and wait for confirmation. Open the account URL in the second tab and check that it shows the same learner in Polish.
+2. Switch to the second learner using the family password. Confirm both tabs show that learner in English. Save **EN** for that learner, reload, then switch back to the first learner and check that PL returns.
+3. In the first learner's tab, use browser developer tools to block requests to `/api/v1/access/profile/preferences`. Choose **EN** and check that the page stays in Polish and offers **Spróbuj ponownie**. Remove the block, choose that retry and confirm the save. Set the first learner back to **PL**.
+4. With the first learner saved as PL and guest EN, slow requests in the second tab and bring it back into focus. Check for guest EN while discovery and the preference read are pending, then PL once the current read succeeds. Report any prior-profile language or save feedback shown during that interval.
+5. Sign out from the first learner. Confirm both tabs return to guest EN and can navigate the public shell. Close the browser and follow the [QA teardown](../../../README.md#read-synthetic-account-mail-during-qa).

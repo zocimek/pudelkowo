@@ -36,14 +36,14 @@ For the implementer of #31, #32, #33 (preferences) and #36 (session exit). The b
 
 Use the states in the spec's Delta. The UI-specific additions:
 
-- **Exit confirmation:** say what happens to unsent work. The wording depends on Q06, so leave a TODO linked to Q06 rather than inventing a policy (audit finding 18).
+- **Exit confirmation on an untrusted device:** the [spec lifecycle row](../../specs/2026-12-07-accounts-profiles-application-shell.md#q05q06-decision-boundaries) already settles this case. Cancel keeps the unsent work in memory; a confirmed exit clears it. Wording: PL "Masz zmiany, których nie wysłano. Jeśli wyjdziesz teraz, znikną z tego urządzenia." EN "You have changes that were not sent. If you leave now, they will be removed from this device." Buttons "Zostań" / "Stay" (initial focus) and "Wyjdź" / "Leave". Trusted-device copies and retention remain with Q06 (audit finding 18).
 - **Transfer with nothing to move:** explain why the list is empty instead of showing only a disabled button (finding 11).
 - **Home secondary link:** "Konto dla dorosłego" ("Account for an adult") becomes the same "Zaloguj się" ("Sign in") entry as the header (finding 15).
 
 ## Production versus simulation
 
-The prototype's sign-in, mailbox, family password and trust choice are simulations. "Dane do wypróbowania" ("Sample data") and the `@example.test` hint must not ship. Production uses the API clients in `src/api/*-access` from #65/#67.
+The prototype's sign-in, mailbox, family password and trust choice are simulations. "Dane do wypróbowania" ("Sample data") and the `@example.test` hint must not ship. Production uses `src/api/individual-access/client.ts` and `src/api/family-access/client.ts` (#65), and `src/api/profile-preferences/client.ts` (#67, preferences).
 
 ## Gaps and blockers
 
-Q05 blocks registration and recovery for minors. Q06 blocks export, deletion and the exit-warning wording. Settings has no full-screen story yet: compose it from LearnerShell, TextField, Select and Feedback, and capture it in the PR.
+Q05 blocks registration and recovery for minors. Q06 blocks export, deletion and the trusted-device exit wording. Settings has no full-screen story yet: compose it from LearnerShell, TextField, Select and Feedback, and capture it in the PR.

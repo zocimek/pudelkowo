@@ -64,21 +64,34 @@ try {
   await visit()
   await link('Zacznij zabawę z tacami')
   await see('s02')
-  for (const value of ['Tacami: 4 + 4 + 4 = 12', 'A + A + A = 12'])
+  for (const value of ['Policz żetony taca po tacy: 4 + 4 + 4 = 12', 'A + A + A = 12'])
     await expect(s.getByText(value, { exact: true })).toBeVisible()
   await press('Sprawdź')
   await expect(s.getByRole('status').filter({ hasText: 'Wpisz odpowiedź' })).toBeVisible()
+  await expect(field()).toBeFocused()
   await field().fill('5')
   await press('Sprawdź')
   await expect(
     s.getByText('Spójrz na jedną tacę. Ile leży na niej żetonów?'),
   ).toBeVisible()
   await expect(field()).toHaveValue('5')
+  await expect(field()).toBeFocused()
+  await expect(field()).toHaveAttribute(
+    'aria-describedby',
+    'letter-question letter-result',
+  )
+  await field().fill('6')
+  await field().press('Enter')
+  await expect(
+    s.getByText('Spójrz na jedną tacę. Ile leży na niej żetonów?'),
+  ).toBeVisible()
+  await expect(field()).toBeFocused()
   await field().fill('4')
   await field().press('Enter')
   await expect(
     s.getByText(/Tak! A to 4 .* trafia do pudełka A\./),
   ).toBeVisible()
+  await expect(s.locator('#letter-result')).toBeFocused()
   await s.getByRole('link', { name: /Ile żetonów/ }).click()
   await field().fill('11')
   await press('Sprawdź')
@@ -240,10 +253,20 @@ try {
   await press('Wyjdź')
   await press('Zostań')
   await see('s09')
+  // A typed scenario answer belongs to the signed-in learner, not to the page.
+  await picker('s02')
+  await field().fill('9')
+  await press('Sprawdź')
+  await expect(s.getByText('Spójrz na jedną tacę. Ile leży na niej żetonów?')).toBeVisible()
+  await picker('s09')
   await link('Zakończ na tym urządzeniu')
   await press('Wyjdź')
   await press('Wyjdź')
   await see('s06')
+  await picker('s02')
+  await expect(field()).toHaveValue('')
+  await expect(s.getByText('Spójrz na jedną tacę. Ile leży na niej żetonów?')).toHaveCount(0)
+  await picker('s06')
   await picker('s11')
   await see('s10')
   console.log(
@@ -302,9 +325,18 @@ try {
   await press('Spróbuj ponownie')
   await press('Pokaż wynik sprawdzenia')
   await expect(s.getByText('Wynik potwierdzony', { exact: true })).toBeVisible()
+  await picker('s02')
+  await field().fill('7731')
+  await press('Sprawdź')
+  await expect(s.getByText('Spójrz na jedną tacę. Ile leży na niej żetonów?')).toBeVisible()
+  await picker('s09')
   await link('Zarządzaj profilami')
   await proof('Orbita7', 'Otwórz profile')
   await press('Trójkąt')
+  await picker('s02')
+  await expect(field()).toHaveValue('')
+  await expect(s.getByText('Spójrz na jedną tacę. Ile leży na niej żetonów?')).toHaveCount(0)
+  await picker('s09')
   await expect(
     s.getByRole('link', { name: /Program do liczenia/ }),
   ).toHaveCount(0)

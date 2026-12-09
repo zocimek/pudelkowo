@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BookOpen, LibraryBig } from 'lucide-react'
 import { catalogs, type Locale } from '../../locales'
 import { assemblyCopy } from '../../locales/assembly'
@@ -28,6 +28,10 @@ export function LearnerHome({
   const href = { ...learnerRoutes, ...links }
   const [stepped, setStepped] = useState(false)
   const lessonNext = stepped && lessonHref !== undefined
+  const lessonLink = useRef<HTMLAnchorElement>(null)
+  useEffect(() => {
+    if (lessonNext) lessonLink.current?.focus()
+  }, [lessonNext])
   return (
     <div data-learning-scene="">
       <header>
@@ -57,7 +61,11 @@ export function LearnerHome({
             <p>{t.welcomeText}</p>
             <div data-learner-actions="">
               {lessonNext && (
-                <a data-link-action="primary" href={lessonHref}>
+                <a
+                  ref={lessonLink}
+                  data-link-action="primary"
+                  href={lessonHref}
+                >
                   {t.startLesson}
                 </a>
               )}

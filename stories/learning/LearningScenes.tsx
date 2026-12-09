@@ -138,23 +138,25 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
           question={t.predictTitle}
           context={<p>{t.prompt}</p>}
           attempt={
-            <NumericAnswerForm
-              signed
-              label={t.yourAnswer}
-              value={answer}
-              error={
-                outcome === 'blank' || outcome === 'invalid'
-                  ? t[outcome]
-                  : undefined
-              }
-              onChange={(value) => {
-                setAnswer(value)
-                if (outcome === 'blank' || outcome === 'invalid')
-                  setOutcome(null)
-              }}
-              checkLabel={t.checkShort}
-              onCheck={check}
-            />
+            solved ? null : (
+              <NumericAnswerForm
+                signed
+                label={t.yourAnswer}
+                value={answer}
+                error={
+                  outcome === 'blank' || outcome === 'invalid'
+                    ? t[outcome]
+                    : undefined
+                }
+                onChange={(value) => {
+                  setAnswer(value)
+                  if (outcome === 'blank' || outcome === 'invalid')
+                    setOutcome(null)
+                }}
+                checkLabel={t.checkShort}
+                onCheck={check}
+              />
+            )
           }
           result={
             <p

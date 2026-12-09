@@ -20,3 +20,15 @@ Status: in-progress
   - All nine prototype verify scripts, prototype `tsc` and vitest (100% coverage) pass.
   - Coordinator browser check: Home → first lesson, s02 typed question, and Lab at 320 × 568 with the task collapsed and the effect visible after Step.
 - **Next:** Codex Astra review, PR, then the header follow-up after #67.
+
+## 2026-12-09 · Codex Astra round 1 fixes
+
+- **Scope:** fixes for all nine Codex Astra findings on c7e7eb8.
+  - High: a solved Storybook lesson can no longer revert, and the s02 attempt is scoped to the profile and cleared on sign-out.
+  - Medium: Results shows its local status only after a check, the Home lesson link takes focus after Step, the s02 form handles focus and ARIA, and assertions check per-tray counts and the reset value.
+  - Low: handoff paths, settled untrusted-exit wording, and EN "counters" throughout.
+- **Verification:**
+  - `npm run check` and `npm run build` pass.
+  - The implementer reports `test:storybook` 281 and `test:e2e` 18 passing.
+  - Prototype: nine verify scripts, `tsc` and vitest at 100%.
+- **Next:** Codex Astra round 2, then PR.

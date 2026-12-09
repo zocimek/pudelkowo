@@ -235,3 +235,17 @@ test('Results explain the local check in plain words and show case input without
   await page.getByLabel('Show whitespace').check()
   await expect(input).toHaveText(/^"/)
 })
+
+test('Results show the local check only after a check has run', async ({
+  page,
+}) => {
+  await page.goto(story('build'))
+  await page.getByRole('tab', { name: 'Results', exact: true }).click()
+  await expect(page.getByText('Checked on this device.')).toHaveCount(0)
+  await expect(page.locator('[data-labor-provenance]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Check all cases' }).click()
+  await expect(page.getByText('Checked on this device.')).toBeVisible()
+  await expect(page.locator('[data-labor-provenance] summary')).toHaveText(
+    'What does this mean?',
+  )
+})

@@ -53,7 +53,7 @@ try {
   await expect(current.locator('summary')).toBeFocused()
   await answer(' +007 ', 'right')
   await current.getByRole('link', { name: 'Choose another question' }).click()
-  await current.getByRole('link', { name: /How many tokens/ }).click()
+  await current.getByRole('link', { name: /How many counters/ }).click()
   await answer('12', 'right')
   await current.getByRole('link', { name: 'Exercise library' }).click()
   await current.getByRole('link', { name: /How many trays/ }).click()

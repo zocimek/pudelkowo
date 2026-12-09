@@ -128,3 +128,52 @@ for (const example of [
     },
   )
 }
+
+test('the Home reset shows 2 again with no previous-value indicator', async ({
+  page,
+}) => {
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-learning--home&viewMode=story&globals=locale:en;theme:light',
+  )
+  const box = page.locator('[data-first-step] [data-box="A"]')
+  await page.getByRole('button', { name: 'Take one step', exact: true }).click()
+  await expect(box.locator('strong')).toHaveText('3')
+  await expect(box.locator('dd span')).toHaveText('Previously 2')
+  await page.getByRole('button', { name: 'Start again', exact: true }).click()
+  await expect(box.locator('strong')).toHaveText('2')
+  await expect(box.locator('dd span')).toHaveCount(0)
+})
+
+test('after the Home step the first-lesson link takes focus and opens with Enter', async ({
+  page,
+}) => {
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-learning--home&viewMode=story&globals=locale:en;theme:light',
+  )
+  await page.getByRole('button', { name: 'Take one step', exact: true }).click()
+  const lesson = page.getByRole('link', { name: 'Start the first lesson' })
+  await expect(lesson).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/screens-learning--lesson/)
+})
+
+test('a solved lesson cannot be reverted and keeps its continuation', async ({
+  page,
+}) => {
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-learning--lesson&viewMode=story&globals=locale:en;theme:light',
+  )
+  const field = page.getByRole('textbox', { name: 'Your answer' })
+  await field.fill('8')
+  await field.press('Enter')
+  await expect(page.getByText('B = 8')).toBeVisible()
+  await expect(page.getByRole('status').first()).toContainText('Yes!')
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await expect(
+    page.getByRole('link', { name: 'Build a program in the Laboratory' }),
+  ).toBeVisible()
+  await expect(page.getByText('B = 4')).toHaveCount(0)
+})

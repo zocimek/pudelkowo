@@ -72,7 +72,7 @@ Keep prose at reading width and group authored examples with their expected outp
   - A wrong prediction leaves the state and the illustration unchanged, gives a specific hint and allows a retry. Only a correct answer or an explicit hint advances.
   - The first visit explains the product in one line, shows box A as a MemoryBox, and after the step offers the first lesson as the primary action.
   - Child-facing result text says "checked on this device". The R08 explanation sits in a disclosure, and the four R08 statuses stay distinct.
-  - "Trzy tace / żetony" (input = tokens on one tray, 4 → 12) is the canonical fixture for stories, the prototype and handoffs.
+  - "Trzy tace / żetony" (input = counters on one tray, 4 → 12) is the canonical fixture for stories, the prototype and handoffs.
 
 ## Placing Assembly instructions
 

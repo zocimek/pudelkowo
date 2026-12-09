@@ -6,7 +6,7 @@ For the implementer of #45, #24 and #26. The behaviour contract is the [spec](..
 
 - **#5 runtime go/no-go and #45 conformance fixtures** gate any real execution.
 - **Q02** gates disputed semantics.
-- Until then, Storybook's traces and the prototype's `simulation.ts` are hand-authored and must not be used as interpreter oracles.
+- Until then, Storybook's traces and the prototype's `program.ts` (`simulate`, `caseResults`, used by `LiveLab.tsx`) are prototype-only and must not be used as interpreter oracles.
 
 ## Screens and references
 
@@ -51,7 +51,7 @@ For the implementer of #45, #24 and #26. The behaviour contract is the [spec](..
 
 | Simulated (not shipping) | Production |
 | --- | --- |
-| Prototype `simulation.ts` and `workspaceProgram.ts` | Shared core in a dedicated worker (src/AGENTS.md) |
+| Prototype `program.ts`, `workspaceProgram.ts` and the session presets in `simulation.ts` | Shared core in a dedicated worker (src/AGENTS.md) |
 | Storybook trace fixtures and "Szkic w pamięci" ("Draft in memory") labels | D09 storage states |
 | Case results computed in the page | Check through the same core as Step and Run |
 

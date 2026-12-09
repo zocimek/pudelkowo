@@ -38,13 +38,13 @@ try {
       'pl',
       'Jaka liczba kryje się pod A?',
       'A to liczba żetonów na jednej tacy.',
-      'Tacami: 4 + 4 + 4 = 12',
+      'Policz żetony taca po tacy: 4 + 4 + 4 = 12',
     ],
     [
       'en',
       'Which number is hidden under A?',
-      'A is the number of tokens on one tray.',
-      'By trays: 4 + 4 + 4 = 12',
+      'A is the number of counters on one tray.',
+      'Count the counters one tray at a time: 4 + 4 + 4 = 12',
     ],
   ]) {
     if (!(await review.evaluate((e) => e.open)))

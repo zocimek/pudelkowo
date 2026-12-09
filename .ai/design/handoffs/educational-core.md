@@ -1,6 +1,6 @@
 # Design handoff · Educational Core — Materials & Library
 
-For the implementer of #44, #21, #22, #29 and later #28. The behaviour contract is the [spec](../../specs/2026-12-07-educational-core-materials-and-library.md). This file records only the UI decisions. Canonical fixture: "Trzy tace / żetony" (the input is the number of tokens on one tray; 4 → 12) ([audit rules](../references.md#accepted-resolutions)).
+For the implementer of #44, #21, #22, #29 and later #28. The behaviour contract is the [spec](../../specs/2026-12-07-educational-core-materials-and-library.md). This file records only the UI decisions. Canonical fixture: "Trzy tace / żetony" (the input is the number of counters on one tray; EN noun "counters"; 4 → 12) ([audit rules](../references.md#accepted-resolutions)).
 
 ## Screens and references
 

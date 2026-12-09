@@ -1,5 +1,5 @@
 import { LayerFigure } from './LayerFigure'
-import { ScenarioQuestion } from './ScenarioQuestion'
+import { ScenarioQuestion, type LetterAttempt } from './ScenarioQuestion'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
@@ -136,6 +136,7 @@ function App() {
   const [locale, setLocale] = useState(readLocale)
   const [appearance, setAppearance] = useState(readAppearance)
   const [attempts, setAttempts] = useState<Record<string, Attempt>>({})
+  const [letters, setLetters] = useState<Record<string, LetterAttempt>>({})
   const navigating = useRef(false)
   const fieldArea = useRef<HTMLFormElement>(null)
   const j = useJourney(
@@ -149,7 +150,10 @@ function App() {
         ...old,
         [keyFor(j.owner, 'inverse')]: { raw: '' },
       })),
-    () => setAttempts(onlyGuestAttempts),
+    () => {
+      setAttempts(onlyGuestAttempts)
+      setLetters(onlyGuestAttempts)
+    },
     (moved, recipient) =>
       setAttempts((old) => {
         const item = question(moved)
@@ -384,7 +388,13 @@ function App() {
         <section data-learning-panel="" aria-label={tx('layerTitle')}>
           <h2>{tx('layerTitle')}</h2>
           <LayerFigure locale={locale} />
-          <ScenarioQuestion locale={locale} />
+          <ScenarioQuestion
+            locale={locale}
+            attempt={letters[keyFor(j.owner, 'letter')] ?? { raw: '', verdict: null }}
+            onChange={(next) =>
+              setLetters((old) => ({ ...old, [keyFor(j.owner, 'letter')]: next }))
+            }
+          />
         </section>
       )}
       <section data-learning-panel="">

@@ -64,25 +64,35 @@ try {
   await page.goto('http://127.0.0.1:4177/?material=academy#s07')
   const boxB = screen.locator('[data-current-count]')
   const figure = screen.locator('[data-counting-trays] figcaption')
+  const trays = () =>
+    screen
+      .locator('[data-counting-trays] svg > g')
+      .evaluateAll((gs) =>
+        gs.map((g) => g.querySelectorAll('[data-tray-part=counter]').length),
+      )
+  expect(await trays()).toEqual([4, 4, 4])
   await expect(figure).toContainText('3 tace po 4 żetony')
   await expect(boxB).toContainText('B = 0')
   await click('Opróżnij pierwszą tacę do pudełka B')
   await expect(boxB).toContainText('B = 4')
-  await shot('owner-four-tokens', screen.locator('.collect-board'))
+  expect(await trays()).toEqual([0, 4, 4])
+  await shot('owner-four-counters', screen.locator('.collect-board'))
   const answer = screen.getByRole('textbox', { name: 'Twoja odpowiedź' })
   await answer.fill('7')
   await click('Sprawdź')
   await expect(boxB).toContainText('B = 4')
   await expect(answer).toHaveValue('7')
+  expect(await trays()).toEqual([0, 4, 4])
   await expect(
     screen.getByText('Na razie zebrano 4 żetony. Dolicz jeszcze jedną tacę.'),
   ).toBeVisible()
   await answer.fill('8')
   await answer.press('Enter')
   await expect(boxB).toContainText('B = 8')
+  expect(await trays()).toEqual([0, 0, 4])
   await expect(screen.getByRole('textbox')).toHaveCount(0)
   await expect(btn('Dalej')).toBeVisible()
-  await shot('owner-eight-tokens', screen.locator('.collect-board'))
+  await shot('owner-eight-counters', screen.locator('.collect-board'))
   await preset('P08 · Lesson')
   await expect(boxB).toContainText('B = 0')
   await page.goto('http://127.0.0.1:4177/?material=exercise/demo-program#s05')

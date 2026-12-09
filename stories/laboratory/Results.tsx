@@ -81,11 +81,16 @@ export function Results({
       <h2 data-view-heading="" tabIndex={-1}>
         {summary ?? t.summary}
       </h2>
-      <p data-local-status="">{t.local}</p>
-      <details data-labor-provenance="">
-        <summary>{t.localMeaning}</summary>
-        <p>{provenance ?? t.provenance}</p>
-      </details>
+      {cases && (
+        <>
+          <p data-local-status="">{t.local}</p>
+          <details data-labor-provenance="">
+            <summary>{t.localMeaning}</summary>
+            <p>{t.provenance}</p>
+          </details>
+        </>
+      )}
+      {provenance && <p data-labor-footer="">{provenance}</p>}
       {stale && (
         <p key={locale} role="status" data-caution="">
           {t.stale}

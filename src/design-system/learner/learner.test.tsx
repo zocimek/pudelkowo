@@ -25,6 +25,9 @@ it('shows a single example step, resets it and links to the public Lab', () => {
   expect(
     screen.queryByRole('link', { name: 'Zacznij pierwszą lekcję' }),
   ).toBeNull()
+  expect(document.activeElement).not.toBe(
+    screen.queryByRole('link', { name: 'Zacznij pierwszą lekcję' }),
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Zacznij od nowa' }))
   expect(box()).toBe('2')
   expect(
@@ -45,6 +48,7 @@ it('offers the first lesson as the primary action only after the step', () => {
   expect(step.getAttribute('data-variant')).toBe('primary')
   fireEvent.click(step)
   const lesson = screen.getByRole('link', { name: 'Start the first lesson' })
+  expect(document.activeElement).toBe(lesson)
   expect(lesson.getAttribute('href')).toBe('#lesson')
   expect(lesson.getAttribute('data-link-action')).toBe('primary')
   expect(

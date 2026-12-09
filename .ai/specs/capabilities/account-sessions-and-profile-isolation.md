@@ -45,12 +45,12 @@ The service SHALL authorize individual operations against the current session an
 
 ### Scenario: Conceal at the known deadline
 
-- WHEN login or discovery returns `OwnSession.expiresAt`, the earlier of the idle and absolute deadlines on the service clock
-- THEN the shell sets a local deadline from the receipt time and the response `Date` header. At that deadline it conceals the open account view and stops private requests without waiting for polling or a network reply. It then revalidates through the existing passive discovery. A document that becomes visible, regains focus or resumes after the deadline conceals the previous view before revalidating.
-- WHEN an accepted activity signal or an interactive operation renews idle time, or a new sign-in replaces the session
-- THEN a passive discovery adopts the later `expiresAt`. Tabs share it for the same session instance and context. A timer from a replaced binding never conceals the renewed or new session.
-- WHEN the server omits `expiresAt`, or the response has no valid `Date` header
-- THEN the shell keeps the existing discovery bound. Older clients ignore the additive property.
+- WHEN login or discovery returns the `Session-Expires-At` header, the earlier of the idle and absolute deadlines on the service clock
+- THEN the shell derives a conservative local deadline from the request start, that header, the response `Date` header and a one-second margin. It renders nothing private from a response that arrives after its own deadline. At the deadline it conceals the account view and stops private requests without waiting for polling or a network reply, then revalidates through the existing passive discovery. A document that becomes visible, regains focus or resumes after the deadline conceals the previous view before its online check, revalidation or any private request.
+- WHEN an activity-signal acknowledgement, an interactive operation or a new sign-in yields a later deadline, and the tab adopts it through one passive discovery or the session notification channel
+- THEN a new timer generation replaces the old one, and an older generation's callback never conceals the renewed or new session. Before adoption the known deadline still conceals, and fresh discovery restores the view. Local expiry works when the channel cannot be constructed, and timers are re-armed within bounded intervals for long trusted lifetimes.
+- WHEN the server omits `Session-Expires-At`, or the response has no valid `Date` header
+- THEN the shell keeps the existing discovery bound. Response bodies are unchanged for older and strict v1 clients.
 
 ### Scenario: Confirm account security and revoke other sessions
 

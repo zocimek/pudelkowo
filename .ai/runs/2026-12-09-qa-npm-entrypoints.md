@@ -16,3 +16,6 @@ Remaining: commit, open the PR, wait for CI, run the Codex review.
 
 Codex (`gpt-6.2-sol`) reviewed `d4fa345` and requested changes. P1: shared exclusions with auto-approval allow an agent to escape the sandbox through an edited script. The owner accepted that risk as maintainer, and SDLC now records the decision. P2: SDLC states that the `PUDELKOWO_QA_URL` form needs explicit approval and what happens without it. P3: the README describes single commands as a convention, not a sandbox guarantee.
 Remaining: Codex re-review, CI, owner merge decision.
+
+The Codex re-review of `671cac5` resolved P2 and P3, and confirmed P1 as an owner-accepted risk. It asked for two documentation corrections. The security-review scope now includes the code the entry points execute, and the README limits the prefix claim to `PUDELKOWO_QA_URL` and links the matcher rules.
+Remaining: Codex re-review, CI, owner merge decision.

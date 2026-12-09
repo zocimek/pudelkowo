@@ -5,6 +5,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 root=$PWD
 bin="$root/tools/openapi/.bin"
 fixture=contracts/fixtures/interop
+access=contracts/individual-access/v1
 go_version=go1.27.4
 generator_version=v2.9.0
 oasdiff_version=1.42.0
@@ -49,16 +50,22 @@ case "${1:-}" in
     scratch=$(mktemp -d)
     trap 'rm -rf "$scratch"' EXIT
     echo '{}' > "$scratch/empty.yaml"
-    "$bin/oasdiff" --config "$scratch/empty.yaml" validate "$fixture/openapi.yaml" --allow-external-refs=false --fail-on WARN
+    for contract in "$fixture" "$access"; do
+      "$bin/oasdiff" --config "$scratch/empty.yaml" validate "$contract/openapi.yaml" --allow-external-refs=false --fail-on WARN
+    done
     ;;
   generate-go)
     cd "${2:-$root}"
-    mkdir -p backend/internal/contractfixture/generated
-    "$bin/oapi-codegen" --config "$fixture/oapi-codegen.yaml" "$fixture/openapi.yaml"
+    mkdir -p backend/internal/contractfixture/generated backend/internal/individualaccess/generated
+    for contract in "$fixture" "$access"; do
+      "$bin/oapi-codegen" --config "$contract/oapi-codegen.yaml" "$contract/openapi.yaml"
+    done
     ;;
   generate-ts)
     cd "${2:-$root}"
-    node "$root/tools/openapi-typescript/node_modules/openapi-typescript/bin/cli.js" --redocly "$fixture/redocly.yaml"
+    for contract in "$fixture" "$access"; do
+      node "$root/tools/openapi-typescript/node_modules/openapi-typescript/bin/cli.js" --redocly "$contract/redocly.yaml"
+    done
     ;;
   audit)
     status=0
@@ -91,6 +98,7 @@ case "${1:-}" in
     )
     export PUDELKOWO_FIXTURE_BINARY="$fixture_binary"
     if [[ "$1" == test-http ]]; then
+      GOTOOLCHAIN="$go_version" go -C backend test ./internal/individualaccess
       node --test tests/fixtures/openapi/success.test.mjs
     else
       export PUDELKOWO_FIXTURE_STATIC="$scratch/browser"

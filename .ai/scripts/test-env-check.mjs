@@ -6,6 +6,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   rename,
   rm,
   stat,
@@ -403,13 +404,21 @@ exec "$QA_TEST_DOCKER" "$@"
       { env: { ...process.env, PGPASSWORD: password } },
     )
   assert.equal(new URL(postgres.url).username, 'pudelkowo_local_runtime')
+  const target = (await readFile('backend/db/local-target', 'utf8')).trim()
+  const reviewedHistory = [
+    '0',
+    ...(await readdir('backend/db/migrations'))
+      .map((file) => file.split('_')[0])
+      .filter((revision) => revision <= target)
+      .sort(),
+  ].join('\n')
   assert.equal(
     (
       await runtimeQuery(
         'SELECT version_id FROM pudelkowo.goose_db_version ORDER BY id;',
       )
     ).stdout.trim(),
-    '0\n' + (await readFile('backend/db/local-target', 'utf8')).trim(),
+    reviewedHistory,
   )
   assert.equal(
     (

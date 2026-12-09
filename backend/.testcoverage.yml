@@ -11,3 +11,4 @@ exclude:
     - '^internal/contractfixture/generated/'
 # TypeScript generator output: tests/fixtures/openapi/generated/
 # Regenerate with npm run generate:api:ts. Root tsc checks the generated types.
+    - '^internal/individualaccess/generated/'

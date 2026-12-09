@@ -6,6 +6,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   realpath,
   rm,
   symlink,
@@ -21,9 +22,16 @@ const exec = promisify(execFile)
 const temporary = await mkdtemp(join(tmpdir(), 'pudelkowo-dev-check-'))
 const primary = join(temporary, 'primary')
 const protectedCheckout = join(temporary, 'protected')
-const baseline = '20261208000000'
-const first = '20261208000100'
-const second = '20261208000200'
+const baseline = (await readFile('backend/db/local-target', 'utf8')).trim()
+const reviewedHistory = [
+  '0',
+  ...(await readdir('backend/db/migrations'))
+    .map((file) => file.split('_')[0])
+    .filter((revision) => revision <= baseline)
+    .sort(),
+]
+const first = '20990101000000'
+const second = '20990101000100'
 const env = {
   ...process.env,
   GIT_AUTHOR_NAME: 'Pudelkowo test',
@@ -202,7 +210,7 @@ try {
   await verifyRuntime(primary)
   assert.equal(
     await applied(primary, 'pudelkowo_local_runtime'),
-    '0\n' + baseline,
+    reviewedHistory.join('\n'),
   )
   const originalSchema = await schema()
   const originalVolume = await docker(
@@ -236,7 +244,7 @@ try {
   assert.match(expandedSchema, /branch_fixture:key,label/)
   assert.equal(
     await applied(primary),
-    ['0', baseline, first, second].join('\n'),
+    [...reviewedHistory, first, second].join('\n'),
   )
 
   // Stop and start under the stale branch, using the same developer volume.
@@ -257,7 +265,7 @@ try {
   assert.equal(await schema(), expandedSchema)
   assert.equal(
     await applied(primary),
-    ['0', baseline, first, second].join('\n'),
+    [...reviewedHistory, first, second].join('\n'),
   )
   assert.equal(await sentinel(primary), 'retained')
   assert.equal(
@@ -274,7 +282,7 @@ try {
   await git(primary, 'switch', 'unpublished')
   await dev(primary, 'down-to', baseline)
   assert.equal(await schema(), originalSchema)
-  assert.equal(await applied(primary), '0\n' + baseline)
+  assert.equal(await applied(primary), reviewedHistory.join('\n'))
   await git(primary, 'switch', 'reviewed')
   await dev(primary, 'migrate')
   assert.equal(await sentinel(primary), 'retained')
@@ -320,7 +328,7 @@ try {
     't',
   )
   assert.equal(await schema(), originalSchema)
-  assert.equal(await applied(primary), '0\n' + baseline)
+  assert.equal(await applied(primary), reviewedHistory.join('\n'))
   assert.equal(await sentinel(protectedCheckout), 'protected')
   assert.equal(
     (

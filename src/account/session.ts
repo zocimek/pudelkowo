@@ -211,10 +211,13 @@ export function createSession() {
   }
 
   function withdraw() {
+    // Only a bound private view, or a sign-in whose reply may still bind one,
+    // is concealed; a guest draft has nothing to hide and keeps its form.
+    const wasPrivate = session !== null || signingIn
     transitions++
     cancelDiscovery()
     setSession(null)
-    update({ status: 'checking', trusted: false })
+    update(wasPrivate ? { status: 'checking', trusted: false } : {})
   }
 
   function conceal() {
@@ -338,7 +341,8 @@ export function createSession() {
     cancelDiscovery()
     const read = new AbortController()
     discovery = read
-    if (conceal) update({ status: 'checking' })
+    // A guest, unavailable or exiting view has no private state to conceal.
+    if (conceal && session) update({ status: 'checking' })
     const result = await api.discover(read.signal)
     if (read.signal.aborted) return
     discovery = null

@@ -65,3 +65,15 @@ Verification: RED before implementation (Go build failures on the missing fields
 - Case 1 (test fix): dispatches a window focus event after installing the discovery hold so the held poll happens immediately, instead of waiting for the 60 s periodic poll that may not fall before the deadline at `--session-idle 60`; assertions unchanged.
 
 Astra re-review of fc23910 resolved all five earlier findings and left one minor: case 1 waited for a 60 s periodic poll that may not start in time at `--session-idle 60`. Triggering discovery by focus does not work, because focus revalidation conceals by design. Case 1 now drops the outstanding-poll requirement but keeps the discovery hold: the Account view is visible before the deadline, concealment falls within [deadline−5 s, deadline+1 s], and zero discovery responses reach the page. Live: passed at `--session-idle 60` (1.2 min) and at 120 s before this change (2.3 min).
+
+## Owner QA failure: sign-in form reset on focus
+
+Report: on `#/access` as a guest, typed email and password vanish after the tab loses and regains focus.
+
+Root cause: `onFocus` (window `focus`, `visibilitychange`) and a persisted `pageshow` call `revalidate(true)`. With `conceal` set it unconditionally ran `update({ status: 'checking' })`. `AccessScreen` renders `LoginForm` only for `guest`, and shows a status paragraph for `checking`, so the form unmounted and remounted with empty state after the 401 reply. `unavailable` had the same exposure, and `withdraw()` (pagehide, expiry) also forced `checking` for a guest with no session. The wake check itself (`expireIfOverdue`) was not involved: `overdue()` returns false without a known deadline.
+
+Regression: no, pre-existing. The new tests fail identically with `session.ts` from 899b88e (before the expiry work) and from 96886e0 (earlier QA head). The expiry work did not introduce it.
+
+Fix (`src/account/session.ts`): `revalidate(true)` sets `checking` only when a session is bound; `withdraw()` conceals (status `checking`) only when a session is bound or a login is in flight. Real-session concealment, the deadline wake check and BFCache handling are unchanged.
+
+Tests (`src/App.test.tsx`, "a guest sign-in draft survives passive revalidation"): blur then focus, visibilitychange hidden then visible, pageshow, persisted pageshow, slow pending discovery, and pagehide plus persisted restore. Each asserts the same DOM node identity and the typed values. RED: 5 of 6 failed (plain pageshow makes no request, so it passes before and after). GREEN after the fix. `npm run check`: 433 unit tests, 100% in all four coverage measures, 11 integration tests, 83 node tests; `npm run build` passes.

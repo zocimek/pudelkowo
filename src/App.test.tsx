@@ -7,7 +7,7 @@ import {
   waitFor,
 } from '@testing-library/react'
 import { deferred } from '../tests/fixtures/deferred'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import * as preference from './localePreference'
 
@@ -554,3 +554,86 @@ it.each([
     expect(screen.getByRole('alert').textContent).toContain('.test')
   },
 )
+
+const wakes: Array<[string, () => void]> = [
+  [
+    'window blur then focus',
+    () => {
+      fireEvent(window, new Event('blur'))
+      fireEvent(window, new Event('focus'))
+    },
+  ],
+  [
+    'visibilitychange hidden then visible',
+    () => {
+      const state = vi.spyOn(document, 'visibilityState', 'get')
+      state.mockReturnValue('hidden')
+      fireEvent(document, new Event('visibilitychange'))
+      state.mockReturnValue('visible')
+      fireEvent(document, new Event('visibilitychange'))
+    },
+  ],
+  ['pageshow', () => fireEvent(window, new Event('pageshow'))],
+  [
+    'persisted pageshow',
+    () =>
+      fireEvent(
+        window,
+        Object.assign(new Event('pageshow'), { persisted: true }),
+      ),
+  ],
+]
+
+describe('a guest sign-in draft survives passive revalidation', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it.each(wakes)('keeps typed values after %s', async (_name, wake) => {
+    openAccess()
+    await screen.findByRole('button', { name: 'Sign in' })
+    input('Email address', email)
+    input('Password', 'a-typed-password')
+    const emailNode = screen.getByLabelText('Email address')
+    const passwordNode = screen.getByLabelText('Password', { exact: true })
+    wake()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.getByLabelText('Email address')).toBe(emailNode)
+    expect(screen.getByLabelText('Password', { exact: true })).toBe(
+      passwordNode,
+    )
+    expect(emailNode).toHaveProperty('value', email)
+    expect(passwordNode).toHaveProperty('value', 'a-typed-password')
+  })
+
+  it('keeps the form and its values while discovery is pending', async () => {
+    const fetch = openAccess()
+    await screen.findByRole('button', { name: 'Sign in' })
+    input('Email address', email)
+    input('Password', 'a-typed-password')
+    const emailNode = screen.getByLabelText('Email address')
+    const pending = deferred<Response>()
+    fetch.mockReturnValueOnce(pending.promise)
+    fireEvent(window, new Event('focus'))
+    await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThan(1))
+    expect(screen.getByLabelText('Email address')).toBe(emailNode)
+    expect(emailNode).toHaveProperty('value', email)
+    pending.resolve(
+      Response.json({ code: 'session_required' }, { status: 401 }),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.getByLabelText('Email address')).toBe(emailNode)
+    expect(emailNode).toHaveProperty('value', email)
+  })
+
+  it('keeps the form through pagehide and a restored page', async () => {
+    openAccess()
+    await screen.findByRole('button', { name: 'Sign in' })
+    input('Email address', email)
+    const emailNode = screen.getByLabelText('Email address')
+    fireEvent(window, new Event('pagehide'))
+    expect(screen.getByLabelText('Email address')).toBe(emailNode)
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.getByLabelText('Email address')).toBe(emailNode)
+    expect(emailNode).toHaveProperty('value', email)
+  })
+})

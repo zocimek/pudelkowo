@@ -169,6 +169,17 @@ async function assertAccountWiring(environment, email) {
     /TEST_ENV_REUSED=1/,
   )
   assert.equal((await readDescriptor()).runId, env.runId)
+  await assert.rejects(
+    up({ ...environment, VITE_INDIVIDUAL_ACCESS: 'false' }, ['--accounts']),
+    /VITE_INDIVIDUAL_ACCESS must match --accounts/,
+  )
+  await assert.rejects(
+    up({ ...environment, PUDELKOWO_QA_FAMILY_ENROLLMENT: 'closed' }, [
+      '--accounts',
+    ]),
+    /PUDELKOWO_QA_FAMILY_ENROLLMENT must be 0 or 1/,
+  )
+  assert.equal((await readDescriptor()).runId, env.runId)
   const ca = await readFile(env.tls.certificate)
   const requester = (path, options) => qaRequest(env, ca, path, options)
   const checkoutMailbox = resolve('.ai/qa/test-mail')
@@ -809,6 +820,11 @@ exec "$QA_TEST_DOCKER" "$@"
   ]) {
     assert.equal((await fetch(url)).status, 200)
   }
+  await assert.rejects(
+    up({ ...environment, VITE_FAMILY_ACCESS: 'true' }),
+    /VITE_FAMILY_ACCESS=true requires --accounts/,
+  )
+  assert.equal((await readDescriptor()).runId, running.runId)
   const closedFamily = await fetch(api.url + '/api/v1/family-access/session')
   assert.equal(closedFamily.status, 404)
   assert.deepEqual(await closedFamily.json(), { code: 'enrollment_closed' })

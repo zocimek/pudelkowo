@@ -6,6 +6,7 @@ import {
   isStaleCheckoutLock,
   ownsTestEnvironment,
   readLockWaitSeconds,
+  readTestAccountSettings,
   readTestEnvironmentAction,
   readTestEnvironmentSettings,
 } from '../../.ai/scripts/test-env-config.mjs'
@@ -57,6 +58,76 @@ describe('QA environment overrides', () => {
       ).toThrow('PUDELKOWO_QA_API_PORT must be an integer from 0 to 65535.')
     },
   )
+})
+
+describe('QA account shell settings', () => {
+  it.each([
+    [
+      {},
+      false,
+      { accounts: false, familyAccess: false, familyEnrollment: '1' },
+    ],
+    [{}, true, { accounts: true, familyAccess: true, familyEnrollment: '1' }],
+    [
+      { VITE_INDIVIDUAL_ACCESS: 'false', VITE_FAMILY_ACCESS: 'false' },
+      false,
+      { accounts: false, familyAccess: false, familyEnrollment: '1' },
+    ],
+    [
+      { VITE_INDIVIDUAL_ACCESS: 'true', VITE_FAMILY_ACCESS: 'true' },
+      true,
+      { accounts: true, familyAccess: true, familyEnrollment: '1' },
+    ],
+    [
+      { VITE_FAMILY_ACCESS: 'false', PUDELKOWO_QA_FAMILY_ENROLLMENT: '0' },
+      true,
+      { accounts: true, familyAccess: false, familyEnrollment: '0' },
+    ],
+    [
+      { PUDELKOWO_QA_FAMILY_ENROLLMENT: '0' },
+      true,
+      { accounts: true, familyAccess: true, familyEnrollment: '0' },
+    ],
+  ])('normalizes %j with --accounts=%s', (environment, accounts, expected) => {
+    expect(readTestAccountSettings(environment, accounts)).toEqual(expected)
+  })
+
+  it.each([
+    [
+      { VITE_FAMILY_ACCESS: 'true' },
+      false,
+      'VITE_FAMILY_ACCESS=true requires --accounts.',
+    ],
+    [
+      { VITE_INDIVIDUAL_ACCESS: 'true' },
+      false,
+      'VITE_INDIVIDUAL_ACCESS must match --accounts.',
+    ],
+    [
+      { VITE_INDIVIDUAL_ACCESS: 'false', VITE_FAMILY_ACCESS: 'false' },
+      true,
+      'VITE_INDIVIDUAL_ACCESS must match --accounts.',
+    ],
+    [
+      { VITE_INDIVIDUAL_ACCESS: '1' },
+      true,
+      'VITE_INDIVIDUAL_ACCESS must be true or false.',
+    ],
+    [
+      { VITE_FAMILY_ACCESS: '' },
+      true,
+      'VITE_FAMILY_ACCESS must be true or false.',
+    ],
+    [
+      { PUDELKOWO_QA_FAMILY_ENROLLMENT: 'false' },
+      true,
+      'PUDELKOWO_QA_FAMILY_ENROLLMENT must be 0 or 1.',
+    ],
+  ])('rejects %j with --accounts=%s', (environment, accounts, message) => {
+    expect(() => readTestAccountSettings(environment, accounts)).toThrow(
+      message,
+    )
+  })
 })
 
 describe('QA runtime reuse', () => {

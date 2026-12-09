@@ -283,15 +283,41 @@ Open `baseUrl` with the configured browser provider and check the API at the des
 
 When finished, run `sh .ai/scripts/test-env-down.sh` from the same checkout. Teardown uses checkout ownership and the `local.pudelkowo.qa-run` Docker label to remove the disposable database, volume and network. The developer volume and password remain available.
 
+Use synthetic identities for individual-access QA. A pending enrollment placeholder lets subsequent challenges for the same normalized address reuse one account row. It conveys no credential or access before activation. Teardown removes these rows with the disposable QA database. Retention and disposal for real data remain with the owner and operator under [Q06](.ai/specs/2026-12-07-accounts-profiles-application-shell.md#q05q06-decision-boundaries).
+
+The individual-access rate limit records login attempts under the `account` dimension using the normalized submitted address digest, including when the address is unknown. Password confirmation keys that dimension by the authenticated account. See the [schema](backend/db/migrations/20261209000000_individual_access.sql).
+
 If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry the launcher or run teardown. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting.
+
+### Run synthetic account QA
+
+Ensure OpenSSL is on PATH and use the checkout-owned database and HTTPS preview. This mode enables account entry and routes relative account API requests through the same browser origin to Go.
+
+```sh
+sh .ai/scripts/test-env-up.sh --accounts
+sh .ai/scripts/test-env-status.sh
+```
+
+Open `baseUrl` from the descriptor in a fresh Chromium session for this run. Pass the printed public-key pin to the browser provider so it accepts the run's certificate without changing system trust. Use a unique session name because browser cookies are scoped by host and can be shared across ports within a session.
+
+```sh
+qa_url=$(node -p "require('./.ai/qa/test-env.json').baseUrl")
+qa_pin=$(node -p "require('./.ai/qa/test-env.json').tls.spki")
+qa_browser=$(node -p "require('./.ai/qa/test-env.json').browser.command")
+qa_session=$(node -p "'qa-' + require('./.ai/qa/test-env.json').runId")
+AGENT_BROWSER_ARGS="--ignore-certificate-errors-spki-list=$qa_pin" \
+  "$qa_browser" --session "$qa_session" open "$qa_url"
+```
+
+Use the same `--accounts` flag on a repeat launch to reuse a healthy account run. Starting in the other mode replaces the active QA run in that checkout. If status is `unavailable`, run startup again to recover the checkout environment. The account QA session limits for an opted-in trusted device are one hour idle and 24 hours absolute. Use a fresh browser session after replacing the run so it picks up the new certificate and starts with an empty cookie jar.
 
 ### Read synthetic account mail during QA
 
-The [Go test-mail spool](backend/internal/testmail/spool.go) is ready for explicit QA wiring by the account handlers. Once wired, request enrollment or a password reset in your checkout's QA browser with a synthetic address such as `learner@classroom.test`.
+Use a fresh fictional `.test` address for each run, such as `learner-01@classroom.test`. After requesting enrollment or a password reset, read mail locally from the descriptor's `mailbox` directory. The QA service delivers directly to this directory.
 
-1. From the same checkout, run `ls -t .ai/qa/test-mail` to list completed messages. The directory uses owner-only access, so read it as the local user running the QA service.
-2. Open the newest `.json` file for your address in a local editor. Check the recipient and subject, then open the link from the message body in your QA browser. Keep mailbox contents out of logs, screenshots, and reports.
-3. After the QA service stops, delete that run's message files and any hidden `.pending-*` files from the same directory. Deleting a message also removes its delivery retry record.
+1. Run `ls -t .ai/qa/test-mail` and open the newest `.json` file for your address in a local editor.
+2. Open the link in the same QA browser session. Its origin should match the descriptor. Complete the form, then sign in explicitly. Keep proofs and credentials out of logs, screenshots, and reports.
+3. Close the browser session with `"$qa_browser" --session "$qa_session" close`, then run `sh .ai/scripts/test-env-down.sh`. This removes the run's database and TLS files. Delete only the messages and any hidden `.pending-*` files from your run after it stops. Deleting a message also removes its delivery retry record.
 
 ## Build and verify
 
@@ -330,24 +356,31 @@ On Linux CI, pass `--with-deps` to the same Playwright install command. The Open
 
 The audit checks both npm lockfiles including development dependencies. The [tool installer](tools/openapi/toolchain.sh) verifies the SHA-256 checksum of the pinned oasdiff archive, installs the pinned Go generator and runs a separate clean install of the [TypeScript generator package](tools/openapi-typescript/package.json). The published generator needs a TypeScript 5 peer. The root package keeps the TypeScript 7 compiler and typed HTTP client. The [dependency updater](.github/dependabot.yml) covers both npm directories.
 
-### Verify the OpenAPI fixture
+<a id="verify-the-openapi-fixture"></a>
 
-After editing the fixture, regenerate both outputs from the checkout root.
+### Verify the OpenAPI contracts
+
+After editing either contract, regenerate the Go and TypeScript bindings from the checkout root.
 
 ```sh
 npm run generate:api:go
 npm run generate:api:ts
 ```
 
-Delete files that the generators no longer write in `backend/internal/contractfixture/generated/` and `tests/fixtures/openapi/generated/`. The drift check reports leftover files as deletions. Commit the fixture and generated changes together.
+| Contract | Generated Go | Generated TypeScript |
+| --- | --- | --- |
+| [Interop fixture](contracts/fixtures/interop/openapi.yaml) | `backend/internal/contractfixture/generated/` | `tests/fixtures/openapi/generated/` |
+| [Individual access v1](contracts/individual-access/v1/openapi.yaml) | `backend/internal/individualaccess/generated/` | `src/api/individual-access/generated/` |
 
-Run the gate from a clean working tree with the PR base available locally. It regenerates both outputs in detached worktrees and compares them with the current commit. Set `API_BASE_REF` to compare with a fetched PR base other than the default `origin/main`.
+Remove files the generators no longer write. The drift check reports leftover files as deletions. Commit the contract and generated changes together.
+
+Run the gate from a clean working tree with the comparison ref available locally. It regenerates all four output trees in detached worktrees and compares them with the current commit. See the [v1 compatibility criteria](BACKWARD_COMPATIBILITY.md) for the comparison ref. Set `API_BASE_REF` when the required ref differs from the default `origin/main`.
 
 ```sh
 npm run check:api
 ```
 
-Run `npm run test:api:http` to repeat the Go wire matrix and typed HTTP client checks. Run `npm run test:api:browser` to repeat the same-origin credential check on an isolated loopback port. These commands start their own fixture and require no database or shared QA preview.
+Run `npm run test:api:http` for the interop wire matrix, typed HTTP client and individual-access loopback contract tests. Run `npm run test:api:browser` for the interop same-origin credential check on an isolated loopback port. Both use local test servers. The checkout-owned QA environment serves the separate application journeys.
 
 Run `npm run metadata:api` to inspect installed tool versions. To also report the fixture build metadata and the selected decoder, build the test binary and pass its absolute path.
 

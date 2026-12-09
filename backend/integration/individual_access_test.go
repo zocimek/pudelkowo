@@ -5,6 +5,7 @@ package integration_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -106,7 +107,7 @@ SELECT (SELECT array_agg(version_id ORDER BY id) = ARRAY[0, $1, $2]::bigint[]
 				requireOK(t, "read account and session after refused Down", reader.QueryRow(ctx, `
 SELECT EXISTS (
     SELECT FROM pudelkowo.accounts a JOIN pudelkowo.sessions s ON s.account_id = a.id
-    WHERE a.normalized_email = 'one@example.invalid' AND s.revoked_at IS NULL
+    WHERE a.normalized_email = 'one@example.test' AND s.revoked_at IS NULL
 )`).Scan(&retained))
 				if !retained {
 					t.Fatal("account or session lost after refusing Down")
@@ -149,7 +150,7 @@ func checkIndividualAccessConstraints(t *testing.T, ctx context.Context, runtime
 	exec := func(statement string, args ...any) {
 		t.Helper()
 		_, err := runtime.Exec(ctx, statement, args...)
-		requireOK(t, "write as runtime", err)
+		requireOK(t, fmt.Sprintf("write as runtime: %s (%v)", statement, args), err)
 	}
 	reject := func(code, statement string, args ...any) {
 		t.Helper()
@@ -160,14 +161,25 @@ func checkIndividualAccessConstraints(t *testing.T, ctx context.Context, runtime
 		}
 	}
 	const addAccount = "INSERT INTO pudelkowo.accounts (id, normalized_email, verified_at) VALUES ($1, $2, now())"
-	exec(addAccount, accountA, "one@example.invalid")
-	reject("23505", addAccount, accountB, "one@example.invalid")
-	reject("23514", addAccount, accountB, "One@example.invalid")
-	exec(addAccount, accountB, "two@example.invalid")
+	exec(addAccount, accountA, "one@example.test")
+	reject("23505", addAccount, accountB, "one@example.test")
+	reject("23514", addAccount, accountB, "One@example.test")
+	reject("23514", "INSERT INTO pudelkowo.accounts (id, kind, normalized_email) VALUES ($1, 'family', 'two@example.test')", accountB)
+	// The database bounds the normalized value independently of the QA email parser.
+	longest := strings.Repeat("x", 64) + "@" + strings.Repeat("x", 63) + "." +
+		strings.Repeat("x", 63) + "." + strings.Repeat("x", 56) + ".test"
+	for _, address := range []string{"", "two @example.test", "two\x07@example.test", longest + "x"} {
+		reject("23514", addAccount, accountB, address)
+	}
+	exec(addAccount, accountB, "two@example.test")
+	exec(addAccount, "10000000-0000-4000-8000-000000000003", "x")
+	exec(addAccount, "10000000-0000-4000-8000-000000000004", longest)
 
 	const addCredential = "INSERT INTO pudelkowo.password_credentials VALUES ($1, 'fixture-adaptive-digest')"
 	exec(addCredential, accountA)
 	reject("23505", addCredential, accountA)
+	reject("23514", "INSERT INTO pudelkowo.password_credentials VALUES ($1, '')", accountB)
+	exec("INSERT INTO pudelkowo.password_credentials VALUES ($1, 'x')", accountB)
 
 	const addProfile = "INSERT INTO pudelkowo.profiles (id, account_id) VALUES ($1, $2)"
 	exec(addProfile, profileA, accountA)
@@ -181,6 +193,18 @@ VALUES (decode(repeat($1, 32), 'hex'), $2, $3, now(), now() + interval '10 minut
 	reject("23505", addChallenge, "a1", "password_reset", accountB)
 	reject("23514", addChallenge, "b2", "login", accountA)
 	exec(addChallenge, "b2", "password_reset", accountB)
+	const challengeBoundary = `
+INSERT INTO pudelkowo.email_challenges (token_digest, purpose, account_id, issued_at, expires_at)
+VALUES (decode(repeat('a3', $1), 'hex'), 'enrollment', $2, now(), now() + $3::interval)`
+	reject("23514", challengeBoundary, 31, accountA, "1 microsecond")
+	reject("23514", challengeBoundary, 33, accountA, "1 microsecond")
+	reject("23514", challengeBoundary, 32, accountA, "0 microseconds")
+	exec(challengeBoundary, 32, accountA, "1 microsecond")
+	const consumeChallenge = `
+UPDATE pudelkowo.email_challenges SET consumed_at = issued_at + $1::interval
+WHERE token_digest = decode(repeat('a3', 32), 'hex')`
+	reject("23514", consumeChallenge, "-1 microsecond")
+	exec(consumeChallenge, "0 microseconds")
 
 	const addSession = `
 INSERT INTO pudelkowo.sessions (id, cookie_digest, account_id, profile_id, issued_at, expires_at, last_activity_at)
@@ -189,12 +213,42 @@ VALUES ($1, decode(repeat($2, 32), 'hex'), $3, $4, now(), now() + interval '8 ho
 	reject("23503", addSession, sessionB, "c2", accountB, profileA)
 	reject("23505", addSession, sessionB, "c1", accountB, profileB)
 	exec(addSession, sessionB, "c2", accountB, profileB)
+	const sessionBoundary = `
+INSERT INTO pudelkowo.sessions (id, cookie_digest, account_id, profile_id, issued_at, expires_at, last_activity_at)
+VALUES ('30000000-0000-4000-8000-000000000003', decode(repeat('c3', $1), 'hex'), $2, $3,
+    now(), now() + $4::interval, now())`
+	reject("23514", sessionBoundary, 31, accountB, profileB, "1 microsecond")
+	reject("23514", sessionBoundary, 33, accountB, profileB, "1 microsecond")
+	reject("23514", sessionBoundary, 32, accountB, profileB, "0 microseconds")
+	exec(sessionBoundary, 32, accountB, profileB, "1 microsecond")
+
+	const activityBeforeExpiry = "UPDATE pudelkowo.sessions SET last_activity_at = expires_at + $1::interval WHERE id = $2"
+	reject("23514", activityBeforeExpiry, "0 microseconds", sessionB)
+	reject("23514", "UPDATE pudelkowo.sessions SET last_activity_at = issued_at - interval '1 microsecond' WHERE id = $1", sessionB)
+	exec(activityBeforeExpiry, "-1 microsecond", sessionB)
+
+	const signalAtActivity = "UPDATE pudelkowo.sessions SET last_signal_at = last_activity_at + $1::interval WHERE id = $2"
+	reject("23514", signalAtActivity, "1 microsecond", sessionB)
+	reject("23514", "UPDATE pudelkowo.sessions SET last_signal_at = issued_at - interval '1 microsecond' WHERE id = $1", sessionB)
+	exec(signalAtActivity, "0 microseconds", sessionB)
+	const revokeAtIssuance = "UPDATE pudelkowo.sessions SET revoked_at = issued_at + $1::interval WHERE id = $2"
+	reject("23514", revokeAtIssuance, "-1 microsecond", sessionB)
+	exec(revokeAtIssuance, "0 microseconds", sessionB)
+	reject("23514", "UPDATE pudelkowo.sessions SET context_version = 0 WHERE id = $1", sessionA)
 	reject("23514", "UPDATE pudelkowo.sessions SET management_scope = 'account-security' WHERE id = $1", sessionA)
 	exec(`
 UPDATE pudelkowo.sessions SET management_proof_digest = decode(repeat('e1', 32), 'hex'),
     management_scope = 'account-security', management_context_version = context_version,
     management_expires_at = now() + interval '5 minutes'
 WHERE id = $1`, sessionA)
+	reject("23514", "UPDATE pudelkowo.sessions SET management_scope = 'profile-picker' WHERE id = $1", sessionA)
+	const proofDigest = "UPDATE pudelkowo.sessions SET management_proof_digest = decode(repeat('e2', $1), 'hex') WHERE id = $2"
+	reject("23514", proofDigest, 31, sessionA)
+	reject("23514", proofDigest, 33, sessionA)
+	exec(proofDigest, 32, sessionA)
+	const proofDeadline = "UPDATE pudelkowo.sessions SET management_expires_at = issued_at + $1::interval WHERE id = $2"
+	reject("23514", proofDeadline, "0 microseconds", sessionA)
+	exec(proofDeadline, "1 microsecond", sessionA)
 	reject("23514", "UPDATE pudelkowo.sessions SET context_version = 2 WHERE id = $1", sessionA)
 	reject("23514", "UPDATE pudelkowo.sessions SET revoked_at = now() WHERE id = $1", sessionA)
 	exec(`
@@ -205,10 +259,37 @@ WHERE id = $1`, sessionA)
 	const addAttempt = `
 INSERT INTO pudelkowo.access_attempts (purpose, dimension, key_digest, window_started_at, attempt_count)
 VALUES ($1, $2, decode(repeat('f1', 32), 'hex'), now(), 1)`
-	exec(addAttempt, "enrollment", "address")
+	allowedDimensions := map[string][]string{
+		"enrollment":            {"address", "client"},
+		"password_reset":        {"address", "client"},
+		"login":                 {"account", "client"},
+		"password_confirmation": {"account", "session"},
+	}
+	for purpose, allowed := range allowedDimensions {
+		t.Run("attempt dimensions for "+purpose, func(t *testing.T) {
+			for _, dimension := range []string{"address", "client", "account", "session", "unknown"} {
+				_, err := runtime.Exec(ctx, addAttempt, purpose, dimension)
+				if dimension == allowed[0] || dimension == allowed[1] {
+					requireOK(t, "store permitted "+dimension+" attempt", err)
+				} else {
+					var pgErr *pgconn.PgError
+					if !errors.As(err, &pgErr) || pgErr.Code != "23514" {
+						t.Errorf("dimension %s: got %v, want CHECK violation", dimension, err)
+					}
+				}
+			}
+		})
+	}
 	reject("23505", addAttempt, "enrollment", "address")
-	reject("23514", addAttempt, "enrollment", "session")
-	exec(addAttempt, "password_reset", "address")
+	reject("23514", addAttempt, "unknown", "client")
+	const attemptBoundary = `
+INSERT INTO pudelkowo.access_attempts (purpose, dimension, key_digest, window_started_at, attempt_count, blocked_until)
+VALUES ('enrollment', 'address', decode(repeat('f2', $1), 'hex'), now(), $2, now() + $3::interval)`
+	reject("23514", attemptBoundary, 31, 1, "1 microsecond")
+	reject("23514", attemptBoundary, 33, 1, "1 microsecond")
+	reject("23514", attemptBoundary, 32, 0, "1 microsecond")
+	reject("23514", attemptBoundary, 32, 1, "0 microseconds")
+	exec(attemptBoundary, 32, 1, "1 microsecond")
 	reject("42501", "UPDATE pudelkowo.sessions SET issued_at = now() WHERE id = $1", sessionA)
 	reject("42501", "UPDATE pudelkowo.sessions SET account_id = $1 WHERE id = $2", accountB, sessionA)
 	reject("42501", "ALTER TABLE pudelkowo.accounts ADD COLUMN forbidden text")

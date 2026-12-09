@@ -1,6 +1,6 @@
 # Capability: openapi-contract-verification
 
-Contributors can reproduce the cross-language compatibility decision for the [OpenAPI interoperability fixture](../../../contracts/fixtures/interop/openapi.yaml) using the [checkout setup and commands](../../../README.md#verify-the-openapi-fixture).
+Contributors can reproduce the cross-language checks for the [interop fixture](../../../contracts/fixtures/interop/openapi.yaml) and [individual access v1](../../../contracts/individual-access/v1/openapi.yaml). Follow the [checkout setup and commands](../../../README.md#verify-the-openapi-contracts).
 
 ## Requirement: Reproducible cross-language contract decision
 
@@ -8,7 +8,7 @@ Contributors SHALL be able to establish which dialect satisfies the agreed HTTP 
 
 ### Scenario: Verify a candidate before publishing
 
-- WHEN the pinned tools consume the single fixture and actual clients send the specified wire cases
+- WHEN the pinned tools consume both contracts and the fixture clients and individual-access probe send the specified wire cases
 - THEN the gate reports lint, generation and drift, compatibility, compilation, HTTP and Chromium outcomes, including typed success and safe typed failure.
 
 ### Scenario: Detect incompatible edits independently
@@ -23,6 +23,6 @@ Contributors SHALL be able to establish which dialect satisfies the agreed HTTP 
 
 ## Coverage and decision
 
-`npm run check:go` measures per-file unit coverage of the handwritten fixture code. The [coverage configuration](../../../backend/.testcoverage.yml) records the generated Go files in `backend/internal/contractfixture/generated/` from `npm run generate:api:go` and the generated TypeScript in `tests/fixtures/openapi/generated/` from `npm run generate:api:ts`. Both output trees are compiled and checked for drift. The HTTP and browser runs supply integration evidence independently of unit coverage.
+The [Go coverage configuration](../../../backend/.testcoverage.yml) excludes the generated Go bindings for both contracts. The root TypeScript compiler checks both generated TypeScript sources. The API gate checks both sets of bindings for drift. The HTTP and browser checks supply integration evidence separately from per-file unit coverage.
 
-The fixture uses 3.1.0. Repeat the verification when changing the toolchain. The first public API contract must revisit numeric spelling and decide its compatibility policy before publication. See the [decision checkpoint](../../runs/2026-12-08-e06-s03/checkpoint-api-3.2-decision.md) and [reviewed execution specification](../2026-12-05-openapi-toolchain-interoperability.md).
+The interop fixture uses 3.1.0. Repeat its dialect checks when changing the toolchain. Individual access v1 encodes the context version as a decimal string and follows the [v1 compatibility criteria](../../../BACKWARD_COMPATIBILITY.md). The [dialect decision checkpoint](../../runs/2026-12-08-e06-s03/checkpoint-api-3.2-decision.md) records the historical interop findings.

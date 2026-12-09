@@ -67,8 +67,16 @@ PR #66 stacked QA head `a2f97d567552ccf1eab48cb4691d0d878f7b575fb4268d56aae5c260
 
 2026-12-09 — Owner QA reproduced both guest sign-in fields clearing on focus in the same document. Headed Chromium reproduced it independently in a separate synthetic HTTPS stack. The correction keeps the guest form available while focus or visibility triggers discovery. Private sessions still enter the checking state, and offline focus still retries a pending exit before sign-in or discovery. The owner verified both synthetic account kinds on the corrected preview.
 
-The [native sign-in regressions](../../../tests/qa/family-access.spec.ts) passed for family and individual accounts. Both preserve the draft and keyboard focus across trusted tab activation, then finish a keyboard submission after the delayed server response. The application gate passed with 506 unit tests, 11 integration tests and 100% measured per-file coverage. The production build and 87 static browser cases passed across Chromium, Firefox and WebKit.
+The [Chromium-only native sign-in regressions](../../../tests/qa/family-access.spec.ts) passed for family and individual accounts. Both preserve the draft and keyboard focus across trusted tab activation, then finish a keyboard submission after the delayed server response. The application gate passed with 506 unit tests, 11 integration tests and 100% measured per-file coverage. The production build and 87 static browser cases passed across Chromium, Firefox and WebKit.
 
 ## Interrupted language saves after the guest sign-in correction
 
 Integrated PR #67 recovery commit `647b6b7` with the signed guest focus fix `3fc0dc1`. A temporary outage suspends the preference binding. Logout and peer context replacement retire it before notifying pending work. The merged tree passed 514 unit tests at 100% measured coverage, 11 integration tests and a production build. Visual QA of the signed-in settings is in progress.
+
+## Guest draft review follow-up
+
+2026-12-09 — Addressed Opus F1–F3 on `fddaa5d70646e45cd0051258113d2890deb59fde6571313f488d08718165e0c2`. Four focused assertions reproduced the draft loss on reconnect and passive discovery failure. The correction keeps the guest form and its keyboard focus across both paths. Confirmed sessions still replace the form, private revalidation still conceals, and pending exits take priority. The [delivered Delta](../../specs/capabilities/account-sessions-and-profile-isolation.md#scenario-keep-a-guest-sign-in-draft-during-passive-discovery) records the guest contract.
+
+F4 fixed in the native fixture. Chromium startup reports spawn failures, allows up to 15 seconds for the CDP endpoint and cleans up the process and disposable browser profile. CDP uses a loopback port with synthetic data. An intentionally missing executable produced ENOENT without a timeout.
+
+`npm run check` passed (519 unit and 11 integration tests, 100% per-file coverage across all four measures). `npm run build` passed. `npm run test:e2e -- --workers=3` passed all 90 static cases across Chromium, Firefox and WebKit using isolated ports 4373, 4383 and 4384. The live HTTPS command `npx playwright test -c tests/qa/family-access.config.ts --project=chromium --grep 'native sign-in tab switching'` passed 2/2 on full Chromium 159.0.8154.6. For both family and individual sign-in it covered native tab activation, a discovery 503, offline-to-online recovery, both draft fields, password focus and delayed keyboard submission. This native follow-up used Chromium only.

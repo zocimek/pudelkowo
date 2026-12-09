@@ -927,6 +927,28 @@ it.each([
   },
 )
 
+it('returns focus to Switch learner when the same learner comes back from the page cache', async () => {
+  const fetch = openAccess('#/access', true, true)
+  const selected = () =>
+    Response.json({ ...familySession, activeProfile: familyProfile })
+  fetch.mockResolvedValueOnce(selected())
+  fireEvent(window, new Event('focus'))
+  await screen.findByRole('heading', { name: familyProfile.alias })
+  screen.getByRole('button', { name: 'Switch learner' }).focus()
+  fetch.mockResolvedValueOnce(selected())
+  act(() => {
+    fireEvent(window, new Event('pagehide'))
+  })
+  expect(screen.queryByRole('button', { name: 'Switch learner' })).toBeNull()
+  await act(async () => {
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }))
+  })
+  await screen.findByRole('heading', { name: familyProfile.alias })
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Switch learner' }),
+  )
+})
+
 it('requires fresh own-account security proof, then returns to the locked family picker', async () => {
   const fetch = openAccess('#/access', true, true)
   fetch.mockResolvedValueOnce(

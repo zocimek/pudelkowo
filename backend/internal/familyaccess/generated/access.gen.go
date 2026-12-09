@@ -1261,7 +1261,8 @@ type ProblemApplicationProblemPlusJSONResponse struct {
 }
 
 type SessionResponseHeaders struct {
-	CacheControl string
+	CacheControl     string
+	SessionExpiresAt *time.Time
 }
 type SessionJSONResponse struct {
 	Body FamilySession
@@ -1458,8 +1459,9 @@ type SignInAccountResponseObject interface {
 }
 
 type SignInAccount200ResponseHeaders struct {
-	CacheControl string
-	SetCookie    string
+	CacheControl     string
+	SessionExpiresAt *time.Time
+	SetCookie        string
 }
 
 type SignInAccount200JSONResponse struct {
@@ -1480,6 +1482,15 @@ func (response SignInAccount200JSONResponse) VisitSignInAccountResponse(w http.R
 			return fmt.Errorf("error styling response header Cache-Control: %w", err)
 		}
 		w.Header().Set("Cache-Control", v)
+	}
+	if response.Headers.SessionExpiresAt != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Session-Expires-At", *response.Headers.SessionExpiresAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "date-time"})
+			if err != nil {
+				return fmt.Errorf("error styling response header Session-Expires-At: %w", err)
+			}
+			w.Header().Set("Session-Expires-At", v)
+		}
 	}
 	{
 		v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
@@ -1923,6 +1934,15 @@ func (response DiscoverFamilySession200JSONResponse) VisitDiscoverFamilySessionR
 		}
 		w.Header().Set("Cache-Control", v)
 	}
+	if response.Headers.SessionExpiresAt != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Session-Expires-At", *response.Headers.SessionExpiresAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "date-time"})
+			if err != nil {
+				return fmt.Errorf("error styling response header Session-Expires-At: %w", err)
+			}
+			w.Header().Set("Session-Expires-At", v)
+		}
+	}
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
@@ -1990,7 +2010,8 @@ type ConfirmFamilyPickerResponseObject interface {
 }
 
 type ConfirmFamilyPicker200ResponseHeaders struct {
-	CacheControl string
+	CacheControl     string
+	SessionExpiresAt *time.Time
 }
 
 type ConfirmFamilyPicker200JSONResponse struct {
@@ -2011,6 +2032,15 @@ func (response ConfirmFamilyPicker200JSONResponse) VisitConfirmFamilyPickerRespo
 			return fmt.Errorf("error styling response header Cache-Control: %w", err)
 		}
 		w.Header().Set("Cache-Control", v)
+	}
+	if response.Headers.SessionExpiresAt != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Session-Expires-At", *response.Headers.SessionExpiresAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "date-time"})
+			if err != nil {
+				return fmt.Errorf("error styling response header Session-Expires-At: %w", err)
+			}
+			w.Header().Set("Session-Expires-At", v)
+		}
 	}
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
@@ -2197,6 +2227,15 @@ func (response SelectFamilyProfile200JSONResponse) VisitSelectFamilyProfileRespo
 			return fmt.Errorf("error styling response header Cache-Control: %w", err)
 		}
 		w.Header().Set("Cache-Control", v)
+	}
+	if response.Headers.SessionExpiresAt != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Session-Expires-At", *response.Headers.SessionExpiresAt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "date-time"})
+			if err != nil {
+				return fmt.Errorf("error styling response header Session-Expires-At: %w", err)
+			}
+			w.Header().Set("Session-Expires-At", v)
+		}
 	}
 	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)

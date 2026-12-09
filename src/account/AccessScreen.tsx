@@ -377,6 +377,8 @@ export function AccessScreen({
   useEffect(() => {
     if (generation.current === state.generation) return
     generation.current = state.generation
+    // A concealed family view restores its saved control once it resumes.
+    if (paused.current) return
     if (document.activeElement === document.body) headingRef.current!.focus()
   }, [state.generation])
   return (

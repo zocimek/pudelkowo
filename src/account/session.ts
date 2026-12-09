@@ -296,22 +296,25 @@ export function createSession(familyEnabled = false) {
   }
 
   // One passive discovery after a renewing acknowledgement. It never repeats
-  // itself and adopts nothing but a later deadline for the same binding.
+  // itself and adopts nothing but a later deadline for the same binding. A
+  // family session renews through family discovery.
   async function renew() {
-    if (!known) return
-    const bound = known
+    const bound = session
+    if (!known || !bound) return
     const signal = context.signal
-    const result = await api.discover(signal)
+    const result = bound.family
+      ? await familyApi!.discover(signal)
+      : await api.discover(signal)
     if (
       signal.aborted ||
       !result.ok ||
       !result.deadline ||
-      result.value.sessionInstanceId !== bound.id ||
-      result.value.contextVersion !== bound.version
+      result.value.sessionInstanceId !== bound.sessionInstanceId ||
+      result.value.contextVersion !== bound.contextVersion
     )
       return
     if (expireIfOverdue()) return
-    adopt(result.value, result.deadline)
+    adopt(bound, result.deadline)
   }
 
   function setSession(
@@ -461,14 +464,13 @@ export function createSession(familyEnabled = false) {
       beginExit(pendingBetween, false)
       return
     }
-    // Family discovery carries no deadline; only individual bindings expire here.
     const result =
       family && (family.ok || family.reason !== 'expired')
         ? family.ok
           ? {
               ok: true as const,
               value: familyBinding(family.value),
-              deadline: undefined,
+              deadline: family.deadline,
             }
           : family
         : await api.discover(read.signal)
@@ -527,7 +529,8 @@ export function createSession(familyEnabled = false) {
         transitions++
         // A newer session may exist; look for it after a pending exit ends.
         if (exit) rediscover = true
-        if (familyApi) {
+        // Only a private view is concealed; a guest draft keeps its form.
+        if (familyApi && privateShown()) {
           cancelDiscovery()
           // Also retire proof and in-flight work when the server version is unchanged.
           flushSync(() => {
@@ -642,10 +645,14 @@ export function createSession(familyEnabled = false) {
     )
   }
 
-  async function openPicker(access: PickerAccess) {
+  // Sign-in and picker confirmation report the deadline of the new picker
+  // context; without one the binding stays on its discovery bound.
+  async function openPicker(access: PickerAccess, deadline?: Deadline) {
     clearProof()
     clearPicker()
-    publishSession(familyBinding(access.session))
+    const bound = familyBinding(access.session)
+    publishSession(bound)
+    adopt(bound, deadline)
     channel?.postMessage('changed')
     picker = access
     // The timer is relative to receipt. Only the server knows the actual deadline.
@@ -739,7 +746,7 @@ export function createSession(familyEnabled = false) {
       }
       const signedIn = result.value
       if ('accountKind' in signedIn && signedIn.accountKind === 'family') {
-        return openPicker(signedIn)
+        return openPicker(signedIn, deadline)
       }
       const own = 'accountKind' in signedIn ? signedIn.session : signedIn
       publishSession(own)
@@ -759,7 +766,7 @@ export function createSession(familyEnabled = false) {
         result.ok &&
         nextContext(result.value.session, own, Boolean(own.activeProfile))
       ) {
-        return openPicker(result.value)
+        return openPicker(result.value, result.deadline)
       }
       const reason = result.ok ? 'unavailable' : result.reason
       familyFailure(reason)
@@ -816,7 +823,10 @@ export function createSession(familyEnabled = false) {
         result.value.activeProfile?.profileId === profileId &&
         nextContext(result.value, access.session, true)
       ) {
-        publishSession(familyBinding(result.value))
+        const bound = familyBinding(result.value)
+        publishSession(bound)
+        // The selected learner is a new context with its own deadline.
+        adopt(bound, result.deadline)
         channel?.postMessage('changed')
         return 'success'
       }
@@ -885,7 +895,8 @@ export function createSession(familyEnabled = false) {
         return result.reason
       }
       if (expireIfOverdue()) return 'expired'
-      void renew()
+      // A family confirmation is followed by its own discovery below.
+      if (!own.family) void renew()
       const receivedAt = performance.now()
       if (own.family) {
         clearPicker()
@@ -902,7 +913,9 @@ export function createSession(familyEnabled = false) {
           void revalidate(true)
           return 'changed'
         }
-        publishSession(familyBinding(found.value))
+        const bound = familyBinding(found.value)
+        publishSession(bound)
+        adopt(bound, found.deadline)
       }
       const remaining = own.family
         ? proofLifetime - (performance.now() - receivedAt)

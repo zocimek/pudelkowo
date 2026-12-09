@@ -162,7 +162,7 @@ async function submit<T>(
     const { response, data, error } = await send()
     if (response.status === expected) {
       const value = decode(data)
-      // Sign-in carries the effective session deadline for the expiry timer.
+      // Sign-in, discovery, picker confirmation and selection carry the effective session deadline for the expiry timer.
       const deadline = timed
         ? deadlineOf(response.headers, wall, mono)
         : undefined
@@ -242,6 +242,7 @@ export function createFamilyClient() {
         () => api.GET('/api/v1/family-access/session', { signal }),
         200,
         session,
+        true,
       )
     },
     confirm(
@@ -258,6 +259,7 @@ export function createFamilyClient() {
           }),
         200,
         picker,
+        true,
       )
     },
     list(access: PickerAccess, signal: AbortSignal) {
@@ -306,6 +308,7 @@ export function createFamilyClient() {
           }),
         200,
         session,
+        true,
       )
     },
   }

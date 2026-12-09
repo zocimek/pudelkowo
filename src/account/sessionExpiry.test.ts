@@ -174,6 +174,129 @@ it('conceals an individual signed in through the family-aware shell at its deadl
   expect(status(account)).toBe('checking')
 })
 
+const familyOwn = {
+  sessionInstanceId: instance,
+  accountId: own.accountId,
+  contextVersion: '1',
+  csrfToken: 'fixture-csrf',
+  trustedDevice: false,
+}
+const learner = { profileId: own.profileId!, alias: 'Orbita' }
+
+// Routes a family-aware shell's requests; anything unlisted stalls forever.
+function familyRoutes(routes: Record<string, () => Response>) {
+  fetch.mockImplementation(async (request) => {
+    const key = request.method + ' ' + new URL(request.url).pathname
+    const route = routes[key]
+    return route ? route() : deferred<Response>().promise
+  })
+}
+
+async function signedInFamily(deadline: number) {
+  familyRoutes({
+    'GET /api/v1/family-access/session': noSession,
+    'GET /api/v1/access/session': noSession,
+  })
+  const account = createSession(true)
+  stop.push(account.start())
+  await settle()
+  familyRoutes({
+    'POST /api/v1/family-access/login': () =>
+      live(
+        {
+          accountKind: 'family',
+          session: familyOwn,
+          managementProof: {
+            proof: 'fixture-picker',
+            scope: 'profile-picker',
+            expiresAt: new Date(start + 5 * minute).toISOString(),
+          },
+        },
+        deadline,
+      ),
+    'GET /api/v1/family-access/profiles': () =>
+      Response.json({ profiles: [learner] }),
+  })
+  expect(await account.login('family@classroom.test', password, false)).toBe(
+    'success',
+  )
+  await settle()
+  expect(account.getState().family?.profiles).toEqual([learner])
+  return account
+}
+
+it('conceals an open family picker at the sign-in deadline', async () => {
+  const account = await signedInFamily(start + 30 * minute)
+  // Nothing answers from here: only the sign-in deadline can conceal the roster.
+  familyRoutes({})
+  // The picker proof lapses after five minutes, but the session view remains.
+  await vi.advanceTimersByTimeAsync(30 * minute - 1000 - 1)
+  expect(status(account)).toBe('active')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(status(account)).toBe('checking')
+})
+
+it('keeps a selected learner on the clock with the deadline of its new context', async () => {
+  const account = await signedInFamily(start + 30 * minute)
+  const selected = { ...familyOwn, contextVersion: '2', activeProfile: learner }
+  familyRoutes({
+    // Selection is activity, so the selected context reports a later deadline.
+    'POST /api/v1/family-access/session/profile': () =>
+      live(selected, start + 40 * minute),
+  })
+  expect(await account.selectAlias(learner.profileId)).toBe('success')
+  await settle()
+  expect(account.getState().family?.profile).toEqual(learner)
+  familyRoutes({})
+  await vi.advanceTimersByTimeAsync(40 * minute - 1000 - 1)
+  expect(status(account)).toBe('active')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(status(account)).toBe('checking')
+})
+
+it('renews a selected learner through family discovery after activity', async () => {
+  const account = await signedInFamily(start + 30 * minute)
+  const selected = { ...familyOwn, contextVersion: '2', activeProfile: learner }
+  familyRoutes({
+    'POST /api/v1/family-access/session/profile': () =>
+      live(selected, start + 30 * minute),
+  })
+  expect(await account.selectAlias(learner.profileId)).toBe('success')
+  await vi.advanceTimersByTimeAsync(10 * minute)
+  familyRoutes({
+    'POST /api/v1/access/session/activity': () =>
+      new Response(null, { status: 204 }),
+    // Activity moved the idle deadline later; only family discovery reports it.
+    'GET /api/v1/family-access/session': () =>
+      live(selected, start + 40 * minute),
+  })
+  await account.activity(trustedInput)
+  await settle()
+  familyRoutes({})
+  await vi.advanceTimersByTimeAsync(20 * minute)
+  expect(status(account)).toBe('active')
+  await vi.advanceTimersByTimeAsync(10 * minute)
+  expect(status(account)).toBe('checking')
+})
+
+it('keeps a guest view mounted when another family-aware tab reports a change', async () => {
+  familyRoutes({
+    'GET /api/v1/family-access/session': noSession,
+    'GET /api/v1/access/session': noSession,
+  })
+  const account = createSession(true)
+  stop.push(account.start())
+  await settle()
+  expect(status(account)).toBe('guest')
+  const seen: string[] = []
+  account.subscribe(() => seen.push(status(account)))
+  new Bus().postMessage('changed')
+  await settle()
+  // A guest has nothing private to conceal, so its sign-in form stays mounted.
+  expect(seen).not.toContain('checking')
+  expect(status(account)).toBe('guest')
+})
+
 it('shows a guest when the revalidation after expiry finds no session', async () => {
   const account = await open(start + 30 * minute)
   fetch.mockResolvedValue(noSession())

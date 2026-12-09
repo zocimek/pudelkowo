@@ -216,6 +216,14 @@ func TestFamilyDiscoveryAndAuthority(t *testing.T) {
 			if len(db.rows) != 0 || db.execs != 0 {
 				t.Fatal("passive discovery or denial changed state")
 			}
+			// Only a successful discovery advertises the session's effective deadline.
+			want := ""
+			if tc.status == 200 {
+				want = h.deadline(familyFixture(tc.name, picker, selected)).UTC().Truncate(time.Second).Format(time.RFC3339)
+			}
+			if got := reply.Header().Get("Session-Expires-At"); got != want {
+				t.Fatalf("Session-Expires-At = %q, want %q", got, want)
+			}
 			if tc.status == 200 {
 				var payload map[string]json.RawMessage
 				if err := json.Unmarshal(reply.Body.Bytes(), &payload); err != nil {
@@ -228,6 +236,14 @@ func TestFamilyDiscoveryAndAuthority(t *testing.T) {
 			}
 		})
 	}
+}
+
+// familyFixture names the session a discovery case returned.
+func familyFixture(name string, picker, selected session) session {
+	if name == "selected discovery" {
+		return selected
+	}
+	return picker
 }
 
 func TestFamilyProfileMutations(t *testing.T) {
@@ -249,6 +265,7 @@ func TestFamilyProfileMutations(t *testing.T) {
 		{name: "profile lookup failed", path: "/session/profile", body: profileBody, status: 503, code: "unavailable", extra: []row{{errFixture}}},
 		{name: "selection write failed", path: "/session/profile", body: profileBody, status: 503, code: "unavailable", extra: []row{{&alias}}, failWrite: 1, writes: 1},
 		{name: "selected", path: "/session/profile", body: profileBody, status: 200, extra: []row{{&alias}}, writes: 1},
+		{name: "selected interactive", path: "/session/profile", body: profileBody, status: 200, extra: []row{{&alias}}, writes: 1, active: true},
 		{name: "invalid alias JSON", path: "/profiles", body: `{"alias":7}`, status: 400, code: "invalid_request"},
 		{name: "invalid alias", path: "/profiles", body: `{"alias":"  "}`, status: 400, code: "invalid_request"},
 		{name: "create", path: "/profiles", body: `{"alias":" Żółw "}`, status: 200, extra: []row{{profileID, alias}}},
@@ -268,12 +285,25 @@ func TestFamilyProfileMutations(t *testing.T) {
 			if tc.status != 400 {
 				db.rows = append(familyRows(s), tc.extra...)
 			}
-			_, router := familyHandler(t, db)
+			h, router := familyHandler(t, db)
 			headers := familyHeaders(s)
 			if tc.active {
 				headers["Learner-Activity"] = "interactive"
 			}
 			reply := familyRequest(t, router, "POST", tc.path, tc.body, tc.status, tc.code, headers)
+			// A selection is a new context, so it reports that context's deadline;
+			// interactive selection counts as activity and moves it later.
+			want := ""
+			if tc.path == "/session/profile" && tc.status == 200 {
+				selected := s
+				if tc.active {
+					selected.lastActivity = testTime
+				}
+				want = h.deadline(selected).UTC().Truncate(time.Second).Format(time.RFC3339)
+			}
+			if got := reply.Header().Get("Session-Expires-At"); got != want {
+				t.Fatalf("Session-Expires-At = %q, want %q", got, want)
+			}
 			if len(db.rows) != 0 || db.execs != tc.writes || (db.commits == 1) != (tc.status < 500 && tc.status != 400) {
 				t.Fatal("mutation did not preserve commit, activity or failure boundaries")
 			}
@@ -386,8 +416,16 @@ func TestFamilyRosterAndConfirmation(t *testing.T) {
 				if tc.status != 400 {
 					db.rows = append(familyRows(s), tc.rows...)
 				}
-				_, router := familyHandler(t, db)
+				h, router := familyHandler(t, db)
 				reply := familyRequest(t, router, "POST", "/session/picker-proof", tc.body, tc.status, tc.code, familyHeaders(s))
+				// The confirmed picker is the context the shell binds next.
+				want := ""
+				if tc.status == 200 {
+					want = h.deadline(s).UTC().Truncate(time.Second).Format(time.RFC3339)
+				}
+				if got := reply.Header().Get("Session-Expires-At"); got != want {
+					t.Fatalf("Session-Expires-At = %q, want %q", got, want)
+				}
 				if tc.status == 200 {
 					var result family.PickerAccess
 					if err := json.Unmarshal(reply.Body.Bytes(), &result); err != nil {

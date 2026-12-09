@@ -80,6 +80,8 @@ paths:
           headers:
             Cache-Control:
               $ref: '#/components/headers/PrivateNoStore'
+            Session-Expires-At:
+              $ref: '#/components/headers/SessionExpiresAt'
             Set-Cookie:
               required: true
               schema:
@@ -151,6 +153,8 @@ paths:
           headers:
             Cache-Control:
               $ref: '#/components/headers/PrivateNoStore'
+            Session-Expires-At:
+              $ref: '#/components/headers/SessionExpiresAt'
           content:
             application/json:
               schema:
@@ -300,6 +304,17 @@ components:
       name: X-Management-Proof
       description: Opaque document-local proof bound to this live session, scope and context.
   headers:
+    SessionExpiresAt:
+      description: |
+        Effective session deadline, as in the individual access contract: the
+        earlier of the idle and absolute deadlines for this session, on the
+        service clock when this response was generated, as an RFC 3339 UTC
+        timestamp. Advisory for client concealment only; the service still
+        rejects every request at its own deadlines. Optional within v1.
+      required: false
+      schema:
+        type: string
+        format: date-time
     PrivateNoStore:
       required: true
       schema:
@@ -429,6 +444,8 @@ components:
       headers:
         Cache-Control:
           $ref: '#/components/headers/PrivateNoStore'
+        Session-Expires-At:
+          $ref: '#/components/headers/SessionExpiresAt'
       content:
         application/json:
           schema:
@@ -570,7 +587,15 @@ components:
     IndividualSignInSession:
       type: object
       additionalProperties: false
-      required: [sessionInstanceId, contextVersion, accountId, profileId, trustedDevice, csrfToken]
+      required:
+        [
+          sessionInstanceId,
+          contextVersion,
+          accountId,
+          profileId,
+          trustedDevice,
+          csrfToken,
+        ]
       properties:
         sessionInstanceId:
           $ref: '#/components/schemas/Identifier'
@@ -587,7 +612,8 @@ components:
     UnselectedSession:
       type: object
       additionalProperties: false
-      required: [sessionInstanceId, contextVersion, accountId, trustedDevice, csrfToken]
+      required:
+        [sessionInstanceId, contextVersion, accountId, trustedDevice, csrfToken]
       properties:
         sessionInstanceId:
           $ref: '#/components/schemas/Identifier'
@@ -602,7 +628,8 @@ components:
     FamilySession:
       type: object
       additionalProperties: false
-      required: [sessionInstanceId, contextVersion, accountId, trustedDevice, csrfToken]
+      required:
+        [sessionInstanceId, contextVersion, accountId, trustedDevice, csrfToken]
       properties:
         sessionInstanceId:
           $ref: '#/components/schemas/Identifier'

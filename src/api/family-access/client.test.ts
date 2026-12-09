@@ -244,7 +244,7 @@ it('decodes an authorized individual session through the same sign-in endpoint',
   })
 })
 
-it('derives the sign-in deadline from the response headers for either account kind', async () => {
+it('derives sign-in and discovery deadlines from the response headers', async () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2030-01-01T00:00:00Z'))
   const start = Date.now()
@@ -275,8 +275,15 @@ it('derives the sign-in deadline from the response headers for either account ki
     value: individual,
     deadline: { wall: start + remaining, mono: startMono + remaining },
   })
-  // Family discovery binds no individual session, so it reads no deadline.
-  expect(found).toEqual({ ok: true, value: session })
+  // Discovery is sent after sign-in, so its deadline starts 5 s later.
+  expect(found).toEqual({
+    ok: true,
+    value: session,
+    deadline: {
+      wall: start + 5_000 + remaining,
+      mono: startMono + 5_000 + remaining,
+    },
+  })
 })
 
 it('signs in without a deadline when the headers do not establish one', async () => {

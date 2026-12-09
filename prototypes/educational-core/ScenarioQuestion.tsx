@@ -87,7 +87,7 @@ export function ScenarioQuestion({
             verdict === 'success' ? 'success' : verdict ? 'error' : 'empty'
           }
         >
-          <p id="letter-message" role="status">
+          <p key={locale} id="letter-message" role="status">
             {rejected && armed ? text : ''}
           </p>
           <p id="letter-success" ref={success} tabIndex={-1}>

@@ -59,3 +59,14 @@ Status: in-progress
   - The implementer reports `test:storybook` 284 and `test:e2e` 18 passing; the nine verify scripts pass.
   - Screen-reader speech and the WebKit Tab step remain unverified.
 - **Next:** Codex Astra round 4, then PR.
+
+## 2026-12-09 · Codex Astra round 4 fixes
+
+- **Scope:**
+  - The s02 question remounts per owner, so a restored guest attempt shows its correction.
+  - The s02 status is keyed by locale, so a language change is not announced as feedback.
+  - The Storybook repeated-Enter test observes the clear and refill.
+- **Verification:**
+  - `npm run check`, `npm run build` and prototype `tsc` pass.
+  - The nine verify scripts pass; the implementer confirmed the new owner assertion fails without the key.
+- **Next:** Codex Astra round 5, then PR.

@@ -389,6 +389,7 @@ function App() {
           <h2>{tx('layerTitle')}</h2>
           <LayerFigure locale={locale} />
           <ScenarioQuestion
+            key={keyFor(j.owner, 'letter')}
             locale={locale}
             attempt={letters[keyFor(j.owner, 'letter')] ?? { raw: '', verdict: null }}
             onChange={(next) =>

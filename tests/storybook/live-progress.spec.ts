@@ -217,8 +217,24 @@ test('a solved lesson announces once, moves focus to a non-live success message 
   await field.press('Enter')
   await expect(status).toContainText('4 counters')
   expect(await liveText()).toBe(1)
+  const mutations = await status.evaluateHandle((node) => {
+    const seen = { removed: 0, added: 0 }
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        seen.removed += record.removedNodes.length
+        seen.added += record.addedNodes.length
+      }
+    })
+    observer.observe(node, { subtree: true, childList: true })
+    return { seen, close: () => observer.disconnect() }
+  })
   await field.press('Enter')
   await expect(status).toContainText('4 counters')
+  await expect
+    .poll(() => mutations.evaluate((m) => m.seen.removed))
+    .toBeGreaterThan(0)
+  expect(await mutations.evaluate((m) => m.seen.added)).toBeGreaterThan(0)
+  await mutations.evaluate((m) => m.close())
   expect(await liveText()).toBe(1)
   await field.fill('8')
   await expect(status).toHaveText('')

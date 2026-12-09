@@ -29,3 +29,11 @@ PREF-2 now keeps unconfirmed edits hidden in page memory through temporary disco
 The application check passed with 483 unit tests at 100% per-file coverage in all four measures and 11 integration tests. The production build, 81 standalone E2E cases, 257 Storybook cases and Go gate passed. Live HTTPS, Go and PostgreSQL QA passed 12/12 across Chromium, Firefox and WebKit. The new reconnect case verified the existing value before retry and the updated value after reload. The shared-preview suite passed 18/18 and the checkout-owned QA environment was stopped.
 
 OpenAPI and database verification use the signed tree. Independent exact-head review, CI and owner QA remain open.
+
+## Chromium CI regression
+
+2026-12-09. [Job 148197970708](https://github.com/zocimek/pudelkowo/actions/runs/48273740242/job/148197970708) timed out in the Back recovery test on PR head `647b6b7254792650ef301a1eb0d3038c2b5abddd81421707d7f6d0d12bd33dc9`. CI checked out merge `141b4e594d6b7b2775d70f5a2a0ac810fbc21057375ff3a6e8132c3105f2b7c6` and passed the other 80 cases.
+
+In Linux Chromium, hold `hashchange` after the link changes the URL, focus EN in the old header, then deliver `hashchange` before sending Enter. The `Zadania` heading takes focus and the fixture sees only the initial GET. The original test would wait for a POST that never starts. Waiting for the destination heading to take focus before pressing Enter preserves the keyboard save, Back, rediscovery and passive retry sequence.
+
+`npm run check` passed with 483 unit and 11 integration tests. The production build and all 81 E2E cases passed in the Ubuntu Playwright 1.65.1 image. The fixed case passed nine runs across Chromium, Firefox and WebKit with route rendering deliberately delayed.

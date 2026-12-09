@@ -42,8 +42,8 @@ Upstream references: cli/cli#11983 (`gh pr edit` aborts without any project flag
 - PRs open as **drafts** when a skill says so; a human (or **mark-pr-ready**) promotes them.
 - GitHub ownership is the create-only `refs/om-locks/{kind}-{number}` ref. Acquire it first, then retain run/comment ids and the lock SHA in a `🤖` claim comment, assign when supported, and verify guarded `in-progress` as the second check. Same-login runs still compete. Assignees, labels and legacy active comments remain additional conflict signals. The `ci-monitoring` label is **not** a claim signal — it marks work that is finished and reported while its CI-result follow-up is still owed, and never makes another skill back off.
 - Long, multi-line comment bodies are posted with `--body-file` (or a heredoc via process substitution) so formatting is preserved.
-- CI status truth comes from **get-pr-checks**; the set of *required* checks comes from **get-required-checks** (branch protection). When branch protection is not readable (404), treat every reported check as required.
-- **A short `get-pr-checks` result is not evidence of green.** It reports *check runs*, and a workflow run GitHub has already created contributes no rows until its jobs register — so on a freshly pushed head the list is legitimately partial, and every job still to appear is neither passing nor pending but simply absent. Before concluding "green" or "nothing pending", cross-check the workflow level: **list-runs** on the PR head branch, keep the runs whose `headSha` is the PR head SHA, and count any whose `status` is not `completed` as PENDING. Green requires both — every reported check passing *and* every workflow run at that SHA completed. A workflow that has not been created at all is indistinguishable from one the path filters skipped; that residue is disclosed as pending CI, never resolved by guessing.
+- CI status truth comes from **get-pr-checks**; the set of _required_ checks comes from **get-required-checks** (branch protection). When branch protection is not readable (404), treat every reported check as required.
+- **A short `get-pr-checks` result is not evidence of green.** It reports _check runs_, and a workflow run GitHub has already created contributes no rows until its jobs register — so on a freshly pushed head the list is legitimately partial, and every job still to appear is neither passing nor pending but simply absent. Before concluding "green" or "nothing pending", cross-check the workflow level: **list-runs** on the PR head branch, keep the runs whose `headSha` is the PR head SHA, and count any whose `status` is not `completed` as PENDING. Green requires both — every reported check passing _and_ every workflow run at that SHA completed. A workflow that has not been created at all is indistinguishable from one the path filters skipped; that residue is disclosed as pending CI, never resolved by guessing.
 
 ## Label guards
 
@@ -129,7 +129,9 @@ apply; never remove human assignees during bot-claim cleanup.
 ### Identity and repository
 
 #### auth-check
+
 Verify authentication and the minimum version for native attachments before a run. Return nonzero when either check fails.
+
 ```bash
 gh auth status || exit 1
 GH_VERSION=$(gh --version | sed -n '1s/.*gh version \([0-9][0-9.]*\).*/\1/p')
@@ -140,23 +142,30 @@ if [ "$(printf '%s\n%s\n' "$MIN_GH_VERSION" "$GH_VERSION" | sort -V | head -n1)"
   exit 1
 fi
 ```
+
 `sort -V` exists on GNU and BSD/macOS `sort`; where it does not, verify the minimum version above before continuing.
 
 #### current-user
+
 → the automation user's login.
+
 ```bash
 CURRENT_USER=$(gh api user --jq '.login')
 ```
 
 #### repo-info
+
 → `owner/name` handle and default branch of the current repository.
+
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef
 REPO=$(gh repo view --json nameWithOwner --jq '.nameWithOwner')
 ```
 
 #### default-branch
+
 → the repository's default branch name (used when the config's `baseBranch` is `"auto"`).
+
 ```bash
 BASE_BRANCH=$(gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name' 2>/dev/null || true)
 [ -z "$BASE_BRANCH" ] && BASE_BRANCH=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@')
@@ -166,13 +175,17 @@ BASE_BRANCH=$(gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name'
 ### Issues
 
 #### get-issue
+
 `{issueId}`, field list → issue data. Request only the fields the calling skill names.
+
 ```bash
 gh issue view {issueId} --repo {owner}/{repo} --json number,title,body,state,author,url,labels,assignees,comments,createdAt,updatedAt
 ```
 
 #### search-issues
+
 Query (text, `in:title,body`, state) → matching issues. Empty text enumerates issues in that state. The cap defaults to 1000; disclose a result that reaches it as incomplete.
+
 ```bash
 ISSUE_STATE="{state}"
 case "$ISSUE_STATE" in open|closed|all) ;; *) exit 1 ;; esac
@@ -187,54 +200,71 @@ fi
 ```
 
 #### create-issue
+
 Title, body, assignee, labels → created issue URL.
+
 ```bash
 gh issue create --repo {owner}/{repo} --title "<title>" --assignee <login> --label <labels> --body "<body>"
 ```
 
 #### close-issue
+
 `{issueId}`, reason, closing comment.
+
 ```bash
 gh issue close {issueId} --repo {owner}/{repo} --reason completed --comment "<comment>"
 ```
 
 #### comment-issue
+
 `{issueId}`, body (use a heredoc/body-file for multi-line bodies).
+
 ```bash
 gh issue comment {issueId} --repo {owner}/{repo} --body "<body>"
 ```
 
 #### update-issue
+
 `{issueId}`, new title and/or body. Edits the issue's own fields; does not touch labels or assignees (those have their own operations). Pass only what changed; read the body from a file so multi-line content survives.
+
 ```bash
 gh api -X PATCH repos/{owner}/{repo}/issues/{issueId} -f title="<title>"
 gh api -X PATCH repos/{owner}/{repo}/issues/{issueId} -F body=@<file>
 ```
+
 `gh issue edit {issueId} --title "<title>" --body-file <file>` does the same on `gh` >= 2.82.1 and is fine interactively; older clients fail before writing anything (see Prerequisites), so script the REST form.
 
 #### assign-issue / unassign-issue
+
 ```bash
 gh api -X POST   repos/{owner}/{repo}/issues/{issueId}/assignees -f "assignees[]=<login>"
 gh api -X DELETE repos/{owner}/{repo}/issues/{issueId}/assignees -f "assignees[]=<login>"
 ```
 
 #### label-issue / unlabel-issue
+
 Always through the guards: `apply_issue_label "<label>" {issueId}` / `remove_issue_label "<label>" {issueId}`.
 
 #### get-issue-comment
+
 Comment id → body, author, URL.
+
 ```bash
 gh api repos/{owner}/{repo}/issues/comments/{commentId} --jq '{body,user:.user.login,url:.html_url}'
 ```
 
 #### list-issue-comments
+
 `{issueId or prNumber}` → conversation comments (PR conversation comments are issue comments on GitHub).
+
 ```bash
 gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | {id,user:.user.login,body,createdAt:.created_at,updatedAt:.updated_at}'
 ```
 
 #### update-comment
+
 `{commentId}`, new body → rewrite an existing conversation comment in place (works for issue and PR conversation comments alike). This is how marker-idempotent comments (label rationale, verification, claim take-overs) are updated on re-runs: find your `🤖 …` marker via **list-issue-comments**, then update that comment instead of posting a new one. Use a body file so multi-line bodies survive.
+
 ```bash
 gh api -X PATCH repos/{owner}/{repo}/issues/comments/{commentId} -F body=@<path>
 ```
@@ -248,9 +278,16 @@ commit using the configured base's existing tree, with no branch/history edits.
 The commit message binds the unique run id and actor; a base SHA alone cannot
 identify two runs sharing a bot login. `createdAt` comes from the server commit
 metadata, not a comment timestamp. Unknown/malformed refs and failed reads block.
+Every SHA these helpers accept or return is a full object ID of the repository's
+format: exactly 40 lowercase hex digits (SHA-1) or 64 (SHA-256).
 Load these helpers before **acquire-lock** or **release-lock**:
 
 ```bash
+# A full Git object ID, SHA-1 or SHA-256. The bash match covers the whole
+# value; grep and jq anchors match per line and would accept "junk\n<sha>".
+gh_full_object_id() {
+  [[ $1 =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]
+}
 gh_lock_target() {
   case "$1" in issue|pr) ;; *) return 1 ;; esac
   case "$2" in ''|*[!0-9]*) return 1 ;; esac
@@ -266,7 +303,8 @@ gh_get_lock() {
     elif length == 1 and .[0].object.type == "commit" then .[0]
     else error("Ambiguous lock ref") end end') || return 1
   if [ "$lock_entry" = "null" ]; then printf 'null\n'; return 0; fi
-  lock_sha=$(printf '%s' "$lock_entry" | jq -er '.object.sha | select(test("^[0-9a-f]{40}$"))') || return 1
+  lock_sha=$(printf '%s' "$lock_entry" | jq -er '.object.sha') || return 1
+  gh_full_object_id "$lock_sha" || return 1
   lock_commit=$(gh api "repos/$LOCK_REPO/git/commits/$lock_sha") || return 1
   printf '%s' "$lock_commit" | jq -ce --arg repo "$LOCK_REPO" --arg kind "$1" --arg item "$2" --arg ref "$LOCK_REF" --arg sha "$lock_sha" '
     .committer.date as $created |
@@ -296,7 +334,7 @@ gh_acquire_lock() {
   gh_lock_target "$1" "$2" || return 1
   case "$3" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
   [ -n "$4" ] || return 1
-  printf '%s' "$5" | grep -Eq '^[0-9a-f]{40}$' || return 1
+  gh_full_object_id "$5" || return 1
   lock_before=$(gh_get_lock "$1" "$2") || return 1
   if [ "$lock_before" != "null" ]; then
     printf '%s' "$lock_before" | jq --arg run "$3" --arg actor "$4" '
@@ -309,7 +347,8 @@ gh_acquire_lock() {
   lock_created=$(jq -n --argjson message "$lock_message" --arg tree "$lock_tree" --arg parent "$5" '
     {message:$message,tree:$tree,parents:[$parent]}' |
     gh api -X POST "repos/$LOCK_REPO/git/commits" --input -) || return 1
-  lock_proposed=$(printf '%s' "$lock_created" | jq -er '.sha | select(test("^[0-9a-f]{40}$"))') || return 1
+  lock_proposed=$(printf '%s' "$lock_created" | jq -er '.sha') || return 1
+  gh_full_object_id "$lock_proposed" || return 1
   # Create-only POST is the ownership decision; never PATCH/update an existing ref.
   if gh api -X POST "repos/$LOCK_REPO/git/refs" -f "ref=$LOCK_REF" -f "sha=$lock_proposed" >/dev/null 2>&1; then
     lock_posted=true
@@ -342,7 +381,7 @@ the comment released; delete the ref last. A loser never calls this operation.
 gh_release_lock() (
   # kind, item, expected SHA, expected owner's run id and actor
   gh_lock_target "$1" "$2" || exit 1
-  printf '%s' "$3" | grep -Eq '^[0-9a-f]{40}$' || exit 1
+  gh_full_object_id "$3" || exit 1
   lock_current=$(gh_get_lock "$1" "$2") || exit 1
   [ "$lock_current" != "null" ] || { printf 'absent\n'; exit 0; }
   printf '%s' "$lock_current" | jq -e --arg sha "$3" --arg run "$4" --arg actor "$5" '
@@ -453,13 +492,17 @@ comment leaving the old active candidate in place.
 ### Pull requests
 
 #### get-pr
+
 `{prNumber}`, field list → PR data. Request only the fields the calling skill names; the full field set skills use:
+
 ```bash
 gh pr view {prNumber} --json number,title,url,body,state,author,isDraft,baseRefName,baseRefOid,headRefName,headRefOid,headRepository,headRepositoryOwner,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,labels,latestReviews,reviews,commits,files,assignees,comments,mergedAt,mergeCommit,closingIssuesReferences,createdAt,closedAt,additions,changedFiles
 ```
 
 #### list-prs
+
 State/search filters, field list, limit → PRs.
+
 ```bash
 gh pr list --state open --json number,title,url,author,labels,reviewDecision,mergeable,mergeStateStatus,headRefName,baseRefName,updatedAt,isDraft,assignees --limit 100
 gh pr list --state merged --search "merged:>=${SINCE_DATE}" --json number,title,url,body,author,createdAt,mergedAt,mergeCommit,baseRefName,headRefName,closingIssuesReferences,labels --limit {limit}
@@ -467,13 +510,17 @@ gh pr list --state closed --search "closed:>=${SINCE_DATE} is:unmerged" --json n
 ```
 
 #### search-prs
+
 Free-text query (for example an issue reference) and state → matching PRs.
+
 ```bash
 gh search prs --repo {owner}/{repo} "#{issueId}" --state open --json number,title,url,state
 ```
 
 #### create-pr
+
 Base branch, draft flag, title, body → PR.
+
 ```bash
 gh pr create --repo {owner}/{repo} --base "$BASE_BRANCH" --draft --title "<title>" --body "<body>"
 PR_URL=$(gh pr view --json url --jq .url)
@@ -481,24 +528,31 @@ PR_NUMBER=$(gh pr view --json number --jq .number)
 ```
 
 #### update-pr
+
 `{prNumber}`, new title and/or new body → the PR's own title/body rewritten in place (not a comment), e.g. describing what a PR actually ships once its scope changed. Pass whichever of title / body changed; omit the other. Read the body from a file so multi-line content survives.
+
 ```bash
 gh api -X PATCH repos/{owner}/{repo}/pulls/{prNumber} -f title="<title>"
 gh api -X PATCH repos/{owner}/{repo}/pulls/{prNumber} -F body=@<path>
 ```
+
 `gh pr edit {prNumber} --title … --body-file …` does the same on `gh` >= 2.82.1. On older clients it exits non-zero with the Projects (classic) error and writes nothing (see Prerequisites) — which reads like a no-op, so script the REST form above.
 
 #### close-pr
+
 `{prNumber}` → close without merging; preserve the head branch, linked issues,
 title and body. Post/update the caller's evidence note before calling. A fresh
 **get-pr** must confirm `CLOSED` and no merge before reporting success; an
 already merged PR is never reported as closed-obsolete.
+
 ```bash
 gh api -X PATCH repos/{owner}/{repo}/pulls/{prNumber} -f state=closed
 ```
 
 #### comment-pr
+
 `{prNumber}`, body. For long structured comments:
+
 ```bash
 gh pr comment {prNumber} --body-file <path-or-process-substitution>
 ```
@@ -518,30 +572,39 @@ gh pr comment "$pr_number" --body-file "$qa_report" \
 Return the comment URL on success. On an unsupported CLI, authentication, upload or comment error, report the failure and keep the local artifacts for retry. After an upload error or uncertain response, inspect the returned URL and the PR conversation. The CLI can publish a partial comment and exit nonzero. Report the URL and missing files, mark evidence incomplete and verify the full attachment set before reporting success. Avoid duplicating an existing report. QA screenshots stay outside repository commits. This operation creates no evidence branches and leaves historical evidence refs intact.
 
 #### assign-pr / unassign-pr
+
 Assignees live on the shared `/issues/` endpoint for PRs too — `{prNumber}` is the path segment.
+
 ```bash
 gh api -X POST   repos/{owner}/{repo}/issues/{prNumber}/assignees -f "assignees[]=<login>"
 gh api -X DELETE repos/{owner}/{repo}/issues/{prNumber}/assignees -f "assignees[]=<login>"
 ```
 
 #### label-pr / unlabel-pr
+
 Always through the guards: `apply_label "<label>" {prNumber}` / `set_pipeline_label {prNumber} "<label>"` for the mutually exclusive pipeline group; direct removal: `remove_label "<label>" {prNumber}`.
 
 #### get-pr-diff
+
 `{prNumber}` → full diff, or the changed-file list with `--name-only`.
+
 ```bash
 gh pr diff {prNumber}
 gh pr diff {prNumber} --name-only
 ```
 
 #### get-pr-files
+
 `{prNumber}` → changed files with per-file status (added/modified/removed), paginated.
+
 ```bash
 gh api "repos/{owner}/{repo}/pulls/{prNumber}/files" --paginate --jq '.[] | {path: .filename, status: .status}'
 ```
 
 #### get-pr-author-association
+
 `{prNumber}` → `{login, association}`, normalized from GitHub's `author_association`. GitHub reports `COLLABORATOR` for anyone with explicit repository access who is not an organization member, so on an organization-owned repository that is an `outside-collaborator`. `FIRST_TIMER` (first PR anywhere on GitHub) folds into `first-time-contributor`, and `MANNEQUIN` folds into `none`.
+
 ```bash
 gh api "repos/{owner}/{repo}/pulls/{prNumber}" --jq '{login: .user.login, association: (
   .author_association as $a | .base.repo.owner.type as $t |
@@ -554,7 +617,9 @@ gh api "repos/{owner}/{repo}/pulls/{prNumber}" --jq '{login: .user.login, associ
 ```
 
 #### get-label-events
+
 `{prNumber}`, `{label}` → the complete label history of that one label on the PR, every page read, as a JSON array sorted oldest first: `[{label, action: "labeled"|"unlabeled", actor: {login, isBot}, createdAt}]`. `isBot` is `true`/`false` when the host says, else `null`. An unreadable or partial history is an error (non-zero exit), never `[]`. Consumers (the review gate in `om-review-pr`, `om-auto-review-pr`, `om-auto-merge-buddy`) use it to verify who added an acceptance label; a descriptor without this operation makes them fail closed (no acceptance).
+
 ```bash
 gh_get_label_events() {
   case "$1" in ''|*[!0-9]*) return 1 ;; esac
@@ -566,7 +631,9 @@ gh_get_label_events "{prNumber}" "{label}"
 ```
 
 #### get-collaborator-permission
+
 `{login}` → `{login, permission}` for that account on this repository, `permission` normalized to `admin`, `maintain`, `write`, `triage`, `read` or `none`. A failed or ambiguous read is an error (non-zero exit), never a guessed level. Consumers treat an error as "not core" (fail closed). Used by the review gate only when `prTriage.coreTeamFile` is `null`.
+
 ```bash
 gh_get_collaborator_permission() {
   case "$1" in ''|*[!A-Za-z0-9-]*) return 1 ;; esac
@@ -575,28 +642,37 @@ gh_get_collaborator_permission() {
 }
 gh_get_collaborator_permission "{login}"
 ```
+
 GitHub's `role_name` distinguishes `maintain` and `triage`; the legacy `permission` field folds them into `write` and `read`. An organization custom repository role reports its own name in `role_name`, so the read falls back to the base level in `permission`. Bot accounts (`*[bot]`) are not looked up: consumers rule them out before the permission check.
 
 #### checkout-pr
+
 `{prNumber}` → the PR's head available locally (needed for cross-repository fork PRs where the head branch cannot be fetched from `origin`).
+
 ```bash
 gh pr checkout {prNumber} --recurse-submodules=no
 ```
 
 #### review-pr
+
 `{prNumber}`, verdict (approve / request changes), body.
+
 ```bash
 gh pr review {prNumber} --approve --body "<body>"
 gh pr review {prNumber} --request-changes --body "<body>"
 ```
+
 GitHub rejects self-approval (reviewing your own PR); surface that instead of working around it.
 
 #### merge-pr
+
 `{prNumber}`; squash is the default merge strategy. `--auto` merges when checks pass; `--delete-branch` only when asked.
+
 ```bash
 gh pr merge {prNumber} --squash
 gh pr merge {prNumber} --squash --match-head-commit "<headRefOid>" --admin   # head-SHA guard + bypass-protection
 ```
+
 `--match-head-commit` refuses the merge when a newer commit landed after the caller's gate.
 `--admin` requests a bypass as the authenticated actor. The actor must have
 bypass rights for the applicable repository branch protection and rulesets.
@@ -612,70 +688,91 @@ blocker for the caller. A fresh guarded attempt after a verified change in the
 blocking facts is evaluated under the caller's normal finish gates.
 
 #### mark-pr-ready
+
 Promote a draft PR.
+
 ```bash
 gh pr ready {prNumber}
 ```
 
 #### get-pr-checks
+
 `{prNumber}` → CI check runs with name, state, and link.
+
 ```bash
 gh pr checks {prNumber} --json name,state,link
 ```
 
 #### get-required-checks
+
 Base branch → the set of required status checks. A 404 means branch protection is not readable — treat all reported checks as required.
+
 ```bash
 gh api repos/{owner}/{repo}/branches/{baseRefName}/protection/required_status_checks --jq '.contexts[]' 2>/dev/null
 ```
 
 #### get-pr-comment / get-review-comment
+
 Conversation comment id (`issuecomment-<id>` links) vs inline review comment id (`discussion_r<id>` links) → body, author, URL.
+
 ```bash
 gh api repos/{owner}/{repo}/issues/comments/{commentId} --jq '{body,user:.user.login,url:.html_url}'
 gh api repos/{owner}/{repo}/pulls/comments/{commentId} --jq '{body,user:.user.login,url:.html_url}'
 ```
 
 #### list-review-comments
+
 `{prNumber}` → every inline review comment on the diff (the conversation comments come from **list-issue-comments**; these are the ones anchored to a file and line).
+
 ```bash
 gh api --paginate repos/{owner}/{repo}/pulls/{prNumber}/comments \
   --jq '.[] | {id,user:.user.login,path,line:(.line // .original_line),body,url:.html_url,reply_to:.in_reply_to_id}'
 ```
+
 REST does not expose a thread's resolved state (that lives in GraphQL's review threads), so treat every returned comment as potentially open and judge it against the current diff. `reply_to` is non-null on replies, which is what lets you reconstruct a thread. Consumers treat an unavailable operation as "inline feedback out of reach", not as a failure: they fall back to review bodies plus conversation comments and state the gap in their report.
 
 ### CI runs
 
-CI status for a *PR* comes from **get-pr-checks** / **get-required-checks** above. The operations here address CI runs directly — needed when working from a bare branch, or when a failure diagnosis needs the actual logs.
+CI status for a _PR_ comes from **get-pr-checks** / **get-required-checks** above. The operations here address CI runs directly — needed when working from a bare branch, or when a failure diagnosis needs the actual logs.
 
 #### list-runs
+
 Branch (or head SHA) → recent workflow runs with id, workflow name, status, and conclusion.
+
 ```bash
 gh run list --branch {branch} --limit 20 --json databaseId,workflowName,name,status,conclusion,headSha,url,createdAt
 ```
 
 #### get-run
+
 Run id → status, conclusion, and per-job breakdown.
+
 ```bash
 gh run view {runId} --json status,conclusion,workflowName,headSha,url,jobs
 ```
 
 #### get-run-failed-logs
+
 Run id → the log output of failed steps only. This is the primary diagnosis input for CI failures.
+
 ```bash
 gh run view {runId} --log-failed
 ```
 
 #### rerun-failed
+
 Run id → re-execute only the failed jobs of that run. Use to disambiguate flaky failures before changing any code.
+
 ```bash
 gh run rerun {runId} --failed
 ```
 
 #### approve-pending-runs
+
 Head SHA → approve every workflow run on that commit that is waiting for maintainer approval (`conclusion` `action_required` — GitHub holds runs from first-time or outside contributors until a maintainer approves them). Prints the approved run ids. An empty result with exit status 0 means nothing was waiting. A listing or approval failure returns nonzero even when some approvals succeeded. Approving lets the contributor's workflow code run with this repository's CI, so callers approve only on a PR a human has authorized for automation (an `automerge` label, or the repository's `ci.approveHeldRunsOnReview` opt-in on a head `om-auto-review-pr` has just reviewed) and read the diff's workflow changes first.
 
 **Reviewed-SHA binding:** `sha-bound` — every approval names a run id GitHub created for `{headSha}`, and the listing re-checks each run's `head_sha`, so a push made after the caller's head check gets new runs that stay held. `om-auto-review-pr` releases automatically only through operations that declare `sha-bound`.
+
 ```bash
 (
   runs=$(gh api --paginate "repos/{owner}/{repo}/actions/runs?head_sha={headSha}&status=action_required&per_page=100" \
@@ -696,7 +793,9 @@ EOF
 ```
 
 #### watch-run
+
 Run id → block until the run completes, exiting non-zero on failure. Prefer this over sleep-polling; fall back to periodic **get-run** when watching is unavailable.
+
 ```bash
 gh run watch {runId} --exit-status
 ```
@@ -704,19 +803,25 @@ gh run watch {runId} --exit-status
 ### Labels
 
 #### list-labels
+
 → all label names defined in the repo. Paginated, so repositories with large taxonomies are not truncated the way a fixed `gh label list --limit` is.
+
 ```bash
 gh api --paginate repos/{owner}/{repo}/labels --jq '.[].name'
 ```
 
 #### create-label
+
 Name, color, description. Never delete, rename, or recolor existing labels.
+
 ```bash
 gh label create <name> --color <hex> --description "<description>"
 ```
 
 #### ensure-label-taxonomy
+
 Create every label from the config's taxonomy that does not exist yet (used by `om-setup-agent-pipeline`; skip ones that already exist per **list-labels**):
+
 ```bash
 gh label create review            --color 0366d6 --description "Ready for code review"
 gh label create changes-requested --color b60205 --description "Reviewer requested changes"

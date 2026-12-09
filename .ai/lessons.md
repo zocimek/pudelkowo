@@ -56,3 +56,5 @@ For a database outage rehearsal on a Docker-assigned host port, compare the publ
 After changing a database rehearsal or its negative controls, rerun it on the committed revision. Give the reviewer the SHA and the matching run output so they can check every refusal and the successful recovery.
 
 Before publishing a versioned API, run its compatibility gate against known next-phase response shapes. Exercise open problem codes and responses without a selected profile through the actual generated types.
+
+For shared-device Back QA, record trusted `pageshow.persisted` before claiming a BFCache restore. On macOS, full Chromium restored the saved document after removing Playwright's disabling flag, while the headless shell reloaded it. Restart the checkout-owned database between full synthetic-account suites because they share the normal mail rate limit.

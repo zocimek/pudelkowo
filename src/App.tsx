@@ -121,6 +121,7 @@ export default function App() {
   const feedback = profilePreferences?.feedback
   const saving =
     feedback?.status === 'pending' && feedback.operation.kind === 'save'
+  const exiting = accountState.status === 'exiting'
   const [appearance, setAppearance] = useState(readAppearance)
   const [sessionTheme, setSessionTheme] = useState(false)
   const previous = useRef(hash)
@@ -186,24 +187,32 @@ export default function App() {
           {sessionTheme && <p>{catalogs[locale].sessionTheme}</p>}
         </div>
       )}
-      {accountState.status === 'exiting' && (
-        <div className="grid gap-lab-subgroup">
-          <div role="status">
-            <p>
-              {accountState.exitMemoryOnly
-                ? accountCopy[locale].exitIncomplete
-                : accountCopy[locale].exitPending}
-            </p>
-            {accountState.exitMemoryOnly && (
+      <div className="grid gap-lab-subgroup">
+        <div
+          aria-live="polite"
+          aria-atomic="true"
+          role={exiting ? 'status' : undefined}
+        >
+          {exiting && (
+            <>
               <p>
-                {accountState.exitTrustedDevice === true
-                  ? accountCopy[locale].exitRestoreRiskTrusted
-                  : accountState.exitTrustedDevice === false
-                    ? accountCopy[locale].exitRestoreRiskUntrusted
-                    : accountCopy[locale].exitRestoreRisk}
+                {accountState.exitMemoryOnly
+                  ? accountCopy[locale].exitIncomplete
+                  : accountCopy[locale].exitPending}
               </p>
-            )}
-          </div>
+              {accountState.exitMemoryOnly && (
+                <p>
+                  {accountState.exitTrustedDevice === true
+                    ? accountCopy[locale].exitRestoreRiskTrusted
+                    : accountState.exitTrustedDevice === false
+                      ? accountCopy[locale].exitRestoreRiskUntrusted
+                      : accountCopy[locale].exitRestoreRisk}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+        {exiting && (
           <div>
             <Button
               label={accountCopy[locale].retry}
@@ -211,8 +220,8 @@ export default function App() {
               onClick={() => void account.revalidate()}
             />
           </div>
-        </div>
-      )}
+        )}
+      </div>
       {inAccess &&
         (individualAccessEnabled ? (
           <AccessScreen

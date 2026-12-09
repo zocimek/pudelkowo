@@ -315,6 +315,11 @@ it('allows a session without an active profile to exit and reports a failed revo
   fireEvent(window, new Event('focus'))
   await screen.findByText('No learner profile is available in this session.')
   expect(screen.queryByRole('heading', { name: 'Account security' })).toBeNull()
+  const liveRegion = screen
+    .getByRole('main')
+    .querySelector('[aria-live="polite"][aria-atomic="true"]')
+  expect(liveRegion?.textContent).toBe('')
+  expect(screen.queryByRole('status')).toBeNull()
   fetch.mockRejectedValueOnce(new Error('offline'))
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
   fireEvent.click(
@@ -322,7 +327,8 @@ it('allows a session without an active profile to exit and reports a failed revo
       .getByRole('alertdialog')
       .querySelector('[data-variant=destructive]')!,
   )
-  await screen.findByText(
+  expect(await screen.findByRole('status')).toBe(liveRegion)
+  expect(liveRegion?.textContent).toBe(
     'Sign-out is pending. You can continue as a guest while this device finishes signing out.',
   )
   fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
@@ -331,6 +337,9 @@ it('allows a session without an active profile to exit and reports a failed revo
   await waitFor(() =>
     expect(screen.queryByText(/Sign-out is pending/)).toBeNull(),
   )
+  expect(liveRegion?.isConnected).toBe(true)
+  expect(liveRegion?.textContent).toBe('')
+  expect(screen.queryByRole('status')).toBeNull()
   fireEvent.keyDown(screen.getByRole('button', { name: 'Take one step' }), {
     repeat: true,
   })

@@ -27,6 +27,18 @@ type Feedback = {
 export type PreferenceView = {
   locale?: Locale
   feedback?: Feedback
+  accessDenied?: true
+}
+
+function sameCredentials(
+  previous: PreferenceCredentials | null,
+  next: PreferenceCredentials,
+) {
+  return (
+    previous?.sessionInstanceId === next.sessionInstanceId &&
+    previous.contextVersion === next.contextVersion &&
+    previous.csrfToken === next.csrfToken
+  )
 }
 
 export function createPreferenceStore(
@@ -37,6 +49,8 @@ export function createPreferenceStore(
   let active: ActivePreferenceContext | null = null
   let view: PreferenceView | null = null
   let denied: PreferenceCredentials | null = null
+  let failedSave: { binding: ActivePreferenceContext; operation: Save } | null =
+    null
   let pending: { controller: AbortController; operation: Operation } | null =
     null
 
@@ -64,7 +78,9 @@ export function createPreferenceStore(
       return
 
     cancel()
-    const { credentials, signal } = active
+    const binding = active
+    const { credentials, signal } = binding
+    if (operation.kind === 'save') failedSave = null
     const controller = new AbortController()
     pending = { controller, operation }
     const options = {
@@ -81,48 +97,72 @@ export function createPreferenceStore(
     if (options.signal.aborted) return
     pending = null
     if (!result.ok && result.reason === 'denied') {
-      denied = credentials
-      publish(null)
-      source.rediscoverPreferences()
+      failedSave = null
+      if (sameCredentials(denied, credentials)) {
+        publish({ accessDenied: true })
+      } else {
+        denied = credentials
+        publish(null)
+        source.rediscoverPreferences()
+      }
       return
     }
     // A read may preserve feedback from an earlier confirmed save.
     const current = view!
     if (result.ok) {
+      denied = null
+      if (failedSave && failedSave.operation.locale === result.locale)
+        failedSave = null
       publish({
-        ...current,
         locale: result.locale,
-        feedback: visible
-          ? { status: 'success', operation }
-          : result.locale === current.locale
-            ? current.feedback
-            : undefined,
+        feedback: failedSave
+          ? { status: 'failed', operation: failedSave.operation }
+          : visible
+            ? { status: 'success', operation }
+            : result.locale === current.locale
+              ? current.feedback
+              : undefined,
       })
     } else {
+      if (operation.kind === 'save') failedSave = { binding, operation }
       publish({ ...current, feedback: { status: 'failed', operation } })
     }
   }
 
   function sync() {
     const next = source.preferenceContext()
-    if (active?.signal !== next?.signal) {
+    if (
+      failedSave &&
+      (failedSave.binding.signal.aborted ||
+        (next &&
+          (failedSave.binding.signal !== next.signal ||
+            !sameCredentials(
+              failedSave.binding.credentials,
+              next.credentials,
+            ))))
+    )
+      failedSave = null
+    if (
+      active?.signal !== next?.signal ||
+      (next && !sameCredentials(active!.credentials, next.credentials))
+    ) {
       cancel()
       active = next
-      publish(next && !wasDenied(next.credentials) ? {} : null)
-      void request({ kind: 'read' }, false, false)
+      if (next && sameCredentials(denied, next.credentials)) {
+        publish({ accessDenied: true })
+      } else {
+        publish(next ? {} : null)
+        void request({ kind: 'read' }, false, false)
+      }
     } else if (next && active!.credentials !== next.credentials) {
       active = next
-      if (!pending && view?.feedback?.status !== 'failed')
+      if (
+        !pending &&
+        !view?.accessDenied &&
+        view?.feedback?.status !== 'failed'
+      )
         void request({ kind: 'read' }, false, false)
     }
-  }
-
-  function wasDenied(credentials: PreferenceCredentials) {
-    return (
-      denied?.sessionInstanceId === credentials.sessionInstanceId &&
-      denied.contextVersion === credentials.contextVersion &&
-      denied.csrfToken === credentials.csrfToken
-    )
   }
 
   return {
@@ -133,6 +173,8 @@ export function createPreferenceStore(
         unsubscribe()
         cancel()
         active = null
+        failedSave = null
+        denied = null
         publish(null)
       }
     },
@@ -144,10 +186,11 @@ export function createPreferenceStore(
     },
     getSnapshot: () => view,
     open(interactive: boolean) {
-      if (view?.feedback?.status === 'failed') return
+      if (view?.accessDenied || view?.feedback?.status === 'failed') return
       void request({ kind: 'read' }, interactive, true)
     },
     save(locale: Locale, interactive: boolean) {
+      if (view?.accessDenied) return
       const feedback = view?.feedback
       if (
         feedback?.status === 'failed' &&
@@ -163,6 +206,8 @@ export function createPreferenceStore(
       const feedback = view?.feedback
       if (feedback?.status === 'failed')
         void request(feedback.operation, false, true)
+      else if (view?.accessDenied && !pending)
+        void request({ kind: 'read' }, false, true)
     },
   }
 }

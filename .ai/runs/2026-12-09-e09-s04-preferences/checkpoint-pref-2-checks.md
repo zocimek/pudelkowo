@@ -11,3 +11,11 @@ Remaining: real browser-to-database QA in t29 / PREF-3. `npm run check:db` stopp
 2026-12-09. Withhold the preference binding while the shell checks the session. Guest language choices remain available. Once the binding returns, a passive read starts from guest language and ignores results from the retired binding. The regression reproduces the blocked guest choice on `9abb512` and checks failed reads, late reads and passive recovery.
 
 `npm run check` passed with 436 unit tests at 100% in all four coverage measures and 11 integration tests. `npm run build` passed. The individual and family browser cases hold discovery and preference responses independently. Run both against the integrated session concealment change from t2g.
+
+## PR #67 final-review corrections
+
+2026-12-09. Reproduced the language flash from an ordinary shell link on `374e543` in Chromium, Firefox and WebKit. New fragment entries retain the profile language and save state. Back, Forward, focus and persisted resume conceal the prior preference for passive revalidation.
+
+Restore a failed save only after a successful read in the same live binding confirms that the edit is still unsaved. Same-context denial shows localized recovery and leaves guest language usable. The [capability Delta](../../specs/capabilities/account-sessions-and-profile-isolation.md#requirement-isolate-active-profile-language) records all three dispositions.
+
+The production build, 472 unit tests at 100% per-file coverage on all four measures, 11 integration tests and 78 static E2E cases passed. The browser cases exercise real fragment navigation and Back and Forward. Pagehide and persisted pageshow are dispatched lifecycle checks. Independent re-review and owner QA remain open.

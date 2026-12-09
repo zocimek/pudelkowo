@@ -210,11 +210,20 @@ it('drops an activity response after a context transition', async () => {
   expect(account.getState().status).toBe('active')
 })
 
-it('discovery and navigation revalidate passively and conceal on BFCache restore', async () => {
+it('distinguishes fragment visits from traversal and revalidates passively on resume', async () => {
   fetch.mockImplementation(async () => Response.json(own))
+  history.replaceState({ otherState: 'preserved' }, '')
   const account = started()
   await settle()
-  window.dispatchEvent(new Event('popstate'))
+  const initialEntry = history.state
+  expect(initialEntry).toMatchObject({ otherState: 'preserved' })
+  history.pushState(null, '', '#/exercises')
+  window.dispatchEvent(new PopStateEvent('popstate'))
+  expect(account.getState().status).toBe('active')
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(history.state).not.toBeNull()
+  history.replaceState(initialEntry, '', '#/home')
+  window.dispatchEvent(new PopStateEvent('popstate', { state: initialEntry }))
   expect(account.getState().status).toBe('checking')
   await settle()
   Channel.current.receive('changed')
@@ -224,20 +233,47 @@ it('discovery and navigation revalidate passively and conceal on BFCache restore
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValueOnce('hidden')
   window.dispatchEvent(new Event('focus'))
   expect(fetch).toHaveBeenCalledTimes(4)
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false)
+  fetch.mockRejectedValueOnce(new Error('offline'))
+  window.dispatchEvent(new Event('focus'))
+  expect(account.getState().status).toBe('checking')
+  await settle()
+  expect(account.getState().status).toBe('unavailable')
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false)
+  window.dispatchEvent(new Event('focus'))
+  expect(fetch).toHaveBeenCalledTimes(5)
+  window.dispatchEvent(new Event('online'))
+  await settle()
+  expect(fetch).toHaveBeenCalledTimes(6)
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValueOnce('hidden')
   await vi.advanceTimersByTimeAsync(60_000)
-  expect(fetch).toHaveBeenCalledTimes(4)
+  expect(fetch).toHaveBeenCalledTimes(6)
   await vi.advanceTimersByTimeAsync(60_000)
-  expect(fetch).toHaveBeenCalledTimes(5)
+  expect(fetch).toHaveBeenCalledTimes(7)
   window.dispatchEvent(new PageTransitionEvent('pagehide'))
   expect(account.getState()).toMatchObject({ status: 'checking', proof: null })
   await account.revalidate()
   window.dispatchEvent(new PageTransitionEvent('pageshow'))
-  expect(fetch).toHaveBeenCalledTimes(5)
+  expect(fetch).toHaveBeenCalledTimes(7)
   dispatch('pageshow', { persisted: true })
   await settle()
-  expect(fetch).toHaveBeenCalledTimes(6)
+  expect(fetch).toHaveBeenCalledTimes(8)
   expect(account.getState().status).toBe('active')
+})
+
+it('revalidates history when the browser refuses to mark a fragment entry', async () => {
+  fetch.mockImplementation(async () => Response.json(own))
+  const account = started()
+  await settle()
+  vi.spyOn(history, 'replaceState').mockImplementationOnce(() => {
+    throw new DOMException('Rate limit', 'SecurityError')
+  })
+  window.dispatchEvent(new PopStateEvent('popstate'))
+  expect(account.getState().status).toBe('checking')
+  await settle()
+  window.dispatchEvent(new PopStateEvent('popstate'))
+  expect(account.getState().status).toBe('checking')
+  expect(fetch).toHaveBeenCalledTimes(3)
 })
 
 it('does not apply login from a concealed document', async () => {
@@ -450,7 +486,7 @@ it('handles ignored messages, storage races and replaced cookie logout conflict'
   const delayed = deferred<Response>()
   fetch.mockReturnValueOnce(delayed.promise)
   const account = started()
-  window.dispatchEvent(new Event('popstate'))
+  window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
   expect(fetch).toHaveBeenCalledTimes(1)
   Channel.current.receive({ exit: 'bogus' })
   dispatch('storage', { key: 'other', newValue: id })
@@ -934,7 +970,11 @@ it.each(['focus', 'visibilitychange', 'popstate'])(
     const reply = deferred<Response>()
     fetch.mockReturnValueOnce(reply.promise)
     const target = event === 'visibilitychange' ? document : window
-    target.dispatchEvent(new Event(event))
+    target.dispatchEvent(
+      event === 'popstate'
+        ? new PopStateEvent(event, { state: history.state })
+        : new Event(event),
+    )
     expect(account.getState().status).toBe('checking')
     await account.activity(trustedInput)
     reply.resolve(
@@ -1050,7 +1090,9 @@ it.each(['exit', 'changed'])(
     fetch
       .mockResolvedValueOnce(Response.json(unselected))
       .mockReturnValueOnce(listing.promise)
-    dispatch('popstate')
+    window.dispatchEvent(
+      new PopStateEvent('popstate', { state: history.state }),
+    )
     await settle()
     expect(account.getState().status).toBe('checking')
     if (retirement === 'exit') {
@@ -1283,13 +1325,13 @@ it('never restores a stale selection response after another tab changes the sess
   })
 })
 
-it('binds account security to a rediscovered empty family context, then revokes with the password again', async () => {
+it('binds family security despite clock skew and honors server proof denial', async () => {
   const account = await startFamily(learner)
   fetch.mockResolvedValueOnce(response(401, 'invalid_credentials'))
   expect(await account.confirm(password)).toBe('credentials')
   expect(account.getState().family?.profile).toEqual(orbit)
   fetch
-    .mockResolvedValueOnce(Response.json(makeProof(300_000)))
+    .mockResolvedValueOnce(Response.json(makeProof(-600_000)))
     .mockResolvedValueOnce(
       Response.json({ ...unselected, contextVersion: '3' }),
     )
@@ -1313,6 +1355,9 @@ it('binds account security to a rediscovered empty family context, then revokes 
   expect(req.headers.get('x-management-proof')).toBe('fixture-security')
   expect(req.headers.get('x-context-version')).toBe('3')
   expect(await req.json()).toEqual({ currentPassword: password })
+  fetch.mockResolvedValueOnce(response(403, 'proof_required'))
+  expect(await account.revoke(password)).toBe('proof')
+  expect(account.getState().proof).toBeNull()
   account.dismissSecurity()
   expect(await account.revoke(password)).toBe('proof')
 })

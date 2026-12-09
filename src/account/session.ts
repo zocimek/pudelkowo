@@ -22,7 +22,7 @@ const exitValue = 'pending'
 const probeKey = exitKey + '-probe'
 const channelName = 'pudelkowo-access'
 const activityInterval = 5 * 60_000
-const pickerLifetime = 5 * 60_000
+const proofLifetime = 5 * 60_000
 const discoveryInterval = 60_000
 
 type Status = 'checking' | 'guest' | 'active' | 'unavailable' | 'exiting'
@@ -422,6 +422,15 @@ export function createSession(familyEnabled = false) {
   function start() {
     hidden = false
     channel = openChannel()
+    function markHistoryEntry() {
+      try {
+        history.replaceState({ ...history.state, pudelkowoVisited: true }, '')
+        return true
+      } catch {
+        return false
+      }
+    }
+    let tracksHistory = markHistoryEntry()
     function onMessage(event: MessageEvent) {
       const id: unknown = event.data?.exit
       const exited: unknown = event.data?.exited
@@ -465,10 +474,17 @@ export function createSession(familyEnabled = false) {
       }
     }
     function onFocus() {
-      if (document.visibilityState === 'visible') resume()
+      if (document.visibilityState !== 'visible') return
+      if (session || pending.size || navigator.onLine) resume()
     }
-    function onHistory() {
-      if (session) onFocus()
+    function onHistory(event: PopStateEvent) {
+      // New fragment entries have no state. Back and Forward restore the
+      // marker recorded when this document first visited the entry.
+      if (tracksHistory && !event.state?.pudelkowoVisited) {
+        tracksHistory = markHistoryEntry()
+        if (tracksHistory) return
+      }
+      if (session) flushSync(() => void revalidate(true))
     }
     channel?.addEventListener('message', onMessage)
     window.addEventListener('storage', onStorage)
@@ -558,7 +574,7 @@ export function createSession(familyEnabled = false) {
       clearPicker('proof')
       // Selection may have succeeded before its response was interrupted.
       void revalidate(state.status === 'checking')
-    }, pickerLifetime)
+    }, proofLifetime)
     update({
       family: {
         ...state.family!,
@@ -775,6 +791,7 @@ export function createSession(familyEnabled = false) {
         }
         return result.reason
       }
+      const receivedAt = performance.now()
       if (own.family) {
         clearPicker()
         announceChange()
@@ -792,11 +809,13 @@ export function createSession(familyEnabled = false) {
         }
         publishSession(familyBinding(found.value))
       }
-      const remaining = Date.parse(result.value.expiresAt) - Date.now()
+      const remaining = own.family
+        ? proofLifetime - (performance.now() - receivedAt)
+        : Date.parse(result.value.expiresAt) - Date.now()
       if (remaining <= 0) return 'proof'
       clearProof()
       update({ proof: result.value })
-      proofTimer = setTimeout(clearProof, Math.min(remaining, activityInterval))
+      proofTimer = setTimeout(clearProof, Math.min(remaining, proofLifetime))
       return 'success'
     },
     async revoke(password: string) {

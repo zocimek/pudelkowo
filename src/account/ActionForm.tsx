@@ -27,6 +27,7 @@ export function ActionForm({
   failure = t.failure,
   disabled,
   noValidate,
+  concealed,
   children,
 }: {
   label: string
@@ -35,6 +36,7 @@ export function ActionForm({
   success?: string
   disabled?: boolean
   noValidate?: boolean
+  concealed?: boolean
   failure?: Partial<Record<FamilyFailure, string>>
   children: ReactNode
 }) {
@@ -59,6 +61,7 @@ export function ActionForm({
     setResult(outcome)
   }
 
+  if (concealed) return null
   return (
     <form
       className="grid gap-lab-subgroup"
@@ -85,6 +88,7 @@ export function PasswordForm({
   action,
   success,
   failure,
+  concealed,
 }: {
   focus?: boolean
   t: Copy
@@ -92,10 +96,16 @@ export function PasswordForm({
   action: (password: string) => Promise<Outcome>
   success?: string
   failure?: Partial<Record<FamilyFailure, string>>
+  concealed?: boolean
 }) {
   const [password, setPassword] = useState('')
   const [invalid, setInvalid] = useState(false)
+  const [wasConcealed, setWasConcealed] = useState(concealed)
   const field = useRef<HTMLDivElement>(null)
+  if (wasConcealed !== concealed) {
+    setWasConcealed(concealed)
+    if (concealed) setPassword('')
+  }
   useEffect(() => {
     if (focus) field.current!.querySelector('input')!.focus()
   }, [focus])
@@ -113,6 +123,7 @@ export function PasswordForm({
       }}
       success={success}
       failure={failure}
+      concealed={concealed}
     >
       <div ref={field}>
         <TextField

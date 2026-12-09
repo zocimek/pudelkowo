@@ -22,6 +22,7 @@ async function fixture(
   context: BrowserContext,
   orbitLocale?: Locale,
   kind: 'individual' | 'family' = 'family',
+  guestLocale: Locale = 'pl',
 ) {
   const values = new Map([
     [orbit.profileId, orbitLocale],
@@ -31,11 +32,13 @@ async function fixture(
   let version = 1
   let signedIn = true
   let picker = false
-  let nextSave: 'fail' | 'delay-commit' | 'delay-ack' | undefined
+  let nextSave: 'fail' | 'delay-fail' | 'delay-commit' | 'delay-ack' | undefined
   let delayed: ReturnType<typeof delay> | undefined
   let logout: ReturnType<typeof delay> | undefined
   let nextDiscovery: ReturnType<typeof delay> | undefined
-  let nextRead: ReturnType<typeof delay> | undefined
+  let nextRead: { hold: ReturnType<typeof delay>; fail: boolean } | undefined
+  let preferenceDenied = false
+  let discoveries = 0
   const activities: Array<[string, string | undefined]> = []
   const decisions: string[] = []
   const versionHeader = () => String(version)
@@ -49,9 +52,9 @@ async function fixture(
     activeProfile: active,
   })
 
-  await context.addInitScript(() => {
-    localStorage.setItem('pudelkowo-language', 'pl')
-  })
+  await context.addInitScript((locale) => {
+    localStorage.setItem('pudelkowo-language', locale)
+  }, guestLocale)
   await context.route(/\/api\/v1\/(?:family-)?access\//, async (route) => {
     const req = route.request()
     const { pathname, search, origin } = new URL(req.url())
@@ -71,6 +74,7 @@ async function fixture(
       expect(headers['learner-activity']).toBeUndefined()
       if (!signedIn || family !== (kind === 'family'))
         return problem(401, 'session_required')
+      discoveries++
       const hold = nextDiscovery
       nextDiscovery = undefined
       hold?.started.resolve()
@@ -112,17 +116,20 @@ async function fixture(
         }
         if (!active || !signedIn) return await problem(401, 'session_required')
         expect(headers['x-csrf-token']).toBe(csrf())
+        if (preferenceDenied) return await problem(403, 'csrf_rejected')
         if (method === 'GET') {
           const heldRead = nextRead
           nextRead = undefined
           if (heldRead) {
-            heldRead.started.resolve()
-            await heldRead.release.promise
-            return await problem(503, 'synthetic_future_problem')
+            heldRead.hold.started.resolve()
+            await heldRead.hold.release.promise
+            if (heldRead.fail)
+              return await problem(503, 'synthetic_future_problem')
           }
           return await respond(200, { locale: values.get(active.profileId) })
         }
-        if (mode === 'fail')
+        if (mode === 'delay-fail') await hold!.release.promise
+        if (mode === 'fail' || mode === 'delay-fail')
           return await problem(503, 'synthetic_future_problem')
 
         const { locale } = req.postDataJSON() as { locale: Locale }
@@ -176,18 +183,26 @@ async function fixture(
       logout = delay()
       return logout
     },
+    discoveries: () => discoveries,
+    denyPreferences: () => {
+      preferenceDenied = true
+    },
+    allowPreferences: () => {
+      preferenceDenied = false
+    },
     delayNextDiscovery() {
       nextDiscovery = delay()
       return nextDiscovery
     },
-    delayNextFailedRead() {
-      nextRead = delay()
-      return nextRead
+    delayNextRead(fail = false) {
+      const hold = delay()
+      nextRead = { hold, fail }
+      return hold
     },
     failNextSave: () => {
       nextSave = 'fail'
     },
-    delayNextSave(mode: 'delay-commit' | 'delay-ack') {
+    delayNextSave(mode: 'delay-fail' | 'delay-commit' | 'delay-ack') {
       nextSave = mode
       delayed = delay()
       return delayed
@@ -221,7 +236,7 @@ for (const kind of ['individual', 'family'] as const) {
       .filter({ hasText: /^(Profile language|Język profilu)$/ })
     await expect(profileSettings).toBeVisible()
     const discovery = api.delayNextDiscovery()
-    const read = api.delayNextFailedRead()
+    const read = api.delayNextRead(true)
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     try {
       await discovery.started.promise
@@ -259,6 +274,155 @@ for (const kind of ['individual', 'family'] as const) {
     }
   })
 }
+
+test('preserves profile language and save state on fragment navigation, then conceals them on Back and Forward', async ({
+  context,
+  page,
+}) => {
+  const api = await fixture(context, 'pl', 'family', 'en')
+  await page.goto(nestedApp + '#/access')
+  await expect(language(page)).toHaveAttribute('lang', 'pl')
+  const save = api.delayNextSave('delay-fail')
+  const back = api.delayNextDiscovery()
+  const read = api.delayNextRead()
+  const failed = page.getByText('Nie udało się zapisać języka profilu.')
+  const pending = page.getByText('Zapisywanie języka profilu…')
+  try {
+    await headerChoice(page, 'EN').click()
+    await save.started.promise
+    await expect(pending).toBeVisible()
+    await page.locator('header a[href="#/exercises"]').first().click()
+    await expect(page).toHaveURL(/#\/exercises$/)
+    await expect(language(page)).toHaveAttribute('lang', 'pl')
+    await expect(pending).toBeVisible()
+    save.release.resolve()
+    await expect(failed).toBeVisible()
+
+    await page.evaluate(() => {
+      location.hash = '#/playground'
+    })
+    await expect(page).toHaveURL(/#\/playground$/)
+    await expect(failed).toBeVisible()
+    await expect(language(page)).toHaveAttribute('lang', 'pl')
+    expect(api.discoveries()).toBe(1)
+
+    await page.goBack()
+    await expect(page).toHaveURL(/#\/exercises$/)
+    await back.started.promise
+    await expect(language(page)).toHaveAttribute('lang', 'en')
+    await expect(failed).toHaveCount(0)
+    back.release.resolve()
+    await read.started.promise
+    await expect(language(page)).toHaveAttribute('lang', 'en')
+    await expect(failed).toHaveCount(0)
+    read.release.resolve()
+    await expect(failed).toBeVisible()
+    await expect(language(page)).toHaveAttribute('lang', 'pl')
+
+    const forward = api.delayNextDiscovery()
+    try {
+      await page.goForward()
+      await expect(page).toHaveURL(/#\/playground$/)
+      await forward.started.promise
+      await expect(language(page)).toHaveAttribute('lang', 'en')
+      await expect(failed).toHaveCount(0)
+    } finally {
+      forward.release.resolve()
+    }
+    await expect(failed).toBeVisible()
+    await page.getByRole('button', { name: 'Spróbuj ponownie' }).press('Enter')
+    await expect(page.getByText('Profile language saved.')).toBeVisible()
+    expect(api.activities.filter(([method]) => method === 'POST')).toEqual([
+      ['POST', 'interactive'],
+      ['POST', undefined],
+    ])
+    expect(api.discoveries()).toBe(3)
+  } finally {
+    save.release.resolve()
+    back.release.resolve()
+    read.release.resolve()
+  }
+})
+
+test('shows a persistent denial, leaves guest language usable and retries passively', async ({
+  context,
+  page,
+}) => {
+  const api = await fixture(context, 'pl', 'individual', 'en')
+  api.denyPreferences()
+  await page.goto(nestedApp + '#/access')
+  const error = page.getByRole('alert')
+  await expect(error).toHaveText('Profile language is unavailable.')
+  expect(api.discoveries()).toBe(2)
+  await expect(page.getByText('Profile language', { exact: true })).toHaveCount(
+    0,
+  )
+  await headerChoice(page, 'PL').click()
+  await expect(error).toHaveText('Język profilu jest niedostępny.')
+  expect(
+    await page.evaluate(() => localStorage.getItem('pudelkowo-language')),
+  ).toBe('pl')
+  await page.getByRole('button', { name: 'Spróbuj ponownie' }).click()
+  await expect(error).toBeVisible()
+  expect(api.discoveries()).toBe(2)
+  api.allowPreferences()
+  await page.getByRole('button', { name: 'Spróbuj ponownie' }).click()
+  await expect(page.getByText('Wczytano język profilu.')).toBeVisible()
+  expect(api.activities).toEqual([
+    ['GET', undefined],
+    ['GET', undefined],
+    ['GET', undefined],
+  ])
+})
+
+test('conceals the retired binding synchronously and waits for discovery and a read on resume', async ({
+  context,
+  page,
+}) => {
+  const api = await fixture(context, 'pl', 'family', 'en')
+  await page.goto(nestedApp + '#/access')
+  await expect(language(page)).toHaveAttribute('lang', 'pl')
+  api.failNextSave()
+  await headerChoice(page, 'EN').click()
+  const failed = page.getByText('Nie udało się zapisać języka profilu.')
+  await expect(failed).toBeVisible()
+
+  const concealed = await page.evaluate(() => {
+    window.dispatchEvent(
+      new PageTransitionEvent('pagehide', { persisted: true }),
+    )
+    return {
+      locale: document.documentElement.lang,
+      profileVisible: document.body.textContent?.includes('Synthetic Orbit'),
+    }
+  })
+  expect(concealed).toEqual({ locale: 'en', profileVisible: false })
+  await expect(failed).toHaveCount(0)
+
+  const discovery = api.delayNextDiscovery()
+  const read = api.delayNextRead()
+  try {
+    await page.evaluate(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent('pageshow', { persisted: true }),
+      )
+    })
+    await discovery.started.promise
+    await expect(activeLearner(page, orbit.alias)).toHaveCount(0)
+    await expect(language(page)).toHaveAttribute('lang', 'en')
+    discovery.release.resolve()
+    await read.started.promise
+    await expect(language(page)).toHaveAttribute('lang', 'en')
+    await expect(failed).toHaveCount(0)
+    read.release.resolve()
+    await expect(language(page)).toHaveAttribute('lang', 'pl')
+    await expect(activeLearner(page, orbit.alias)).toBeVisible()
+    await expect(failed).toHaveCount(0)
+  } finally {
+    discovery.release.resolve()
+    read.release.resolve()
+  }
+})
 
 async function switchLearner(page: Page, locale: Locale, alias: string) {
   const [change, current, open] =

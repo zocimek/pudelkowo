@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/base/Button'
 import { Confirmation } from '../components/base/Confirmation'
 import { Select } from '../components/base/Select'
@@ -111,9 +111,17 @@ export function FamilyPanel({
     panel.current?.querySelector(
       'input[type=password]',
     ) as HTMLInputElement | null
+  useEffect(() => {
+    if (elevated) passwordInput()?.focus()
+  }, [elevated])
 
   return (
-    <div ref={panel} className="grid gap-learning" hidden={concealed}>
+    <div
+      ref={panel}
+      className="grid gap-learning"
+      hidden={concealed}
+      data-family-controls=""
+    >
       {!concealed && view.notice && (
         <p role="alert">{t.failure[view.notice]}</p>
       )}
@@ -122,39 +130,46 @@ export function FamilyPanel({
           <a href={guestHref}>{t.resume}</a>
         </div>
       )}
-      {concealed ? null : elevated ? (
+      {elevated ? (
         <>
-          <p>{common.revokeHint}</p>
+          {!concealed && <p>{common.revokeHint}</p>}
           <PasswordForm
-            focus
             key="revoke"
             t={common}
             label={common.revoke}
             action={account.revoke}
             success={common.revoked}
             failure={t.failure}
+            concealed={concealed}
           />
-          <div>
-            <Button
-              label={t.back}
-              variant="secondary"
-              onClick={() => {
-                setPrompt(null)
-                account.dismissSecurity()
-              }}
-            />
-          </div>
+          {!concealed && (
+            <div>
+              <Button
+                label={t.back}
+                variant="secondary"
+                onClick={() => {
+                  setPrompt(null)
+                  account.dismissSecurity()
+                }}
+              />
+            </div>
+          )}
         </>
       ) : prompt === 'security' ? (
         <>
-          <h2>{common.security}</h2>
-          <p>{t.securityDescription}</p>
+          {!concealed && (
+            <>
+              <h2>{common.security}</h2>
+              <p>{t.securityDescription}</p>
+            </>
+          )}
           <PasswordForm
             key="security"
             label={common.confirm}
             t={common}
             failure={t.failure}
             action={account.confirm}
+            concealed={concealed}
           />
         </>
       ) : view.profile ? (
@@ -166,8 +181,9 @@ export function FamilyPanel({
               t={common}
               failure={t.failure}
               action={account.confirmPicker}
+              concealed={concealed}
             />
-          ) : (
+          ) : !concealed ? (
             <div>
               <Confirmation
                 title={t.switchQuestion}
@@ -178,19 +194,20 @@ export function FamilyPanel({
                 focusAfterConfirm={passwordInput}
               />
             </div>
-          )}
+          ) : null}
         </>
       ) : view.loading ? (
-        <p role="status">{t.loading}</p>
+        !concealed && <p role="status">{t.loading}</p>
       ) : !view.profiles ? (
         <>
-          <p>{t.locked}</p>
+          {!concealed && <p>{t.locked}</p>}
           <PasswordForm
             key="open"
             label={t.openPicker}
             t={common}
             failure={t.failure}
             action={account.confirmPicker}
+            concealed={concealed}
           />
         </>
       ) : null}

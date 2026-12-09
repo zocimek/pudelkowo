@@ -97,6 +97,7 @@ The shell SHALL conceal the individual account on confirmed exit and keep guest 
 ### Scenario: Pending exit with or without browser storage
 
 - WHEN the network is unavailable, THEN the shell retains pending intent by public session instance ID, checks it before discovering private state after reload, and blocks sign-in until the matching exit is confirmed. Open tabs receive exit notices. The shell retries on reconnect and every 60 seconds while the document runs online, with at most one logout request in flight per session instance per tab.
+- WHEN a logout request receives no response within 30 seconds, THEN the client aborts the request and ignores its late result. The intent stays pending and can retry on reconnect, on the next eligible 60-second tick, or when the learner selects **Try again**.
 - WHEN writing the marker fails, THEN the current document retains the intent in memory and allows guest use while revocation is pending. The warning explains that reopening can restore access. A remembered session uses the longer configured lifetime, a shared session expires after 30 minutes of inactivity or 8 hours from sign-in, whichever comes first, and an unknown mode shows a general warning.
 
 ### Scenario: Late acknowledgement and replacement session
@@ -111,4 +112,4 @@ The shell SHALL conceal the individual account on confirmed exit and keep guest 
 
 ## Verification
 
-Run the [shared-device browser suite](../../../tests/qa/shared-device-exit.spec.ts) with its [Playwright configuration](../../../tests/qa/shared-device-exit.config.ts) against the checkout-owned account service. It verifies the delayed acknowledgement in the live shell and sends an explicit server request to check the 409 and cookie contract. [Session unit tests](../../../src/account/session.test.ts) exercise the shell's 409 handling. The [EXIT-2 handoff](../../runs/2026-12-09-e09-s07/HANDOFF.md#exit-2-browser-qa) records the genuine Chromium BFCache restores and the fresh-document Back results.
+Run the [shared-device browser suite](../../../tests/qa/shared-device-exit.spec.ts) with its [Playwright configuration](../../../tests/qa/shared-device-exit.config.ts) against the checkout-owned account service. It verifies the delayed acknowledgement in the live shell and sends an explicit server request to check the 409 and cookie contract. [Session unit tests](../../../src/account/session.test.ts) exercise the shell's 409 handling and the timeout boundary, ignored late reply and subsequent retry. The [exact-head QA handoff](../../runs/2026-12-09-e09-s07/HANDOFF.md#logout-timeout-and-exact-head-qa) records the live results and distinguishes genuine Chromium BFCache restoration from fresh-document Back.

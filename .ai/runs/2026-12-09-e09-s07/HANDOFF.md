@@ -40,4 +40,14 @@ Next — integrate the separate EXIT-2 browser evidence and delivered Delta, the
 
 QA head: `2d646b1ce23cc27f88279809fd06b47078246c139e9d0d098bc991331de66a4d`. The build, `npm run check` (339 unit and 11 integration tests, 100% measured coverage), and all 15 live EXIT-2 cases passed. The browser observed B surviving A's delayed 204. The 409 check used a direct server-level request with B's cookie and A's instance ID.
 Full Chromium recorded trusted persisted `pageshow` both with a live session and after a server revocation without a tab notice. Peer UI logout evicted the cached document in Chromium (`broadcastchannel-message`). Firefox and WebKit verified synchronous concealment and safe Back through a fresh document, with `persisted: false`.
-All six focused storage-denial cases passed against the reconciled application in an isolated HTTPS and PostgreSQL account run. Chromium, Firefox and WebKit verified the exact English warning for both sign-in modes in the originating and peer tabs. F4, the timeout for a stalled logout request, stays with t20.
+All six focused storage-denial cases passed against the reconciled application in an isolated HTTPS and PostgreSQL account run. Chromium, Firefox and WebKit verified the exact English warning for both sign-in modes in the originating and peer tabs.
+
+## Logout timeout and exact-head QA
+
+2026-12-09 — `2880c3a85fc4ccf9215631d03b468eeb8764216ea790b5560992d53c09a2e3b8` aborts an unanswered logout after 30 seconds. The client ignores that attempt's late result and retains the intent for the next eligible retry. The [session unit test](../../../src/account/session.test.ts) checks the timeout boundary, absence of a false completion notice, and retry on the next 60-second tick. `npm run check` passed with 340 unit and 11 integration tests and 100% measured coverage. The build and 42 standalone E2E cases passed. The earlier live runs at `f104ef2` and `2d646b1` predate the timeout.
+
+QA head: `2880c3a85fc4ccf9215631d03b468eeb8764216ea790b5560992d53c09a2e3b8`. t20 verified all 15 shared-device exit and 3 individual-access live cases on separate checkout-owned HTTPS and PostgreSQL 18.7 runs (`bfbe83bd62fa2d455e048adf57c3f535` and `fefb8e4571365147c12ddce5915d349b`). Both disposable stacks were torn down. In every engine, the delayed browser 204 reached the page and B remained usable. The direct stale A request returned 409 without a cookie update and also preserved B.
+
+All three engines concealed private controls before revalidation. Full Chromium 159 restored the live and server-revoked documents from BFCache. Peer UI logout evicted the cached document with `broadcastchannel-message`. Firefox 159 and WebKit 27.2 loaded fresh documents in all three actual Back scenarios.
+
+Claude Opus 5.5 (`claude-opus-5-5`) approved `2880c3a` after reviewing Delta blob `44b3550ff0949736a659e7a94b3521a3034cf7c04b33c63c303a1ede95a4d8f0`. This handoff and the Delta record the timeout corrections requested in F1 and F3. The exact-head live run supplies the evidence requested in F2. Merge remains subject to owner approval.

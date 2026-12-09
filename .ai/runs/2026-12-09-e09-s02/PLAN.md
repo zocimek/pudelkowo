@@ -9,11 +9,11 @@ The owner approved all four phases of the Accounts, Profiles & Application Shell
 
 | Phase | Step | Acceptance | Status |
 | --- | --- | --- | --- |
-| 1 | ACC-1 | Optional account entry and return to original guest route under production subpath, PL/EN and keyboard access with unavailable API or denied storage. | implemented, approved at e2722bf; corrections integrated at 5405ffe |
-| 2 | ACC-2.1 | Versioned individual identity API, generated bindings, additive schema, constraints and migration compatibility. | in-progress |
-| 2 | ACC-2.2 | QA-only individual enrollment with test mail, atomic activation and reset, bounded attempts, concurrency, retries and revocation. Test against PostgreSQL. | pending |
-| 2 | ACC-2.3 | Password login, cookie and CSRF, own-profile discovery, idle/absolute and trust bounds, activity, exit and current-password revocation of other sessions. | pending |
-| 2 | ACC-2.4 | Production shell wired through the same-origin API to PostgreSQL in isolated QA. Verify activation, login, reset and revocation with synthetic accounts, preserve guest routes; record delivered Delta and full CI. | pending |
+| 1 | ACC-1 | Optional account entry and return to original guest route under production subpath, PL/EN and keyboard access with unavailable API or denied storage. | done, Opus approved corrections at 9297b7e |
+| 2 | ACC-2.1 | Versioned individual identity API, generated bindings, additive schema, constraints and migration compatibility. | done, c6fc8bc integrated across a5def5f and 7ff90b7 |
+| 2 | ACC-2.2 | QA-only individual enrollment with test mail, atomic activation and reset, bounded attempts, concurrency, retries and revocation. Test against PostgreSQL. | in-progress, mail done at 710ea7e |
+| 2 | ACC-2.3 | Password login, cookie and CSRF, own-profile discovery, idle/absolute and trust bounds, activity, exit and current-password revocation of other sessions. | in-progress |
+| 2 | ACC-2.4 | Production shell wired through the same-origin API to PostgreSQL in isolated QA. Verify activation, login, reset and revocation with synthetic accounts, preserve guest routes; record delivered Delta and full CI. | in-progress |
 | 3 | ACC-3 (#32, separate PR after stable #31 session contract) | Synthetic family with explicit manager grant. Create and select authorized aliases, idempotent retry, isolate siblings, require fresh confined proof and deny stale requests. Verify in browser and database. | pending |
 | 4 | ACC-4.1 (#33, separate partial PR) | Active profile language, storage ownership, error/retry and delayed save during switch. Depend on #32 for family contexts. Leave learning records and material revisions on open #33. | pending |
 | 4 | ACC-4.2 (#36, separate partial PR) | Shared-device exit, guest return, Back/BFCache, reload, offline intent, denied storage, stale replies and a newer login. Leave real pending learning writes on open #36. | pending |

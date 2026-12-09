@@ -396,10 +396,20 @@ export function createSession(familyEnabled = false) {
     return true
   }
 
-  // A family transition either reports its own deadline or inherits the one
-  // carried from its previous context; it is never shown past either.
-  function staleTransition(deadline: Deadline | undefined) {
-    return deadline ? expiredOnArrival(deadline) : expireIfOverdue()
+  // A family transition into a new context is judged by its own deadline, or
+  // the one carried from its previous context when it reports none. A reply
+  // for the same context cannot renew a binding whose deadline already
+  // passed: only a fresh discovery may.
+  function staleTransition(deadline: Deadline | undefined, advanced: boolean) {
+    if ((!deadline || !advanced) && expireIfOverdue()) return true
+    return expiredOnArrival(deadline)
+  }
+
+  // Stops a private request before it leaves: the known deadline passed, or
+  // a durable exit is waiting for its storage event.
+  function refusal(): 'expired' | 'changed' | null {
+    if (expireIfOverdue()) return 'expired'
+    return resumeExit() ? 'changed' : null
   }
 
   // One passive discovery after a renewing acknowledgement. It never repeats
@@ -470,7 +480,7 @@ export function createSession(familyEnabled = false) {
               profileId: next.profileId,
             },
             signal: context.signal,
-            current: () => !expireIfOverdue(),
+            current: () => refusal() === null,
             // A preference write counts as activity on the service.
             acknowledged: () => void renew(),
           }
@@ -613,6 +623,8 @@ export function createSession(familyEnabled = false) {
 
   async function revalidate(conceal = false) {
     if (hidden) return
+    // Past the deadline, expiry conceals first and runs its own discovery.
+    if (expireIfOverdue()) return
     if (resumeExit()) return
     if (conceal) concealForCheck()
     if (signingIn || familyRequest) return
@@ -625,7 +637,8 @@ export function createSession(familyEnabled = false) {
     familyResumePending = false
     const family = familyApi && (await familyApi.discover(read.signal))
     if (read.signal.aborted) return
-    if (familyApi && resumeExit()) return
+    // No individual fallback leaves while an overdue or exiting view is shown.
+    if (familyApi && (resumeExit() || expireIfOverdue())) return
     const result =
       family && (family.ok || family.reason !== 'expired')
         ? family.ok
@@ -901,6 +914,10 @@ export function createSession(familyEnabled = false) {
   }
 
   async function readPicker(access: PickerAccess, controller: AbortController) {
+    // The picker may cross its deadline while it opens; refusal also ends
+    // this family request.
+    const refused = refusal()
+    if (refused) return refused
     const result = await familyApi!.list(access, controller.signal)
     if (retired(controller.signal)) return 'changed'
     finishFamilyRequest()
@@ -982,7 +999,8 @@ export function createSession(familyEnabled = false) {
     async confirmPicker(password: string) {
       const own = session?.family
       if (!familyApi || !own || state.status !== 'active') return 'expired'
-      if (expireIfOverdue()) return 'expired'
+      const refused = refusal()
+      if (refused) return refused
       const controller = beginFamilyRequest()
       if (!controller) return 'unavailable'
       const result = await familyApi.confirm(own, password, controller.signal)
@@ -993,11 +1011,13 @@ export function createSession(familyEnabled = false) {
       if (committed) announceChange()
       if (retired(controller.signal)) return 'changed'
       finishFamilyRequest()
+      // A reconfirmation without a selected learner keeps the same context.
+      const advanced = Boolean(own.activeProfile)
       if (committed) {
-        // Re-confirmation continues this session: honor its carried deadline too.
-        if (staleTransition(result.deadline)) return 'expired'
+        if (staleTransition(result.deadline, advanced)) return 'expired'
         return openPicker(result.value, result.deadline)
       }
+      if (expireIfOverdue()) return 'expired'
       const reason = result.ok ? 'unavailable' : result.reason
       familyFailure(reason)
       if (reason === 'unavailable') {
@@ -1012,7 +1032,8 @@ export function createSession(familyEnabled = false) {
         return 'proof'
       const alias = canonicalAlias(value)
       if (!alias) return 'unavailable'
-      if (expireIfOverdue()) return 'expired'
+      const refused = refusal()
+      if (refused) return refused
       const controller = beginFamilyRequest()
       if (!controller) return 'unavailable'
       const previous = creationKeys.get(alias)
@@ -1029,12 +1050,15 @@ export function createSession(familyEnabled = false) {
       if (retired(controller.signal)) return 'changed'
       if (!result.ok) {
         finishFamilyRequest()
+        if (expireIfOverdue()) return 'expired'
         familyFailure(result.reason)
         return result.reason
       }
       // No private roster read starts past the deadline; expiry also ends
       // this family request.
       if (expireIfOverdue()) return 'expired'
+      // A first creation is learner activity; a retry is not.
+      if (!previous) void renew()
       const refreshed = await readPicker(picker!, controller)
       if (refreshed === 'success') creationKeys.delete(alias)
       return refreshed
@@ -1042,7 +1066,8 @@ export function createSession(familyEnabled = false) {
     async selectAlias(profileId: string) {
       if (!picker || state.status !== 'active' || !state.family?.profiles)
         return 'proof'
-      if (expireIfOverdue()) return 'expired'
+      const refused = refusal()
+      if (refused) return refused
       const controller = beginFamilyRequest()
       if (!controller) return 'unavailable'
       const access = picker
@@ -1061,11 +1086,12 @@ export function createSession(familyEnabled = false) {
       if (retired(controller.signal)) return 'changed'
       finishFamilyRequest()
       if (committed) {
-        if (staleTransition(result.deadline)) return 'expired'
+        if (staleTransition(result.deadline, true)) return 'expired'
         // The selected learner is a new context with its own deadline.
         publishSession(familyBinding(result.value), result.deadline)
         return 'success'
       }
+      if (expireIfOverdue()) return 'expired'
       const reason = result.ok ? 'unavailable' : result.reason
       familyFailure(reason)
       if (reason === 'unavailable') {
@@ -1099,13 +1125,13 @@ export function createSession(familyEnabled = false) {
         Date.now() < activityAfter
       )
         return
-      if (expireIfOverdue()) return
+      if (refusal()) return
       activityAfter = Date.now() + activityInterval
       const signal = context.signal
       const result = await api.activity(session, signal)
-      if (signal.aborted) return
+      if (retired(signal) || expireIfOverdue()) return
       if (!result.ok) privateFailure(result.reason)
-      else if (!expireIfOverdue()) void renew()
+      else void renew()
     },
     dismissSecurity() {
       cancelFamilyRequest()
@@ -1116,7 +1142,7 @@ export function createSession(familyEnabled = false) {
       const own = session
       if (!own || state.status !== 'active' || (!own.family && !own.profileId))
         return 'expired'
-      if (expireIfOverdue()) return 'expired'
+      if (refusal()) return 'expired'
       const controller = own.family ? beginFamilyRequest() : null
       if (own.family && !controller) return 'unavailable'
       const signal = controller?.signal ?? context.signal
@@ -1127,6 +1153,7 @@ export function createSession(familyEnabled = false) {
       if (retired(signal)) return 'expired'
       if (!result.ok) {
         if (controller) finishFamilyRequest()
+        if (expireIfOverdue()) return 'expired'
         privateFailure(result.reason)
         if (controller && result.reason === 'unavailable') {
           clearPicker()
@@ -1152,7 +1179,8 @@ export function createSession(familyEnabled = false) {
           void revalidate(true)
           return 'changed'
         }
-        if (staleTransition(found.deadline)) return 'expired'
+        if (staleTransition(found.deadline, Boolean(own.profileId)))
+          return 'expired'
         const bound = familyBinding(found.value)
         publishSession(bound, found.deadline)
       }
@@ -1173,7 +1201,7 @@ export function createSession(familyEnabled = false) {
         !state.proof
       )
         return 'proof'
-      if (expireIfOverdue()) return 'expired'
+      if (refusal()) return 'expired'
       const controller = session.family ? beginFamilyRequest() : null
       if (session.family && !controller) return 'unavailable'
       const signal = controller?.signal ?? context.signal
@@ -1183,6 +1211,7 @@ export function createSession(familyEnabled = false) {
       if (retired(signal)) return 'expired'
       if (controller) finishFamilyRequest()
       if (!result.ok) {
+        if (expireIfOverdue()) return 'expired'
         privateFailure(result.reason)
         return result.reason
       }

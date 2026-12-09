@@ -50,3 +50,11 @@
 One old test now checks for stored exit markers instead of an empty store. `npm run check` (716 unit tests, 100% per-file coverage), `npm run build` and static E2E 93/93 passed. The tracker SHA fix ships separately in #71. Next: an Astra re-review and live QA on the new head.
 
 2026-12-09: Live QA passed all five suites on `1f7b08f`. Astra's third round confirmed all four previous findings resolved and returned REQUEST CHANGES with two majors. Picker confirmation, alias creation and learner selection now check the known deadline before sending a mutation, and a creation acknowledgement checks it before reading the roster. Four failing-first tests in `sessionContract.test.ts` cover these paths. `npm run check` (720 unit tests, 100% per-file coverage), `npm run build` and static E2E 93/93 passed. Next: an Astra re-review and live QA on the new head.
+
+2026-12-09: Live QA passed all five suites on `47c3cf7`. Astra's fourth round confirmed both previous findings resolved. Its full request sweep found five majors and one minor, with one shared root: the deadline or exit checks existed on some paths but not on every equivalent one. The fix makes one `refusal()` gate (known deadline, then a durable exit not yet delivered) run before every private send: picker reads and mutations, security confirmation, revoke, activity and the preference binding's `current()`.
+- Every mutation failure branch checks the deadline.
+- `revalidate` checks it on entry and before the individual fallback.
+- A same-context reply can no longer renew a binding past its deadline (`staleTransition(deadline, advanced)`).
+- A first alias creation renews once; a retry or failure does not.
+
+14 failing-first tests are in [sessionGates.test.ts](../../../src/account/sessionGates.test.ts), on a harness shared with `sessionContract.test.ts` in `tests/fixtures/session-contract.ts`. All eight mutants of these fixes fail the suite. `npm run check` (734 unit tests, 100% per-file coverage), `npm run build` and static E2E 93/93 passed. Next: an Astra re-review and live QA on the new head.

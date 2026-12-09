@@ -2,161 +2,38 @@
 // The session contract where deadlines, exits, preferences and peer notices
 // meet after the PR #67 sync with main.
 import { deferred } from '../../tests/fixtures/deferred'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { OwnSession } from '../api/individual-access/client'
-import { createSession } from './session'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  type Account,
+  assertActive,
+  Bus,
+  changeKey,
+  conflict,
+  familyOwn,
+  fetch,
+  id,
+  installSessionHarness,
+  learner,
+  live,
+  minute,
+  newer,
+  noSession,
+  openIndividual,
+  own,
+  password,
+  peerNotices,
+  replacement,
+  requests,
+  routes,
+  settle,
+  signedInFamily,
+  start,
+  started,
+  status,
+  Unsupported,
+} from '../../tests/fixtures/session-contract'
 
-const minute = 60_000
-const start = Date.parse('2026-12-09T12:00:00Z')
-const id = '30000000-0000-4000-8000-000000000001'
-const newer = '30000000-0000-4000-8000-000000000004'
-const password = 'Synthetic-password-31'
-const changeKey = 'pudelkowo-access-changed'
-const own: OwnSession = {
-  sessionInstanceId: id,
-  accountId: '30000000-0000-4000-8000-000000000002',
-  profileId: '30000000-0000-4000-8000-000000000003',
-  trustedDevice: false,
-  contextVersion: '1',
-  csrfToken: 'fixture-csrf',
-}
-const replacement = { ...own, sessionInstanceId: newer }
-const familyOwn = {
-  sessionInstanceId: id,
-  accountId: own.accountId,
-  contextVersion: '1',
-  csrfToken: 'fixture-csrf',
-  trustedDevice: false,
-}
-const learner = { profileId: own.profileId!, alias: 'Orbita' }
-
-// BroadcastChannel stand-in that delivers to every other open channel.
-class Bus extends EventTarget {
-  static open = new Set<Bus>()
-  constructor() {
-    super()
-    Bus.open.add(this)
-  }
-  postMessage(data: unknown) {
-    Bus.open.forEach((peer) => {
-      if (peer !== this)
-        peer.dispatchEvent(new MessageEvent('message', { data }))
-    })
-  }
-  close() {
-    Bus.open.delete(this)
-  }
-}
-
-class Unsupported {
-  constructor() {
-    throw new Error('BroadcastChannel is unavailable')
-  }
-}
-
-const fetch = vi.fn<(request: Request) => Promise<Response>>()
-const stop: Array<() => void> = []
-const status = (account: { getState(): { status: string } }) =>
-  account.getState().status
-const noSession = () =>
-  Response.json({ code: 'session_required' }, { status: 401 })
-const conflict = () =>
-  Response.json({ code: 'context_changed' }, { status: 409 })
-function live(body: unknown, expiresAt: number | null) {
-  const headers = new Headers({ Date: new Date(Date.now()).toUTCString() })
-  if (expiresAt !== null)
-    headers.set('Session-Expires-At', new Date(expiresAt).toISOString())
-  return Response.json(body, { headers })
-}
-const requests = () =>
-  fetch.mock.calls.map(
-    ([request]) => `${request.method} ${new URL(request.url).pathname}`,
-  )
-
-// Routes requests by method and path; anything unlisted stalls forever.
-function routes(table: Record<string, () => Response | Promise<Response>>) {
-  fetch.mockImplementation(async (request) => {
-    const route = table[`${request.method} ${new URL(request.url).pathname}`]
-    return route ? route() : deferred<Response>().promise
-  })
-}
-
-function started(family = false) {
-  const account = createSession(family)
-  stop.push(account.start())
-  return account
-}
-
-async function settle() {
-  for (let i = 0; i < 20; i++) await Promise.resolve()
-}
-
-function peerNotices() {
-  const notices: unknown[] = []
-  new Bus().addEventListener('message', (event) =>
-    notices.push((event as MessageEvent).data),
-  )
-  return () => notices.filter((notice) => notice === 'changed').length
-}
-
-async function signedInFamily(deadline: number | null) {
-  routes({
-    'GET /api/v1/family-access/session': noSession,
-    'GET /api/v1/access/session': noSession,
-  })
-  const account = started(true)
-  await settle()
-  routes({
-    'POST /api/v1/family-access/login': () =>
-      live(
-        {
-          accountKind: 'family',
-          session: familyOwn,
-          managementProof: {
-            proof: 'fixture-picker',
-            scope: 'profile-picker',
-            expiresAt: new Date(start + 5 * minute).toISOString(),
-          },
-        },
-        deadline,
-      ),
-    'GET /api/v1/family-access/profiles': () =>
-      Response.json({ profiles: [learner] }),
-  })
-  expect(await account.login('family@classroom.test', password, false)).toBe(
-    'success',
-  )
-  await settle()
-  expect(account.getState().family?.profiles).toEqual([learner])
-  return account
-}
-
-async function openIndividual(deadline: number) {
-  routes({ 'GET /api/v1/access/session': () => live(own, deadline) })
-  const account = started()
-  await settle()
-  expect(status(account)).toBe('active')
-  return account
-}
-
-beforeEach(() => {
-  vi.useFakeTimers()
-  vi.setSystemTime(start)
-  Bus.open.clear()
-  vi.stubGlobal('BroadcastChannel', Bus)
-  vi.stubGlobal('fetch', fetch)
-  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
-  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
-})
-
-afterEach(() => {
-  stop.splice(0).forEach((cleanup) => cleanup())
-  localStorage.clear()
-  fetch.mockReset()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
-  vi.useRealTimers()
-})
+installSessionHarness()
 
 it('never publishes a resumed picker roster that arrives after its discovery deadline', async () => {
   const account = await signedInFamily(null)
@@ -502,8 +379,6 @@ describe('the deadline of a picker roster', () => {
   })
 })
 
-type Account = ReturnType<typeof createSession>
-
 describe('notices across transports', () => {
   it('fences a storage-only tab when the signing-in tab has a channel', async () => {
     vi.stubGlobal('BroadcastChannel', Unsupported)
@@ -583,10 +458,3 @@ describe('notices across transports', () => {
     expect(notices()).toBe(1)
   })
 })
-
-function assertActive<T>(
-  context: T | 'suspended' | null,
-): asserts context is T {
-  expect(context).not.toBeNull()
-  expect(context).not.toBe('suspended')
-}

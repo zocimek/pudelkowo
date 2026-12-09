@@ -80,13 +80,13 @@ export function createSession() {
   // A discarded login may have issued a newer session; look for it once the
   // overlapping exit of the older session resolves.
   let rediscover = false
-  // The service acknowledged this exit; a marker storage refused to remove
-  // must not send its revocation again from this document.
-  let acknowledged: string | null = null
+  // Exits the service acknowledged to this document. A marker storage refused
+  // to remove, or a delayed notice, must not send their revocation again.
+  const acknowledged = new Set<string>()
 
   function outstandingExit() {
     const id = pendingExit()
-    return id === acknowledged ? null : id
+    return id && !acknowledged.has(id) ? id : null
   }
 
   function update(patch: Partial<State>) {
@@ -127,7 +127,7 @@ export function createSession() {
         // This document has a confirmed exit even when storage became denied.
       }
     }
-    acknowledged = id
+    acknowledged.add(id)
     exit = null
     update({ status: 'guest', exitIncomplete: false, trusted: false })
     if (rediscover) void revalidate(true)
@@ -154,6 +154,7 @@ export function createSession() {
   }
 
   function beginExit(id: string, announce: boolean) {
+    if (acknowledged.has(id)) return
     transitions++
     cancelDiscovery()
     setSession(null)

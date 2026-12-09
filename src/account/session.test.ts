@@ -378,7 +378,10 @@ it('finishes online logout when storage is denied or becomes unwritable', async 
   storage.getItem.mockImplementation(() => {
     throw new Error('denied')
   })
-  fetch.mockResolvedValueOnce(Response.json(own)).mockResolvedValueOnce(ok())
+  // The service issues a new instance ID for every login.
+  fetch
+    .mockResolvedValueOnce(Response.json({ ...own, sessionInstanceId: newer }))
+    .mockResolvedValueOnce(ok())
   await account.revalidate()
   account.logout()
   await settle()
@@ -528,6 +531,47 @@ it('does not repeat an acknowledged exit when storage cannot remove its marker',
     '/api/v1/access/session/logout',
     '/api/v1/access/session',
   ])
+})
+
+it('allows a new sign-in after successive exits whose markers storage cannot remove', async () => {
+  backingStorage.setItem(exitKey, id)
+  storage.removeItem.mockImplementation(() => {
+    throw new Error('denied')
+  })
+  fetch.mockResolvedValueOnce(response(409, 'context_changed'))
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...own, sessionInstanceId: newer }),
+  )
+  const account = started()
+  await settle()
+  storage.setItem.mockImplementation(() => {
+    throw new Error('denied')
+  })
+  fetch.mockResolvedValueOnce(ok())
+  account.logout()
+  await settle()
+  expect(account.getState().status).toBe('guest')
+  fetch.mockResolvedValueOnce(Response.json({ session: own }))
+  expect(await account.login(email, password, false)).toBe('success')
+  expect(fetch.mock.calls.at(-1)![0].url).toMatch(/\/login$/)
+})
+
+it('ignores a delayed notice for an exit this document already completed', async () => {
+  fetch.mockResolvedValueOnce(Response.json(own))
+  const account = started()
+  await settle()
+  fetch.mockResolvedValueOnce(ok())
+  dispatch('storage', { key: exitKey, newValue: id })
+  await settle()
+  expect(account.getState().status).toBe('guest')
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...own, sessionInstanceId: newer }),
+  )
+  await account.revalidate()
+  expect(account.getState().status).toBe('active')
+  Channel.current.receive({ exit: id })
+  expect(account.getState().status).toBe('active')
+  expect(fetch).toHaveBeenCalledTimes(3)
 })
 
 it('rediscovers a session announced by another tab while an older exit is pending', async () => {

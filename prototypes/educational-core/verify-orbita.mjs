@@ -41,6 +41,18 @@ try {
     await expect(s.locator('[data-box=A] strong')).toHaveText('4')
     await expect(disclosure).not.toHaveAttribute('open', '')
     await s.getByRole('tab', { name: 'Wyniki' }).click()
+    const caption = () =>
+      s.locator('*').evaluateAll(
+        (els) =>
+          els.filter(
+            (el) =>
+              el.textContent.trim() === 'Symulacja przykładu' &&
+              ![...el.children].some(
+                (c) => c.textContent.trim() === 'Symulacja przykładu',
+              ),
+          ).length,
+      )
+    expect(await caption()).toBe(1)
     await expect(s.locator('[data-local-status]')).toHaveCount(0)
     await expect(s.locator('[data-labor-provenance]')).toHaveCount(0)
     await button('Sprawdź wszystkie przypadki').click()
@@ -51,6 +63,7 @@ try {
     await meaning.locator('summary').press('Enter')
     await expect(meaning).toContainText('Wynik policzyło to urządzenie')
     await expect(meaning).not.toContainText('Symulacja przykładu')
+    expect(await caption()).toBe(1)
     await expect(s.getByRole('heading', { name: /1\/3/ })).toBeVisible()
     await page.screenshot({ path: evidence + 'results-' + width + '.png' })
     const failed = s.locator('[data-labor-cases] li').nth(1)

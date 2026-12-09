@@ -41,12 +41,13 @@ for (const example of [
   },
   {
     story: 'screens-learning--lesson',
-    region: '[data-prediction]',
+    region: '[data-prediction="retry"]',
     answers: ['12', '8'],
     step: 'Check',
     localized: 'Na razie zebrano 4 żetony.',
     next: 'Sprawdź',
     after: 'Tak! 4 + 4 = 8.',
+    afterRegion: '[data-prediction="correct"]',
   },
   {
     story: 'screens-learning--lesson',
@@ -120,17 +121,24 @@ for (const example of [
       await page
         .getByRole('button', { name: example.next, exact: true })
         .click()
-      await expect(live).toContainText(example.after)
+      const after = example.afterRegion
+        ? page.locator(example.afterRegion)
+        : live
+      await expect(after).toContainText(example.after)
       if (example.box) {
         await expect(live.locator('[data-box="A"] strong')).toHaveText(
           example.box,
         )
         await expect(live.locator('dd span')).toHaveCount(0)
       }
-      expect(await current.evaluate((entry) => entry.connected())).toBe(true)
-      expect(
-        await current.evaluate((entry) => entry.changes()),
-      ).toBeGreaterThan(0)
+      if (example.afterRegion) {
+        await expect(live).toHaveCount(0)
+      } else {
+        expect(await current.evaluate((entry) => entry.connected())).toBe(true)
+        expect(
+          await current.evaluate((entry) => entry.changes()),
+        ).toBeGreaterThan(0)
+      }
       await current.evaluate((entry) => entry.close())
     },
   )
@@ -177,7 +185,9 @@ test('a solved lesson cannot be reverted and keeps its continuation', async ({
   await field.fill('8')
   await field.press('Enter')
   await expect(page.getByText('B = 8')).toBeVisible()
-  await expect(page.getByRole('status').first()).toContainText('Yes!')
+  await expect(page.locator('[data-prediction="correct"]')).toContainText(
+    'Yes!',
+  )
   await expect(page.getByRole('textbox')).toHaveCount(0)
   await expect(
     page.getByRole('link', { name: 'Build a program in the Laboratory' }),
@@ -185,7 +195,7 @@ test('a solved lesson cannot be reverted and keeps its continuation', async ({
   await expect(page.getByText('B = 4')).toHaveCount(0)
 })
 
-test('a solved lesson moves focus to its feedback for Enter and the button, and an edit clears a stale correction', async ({
+test('a solved lesson announces once, moves focus to a non-live success message and reaches the continuation first', async ({
   page,
 }) => {
   const open = () =>
@@ -193,29 +203,52 @@ test('a solved lesson moves focus to its feedback for Enter and the button, and 
       catalog +
         'iframe.html?id=screens-learning--lesson&viewMode=story&globals=locale:en;theme:light',
     )
+  const liveText = () =>
+    page
+      .locator('[role="status"], [aria-live]')
+      .evaluateAll(
+        (nodes) =>
+          nodes.filter((node) => (node.textContent ?? '').trim()).length,
+      )
   await open()
   const field = page.getByRole('textbox', { name: 'Your answer' })
-  const status = page.locator('[data-prediction]')
+  const status = page.locator('[data-prediction="retry"]')
   await field.fill('12')
   await field.press('Enter')
   await expect(status).toContainText('4 counters')
+  expect(await liveText()).toBe(1)
+  await field.press('Enter')
+  await expect(status).toContainText('4 counters')
+  expect(await liveText()).toBe(1)
   await field.fill('8')
   await expect(status).toHaveText('')
   await field.press('Enter')
-  await expect(status).toBeFocused()
-  // WebKit does not Tab to buttons by default, so only check the order elsewhere.
+  const success = page.locator('[data-prediction="correct"]')
+  await expect(success).toBeFocused()
+  await expect(success).not.toHaveAttribute('role', /.*/)
+  await expect(success).not.toHaveAttribute('aria-live', /.*/)
+  await expect(status).toHaveCount(0)
+  expect(await liveText()).toBe(0)
+  const link = page.getByRole('link', {
+    name: 'Build a program in the Laboratory',
+  })
+  // The link precedes the hint button in document order in every engine.
+  expect(
+    await link.evaluate((node) =>
+      Boolean(
+        node.compareDocumentPosition(
+          document.querySelector('[data-material-hint] button')!,
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ),
+  ).toBe(true)
+  // WebKit does not Tab to links by default, so the keyboard step skips it.
   if (test.info().project.name !== 'webkit') {
     await page.keyboard.press('Tab')
-    await expect(
-      page.getByRole('button', { name: 'Show a hint' }),
-    ).toBeFocused()
-    await page.keyboard.press('Tab')
-    await expect(
-      page.getByRole('link', { name: 'Build a program in the Laboratory' }),
-    ).toBeFocused()
+    await expect(link).toBeFocused()
   }
   await open()
   await page.getByRole('textbox', { name: 'Your answer' }).fill('8')
   await page.getByRole('button', { name: 'Check', exact: true }).click()
-  await expect(page.locator('[data-prediction]')).toBeFocused()
+  await expect(page.locator('[data-prediction="correct"]')).toBeFocused()
 })

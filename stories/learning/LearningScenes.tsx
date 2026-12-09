@@ -90,14 +90,17 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
   const collected = solved ? 2 : 1
   const check = () => {
     const value = answer.trim()
-    setOutcome(
-      !value
-        ? 'blank'
-        : !/^[-+]?\d+$/.test(value)
-          ? 'invalid'
-          : Number(value) === 8
-            ? 'correct'
-            : 'wrong',
+    setOutcome(null)
+    queueMicrotask(() =>
+      setOutcome(
+        !value
+          ? 'blank'
+          : !/^[-+]?\d+$/.test(value)
+            ? 'invalid'
+            : Number(value) === 8
+              ? 'correct'
+              : 'wrong',
+      ),
     )
   }
   const [hints, setHints] = useState(0)
@@ -162,22 +165,31 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
             )
           }
           result={
-            <p
-              key={locale}
-              ref={feedback}
-              tabIndex={-1}
-              role="status"
-              data-prediction={solved ? 'correct' : 'retry'}
-            >
-              {solved
-                ? t.confirmPrediction
-                : outcome === 'wrong'
-                  ? t.tryPrediction
-                  : ''}
-            </p>
+            solved ? (
+              <p
+                key={locale}
+                ref={feedback}
+                tabIndex={-1}
+                data-prediction="correct"
+              >
+                {t.confirmPrediction}
+              </p>
+            ) : (
+              <p key={locale} role="status" data-prediction="retry">
+                {outcome === 'wrong' ? t.tryPrediction : ''}
+              </p>
+            )
           }
           hint={
             <>
+              {solved && (
+                <a
+                  data-link-action="primary"
+                  href={href('screens-laboratory--build')}
+                >
+                  {t.next}
+                </a>
+              )}
               <div data-material-hint="">
                 <div key={locale} aria-live="polite">
                   {hints > 0 && <p>{t.firstHint}</p>}
@@ -190,14 +202,6 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
                   onClick={() => setHints((hints + 1) % 3)}
                 />
               </div>
-              {solved && (
-                <a
-                  data-link-action="primary"
-                  href={href('screens-laboratory--build')}
-                >
-                  {t.next}
-                </a>
-              )}
             </>
           }
         />

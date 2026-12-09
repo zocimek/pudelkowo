@@ -46,3 +46,16 @@ Status: in-progress
   - The implementer reports `test:storybook` 284 and `test:e2e` 18 passing; the prototype's nine verify scripts and vitest pass.
   - WebKit skips the Tab-order part of the lesson focus test, because it does not Tab to buttons by default.
 - **Next:** Codex Astra round 3, then PR.
+
+## 2026-12-09 · Codex Astra round 3 fixes
+
+- **Scope:** one announcement path per submission, in the Storybook Lesson and prototype s02.
+  - Retry feedback uses a live status that is cleared and set again, so a repeated answer is announced.
+  - Success uses a separate non-live focus target.
+  - The Lesson continuation link precedes the hint button.
+  - The prototype Results caption is counted across all element types.
+- **Verification:**
+  - `npm run check`, `npm run build` and prototype `tsc` pass.
+  - The implementer reports `test:storybook` 284 and `test:e2e` 18 passing; the nine verify scripts pass.
+  - Screen-reader speech and the WebKit Tab step remain unverified.
+- **Next:** Codex Astra round 4, then PR.

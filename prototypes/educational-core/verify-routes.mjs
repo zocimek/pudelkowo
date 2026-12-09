@@ -66,45 +66,63 @@ try {
   await see('s02')
   for (const value of ['Policz żetony taca po tacy: 4 + 4 + 4 = 12', 'A + A + A = 12'])
     await expect(s.getByText(value, { exact: true })).toBeVisible()
+  const wrong = 'Spójrz na jedną tacę. Ile leży na niej żetonów?'
+  const live = s.locator('#letter-message')
+  await expect(live).toHaveAttribute('role', 'status')
   await press('Sprawdź')
-  await expect(s.locator('#letter-message')).toHaveText('Wpisz odpowiedź i sprawdź ją.')
-  await expect(s.getByRole('status').filter({ hasText: 'Wpisz odpowiedź' })).toHaveCount(0)
+  await expect(live).toHaveText('Wpisz odpowiedź i sprawdź ją.')
   await expect(field()).toBeFocused()
   await field().fill('5')
   await press('Sprawdź')
-  await expect(
-    s.getByText('Spójrz na jedną tacę. Ile leży na niej żetonów?'),
-  ).toBeVisible()
+  await expect(live).toHaveText(wrong)
   await expect(field()).toHaveValue('5')
   await expect(field()).toBeFocused()
   await expect(field()).toHaveAttribute('aria-invalid', 'true')
-  await expect(
-    s.locator('[aria-live], [role=status], [role=alert]').filter({
-      hasText: 'Spójrz na jedną tacę',
-    }),
-  ).toHaveCount(0)
-  await expect(field()).toHaveAttribute(
-    'aria-describedby',
-    'letter-question letter-message',
-  )
-  await field().fill('6')
-  await field().press('Enter')
-  await expect(
-    s.getByText('Spójrz na jedną tacę. Ile leży na niej żetonów?'),
-  ).toBeVisible()
-  await expect(field()).toBeFocused()
+  const describedby = await field().getAttribute('aria-describedby')
+  expect(describedby).toBe('letter-question')
+  // Each Enter rejection, including an identical repeat, clears the live
+  // region and then sets it again after the commit.
+  await page.evaluate(() => {
+    const region = document.querySelector('.screen.is-current #letter-message')
+    window.__letterLive = []
+    new MutationObserver((records) => {
+      for (const r of records)
+        window.__letterLive.push(
+          r.addedNodes.length && r.addedNodes[0].textContent.trim()
+            ? 'set'
+            : 'clear',
+        )
+    }).observe(region, { childList: true, characterData: true, subtree: true })
+  })
+  for (const raw of ['6', '6', 'abc', 'abc']) {
+    await page.evaluate(() => (window.__letterLive = []))
+    await field().fill(raw)
+    await field().press('Enter')
+    await expect(live).not.toHaveText('')
+    await expect(field()).toBeFocused()
+    // Cleared (by the edit or the submission), then set again after the commit.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const log = window.__letterLive
+          return log.includes('clear') && log.at(-1) === 'set'
+        }),
+      )
+      .toBe(true)
+  }
   await field().fill('4')
   await field().press('Enter')
-  await expect(
-    s.getByText(/Tak! A to 4 .* trafia do pudełka A\./),
-  ).toBeVisible()
-  await expect(s.locator('#letter-message')).toBeFocused()
+  const success = s.locator('#letter-success')
+  await expect(success).toHaveText(/Tak! A to 4 .* trafia do pudełka A\./)
+  await expect(success).toBeFocused()
+  await expect(live).toHaveText('')
+  await expect(success).not.toHaveAttribute('role', /./)
+  await expect(success).not.toHaveAttribute('aria-live', /./)
   await expect(field()).toHaveAttribute('aria-invalid', 'false')
-  await expect(s.locator('[aria-live], [role=status], [role=alert]').filter({ hasText: /Tak! A to 4/ })).toHaveCount(0)
   await field().fill('5')
   await field().fill('4')
   await press('Sprawdź')
-  await expect(s.locator('#letter-message')).toBeFocused()
+  await expect(success).toBeFocused()
   for (const restart of ['Reset simulation', 'P01 · First visit']) {
     await field().fill('7731')
     await press('Sprawdź')

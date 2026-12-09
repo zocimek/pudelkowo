@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Locale } from '../../src/locales'
 import { Button } from '../../src/components/base/Button'
 import { Disclosure } from '../../src/components/base/Disclosure'
@@ -30,20 +30,23 @@ export function ScenarioQuestion({
   const { raw, verdict } = attempt
   const rejected = !!verdict && verdict !== 'success'
   const form = useRef<HTMLFormElement>(null)
-  const message = useRef<HTMLParagraphElement>(null)
+  const success = useRef<HTMLParagraphElement>(null)
   const [submits, setSubmits] = useState(0)
+  // The live region is cleared on every submission and filled after the commit,
+  // so an identical repeated rejection is announced again.
+  const [armed, setArmed] = useState(rejected)
   useLayoutEffect(() => {
-    // TextField's error prop adds a live alert. The single announcement path is
-    // the description read when focus returns to the input, so the message is
-    // not a live region.
     const input = form.current?.querySelector('input')
-    input?.setAttribute('aria-describedby', 'letter-question letter-message')
+    input?.setAttribute('aria-describedby', 'letter-question')
     input?.setAttribute('aria-invalid', String(rejected))
   })
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!submits) return
-    if (verdict === 'success') message.current?.focus()
-    else form.current?.querySelector('input')?.focus()
+    if (verdict === 'success') success.current?.focus()
+    else {
+      setArmed(true)
+      form.current?.querySelector('input')?.focus()
+    }
   }, [submits])
   const text =
     verdict === 'blank'
@@ -52,9 +55,7 @@ export function ScenarioQuestion({
         ? t.integer
         : verdict === 'wrong'
           ? tx('aWrong')
-          : verdict === 'success'
-            ? tx('aRight')
-            : ''
+          : ''
   return (
     <>
       <p>
@@ -69,6 +70,7 @@ export function ScenarioQuestion({
         onSubmit={(e) => {
           e.preventDefault()
           onChange({ raw, verdict: judgeInteger(raw, LETTER_ANSWER) })
+          setArmed(false)
           setSubmits((n) => n + 1)
         }}
       >
@@ -85,8 +87,11 @@ export function ScenarioQuestion({
             verdict === 'success' ? 'success' : verdict ? 'error' : 'empty'
           }
         >
-          <p id="letter-message" ref={message} tabIndex={-1}>
-            {text}
+          <p id="letter-message" role="status">
+            {rejected && armed ? text : ''}
+          </p>
+          <p id="letter-success" ref={success} tabIndex={-1}>
+            {verdict === 'success' ? tx('aRight') : ''}
           </p>
         </div>
       </form>

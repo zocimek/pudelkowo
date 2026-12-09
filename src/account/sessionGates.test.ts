@@ -429,6 +429,96 @@ describe('a renewal reply', () => {
   })
 })
 
+describe('an exit processed inside a notification of a running flow', () => {
+  const preferences = () => ({
+    read: vi.fn(async () => ({ ok: true as const, locale: 'pl' as const })),
+    save: vi.fn(async () => ({ ok: true as const, locale: 'pl' as const })),
+  })
+
+  function exitOnNextNotification(account: Account) {
+    let armed = false
+    // Registered before the preference store, so it runs first.
+    account.subscribe(() => {
+      if (!armed) return
+      armed = false
+      localStorage.setItem(`${exitKey}:${id}`, 'pending')
+    })
+    return () => {
+      armed = true
+    }
+  }
+
+  function deliverExit() {
+    window.dispatchEvent(
+      Object.assign(new Event('storage'), {
+        key: `${exitKey}:${id}`,
+        newValue: 'pending',
+      }),
+    )
+  }
+
+  it('does not reopen the picker over the exit', async () => {
+    routes({
+      'GET /api/v1/family-access/session': () =>
+        live(
+          { ...familyOwn, contextVersion: '2', activeProfile: learner },
+          start + 30 * minute,
+        ),
+    })
+    const account = started(true)
+    const arm = exitOnNextNotification(account)
+    await settle()
+    expect(status(account)).toBe('active')
+    const stop = createPreferenceStore(account, preferences()).start()
+    await settle()
+    routes({
+      'POST /api/v1/family-access/session/picker-proof': () =>
+        live(
+          {
+            session: { ...familyOwn, contextVersion: '3' },
+            managementProof: {
+              proof: 'fixture-picker-2',
+              scope: 'profile-picker',
+              expiresAt: new Date(start + 5 * minute).toISOString(),
+            },
+          },
+          start + 30 * minute,
+        ),
+      'GET /api/v1/family-access/profiles': () =>
+        Response.json({ profiles: [learner] }),
+    })
+    arm()
+    await account.confirmPicker(password)
+    deliverExit()
+    await settle()
+    expect(status(account)).toBe('exiting')
+    expect(account.getState().family).toBeNull()
+    stop()
+  })
+
+  it('installs no security proof over the exit', async () => {
+    const account = await openIndividual(start + 30 * minute)
+    const arm = exitOnNextNotification(account)
+    const stop = createPreferenceStore(account, preferences()).start()
+    await settle()
+    routes({
+      'POST /api/v1/access/session/management-proof': () =>
+        Response.json({
+          proof: 'fixture-security',
+          scope: 'account-security',
+          expiresAt: new Date(start + 5 * minute).toISOString(),
+        }),
+    })
+    arm()
+    expect(await account.confirm(password)).not.toBe('success')
+    deliverExit()
+    await settle()
+    expect(status(account)).toBe('exiting')
+    expect(account.getState().proof).toBeNull()
+    stop()
+  })
+})
+
 it('adopts no peer deadline through a stored exit', async () => {
   const account = await openIndividual(start + 30 * minute)
   localStorage.setItem(`${exitKey}:${id}`, 'pending')

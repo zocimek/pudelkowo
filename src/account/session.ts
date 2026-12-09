@@ -886,6 +886,8 @@ export function createSession(familyEnabled = false) {
   async function openPicker(access: PickerAccess, deadline?: Deadline) {
     clearProof()
     clearPicker()
+    // A subscriber may have processed an exit during those notifications.
+    if (pending.size) return 'changed'
     const bound = familyBinding(access.session)
     publishSession(bound, deadline)
     picker = access
@@ -1194,6 +1196,8 @@ export function createSession(familyEnabled = false) {
         : Date.parse(result.value.expiresAt) - Date.now()
       if (remaining <= 0) return 'proof'
       clearProof()
+      // A subscriber may have processed an exit while the old proof cleared.
+      if (pending.size) return 'expired'
       update({ proof: result.value })
       proofTimer = setTimeout(clearProof, Math.min(remaining, proofLifetime))
       return 'success'

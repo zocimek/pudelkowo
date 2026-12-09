@@ -4,6 +4,8 @@ A fragment link or assignment can dispatch `popstate`. Verify ordinary fragment 
 
 When testing focus revalidation of a profile preference, hold session discovery and the subsequent preference read separately. Assert the guest locale at both boundaries, then release a failed read and confirm the old locale stays concealed until a successful retry.
 
+When a context check aborts a preference save, test both a committed write with a late acknowledgement and a write that never reached the service. Test reconnection after discovery fails, and verify that a fresh read can recover the edit only for the original authorized context.
+
 When one live region reports both a pending request and its acknowledgement, hold the fixture response while asserting the pending text. Release it and assert the expected completion text directly for each input. A status snapshot can capture either phase.
 
 For prototype account forms, try typing an unfamiliar fictional address from a blank form. Follow it through activation and explicit sign-in. Sample identities should help the reviewer fill the same editable fields.

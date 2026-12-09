@@ -337,6 +337,54 @@ test('preserves profile language and save state on fragment navigation, then con
   }
 })
 
+test('recovers a save interrupted by Back after reconfirming the same learner', async ({
+  context,
+  page,
+}) => {
+  const api = await fixture(context, 'pl', 'family', 'en')
+  await page.goto(nestedApp + '#/access')
+  await expect(language(page)).toHaveAttribute('lang', 'pl')
+  await page.locator('header a[href="#/exercises"]').first().click()
+  await expect(page).toHaveURL(/#\/exercises$/)
+
+  const save = api.delayNextSave('delay-fail')
+  const discovery = api.delayNextDiscovery()
+  const read = api.delayNextRead()
+  const failed = page.getByText('Nie udało się zapisać języka profilu.')
+  try {
+    await headerChoice(page, 'EN').press('Enter')
+    await save.started.promise
+    await expect(page.getByText('Zapisywanie języka profilu…')).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(/#\/access$/)
+    await discovery.started.promise
+    await expect(language(page)).toHaveAttribute('lang', 'en')
+    await expect(failed).toHaveCount(0)
+    discovery.release.resolve()
+    await read.started.promise
+    await expect(failed).toHaveCount(0)
+    read.release.resolve()
+    await expect(failed).toBeVisible()
+    expect(api.values.get(orbit.profileId)).toBe('pl')
+    expect(api.activities.filter(([method]) => method === 'POST')).toEqual([
+      ['POST', 'interactive'],
+    ])
+    save.release.resolve()
+    await save.responded.promise
+    await page.getByRole('button', { name: 'Spróbuj ponownie' }).press('Enter')
+    await expect(page.getByText('Profile language saved.')).toBeVisible()
+    expect(api.activities.filter(([method]) => method === 'POST')).toEqual([
+      ['POST', 'interactive'],
+      ['POST', undefined],
+    ])
+    expect(api.values.get(orbit.profileId)).toBe('en')
+  } finally {
+    save.release.resolve()
+    discovery.release.resolve()
+    read.release.resolve()
+  }
+})
+
 test('shows a persistent denial, leaves guest language usable and retries passively', async ({
   context,
   page,

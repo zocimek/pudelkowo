@@ -143,8 +143,9 @@ export function createSession(familyEnabled = false) {
 
   function setSession(
     next: BoundSession | null,
-    preserveCreationIntent = false,
+    { preserveCreationIntent = false, suspendPreferences = false } = {},
   ) {
+    if (!next && !suspendPreferences) preferenceBinding = null
     const changed = !sameContext(session, next)
     if (changed || !next) {
       context.abort()
@@ -161,16 +162,20 @@ export function createSession(familyEnabled = false) {
       creationSessionId = undefined
     }
     session = next
-    preferenceBinding = next?.profileId
-      ? {
-          credentials: {
-            sessionInstanceId: next.sessionInstanceId,
-            contextVersion: next.contextVersion,
-            csrfToken: next.csrfToken,
-          },
-          signal: context.signal,
-        }
-      : null
+    if (next) {
+      preferenceBinding = next.profileId
+        ? {
+            scope: {
+              sessionInstanceId: next.sessionInstanceId,
+              contextVersion: next.contextVersion,
+              csrfToken: next.csrfToken,
+              accountId: next.accountId,
+              profileId: next.profileId,
+            },
+            signal: context.signal,
+          }
+        : null
+    }
     if (next?.family) {
       const current = changed ? null : state.family
       update({
@@ -301,7 +306,7 @@ export function createSession(familyEnabled = false) {
     if (result.ok) {
       publishSession(result.value)
     } else {
-      setSession(null)
+      setSession(null, { suspendPreferences: result.reason === 'unavailable' })
       update({
         status: result.reason === 'expired' ? 'guest' : 'unavailable',
         trusted: false,
@@ -338,8 +343,10 @@ export function createSession(familyEnabled = false) {
           // Also retire proof and in-flight work when the server version is unchanged.
           flushSync(() => {
             update({ status: 'checking' })
-            setSession(null, true)
+            setSession(null, { preserveCreationIntent: true })
           })
+        } else {
+          preferenceBinding = null
         }
         void revalidate(true)
       }
@@ -407,7 +414,7 @@ export function createSession(familyEnabled = false) {
 
   function privateFailure(reason: string) {
     if (reason === 'expired' || reason === 'changed') {
-      setSession(null, reason === 'changed')
+      setSession(null, { preserveCreationIntent: reason === 'changed' })
       void revalidate(true)
     }
     if (reason === 'proof') clearProof()
@@ -503,8 +510,11 @@ export function createSession(familyEnabled = false) {
     start,
     revalidate,
     getState: () => state,
-    preferenceContext() {
-      return preferenceBinding?.signal.aborted ? null : preferenceBinding
+    preferenceContext(): ActivePreferenceContext | 'suspended' | null {
+      if (!preferenceBinding) return null
+      return state.status === 'active' && !preferenceBinding.signal.aborted
+        ? preferenceBinding
+        : 'suspended'
     },
     rediscoverPreferences() {
       void revalidate(true)

@@ -9,3 +9,5 @@
 2026-12-09: The full PostgreSQL suite exposed a fixed migration inventory in the fresh-production-schema fixture. Added revision 00300 to the expected inventory. The targeted schema test now passes. Rerun the full suite and the committed OpenAPI gate.
 
 2026-12-09: Corrected the preference test sentinel name for Staticcheck ST1012. The targeted lint and unit coverage checks passed. Run the full Go gate on the cumulative tip.
+
+2026-12-09: Reproduced and corrected the PR #67 pending-save and offline-focus finding. The browser regression and live reconnect checks passed. Request independent review of the signed correction when the commit-specific gates finish.

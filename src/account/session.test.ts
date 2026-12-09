@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { deferred } from '../../tests/fixtures/deferred'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest'
 import type { OwnSession } from '../api/individual-access/client'
 import { canTrustDevice, createSession } from './session'
 
@@ -225,8 +225,10 @@ it('distinguishes fragment visits from traversal and revalidates passively on re
   history.replaceState(initialEntry, '', '#/home')
   window.dispatchEvent(new PopStateEvent('popstate', { state: initialEntry }))
   expect(account.getState().status).toBe('checking')
+  expect(account.preferenceContext()).toBe('suspended')
   await settle()
   Channel.current.receive('changed')
+  expect(account.preferenceContext()).toBeNull()
   await settle()
   document.dispatchEvent(new Event('visibilitychange'))
   await settle()
@@ -239,6 +241,7 @@ it('distinguishes fragment visits from traversal and revalidates passively on re
   expect(account.getState().status).toBe('checking')
   await settle()
   expect(account.getState().status).toBe('unavailable')
+  expect(account.preferenceContext()).toBe('suspended')
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false)
   window.dispatchEvent(new Event('focus'))
   expect(fetch).toHaveBeenCalledTimes(5)
@@ -252,6 +255,7 @@ it('distinguishes fragment visits from traversal and revalidates passively on re
   expect(fetch).toHaveBeenCalledTimes(7)
   window.dispatchEvent(new PageTransitionEvent('pagehide'))
   expect(account.getState()).toMatchObject({ status: 'checking', proof: null })
+  expect(account.preferenceContext()).toBeNull()
   await account.revalidate()
   window.dispatchEvent(new PageTransitionEvent('pageshow'))
   expect(fetch).toHaveBeenCalledTimes(7)
@@ -1697,7 +1701,8 @@ it('discovers a replacement family session only after a pending exit completes',
 
 it('retires the active learner preference binding before notifying aborted work on exit', async () => {
   const account = await startFamily(learner)
-  const binding = account.preferenceContext()!
+  const binding = account.preferenceContext()
+  assert(binding && binding !== 'suspended')
   const observed = vi.fn(() => account.preferenceContext())
   binding.signal.addEventListener('abort', observed)
   const logout = deferred<Response>()

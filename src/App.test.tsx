@@ -1153,6 +1153,103 @@ it('uses guest language until a current profile read succeeds after focus', asyn
   expect(activity).toEqual([null, null, null, null, null])
 })
 
+it.each(['pl', 'en'] as const)(
+  'reconciles an in-flight save after focus when the server reads %s',
+  async (confirmedLocale) => {
+    vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
+    vi.stubGlobal('isSecureContext', true)
+    localStorage.setItem('pudelkowo-language', 'en')
+    const save = deferred<Response>()
+    const discovery = deferred<Response>()
+    const read = deferred<Response>()
+    const fetch = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockResolvedValueOnce(Response.json(individualSession))
+      .mockResolvedValueOnce(Response.json({ locale: 'pl' }))
+      .mockReturnValueOnce(save.promise)
+      .mockReturnValueOnce(discovery.promise)
+      .mockReturnValueOnce(read.promise)
+    vi.stubGlobal('fetch', fetch)
+    navigate('#/access')
+    render(<App />)
+    await waitFor(() => expect(document.documentElement.lang).toBe('pl'))
+    const header = within(screen.getByRole('banner'))
+    fireEvent.click(header.getByRole('button', { name: 'EN' }))
+    expect(screen.getByText('Zapisywanie języka profilu…')).toBeDefined()
+
+    fireEvent(window, new Event('focus'))
+    expect(document.documentElement.lang).toBe('en')
+    expect(screen.queryByText('Saving profile language…')).toBeNull()
+    expect(fetch.mock.calls[2]![0].signal.aborted).toBe(true)
+    await act(async () => discovery.resolve(Response.json(individualSession)))
+    expect(screen.queryByRole('alert')).toBeNull()
+    await act(async () =>
+      read.resolve(Response.json({ locale: confirmedLocale })),
+    )
+    expect(document.documentElement.lang).toBe(confirmedLocale)
+    await act(async () => save.resolve(Response.json({ locale: 'en' })))
+    expect(document.documentElement.lang).toBe(confirmedLocale)
+    if (confirmedLocale === 'pl') {
+      expect(
+        screen.getByText('Nie udało się zapisać języka profilu.'),
+      ).toBeDefined()
+    } else {
+      expect(screen.queryByRole('alert')).toBeNull()
+    }
+    expect(fetch.mock.calls.map(([request]) => request.method)).toEqual([
+      'GET',
+      'GET',
+      'POST',
+      'GET',
+      'GET',
+    ])
+  },
+)
+
+it('recovers a failed preference save after offline focus and reconnect', async () => {
+  vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
+  vi.stubGlobal('isSecureContext', true)
+  localStorage.setItem('pudelkowo-language', 'en')
+  const fetch = vi.fn<(request: Request) => Promise<Response>>()
+  vi.stubGlobal('fetch', fetch)
+  const failure = () => Response.json({}, { status: 503 })
+  const session = () => Response.json(individualSession)
+  fetch
+    .mockResolvedValueOnce(session())
+    .mockResolvedValueOnce(Response.json({ locale: 'pl' }))
+    .mockResolvedValueOnce(failure())
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(session())
+    .mockResolvedValueOnce(Response.json({ locale: 'pl' }))
+    .mockResolvedValueOnce(Response.json({ locale: 'en' }))
+  navigate('#/access')
+  render(<App />)
+  await waitFor(() => expect(document.documentElement.lang).toBe('pl'))
+  const header = within(screen.getByRole('banner'))
+  fireEvent.click(header.getByRole('button', { name: 'EN' }))
+  const failed = 'Nie udało się zapisać języka profilu.'
+  await screen.findByText(failed)
+
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false)
+  fireEvent(window, new Event('focus'))
+  await screen.findByRole('button', { name: 'Try again' })
+  expect(document.documentElement.lang).toBe('en')
+  expect(screen.queryByText(failed)).toBeNull()
+
+  fireEvent(window, new Event('online'))
+  await screen.findByText(failed)
+  expect(document.documentElement.lang).toBe('pl')
+  expect(
+    fetch.mock.calls.filter(([request]) => request.method === 'POST'),
+  ).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+  await screen.findByText('Profile language saved.')
+  const retry = fetch.mock.lastCall![0]
+  expect(retry.method).toBe('POST')
+  expect(retry.headers.get('learner-activity')).toBeNull()
+  expect(await retry.json()).toEqual({ locale: 'en' })
+})
+
 it('explains preference denial while keeping guest language usable and offering passive recovery', async () => {
   vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
   vi.stubGlobal('isSecureContext', true)

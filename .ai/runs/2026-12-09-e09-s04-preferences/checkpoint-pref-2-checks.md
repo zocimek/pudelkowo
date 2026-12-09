@@ -19,3 +19,13 @@ Remaining: real browser-to-database QA in t29 / PREF-3. `npm run check:db` stopp
 Restore a failed save only after a successful read in the same live binding confirms that the edit is still unsaved. Same-context denial shows localized recovery and leaves guest language usable. The [capability Delta](../../specs/capabilities/account-sessions-and-profile-isolation.md#requirement-isolate-active-profile-language) records all three dispositions.
 
 The production build, 472 unit tests at 100% per-file coverage on all four measures, 11 integration tests and 78 static E2E cases passed. The browser cases exercise real fragment navigation and Back and Forward. Pagehide and persisted pageshow are dispatched lifecycle checks. Independent re-review and owner QA remain open.
+
+## PR #67 pending-save recovery
+
+2026-12-09. Reproduced the Major finding on `685011102f52694cd41a10a2410fabff55c4f7fc19af43cffac0ac2cdfdb24b6`. The built shell lost an in-flight save after real Back navigation in Chromium. The App regression lost a failed save after offline focus and reconnect.
+
+PREF-2 now keeps unconfirmed edits hidden in page memory through temporary discovery failures. A matching passive read settles a committed write or restores the failed save for an explicit passive retry. Denial, pagehide and changes to session, context, credentials or owner retire the edit. The lower review note matches the existing guest-language fallback during the passive read. The [capability Delta](../../specs/capabilities/account-sessions-and-profile-isolation.md#scenario-conceal-language-during-focus-or-resume-revalidation) records the disposition.
+
+The application check passed with 483 unit tests at 100% per-file coverage in all four measures and 11 integration tests. The production build, 81 standalone E2E cases, 257 Storybook cases and Go gate passed. Live HTTPS, Go and PostgreSQL QA passed 12/12 across Chromium, Firefox and WebKit. The new reconnect case verified the existing value before retry and the updated value after reload. The shared-preview suite passed 18/18 and the checkout-owned QA environment was stopped.
+
+OpenAPI and database verification use the signed tree. Independent exact-head review, CI and owner QA remain open.

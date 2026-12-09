@@ -8,6 +8,7 @@ import type {
 import {
   createPreferenceStore,
   type ActivePreferenceContext,
+  type PreferenceSession,
 } from './preferenceStore'
 import type { Locale } from '../locales'
 
@@ -16,7 +17,7 @@ const unavailable: PreferenceResult = { ok: false, reason: 'unavailable' }
 const denied: PreferenceResult = { ok: false, reason: 'denied' }
 
 function fixture() {
-  let context: ActivePreferenceContext | null = null
+  let context: ReturnType<PreferenceSession['preferenceContext']> = null
   let lifetime = new AbortController()
   let notify: () => void = () => {}
   const source = {
@@ -40,6 +41,7 @@ function fixture() {
     version: string | null,
     sameContext = false,
     token = 'token-' + version,
+    scopeChange: Partial<ActivePreferenceContext['scope']> = {},
   ) {
     if (!sameContext) {
       lifetime.abort()
@@ -47,12 +49,17 @@ function fixture() {
     }
     context =
       version === null
-        ? null
+        ? sameContext
+          ? 'suspended'
+          : null
         : {
-            credentials: {
+            scope: {
               sessionInstanceId: 'synthetic-session',
+              accountId: 'synthetic-account',
+              profileId: 'synthetic-profile',
               contextVersion: version,
               csrfToken: token,
+              ...scopeChange,
             },
             signal: lifetime.signal,
           }
@@ -225,6 +232,43 @@ it('retries a failed read passively and confirms recovery', async () => {
   ).toEqual([false, false])
 })
 
+it.each(['pl', 'en'] as const)(
+  'reconciles an interrupted save against a current read of %s',
+  async (confirmedLocale) => {
+    const { store, client, publish } = fixture()
+    const saved = deferred<PreferenceResult>()
+    const read = deferred<PreferenceResult>()
+    client.read
+      .mockResolvedValueOnce(confirmed('pl'))
+      .mockReturnValueOnce(read.promise)
+    client.save.mockReturnValueOnce(saved.promise)
+    publish('1')
+    await Promise.resolve()
+    store.save('en', true)
+    expect(store.getSnapshot()?.feedback?.status).toBe('pending')
+
+    publish(null, true)
+    expect(client.save.mock.lastCall?.[2].signal.aborted).toBe(true)
+    expect(store.getSnapshot()).toBeNull()
+    publish('1', true)
+    expect(store.getSnapshot()).toEqual({})
+    saved.resolve(confirmed('en'))
+    await saved.promise
+    expect(store.getSnapshot()).toEqual({})
+
+    read.resolve(confirmed(confirmedLocale))
+    await read.promise
+    expect(store.getSnapshot()).toEqual({
+      locale: confirmedLocale,
+      feedback:
+        confirmedLocale === 'pl'
+          ? { status: 'failed', operation: { kind: 'save', locale: 'en' } }
+          : undefined,
+    })
+    expect(client.save).toHaveBeenCalledTimes(1)
+  },
+)
+
 it('restores a failed save only after reconfirming the same binding and reading its language', async () => {
   const { store, client, publish } = fixture()
   const current = deferred<PreferenceResult>()
@@ -273,30 +317,31 @@ it('clears a failed save once the current read confirms the originally requested
   expect(client.save).toHaveBeenCalledTimes(1)
 })
 
-it.each(['privacy boundary', 'context change', 'credential change'])(
-  'discards the failed save at a %s',
-  async (change) => {
-    const { store, client, publish } = fixture()
-    client.read.mockResolvedValue(confirmed('pl'))
-    client.save.mockResolvedValueOnce(unavailable)
-    publish('1')
-    await Promise.resolve()
-    store.save('en', true)
-    await Promise.resolve()
-    expect(store.getSnapshot()?.feedback?.status).toBe('failed')
-    publish(null, change !== 'privacy boundary')
-    publish(
-      change === 'context change' ? '2' : '1',
-      true,
-      change === 'credential change' ? 'rotated-token' : undefined,
-    )
-    await Promise.resolve()
-    expect(store.getSnapshot()?.locale).toBe('pl')
-    expect(store.getSnapshot()?.feedback).toBeUndefined()
-    store.retry()
-    expect(client.save).toHaveBeenCalledTimes(1)
-  },
-)
+it.each([
+  ['retirement', {}],
+  ['context change', { contextVersion: '2' }],
+  ['credential change', { csrfToken: 'rotated-token' }],
+  ['session change', { sessionInstanceId: 'new-session' }],
+  ['account change', { accountId: 'new-account' }],
+  ['profile change', { profileId: 'new-profile' }],
+] as const)('discards the failed save at %s', async (change, scopeChange) => {
+  const { store, client, publish } = fixture()
+  client.read.mockResolvedValue(confirmed('pl'))
+  client.save.mockResolvedValueOnce(unavailable)
+  publish('1')
+  await Promise.resolve()
+  store.save('en', true)
+  await Promise.resolve()
+  expect(store.getSnapshot()?.feedback?.status).toBe('failed')
+  publish(null, true)
+  if (change === 'retirement') publish(null)
+  publish('1', true, undefined, scopeChange)
+  await Promise.resolve()
+  expect(store.getSnapshot()?.locale).toBe('pl')
+  expect(store.getSnapshot()?.feedback).toBeUndefined()
+  store.retry()
+  expect(client.save).toHaveBeenCalledTimes(1)
+})
 
 it('removes pending and failed edits at a handoff, even if a response arrives afterwards', async () => {
   const { store, client, publish } = fixture()
@@ -338,7 +383,7 @@ it('reports repeated denial with no rediscovery loop and recovers after credenti
   await Promise.resolve()
   expect(store.getSnapshot()).toBeNull()
   expect(source.rediscoverPreferences).toHaveBeenCalledTimes(1)
-  publish(null)
+  publish(null, true)
   publish('1')
   expect(store.getSnapshot()).toEqual({ accessDenied: true })
   store.save('en', true)
@@ -351,7 +396,7 @@ it('reports repeated denial with no rediscovery loop and recovers after credenti
   expect(client.read.mock.lastCall?.[1].interactive).toBe(false)
   expect(source.rediscoverPreferences).toHaveBeenCalledTimes(1)
   expect(store.getSnapshot()).toEqual({ accessDenied: true })
-  publish(null)
+  publish(null, true)
   publish('1', false, 'rotated-token')
   await Promise.resolve()
   expect(store.getSnapshot()).toMatchObject({ locale: 'pl' })

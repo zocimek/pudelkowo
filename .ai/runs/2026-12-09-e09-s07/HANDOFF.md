@@ -68,3 +68,7 @@ PR #66 stacked QA head `a2f97d567552ccf1eab48cb4691d0d878f7b575fb4268d56aae5c260
 2026-12-09 — Owner QA reproduced both guest sign-in fields clearing on focus in the same document. Headed Chromium reproduced it independently in a separate synthetic HTTPS stack. The correction keeps the guest form available while focus or visibility triggers discovery. Private sessions still enter the checking state, and offline focus still retries a pending exit before sign-in or discovery. The owner verified both synthetic account kinds on the corrected preview.
 
 The [native sign-in regressions](../../../tests/qa/family-access.spec.ts) passed for family and individual accounts. Both preserve the draft and keyboard focus across trusted tab activation, then finish a keyboard submission after the delayed server response. The application gate passed with 506 unit tests, 11 integration tests and 100% measured per-file coverage. The production build and 87 static browser cases passed across Chromium, Firefox and WebKit.
+
+## Interrupted language saves after the guest sign-in correction
+
+Integrated PR #67 recovery commit `647b6b7` with the signed guest focus fix `3fc0dc1`. A temporary outage suspends the preference binding. Logout and peer context replacement retire it before notifying pending work. The merged tree passed 514 unit tests at 100% measured coverage, 11 integration tests and a production build. Visual QA of the signed-in settings is in progress.

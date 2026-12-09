@@ -98,18 +98,7 @@ export default function App() {
   const guestHash = inAccess ? guestReturnHref(hash) : hash
   const guestPage = pageFromHash(guestHash)
   const [guestLocale, setGuestLocale] = useState(readLocale)
-  function activePreferenceContext() {
-    return account.getState().status === 'active'
-      ? account.preferenceContext()
-      : null
-  }
-  const [preferences] = useState(() =>
-    createPreferenceStore({
-      subscribe: account.subscribe,
-      preferenceContext: activePreferenceContext,
-      rediscoverPreferences: account.rediscoverPreferences,
-    }),
-  )
+  const [preferences] = useState(() => createPreferenceStore(account))
   const preferenceSnapshot = useSyncExternalStore(
     preferences.subscribe,
     preferences.getSnapshot,
@@ -154,7 +143,12 @@ export default function App() {
     document.title = catalogs[locale].pages[page].title + ' · AlgoLab'
   }, [page, locale])
   function changeLanguage(next: Locale, interactive: boolean) {
-    if (activePreferenceContext() && !preferences.getSnapshot()?.accessDenied) {
+    const binding = account.preferenceContext()
+    if (
+      binding &&
+      binding !== 'suspended' &&
+      !preferences.getSnapshot()?.accessDenied
+    ) {
       preferences.save(next, interactive)
       return
     }

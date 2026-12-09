@@ -115,7 +115,7 @@ Delivered for the language preference slice of [#33](https://github.com/zocimek/
 ### Scenario: Conceal language during focus or resume revalidation
 
 - WHEN a tab regains focus, returns through browser history or resumes from the back-forward cache and must revalidate private access
-- THEN the shell uses guest language while the active context and its preference are unconfirmed. A successful read restores the profile language. The shell restores a failed save only for the same reconfirmed binding and only if the read still differs from the requested value. Pagehide retires the binding. Denial or learner handoff clears its failed save.
+- THEN the shell uses guest language while the active context and its preference are unconfirmed. The shell keeps an interrupted or failed save hidden in page memory through temporary discovery failures, including offline focus and reconnect. Recovery requires the same account, profile, session instance, context version and CSRF token. A passive read restores the profile language. If that read matches the requested value, the edit is settled. Otherwise the shell restores the save error and offers a passive retry. Pagehide, denied preference access, expiry, sign-out or a session or learner handoff discards the edit.
 - WHEN a preference request is denied and discovery confirms the same credentials
 - THEN the shell shows that profile language is unavailable, keeps the guest language control usable and offers a passive retry. Repeated denial on retry stays visible without starting another discovery loop.
 
@@ -124,6 +124,8 @@ The live individual and family cases dispatch a window `FocusEvent` and hold the
 During revalidation, a picker can retain its draft in memory. Its roster and controls stay concealed until the service checks the current proof. [Session focus handler](../../../src/account/session.ts)
 
 The PostgreSQL tests cover transaction ordering, scoped access, rollback and activity. The browser fixtures cover localized recovery, guest restoration and both handoff races. [PostgreSQL tests](../../../backend/integration/profile_preferences_test.go) · [Browser fixtures](../../../tests/e2e/profile-preferences.static.spec.ts)
+
+The static suite holds a save across real Back navigation. The live individual case interrupts the save and discovery transports, reconnects to the same profile and verifies a passive retry through reload. [Live preference QA](../../../tests/qa/profile-preferences.spec.ts)
 
 ## Verify synthetic account access
 

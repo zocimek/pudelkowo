@@ -691,3 +691,36 @@ test('the individual profile restores PL only after focus revalidation', async (
     await verifyFocusRevalidation(page, '/api/v1/access/session', 'Konto')
   })
 })
+
+test('a failed individual save survives a discovery outage and retries against the same profile', async ({
+  page,
+}) => {
+  await withSyntheticAccount(page, 'individual', async () => {
+    await save(page, 'pl', () => language(page, 'pl').click(), true)
+    await page.route('**' + preferences, (route) => route.abort(), { times: 1 })
+    await language(page, 'en').press('Enter')
+    const failed = page.getByText('Nie udało się zapisać języka profilu.')
+    await expect(failed).toBeVisible()
+
+    await page.route('**' + family + '/session', (route) => route.abort(), {
+      times: 1,
+    })
+    await page.evaluate(() => window.dispatchEvent(new FocusEvent('focus')))
+    await expect(button(page, 'Try again')).toBeVisible()
+    await expectLocale(page, 'en')
+    await expect(failed).toHaveCount(0)
+
+    await observeRead(page, 'pl', () =>
+      page.evaluate(() => window.dispatchEvent(new Event('online'))),
+    )
+    await expectLocale(page, 'pl')
+    await expect(failed).toBeVisible()
+    await save(
+      page,
+      'en',
+      () => button(page, 'Spróbuj ponownie').press('Enter'),
+      false,
+    )
+    await observeRead(page, 'en', () => page.reload())
+  })
+})

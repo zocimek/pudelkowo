@@ -285,6 +285,14 @@ When finished, run `sh .ai/scripts/test-env-down.sh` from the same checkout. Tea
 
 If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry the launcher or run teardown. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting.
 
+### Read synthetic account mail during QA
+
+The [Go test-mail spool](backend/internal/testmail/spool.go) is ready for explicit QA wiring by the account handlers. Once wired, request enrollment or a password reset in your checkout's QA browser with a synthetic address such as `learner@classroom.test`.
+
+1. From the same checkout, run `ls -t .ai/qa/test-mail` to list completed messages. The directory uses owner-only access, so read it as the local user running the QA service.
+2. Open the newest `.json` file for your address in a local editor. Check the recipient and subject, then open the link from the message body in your QA browser. Keep mailbox contents out of logs, screenshots, and reports.
+3. After the QA service stops, delete that run's message files and any hidden `.pending-*` files from the same directory. Deleting a message also removes its delivery retry record.
+
 ## Build and verify
 
 ```sh

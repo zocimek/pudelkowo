@@ -1,5 +1,13 @@
 import { expect, it } from 'vitest'
-import { accessHref, guestReturnHref, pageFromHash } from './routes'
+import {
+  accessHref,
+  accessMode,
+  accessModeHref,
+  accessToken,
+  guestReturnHref,
+  pageFromHash,
+  scrubAccessToken,
+} from './routes'
 
 it.each([
   ['', 'playground'],
@@ -22,7 +30,7 @@ it.each([
   '#/academy',
   '#/training',
   '#/account',
-  '#/access/reset',
+  '#/access/unknown',
 ])('rejects malformed or unknown route %s', (hash) =>
   expect(pageFromHash(hash)).toBe('missing'),
 )
@@ -72,3 +80,44 @@ it.each(['playground', 'exercises', 'progress', 'home'] as const)(
     expect(pageFromHash('#/' + section)).toBe(section)
   },
 )
+
+it.each([
+  'signin',
+  'enroll',
+  'resend',
+  'recover',
+  'activate',
+  'reset',
+] as const)('routes %s and retains the allowed guest destination', (mode) => {
+  const href = accessModeHref(mode, '#/home')
+  expect(pageFromHash(href)).toBe('access')
+  expect(accessMode(href)).toBe(mode)
+  expect(guestReturnHref(href)).toBe('#/home')
+})
+it.each([
+  [
+    '#/access/activate?token=proof_1',
+    'proof_1',
+    '#/access/activate?returnTo=%23%2Fplayground',
+  ],
+  [
+    '#/access/reset?token=proof_2&returnTo=%23%2Fhome',
+    'proof_2',
+    '#/access/reset?returnTo=%23%2Fhome',
+  ],
+  [
+    '#/access/reset?token=one&token=two',
+    null,
+    '#/access/reset?returnTo=%23%2Fplayground',
+  ],
+  [
+    '#/access/reset?token=%0A',
+    null,
+    '#/access/reset?returnTo=%23%2Fplayground',
+  ],
+  ['#/access/reset', null, '#/access/reset'],
+  ['#/access?token=ignore', null, '#/access?token=ignore'],
+] as const)('constrains and cleans mail link %s', (hash, token, clean) => {
+  expect(accessToken(hash)).toBe(token)
+  expect(scrubAccessToken(hash)).toBe(clean)
+})

@@ -55,15 +55,6 @@ for (const locale of ['pl', 'en'] as const) {
       }
     })
     await page.goto(nestedApp + '#/home')
-    const requests: string[] = []
-    page.on('request', (request) => {
-      if (
-        request.isNavigationRequest() ||
-        ['fetch', 'xhr'].includes(request.resourceType())
-      ) {
-        requests.push(request.url())
-      }
-    })
     const copy = languages[locale]
     const tab =
       browserName === 'webkit' && process.platform === 'darwin'
@@ -81,6 +72,16 @@ for (const locale of ['pl', 'en'] as const) {
     await expect(result).toBeVisible()
 
     await context.setOffline(true)
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false)
+    const requests: string[] = []
+    page.on('request', (request) => {
+      if (
+        request.isNavigationRequest() ||
+        ['fetch', 'xhr'].includes(request.resourceType())
+      ) {
+        requests.push(request.url())
+      }
+    })
     await menu.press('Enter')
     await menu.press('Escape')
     await expect(menu).toBeFocused()
@@ -98,6 +99,10 @@ for (const locale of ['pl', 'en'] as const) {
     await expect(page.getByRole('main').locator('input, form')).toHaveCount(0)
     await expect(result).toBeHidden()
     const exit = page.getByRole('link', { name: copy.exit, exact: true })
+    await page.keyboard.press(tab)
+    await expect(
+      page.getByRole('button', { name: /Spróbuj ponownie|Try again/ }),
+    ).toBeFocused()
     await page.keyboard.press(tab)
     await expect(exit).toBeFocused()
     await expect(exit).toHaveCSS('outline-style', 'solid')

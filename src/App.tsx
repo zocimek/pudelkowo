@@ -1,6 +1,7 @@
 import {
   Activity,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -16,13 +17,48 @@ import {
   saveLocale,
 } from './localePreference'
 import type { Appearance } from './design-system/learner/navigation'
-import { accessHref, guestReturnHref, pageFromHash } from './routes'
+import {
+  accessHref,
+  accessMode,
+  accessToken,
+  guestReturnHref,
+  pageFromHash,
+  scrubAccessToken,
+} from './routes'
 import { SectionScreen } from './screens/SectionScreen'
+import { AccessScreen } from './account/AccessScreen'
+import { createSession } from './account/session'
+import { accountCopy } from './locales/account'
+import type { ChallengeAction } from './api/individual-access/client'
 
-function subscribe(listener: () => void) {
-  window.addEventListener('hashchange', listener)
-  return () => window.removeEventListener('hashchange', listener)
+function useAppRoute(enabled: boolean) {
+  function readRoute() {
+    const source = window.location.hash
+    return {
+      hash: scrubAccessToken(source),
+      token: enabled ? accessToken(source) : null,
+    }
+  }
+  const [route, setRoute] = useState(readRoute)
+  useLayoutEffect(() => {
+    function scrub(hash: string) {
+      if (hash !== window.location.hash) {
+        window.history.replaceState(window.history.state, '', hash)
+      }
+    }
+    function onHashChange() {
+      const source = window.location.hash
+      const hash = scrubAccessToken(source)
+      setRoute({ hash, token: enabled ? accessToken(source) : null })
+      scrub(hash)
+    }
+    scrub(scrubAccessToken(window.location.hash))
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [enabled])
+  return route
 }
+
 const sectionByPage = {
   home: 'home',
   exercises: 'library',
@@ -32,14 +68,21 @@ const sectionByPage = {
   missing: 'missing',
   access: 'account',
 } as const
-const currentHash = () => window.location.hash
 
 export default function App() {
-  const hash = useSyncExternalStore(subscribe, currentHash)
+  const individualAccessEnabled =
+    import.meta.env.VITE_INDIVIDUAL_ACCESS === 'true' && window.isSecureContext
+  const { hash, token } = useAppRoute(individualAccessEnabled)
   const page = pageFromHash(hash)
   const inAccess = page === 'access'
-  const individualAccessEnabled =
-    import.meta.env.VITE_INDIVIDUAL_ACCESS === 'true'
+  const [account] = useState(createSession)
+  const accountState = useSyncExternalStore(account.subscribe, account.getState)
+  useEffect(() => {
+    if (individualAccessEnabled) return account.start()
+  }, [account, individualAccessEnabled])
+  const [completed, setCompleted] = useState<ChallengeAction | null>(null)
+  const mode = accessMode(hash)
+
   const guestHash = inAccess ? guestReturnHref(hash) : hash
   const guestPage = pageFromHash(guestHash)
   const [locale, setLocale] = useState(readLocale)
@@ -72,7 +115,12 @@ export default function App() {
       section={sectionByPage[page]}
       links={
         individualAccessEnabled
-          ? { account: inAccess ? hash : accessHref(hash) }
+          ? { account: inAccess ? accessHref(guestHash) : accessHref(hash) }
+          : undefined
+      }
+      profileLabel={
+        accountState.status === 'active'
+          ? accountCopy[locale].account
           : undefined
       }
       appearance={appearance}
@@ -86,19 +134,62 @@ export default function App() {
           {sessionTheme && <p>{catalogs[locale].sessionTheme}</p>}
         </div>
       )}
-      {inAccess && (
-        <SectionScreen
-          page="access"
-          locale={locale}
-          returnLink={{
-            href: guestHash,
-            label: catalogs[locale].continueAsGuest,
-          }}
-        />
+      {accountState.exitIncomplete && (
+        <div role="status" className="grid gap-lab-subgroup">
+          <p>{accountCopy[locale].exitIncomplete}</p>
+          <div>
+            <button
+              type="button"
+              data-control="button"
+              data-variant="secondary"
+              onClick={() => void account.revalidate()}
+            >
+              {accountCopy[locale].retry}
+            </button>
+          </div>
+        </div>
       )}
+      {inAccess &&
+        (individualAccessEnabled ? (
+          <AccessScreen
+            mode={mode}
+            token={token}
+            completed={completed}
+            onComplete={(completedMode) => {
+              setCompleted(completedMode)
+              account.credentialsChanged()
+              window.location.replace(accessHref(guestHash))
+            }}
+            locale={locale}
+            guestHref={guestHash}
+            account={account}
+            state={accountState}
+            onLogout={() => {
+              account.logout()
+              setCompleted(null)
+              window.location.replace(guestHash)
+            }}
+          />
+        ) : (
+          <SectionScreen
+            page="access"
+            locale={locale}
+            returnLink={{
+              href: guestHash,
+              label: catalogs[locale].continueAsGuest,
+            }}
+          />
+        ))}
       <Activity mode={inAccess ? 'hidden' : 'visible'}>
         {guestPage === 'home' ? (
-          <LearnerHome locale={locale} publicNavigation />
+          <div
+            onKeyDown={(event) => {
+              if (!event.repeat) void account.activity(event.nativeEvent)
+            }}
+            onPointerDown={(event) => void account.activity(event.nativeEvent)}
+          >
+            <LearnerHome locale={locale} publicNavigation />
+          </div>
         ) : (
           <SectionScreen
             page={guestPage}

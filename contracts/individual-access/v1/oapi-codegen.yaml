@@ -1,0 +1,6 @@
+package: generated
+output: backend/internal/individualaccess/generated/access.gen.go
+generate:
+  models: true
+  echo5-server: true
+  strict-server: true

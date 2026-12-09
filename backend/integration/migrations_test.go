@@ -73,11 +73,11 @@ func TestFreshProductionSchema(t *testing.T) {
 		goose.WithTableName(migrationHistory),
 	)
 	requireOK(t, "load embedded production schema", err)
-	// The production release contains exactly one migration, independent of the rehearsal files.
+	// The production release excludes the historical rehearsal files.
 	const initialRevision int64 = 20261208000000
 	sources := provider.ListSources()
-	if len(sources) != 1 || sources[0].Version != initialRevision {
-		t.Fatalf("embedded production migration sources = %+v, want only revision %d", sources, initialRevision)
+	if len(sources) != 2 || sources[0].Version != initialRevision || sources[1].Version != individualAccess {
+		t.Fatalf("embedded production migration sources = %+v, want revisions %d and %d", sources, initialRevision, individualAccess)
 	}
 	binary := t.TempDir() + "/migrate"
 	build := exec.CommandContext(ctx, "go", "build", "-o", binary, "../cmd/migrate")

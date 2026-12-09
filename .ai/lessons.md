@@ -1,6 +1,10 @@
 # Lessons
 
+When one live region reports both a pending request and its acknowledgement, hold the fixture response while asserting the pending text. Release it and assert the expected completion text directly for each input. A status snapshot can capture either phase.
+
 For prototype account forms, try typing an unfamiliar fictional address from a blank form. Follow it through activation and explicit sign-in. Sample identities should help the reviewer fill the same editable fields.
+
+When adding a standalone browser fixture, run Playwright with the checkout-owned QA URL and confirm that it selects only shared tests and starts no local preview. Exercise the fixture separately with the QA URL unset.
 
 For release compatibility specs, exercise the transition binary before and after the contraction it ships. Trace the pinned migrator's no-op, reconnect and history paths before claiming that one lock covers validation and execution.
 
@@ -52,3 +56,7 @@ For a sign-in prototype, enter from guest work and a protected link before evalu
 For a database outage rehearsal on a Docker-assigned host port, compare the published address before and after the interruption. Pausing and unpausing preserves the mapping and exercises the ping timeout. Stopping and starting may publish a different port and leave the API probing the old one.
 
 After changing a database rehearsal or its negative controls, rerun it on the committed revision. Give the reviewer the SHA and the matching run output so they can check every refusal and the successful recovery.
+
+Before publishing a versioned API, run its compatibility gate against known next-phase response shapes. Exercise open problem codes and responses without a selected profile through the actual generated types.
+
+When a request header can renew idle time, send it to session discovery just before expiry and verify that the stored activity timestamp and original deadline hold.

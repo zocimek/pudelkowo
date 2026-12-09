@@ -42,23 +42,31 @@ function healthyPort(port) {
 }
 
 export function canReuseTestEnvironment(owner, descriptor, expected) {
+  return (
+    matchesTestEnvironment(owner, descriptor, expected.checkout) &&
+    !expected.force &&
+    owner.daemon === expected.daemon &&
+    owner.build === expected.build &&
+    owner.settings === expected.settings &&
+    expected.now >= Date.parse(descriptor.startedAt) &&
+    expected.now - Date.parse(descriptor.startedAt) < expected.ttl * 1000
+  )
+}
+
+export function matchesTestEnvironment(owner, descriptor, checkout) {
   if (
-    expected.force ||
-    !ownsTestEnvironment(owner, expected.checkout) ||
-    owner.daemon !== expected.daemon ||
-    owner.build !== expected.build ||
-    owner.settings !== expected.settings ||
+    !ownsTestEnvironment(owner, checkout) ||
     !descriptor ||
     descriptor.status !== 'running' ||
     descriptor.startedByThisRepo !== true ||
     descriptor.runId !== owner.id ||
     descriptor.browser?.provider !== 'agent-browser' ||
-    descriptor.browser.installed !== true
-  )
+    descriptor.browser.installed !== true ||
+    Boolean(descriptor.accounts) !== Boolean(owner.accounts) ||
+    (owner.accounts && !/^[A-Za-z0-9+/]{43}=$/.test(descriptor.tls?.spki ?? ''))
+  ) {
     return false
-
-  const age = expected.now - Date.parse(descriptor.startedAt)
-  if (!(age >= 0 && age < expected.ttl * 1000)) return false
+  }
 
   const endpoints = owner.endpoints
   if (
@@ -70,10 +78,11 @@ export function canReuseTestEnvironment(owner, descriptor, expected) {
   if (!Array.isArray(descriptor.services) || descriptor.services.length !== 2)
     return false
   const [api, postgres] = descriptor.services
+  const scheme = owner.accounts ? 'https://' : 'http://'
   const loopback = '127.0.0.1'
   return (
     descriptor.app?.port === endpoints.web &&
-    descriptor.baseUrl === 'http://' + loopback + ':' + endpoints.web &&
+    descriptor.baseUrl === scheme + loopback + ':' + endpoints.web &&
     api?.type === 'api' &&
     api.url === 'http://' + loopback + ':' + endpoints.api &&
     api.port === endpoints.api &&
@@ -90,7 +99,53 @@ export function readLockWaitSeconds(environment) {
   return integer(environment, 'TEST_ENV_LOCK_WAIT_SECONDS', 300, 3600)
 }
 
+const usage =
+  'Usage: test-env-up.sh [--accounts [--session-idle <seconds>]] [--force] [--force-rebuild], test-env-status.sh or test-env-down.sh'
+
+function readSessionIdle(value) {
+  const seconds = Number(value)
+  if (!/^\d{1,4}$/.test(value ?? '') || seconds < 60 || seconds > 1800) {
+    throw new Error(
+      '--session-idle must be an integer from 60 to 1800 seconds.',
+    )
+  }
+  return seconds
+}
+
+export function readUpOptions(flags) {
+  const options = {
+    accounts: false,
+    force: false,
+    forceRebuild: false,
+    sessionIdle: null,
+  }
+  const booleans = {
+    '--accounts': 'accounts',
+    '--force': 'force',
+    '--force-rebuild': 'forceRebuild',
+  }
+  const seen = new Set()
+  for (let index = 0; index < flags.length; index++) {
+    const flag = flags[index]
+    if (
+      seen.has(flag) ||
+      (!Object.hasOwn(booleans, flag) && flag !== '--session-idle')
+    )
+      throw new Error(usage)
+    seen.add(flag)
+    if (flag === '--session-idle') {
+      options.sessionIdle = readSessionIdle(flags[++index])
+    } else {
+      options[booleans[flag]] = true
+    }
+  }
+  if (options.sessionIdle !== null && !options.accounts)
+    throw new Error('--session-idle requires --accounts.')
+  return options
+}
+
 export function readTestEnvironmentAction([action, ...flags]) {
+  if (action === 'status' && flags.length === 0) return 'status'
   if (
     (action === 'down' && flags.length === 0) ||
     (action === 'up' &&
@@ -98,14 +153,11 @@ export function readTestEnvironmentAction([action, ...flags]) {
       ['--down', '--stop'].includes(flags[0]))
   )
     return 'down'
-  if (
-    action === 'up' &&
-    flags.every((flag) => ['--force', '--force-rebuild'].includes(flag))
-  )
+  if (action === 'up') {
+    readUpOptions(flags)
     return 'up'
-  throw new Error(
-    'Usage: test-env-up.sh [--force] [--force-rebuild] or test-env-down.sh',
-  )
+  }
+  throw new Error(usage)
 }
 
 export function isStaleCheckoutLock(owner, checkout, processAlive, started) {

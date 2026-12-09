@@ -6,3 +6,4 @@ playwright-report/
 package-lock.json
 storybook-static/
 /tests/fixtures/openapi/generated/
+/src/api/individual-access/generated/

@@ -1,0 +1,586 @@
+import { flushSync } from 'react-dom'
+import {
+  createAccessClient,
+  validSessionId,
+  type Deadline,
+  type ManagementProof,
+  type OwnSession,
+} from '../api/individual-access/client'
+
+const exitKey = 'pudelkowo-pending-logout'
+const probeKey = exitKey + '-probe'
+const channelName = 'pudelkowo-access'
+const activityInterval = 5 * 60_000
+const discoveryInterval = 60_000
+// Browsers cap one timer's delay near 24.8 days; trusted lifetimes can be longer.
+const expiryChunk = 60 * 60_000
+type Bound = Deadline & { id: string; version: string }
+function arrived(deadline: Deadline | undefined) {
+  return (
+    deadline !== undefined &&
+    (Date.now() >= deadline.wall || performance.now() >= deadline.mono)
+  )
+}
+
+type Status = 'checking' | 'guest' | 'active' | 'unavailable' | 'exiting'
+type State = {
+  status: Status
+  proof: ManagementProof | null
+  trusted: boolean
+  hasProfile: boolean
+  exitIncomplete: boolean
+  // Changes whenever the session or its context changes; keys private UI.
+  generation: number
+}
+const initial: State = {
+  status: 'checking',
+  proof: null,
+  trusted: false,
+  hasProfile: false,
+  exitIncomplete: false,
+  generation: 0,
+}
+
+function persistExit(id: string) {
+  try {
+    localStorage.setItem(exitKey, id)
+    return localStorage.getItem(exitKey) === id
+  } catch {
+    return false
+  }
+}
+
+function pendingExit() {
+  try {
+    const id = localStorage.getItem(exitKey)
+    return id && validSessionId(id) ? id : null
+  } catch {
+    return null
+  }
+}
+
+export function canTrustDevice() {
+  try {
+    localStorage.setItem(probeKey, '1')
+    const readable = localStorage.getItem(probeKey) === '1'
+    localStorage.removeItem(probeKey)
+    return readable
+  } catch {
+    return false
+  }
+}
+
+export function createSession() {
+  const api = createAccessClient()
+  const listeners = new Set<() => void>()
+  let state = initial
+  let session: OwnSession | null = null
+  let channel: BroadcastChannel | null = null
+  let exit: string | null = null
+  let revoking: Promise<void> | null = null
+  let discovery: AbortController | null = null
+  let context = new AbortController()
+  let proofTimer: ReturnType<typeof setTimeout> | undefined
+  let activityAfter = 0
+  // The known end of the current binding, replaced as a whole generation.
+  let known: Bound | null = null
+  let expiryGeneration = 0
+  let lastWall = 0
+  let lastMono = 0
+  let signingIn = false
+  let hidden = false
+  // Counts cross-tab credential changes and exits; a login reply that
+  // straddles one is stale and must not restore private state.
+  let transitions = 0
+  // A discarded login may have issued a newer session; look for it once the
+  // overlapping exit of the older session resolves.
+  let rediscover = false
+  // Exits the service acknowledged to this document. A marker storage refused
+  // to remove, or a delayed notice, must not send their revocation again.
+  const acknowledged = new Set<string>()
+
+  function outstandingExit() {
+    const id = pendingExit()
+    return id && !acknowledged.has(id) ? id : null
+  }
+
+  function update(patch: Partial<State>) {
+    state = { ...state, ...patch }
+    listeners.forEach((listener) => listener())
+  }
+
+  function clearProof() {
+    clearTimeout(proofTimer)
+    update({ proof: null })
+  }
+
+  function retire() {
+    known = null
+    expiryGeneration++
+  }
+
+  // Reads both clocks. A wall clock that moved backward or a monotonic reading
+  // that did not advance means the time since the last look cannot be trusted.
+  function overdue() {
+    if (!known) return false
+    const wall = Date.now()
+    const mono = performance.now()
+    const unverified = wall < lastWall || !(mono >= lastMono)
+    lastWall = wall
+    lastMono = mono
+    return unverified || wall >= known.wall || mono >= known.mono
+  }
+
+  function arm(bound: Bound) {
+    const generation = expiryGeneration
+    const remaining = Math.min(
+      bound.wall - Date.now(),
+      bound.mono - performance.now(),
+    )
+    setTimeout(
+      () => {
+        if (generation !== expiryGeneration) return
+        if (overdue()) expire()
+        else arm(bound)
+      },
+      Math.min(Math.max(remaining, 0), expiryChunk),
+    )
+  }
+
+  function begin(next: Bound) {
+    known = next
+    expiryGeneration++
+    lastWall = Date.now()
+    lastMono = performance.now()
+    arm(next)
+  }
+
+  // Adopts the deadline of a response for the session just applied. A new
+  // binding always replaces the old one; the same binding only moves later.
+  function adopt(next: OwnSession, deadline: Deadline | undefined) {
+    if (!deadline) {
+      retire()
+      return
+    }
+    const id = next.sessionInstanceId
+    const version = next.contextVersion
+    const current = known?.id === id && known.version === version ? known : null
+    if (current && deadline.wall <= current.wall) return
+    begin({ ...deadline, id, version })
+    if (current)
+      channel?.postMessage({
+        deadline: {
+          sessionInstanceId: id,
+          contextVersion: version,
+          wall: deadline.wall,
+        },
+      })
+  }
+
+  function adoptNotice(raw: unknown) {
+    const notice = raw as Record<string, unknown> | null | undefined
+    if (
+      !session ||
+      notice?.sessionInstanceId !== session.sessionInstanceId ||
+      notice.contextVersion !== session.contextVersion ||
+      typeof notice.wall !== 'number' ||
+      !Number.isFinite(notice.wall)
+    )
+      return
+    // A notice queued behind the delayed timer must not replace an old
+    // deadline that has already passed.
+    if (expireIfOverdue()) return
+    if (known && notice.wall <= known.wall) return
+    const { sessionInstanceId: id, contextVersion: version } = session
+    begin({
+      wall: notice.wall,
+      mono: performance.now() + (notice.wall - Date.now()),
+      id,
+      version,
+    })
+  }
+
+  // Conceal at the deadline without waiting for any request, then revalidate
+  // through the same passive discovery the other triggers use.
+  function expire() {
+    // Commit the concealment before the request so no private control is
+    // still mounted when discovery starts.
+    flushSync(withdraw)
+    if (document.visibilityState === 'visible' && navigator.onLine)
+      void revalidate(true)
+  }
+
+  // True while private UI may be mounted: a bound session, a sign-in whose
+  // reply may still bind one, or an active view whose session was just cleared
+  // by an invalidation and has not been replaced by a settled status yet.
+  function privateShown() {
+    return session !== null || signingIn || state.status === 'active'
+  }
+
+  function withdraw() {
+    // Only a private view is concealed; a guest draft has nothing to hide and
+    // keeps its form.
+    const wasPrivate = privateShown()
+    transitions++
+    cancelDiscovery()
+    setSession(null)
+    update(wasPrivate ? { status: 'checking', trusted: false } : {})
+  }
+
+  function conceal() {
+    hidden = true
+    withdraw()
+  }
+
+  function expireIfOverdue() {
+    const late = overdue()
+    if (late) expire()
+    return late
+  }
+
+  // One passive discovery after a renewing acknowledgement. It never repeats
+  // itself and adopts nothing but a later deadline for the same binding.
+  async function renew() {
+    if (!known) return
+    const bound = known
+    const signal = context.signal
+    const result = await api.discover(signal)
+    if (
+      signal.aborted ||
+      !result.ok ||
+      !result.deadline ||
+      result.value.sessionInstanceId !== bound.id ||
+      result.value.contextVersion !== bound.version
+    )
+      return
+    if (expireIfOverdue()) return
+    adopt(result.value, result.deadline)
+  }
+
+  function setSession(next: OwnSession | null) {
+    if (
+      known &&
+      (!next ||
+        known.id !== next.sessionInstanceId ||
+        known.version !== next.contextVersion)
+    )
+      retire()
+    if (
+      session?.sessionInstanceId !== next?.sessionInstanceId ||
+      session?.contextVersion !== next?.contextVersion ||
+      session?.accountId !== next?.accountId ||
+      session?.profileId !== next?.profileId
+    ) {
+      context.abort()
+      context = new AbortController()
+      clearTimeout(proofTimer)
+      update({ proof: null, generation: state.generation + 1 })
+    }
+    session = next
+  }
+
+  function cancelDiscovery() {
+    discovery?.abort()
+    discovery = null
+  }
+
+  // Records an exit the service acknowledged, whether or not it is still the
+  // current one, so its marker can never trigger a second revocation.
+  function acknowledge(id: string) {
+    if (pendingExit() === id) {
+      try {
+        localStorage.removeItem(exitKey)
+      } catch {
+        // This document has a confirmed exit even when storage became denied.
+      }
+    }
+    acknowledged.add(id)
+  }
+
+  function finishExit() {
+    exit = null
+    update({ status: 'guest', exitIncomplete: false, trusted: false })
+    if (rediscover) void revalidate(true)
+  }
+
+  function retryExit() {
+    if (!exit || revoking) return
+    const id = exit
+    revoking = api.logout(id).then((result) => {
+      revoking = null
+      const done = result.ok || result.reason === 'changed'
+      if (done) acknowledge(id)
+      if (exit !== id) {
+        retryExit()
+        return
+      }
+      if (!done) {
+        update({ status: 'exiting', exitIncomplete: true })
+        return
+      }
+      // A conflict means the cookie now belongs to another live session.
+      // The older exit is complete; show whichever session the service has.
+      if (!result.ok) rediscover = true
+      finishExit()
+    })
+  }
+
+  function beginExit(id: string, announce: boolean) {
+    if (acknowledged.has(id)) return
+    transitions++
+    cancelDiscovery()
+    setSession(null)
+    exit = id
+    update({ status: 'exiting' })
+    if (announce) channel?.postMessage({ exit: id })
+    retryExit()
+  }
+
+  async function revalidate(conceal = false) {
+    if (hidden) return
+    const pending = exit ?? outstandingExit()
+    if (pending) {
+      beginExit(pending, false)
+      return
+    }
+    if (signingIn) return
+    rediscover = false
+    cancelDiscovery()
+    const read = new AbortController()
+    discovery = read
+    // A guest, unavailable or exiting view has no private state to conceal.
+    if (conceal && privateShown())
+      update({ status: 'checking', trusted: false })
+    const result = await api.discover(read.signal)
+    if (read.signal.aborted) return
+    discovery = null
+    const pendingNow = outstandingExit()
+    if (pendingNow) {
+      beginExit(pendingNow, false)
+      return
+    }
+    // A reply that straddled the known deadline cannot keep the view mounted
+    // across it: conceal first and let a fresh discovery decide.
+    if (expireIfOverdue()) return
+    if (result.ok && !arrived(result.deadline)) {
+      setSession(result.value)
+      adopt(result.value, result.deadline)
+      update({
+        status: 'active',
+        trusted: result.value.trustedDevice,
+        hasProfile: Boolean(result.value.profileId),
+      })
+    } else {
+      // A reply that outlived its own deadline is an expired session.
+      setSession(null)
+      const expired = result.ok || result.reason === 'expired'
+      update({ status: expired ? 'guest' : 'unavailable', trusted: false })
+    }
+  }
+
+  function start() {
+    hidden = false
+    try {
+      channel = new BroadcastChannel(channelName)
+    } catch {
+      // Local expiry and revalidation still work without cross-tab notices.
+      channel = null
+    }
+    function onMessage(event: MessageEvent) {
+      const id: unknown = event.data?.exit
+      if (typeof id === 'string' && validSessionId(id)) beginExit(id, false)
+      else if (event.data === 'changed') {
+        transitions++
+        // A newer session may exist; look for it after a pending exit ends.
+        if (exit) rediscover = true
+        void revalidate(true)
+      } else adoptNotice(event.data?.deadline)
+    }
+    function onStorage(event: StorageEvent) {
+      if (
+        event.key === exitKey &&
+        event.newValue &&
+        validSessionId(event.newValue)
+      ) {
+        beginExit(event.newValue, false)
+      }
+    }
+    function onHide() {
+      flushSync(conceal)
+    }
+    function onShow(event: PageTransitionEvent) {
+      if (expireIfOverdue()) return
+      if (event.persisted) {
+        hidden = false
+        void revalidate(true)
+      }
+    }
+    function onFocus() {
+      if (expireIfOverdue()) return
+      if (document.visibilityState === 'visible' && navigator.onLine)
+        void revalidate(true)
+    }
+    function onHistory() {
+      if (session) onFocus()
+    }
+    function onOnline() {
+      if (expireIfOverdue()) return
+      void revalidate(true)
+    }
+    channel?.addEventListener('message', onMessage)
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('pagehide', onHide)
+    window.addEventListener('pageshow', onShow)
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('popstate', onHistory)
+    window.addEventListener('online', onOnline)
+    document.addEventListener('visibilitychange', onFocus)
+    const timer = setInterval(() => {
+      if (session && document.visibilityState === 'visible') void revalidate()
+    }, discoveryInterval)
+    void revalidate(true)
+    return () => {
+      channel?.close()
+      channel = null
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('pagehide', onHide)
+      window.removeEventListener('pageshow', onShow)
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('popstate', onHistory)
+      window.removeEventListener('online', onOnline)
+      document.removeEventListener('visibilitychange', onFocus)
+      clearInterval(timer)
+      conceal()
+    }
+  }
+
+  function privateFailure(reason: string) {
+    if (reason === 'expired' || reason === 'changed') {
+      setSession(null)
+      void revalidate(true)
+    }
+    if (reason === 'proof') clearProof()
+  }
+
+  return {
+    api,
+    start,
+    revalidate,
+    getState: () => state,
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    async login(email: string, password: string, trust: boolean) {
+      if (signingIn || exit || outstandingExit()) return 'unavailable'
+      signingIn = true
+      cancelDiscovery()
+      const current = context.signal
+      const before = transitions
+      const result = await api.login(email, password, trust && canTrustDevice())
+      signingIn = false
+      if (
+        hidden ||
+        current.aborted ||
+        transitions !== before ||
+        outstandingExit()
+      ) {
+        // Only the service knows whether a session survived the change, and
+        // any discovery deferred during sign-in still has to run.
+        rediscover = true
+        void revalidate(true)
+        return result.ok ? 'unavailable' : result.reason
+      }
+      if (!result.ok) return result.reason
+      if (arrived(result.deadline)) {
+        // The cookie already belongs to this reply: retire the old binding
+        // and tell other tabs, but render nothing private.
+        transitions++
+        retire()
+        setSession(null)
+        update({ status: 'guest', trusted: false })
+        channel?.postMessage('changed')
+        return 'expired'
+      }
+      setSession(result.value)
+      adopt(result.value, result.deadline)
+      update({
+        status: 'active',
+        trusted: result.value.trustedDevice,
+        hasProfile: Boolean(result.value.profileId),
+      })
+      channel?.postMessage('changed')
+      return 'success'
+    },
+    credentialsChanged() {
+      transitions++
+      setSession(null)
+      update({ status: 'checking', trusted: false })
+      void revalidate()
+      channel?.postMessage('changed')
+    },
+    logout() {
+      if (!session) return
+      const id = session.sessionInstanceId
+      const stored = persistExit(id)
+      update({ exitIncomplete: !stored })
+      beginExit(id, true)
+    },
+    async activity(event: Event) {
+      if (
+        !session?.profileId ||
+        !event.isTrusted ||
+        document.visibilityState !== 'visible' ||
+        !navigator.onLine ||
+        Date.now() < activityAfter
+      )
+        return
+      if (expireIfOverdue()) return
+      activityAfter = Date.now() + activityInterval
+      const signal = context.signal
+      const result = await api.activity(session, signal)
+      if (signal.aborted) return
+      if (!result.ok) privateFailure(result.reason)
+      else if (!expireIfOverdue()) void renew()
+    },
+    async confirm(password: string) {
+      if (!session?.profileId || state.status !== 'active') return 'expired'
+      if (expireIfOverdue()) return 'expired'
+      const signal = context.signal
+      const result = await api.confirm(session, password, signal)
+      if (signal.aborted) return 'expired'
+      if (!result.ok) {
+        privateFailure(result.reason)
+        return result.reason
+      }
+      if (expireIfOverdue()) return 'expired'
+      void renew()
+      const remaining = Date.parse(result.value.expiresAt) - Date.now()
+      if (remaining <= 0) return 'proof'
+      clearProof()
+      update({ proof: result.value })
+      proofTimer = setTimeout(clearProof, Math.min(remaining, activityInterval))
+      return 'success'
+    },
+    async revoke(password: string) {
+      if (!session?.profileId || state.status !== 'active' || !state.proof)
+        return 'proof'
+      if (expireIfOverdue()) return 'expired'
+      const signal = context.signal
+      const result = await api.revoke(session, state.proof, password, signal)
+      if (signal.aborted) return 'expired'
+      if (!result.ok) {
+        privateFailure(result.reason)
+        return result.reason
+      }
+      if (expireIfOverdue()) return 'expired'
+      void renew()
+      channel?.postMessage('changed')
+      return 'success'
+    },
+  }
+}
+
+export type Session = ReturnType<typeof createSession>

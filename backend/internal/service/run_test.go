@@ -160,7 +160,7 @@ func TestDrainWithdrawsReadinessBeforePendingPingCompletes(t *testing.T) {
 	poolClosed := make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
-		done <- serve(ctx, listener, probes, func() { close(poolClosed) }, time.Second)
+		done <- serve(ctx, listener, probes, probes.routes(), func() { close(poolClosed) }, time.Second)
 	}()
 	request := startRequest(t, listener, http.MethodGet, "/readyz")
 	requestContext := await(t, pending)
@@ -196,7 +196,7 @@ func TestShutdownCancelsRequestsAtDrainDeadline(t *testing.T) {
 	done := make(chan error, 1)
 	const budget = 100 * time.Millisecond
 	go func() {
-		done <- serve(ctx, listener, probes, func() { close(poolClosed) }, budget)
+		done <- serve(ctx, listener, probes, probes.routes(), func() { close(poolClosed) }, budget)
 	}()
 	startRequest(t, listener, http.MethodGet, "/readyz")
 	await(t, pending)
@@ -225,7 +225,7 @@ func TestShutdownDeadlineBoundsPoolCloseAfterCleanDrain(t *testing.T) {
 	defer close(release)
 	done := make(chan error, 1)
 	go func() {
-		done <- serve(ctx, listener, probes, func() {
+		done <- serve(ctx, listener, probes, probes.routes(), func() {
 			close(closeStarted)
 			<-release
 		}, 30*time.Millisecond)
@@ -247,7 +247,7 @@ func TestShutdownReportsListenerCloseFailure(t *testing.T) {
 	done := make(chan error, 1)
 	poolClosed := make(chan struct{})
 	go func() {
-		done <- serve(ctx, closingErrorListener{listener}, probes, func() { close(poolClosed) }, time.Second)
+		done <- serve(ctx, closingErrorListener{listener}, probes, probes.routes(), func() { close(poolClosed) }, time.Second)
 	}()
 	assertHTTPResponse(t, startRequest(t, listener, http.MethodGet, "/livez"), http.StatusOK, "ok\n")
 	stop()
@@ -376,3 +376,44 @@ func TestParentPipeCancelsOnlyUnderQASupervision(t *testing.T) {
 type readerFunc func([]byte) (int, error)
 
 func (read readerFunc) Read(buffer []byte) (int, error) { return read(buffer) }
+
+func TestRunOpensOrRejectsQAMailboxBeforeServing(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		checkout string
+		exit     int
+		log      string
+	}{
+		{"missing mailbox parents", t.TempDir(), 1, "could not initialize synthetic account QA"},
+		{"ready QA mailbox", qaCheckout(t), 0, "service listener ready"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, stop := context.WithCancel(t.Context())
+			stop()
+			listener := newPipeListener()
+			lookup := settingsEnv(map[string]string{
+				"DATABASE_URL": testDatabase, "HTTP_ADDR": "127.0.0.1:0",
+				"PUDELKOWO_QA_ACCOUNTS": "1", "PUDELKOWO_QA_LIFELINE": "1",
+				"PUDELKOWO_QA_ORIGIN": qaOrigin, "PUDELKOWO_QA_CHECKOUT": test.checkout,
+			})
+			var pool *pgxpool.Pool
+			open := func(ctx context.Context, config *pgxpool.Config) (p *pgxpool.Pool, err error) {
+				pool, err = pgxpool.NewWithConfig(ctx, config)
+				return pool, err
+			}
+			var records bytes.Buffer
+			logger := slog.New(slog.NewJSONHandler(&records, nil))
+			exit := run(ctx, lookup, func(string, string) (net.Listener, error) { return listener, nil }, open, logger)
+			if exit != test.exit || !strings.Contains(records.String(), test.log) {
+				t.Fatalf("unexpected startup result %d: %s", exit, records.String())
+			}
+			await(t, listener.closed)
+			if pool == nil {
+				t.Fatal("startup did not construct a pool")
+			}
+			if err := pool.Ping(t.Context()); err == nil || !strings.Contains(err.Error(), "closed pool") {
+				t.Fatal("startup did not close the pool")
+			}
+		})
+	}
+}

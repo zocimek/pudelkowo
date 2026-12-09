@@ -1,5 +1,5 @@
 import { execFileSync, fork, spawn } from 'node:child_process'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, X509Certificate } from 'node:crypto'
 import { closeSync, createReadStream, openSync } from 'node:fs'
 import {
   cp,
@@ -12,6 +12,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { get as httpsGet } from 'node:https'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -23,9 +24,11 @@ import {
   canReuseTestEnvironment,
   fingerprintFileList,
   isStaleCheckoutLock,
+  matchesTestEnvironment,
   ownsTestEnvironment,
   readLockWaitSeconds,
   readTestEnvironmentAction,
+  readUpOptions,
   readTestEnvironmentSettings,
 } from './test-env-config.mjs'
 
@@ -41,6 +44,10 @@ const root = fileURLToPath(new URL('../..', import.meta.url))
 const qa = '.ai/qa'
 const descriptor = qa + '/test-env.json'
 const credentials = qa + '/test-env.env'
+const tlsDirectory = qa + '/test-env-tls'
+const tlsCertificate = tlsDirectory + '/cert.pem'
+const tlsKey = tlsDirectory + '/key.pem'
+const mailDirectory = qa + '/test-mail'
 const ownership = qa + '/test-env-owner.json'
 const ownershipBackup = qa + '/test-env-owner.backup.json'
 const cache = qa + '/test-env-build-cache.json'
@@ -335,6 +342,7 @@ async function dispose(owner) {
     const resources = ownedResources(owner, kind)
     if (resources.length) docker([kind, 'rm', ...flags, ...resources])
   }
+  if (owner.accounts) await rm(tlsDirectory, { recursive: true, force: true })
   if (prior?.startedByThisRepo && prior.runId === owner.id) {
     await save(descriptor, { ...prior, status: 'stopped' })
   }
@@ -385,7 +393,7 @@ function exists(path, minimumSize = 1) {
   )
 }
 
-async function prepare(force) {
+async function prepare(config, force) {
   const npmVersion = command('npm', ['--version'], 'npm is unavailable.')
   const goVersion = command(
     'go',
@@ -430,7 +438,7 @@ async function prepare(force) {
       '.ai/scripts/test-env-up.sh',
       '.ai/scripts/test-env-down.sh',
     ],
-    [install, goVersion, buildEnvironment, envFileHashes],
+    [install, goVersion, buildEnvironment, envFileHashes, config.accounts],
   )
   const prior = await json(cache)
   const installNeeded =
@@ -498,7 +506,14 @@ async function prepare(force) {
           '--emptyOutDir',
         ],
         'The frontend build failed.',
-        { cwd: frontend, stdio: 'inherit' },
+        {
+          cwd: frontend,
+          env: {
+            ...process.env,
+            ...(config.accounts ? { VITE_INDIVIDUAL_ACCESS: 'true' } : {}),
+          },
+          stdio: 'inherit',
+        },
       )
       command(
         'go',
@@ -547,13 +562,22 @@ async function listen(server, port) {
   })
 }
 
-function startService(databaseUrl, port) {
+function startService(databaseUrl, port, accountsOrigin, sessionIdle) {
+  const environment = {
+    ...serviceEnvironment(databaseUrl),
+    HTTP_ADDR: host + ':' + port,
+    PUDELKOWO_QA_LIFELINE: '1',
+    PUDELKOWO_QA_ACCOUNTS: accountsOrigin ? '1' : '0',
+    PUDELKOWO_QA_ORIGIN: accountsOrigin ?? '',
+    PUDELKOWO_QA_CHECKOUT: root,
+  }
+  // Never inherit an operator's shell value; only the launcher flag may set it.
+  delete environment.PUDELKOWO_QA_SESSION_IDLE_SECONDS
+  if (sessionIdle) {
+    environment.PUDELKOWO_QA_SESSION_IDLE_SECONDS = String(sessionIdle)
+  }
   const child = spawn(appBinary, [], {
-    env: {
-      ...serviceEnvironment(databaseUrl),
-      HTTP_ADDR: host + ':' + port,
-      PUDELKOWO_QA_LIFELINE: '1',
-    },
+    env: environment,
     stdio: ['pipe', 'ignore', 'pipe'],
   })
   // Closing this pipe also stops the API when the supervisor itself is killed.
@@ -585,10 +609,129 @@ async function waitReady(run) {
   )
 }
 
+async function createPreviewTLS() {
+  // The key stays private to this run. Browsers can pin this cert's public key.
+  await mkdir(tlsDirectory, { mode: 0o700 })
+  const config = tlsDirectory + '/openssl.cnf'
+  await writeFile(
+    config,
+    '[req]\ndistinguished_name = subject\nx509_extensions = extensions\n' +
+      '[subject]\n[extensions]\nsubjectAltName = IP:127.0.0.1\n',
+  )
+  command(
+    'openssl',
+    [
+      'req',
+      '-x509',
+      '-newkey',
+      'ec',
+      '-pkeyopt',
+      'ec_paramgen_curve:prime256v1',
+      '-nodes',
+      '-days',
+      '2',
+      '-subj',
+      '/CN=Pudelkowo local QA',
+      '-config',
+      config,
+      '-keyout',
+      tlsKey,
+      '-out',
+      tlsCertificate,
+    ],
+    'Could not generate the QA HTTPS certificate. Check OpenSSL availability.',
+  )
+  return { cert: await readFile(tlsCertificate), key: await readFile(tlsKey) }
+}
+
+async function probePreview(baseUrl, accounts) {
+  if (!accounts) return probe(baseUrl + '/')
+  const ca = await readFile(tlsCertificate).catch(() => null)
+  if (!ca) return false
+  const probeHttps = (path, status) =>
+    new Promise((resolve) => {
+      const request = httpsGet(
+        baseUrl + path,
+        { ca, signal: AbortSignal.timeout(3_000) },
+        (response) => {
+          response.resume()
+          resolve(response.statusCode === status)
+        },
+      )
+      request.on('error', () => resolve(false))
+    })
+  return (
+    (await probeHttps('/', 200)) &&
+    (await probeHttps('/api/v1/access/session', 401))
+  )
+}
+
+function unavailableAccess(response, status) {
+  response
+    .writeHead(status, {
+      'Cache-Control': 'private, no-store',
+      'Content-Type': 'application/problem+json',
+    })
+    .end('{"code":"unavailable"}')
+}
+
+async function startPreview(config, https, apiTarget) {
+  const requireFrontend = createRequire(resolve(frontend, 'package.json'))
+  const { preview } = await import(
+    pathToFileURL(requireFrontend.resolve('vite')).href
+  )
+  try {
+    return await preview({
+      root: resolve(frontend),
+      build: { outDir: resolve(previewDirectory) },
+      ...(https && { logLevel: 'silent' }),
+      preview: {
+        host,
+        port: config.web,
+        strictPort: true,
+        open: false,
+        ...(https && {
+          https,
+          cors: false,
+          proxy: {
+            '^/api/v1/access(?:[/?]|$)': {
+              configure(proxy, proxyOptions) {
+                proxy.on('error', (_, __, response) => {
+                  if (!response.headersSent) unavailableAccess(response, 502)
+                })
+                // Bind the public port first. This getter feeds the proxy
+                // only the listener that the supervised Go process reports.
+                Object.defineProperty(proxyOptions, 'target', {
+                  get: apiTarget,
+                  enumerable: true,
+                })
+              },
+              bypass(_, response) {
+                response.setHeader('Cache-Control', 'private, no-store')
+                if (!apiTarget()) {
+                  unavailableAccess(response, 503)
+                  return '/'
+                }
+              },
+            },
+          },
+        }),
+      },
+    })
+  } catch {
+    throw new Error(
+      'Could not start the QA web preview on port ' +
+        config.web +
+        '. Check its loopback port and Vite configuration.',
+    )
+  }
+}
+
 async function start(owner, config) {
   let api
   let web
   let closed
+  let apiUrl
   const childAlive = () =>
     api?.child.exitCode === null && api.child.signalCode === null
   const shutdown = () =>
@@ -700,7 +843,18 @@ async function start(owner, config) {
         '\n',
     )
 
-    api = startService(databaseUrl, config.api)
+    const tls = config.accounts ? await createPreviewTLS() : undefined
+    if (tls) web = await startPreview(config, tls, () => apiUrl)
+    const accountsOrigin = tls
+      ? 'https://' + host + ':' + web.httpServer.address().port
+      : undefined
+
+    api = startService(
+      databaseUrl,
+      config.api,
+      accountsOrigin,
+      config.sessionIdle,
+    )
     owner.apiProcess = {
       pid: api.child.pid,
       started: processStarted(api.child.pid),
@@ -717,29 +871,13 @@ async function start(owner, config) {
           '. Check its loopback port and backend settings.',
       )
     }
-    const apiUrl = 'http://' + host + ':' + apiPort
+    apiUrl = 'http://' + host + ':' + apiPort
     await waitReady({ apiUrl, childAlive })
 
-    const requireFrontend = createRequire(resolve(frontend, 'package.json'))
-    const { preview } = await import(
-      pathToFileURL(requireFrontend.resolve('vite')).href
-    )
-    try {
-      web = await preview({
-        root: resolve(frontend),
-        build: { outDir: resolve(previewDirectory) },
-        preview: { host, port: config.web, strictPort: true, open: false },
-      })
-    } catch {
-      throw new Error(
-        'Could not start the QA web preview on port ' +
-          config.web +
-          '. Check its loopback port and Vite configuration.',
-      )
-    }
+    web ??= await startPreview(config)
     const webPort = web.httpServer.address().port
-    const baseUrl = 'http://' + host + ':' + webPort
-    if (!(await probe(baseUrl + '/')))
+    const baseUrl = accountsOrigin ?? 'http://' + host + ':' + webPort
+    if (!(await probePreview(baseUrl, config.accounts)))
       throw new Error('The QA web preview did not become ready.')
     const browserCommand = frontend + '/node_modules/.bin/agent-browser'
     const browserVersion = command(
@@ -757,6 +895,11 @@ async function start(owner, config) {
       runId: owner.id,
       status: 'running',
       mode: 'discovered',
+      accounts: config.accounts,
+      // Effective untrusted idle window; the service default is 30 minutes.
+      ...(config.accounts && {
+        sessionIdleSeconds: config.sessionIdle ?? 1800,
+      }),
       startedByThisRepo: true,
       baseUrl,
       startScript: '.ai/scripts/test-env-up.sh',
@@ -786,6 +929,20 @@ async function start(owner, config) {
           passwordEnv: 'TEST_POSTGRES_PASSWORD',
         },
       ],
+      ...(tls && {
+        mailbox: mailDirectory,
+        tls: {
+          certificate: tlsCertificate,
+          spki: createHash('sha256')
+            .update(
+              new X509Certificate(tls.cert).publicKey.export({
+                type: 'spki',
+                format: 'der',
+              }),
+            )
+            .digest('base64'),
+        },
+      }),
       credentials: [],
       credentialsFile: credentials,
       browser: {
@@ -815,23 +972,56 @@ function report(env, reused) {
     TEST_ENV_STATUS: env.status,
     TEST_ENV_BASE_URL: env.baseUrl,
     TEST_ENV_DESCRIPTOR: descriptor,
-    TEST_ENV_REUSED: Number(reused),
+    ...(reused !== undefined && { TEST_ENV_REUSED: Number(reused) }),
+    ...(env.accounts && { TEST_ENV_TLS_SPKI: env.tls.spki }),
     BROWSER_PROVIDER: env.browser.provider,
     BROWSER_INSTALLED: Number(env.browser.installed),
   }))
     console.log(key + '=' + value)
 }
 
+async function healthy(owner, env) {
+  return (
+    (await control(owner, 'GET', '/healthy')) &&
+    (await probePreview(env.baseUrl, owner.accounts)) &&
+    (await probe(env.services[0].url + '/readyz'))
+  )
+}
+
+async function status() {
+  const owner = await readOwnership()
+  if (!owner) {
+    console.log('TEST_ENV_STATUS=stopped')
+    return
+  }
+  const env = await publishedDescriptor()
+  if (
+    matchesTestEnvironment(owner, env, checkout) &&
+    (await healthy(owner, env))
+  ) {
+    report(env)
+    return
+  }
+  console.log('TEST_ENV_STATUS=unavailable')
+  process.exitCode = 1
+}
+
 async function up() {
-  const config = readTestEnvironmentSettings(process.env)
+  const options = readUpOptions(args.slice(1))
+  const config = {
+    ...readTestEnvironmentSettings(process.env),
+    accounts: options.accounts,
+    // Part of the serialized settings, so changing it replaces the environment.
+    ...(options.sessionIdle !== null && { sessionIdle: options.sessionIdle }),
+  }
   const daemon = dockerId()
   docker(['compose', 'version'], 'Docker Compose v2 is unavailable.')
-  const build = await prepare(args.includes('--force-rebuild'))
+  const build = await prepare(config, options.forceRebuild)
   const priorOwner = await readOwnership()
   const priorEnv = await publishedDescriptor()
   if (
     canReuseTestEnvironment(priorOwner, priorEnv, {
-      force: build.needed || args.includes('--force'),
+      force: build.needed || options.force,
       checkout,
       daemon,
       build: build.fingerprint,
@@ -839,9 +1029,7 @@ async function up() {
       now: Date.now(),
       ttl: config.ttl,
     }) &&
-    (await control(priorOwner, 'GET', '/healthy')) &&
-    (await probe(priorEnv.baseUrl + '/')) &&
-    (await probe(priorEnv.services[0].url + '/readyz'))
+    (await healthy(priorOwner, priorEnv))
   ) {
     return { env: priorEnv, reused: true }
   }
@@ -850,6 +1038,7 @@ async function up() {
   const id = randomId()
   const owner = {
     id,
+    accounts: config.accounts,
     daemon,
     checkout,
     token: randomId(),
@@ -892,6 +1081,8 @@ try {
   if (action === 'down') {
     await withLock(async () => dispose(await readOwnership()))
     console.log('TEST_ENV_STATUS=stopped')
+  } else if (action === 'status') {
+    await withLock(status)
   } else if (process.send) {
     const result = await withLock(up)
     if (process.connected) process.send(result, () => process.disconnect())

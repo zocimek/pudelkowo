@@ -49,6 +49,8 @@ type script struct {
 	pgx.Tx
 	t                                   *testing.T
 	rows                                []row
+	queryRows                           pgx.Rows
+	queryError                          error
 	failExec, execs, commits, rollbacks int
 	lastArgs                            []any
 	failBegin, failCommit               bool
@@ -71,6 +73,10 @@ func (s *script) QueryRow(_ context.Context, query string, _ ...any) pgx.Row {
 	r := s.rows[0]
 	s.rows = s.rows[1:]
 	return r
+}
+
+func (s *script) Query(context.Context, string, ...any) (pgx.Rows, error) {
+	return s.queryRows, s.queryError
 }
 
 func (s *script) Exec(_ context.Context, _ string, args ...any) (pgconn.CommandTag, error) {
@@ -221,23 +227,23 @@ func TestLogin(t *testing.T) {
 		proof, trusted, previous bool
 		writes                   int
 	}{
-		{name: "login", rows: []row{absent, absent, {accountID}, credential}, want: 200, writes: 5},
-		{name: "trusted replacement", rows: []row{absent, absent, {accountID}, credential},
+		{name: "login", rows: []row{absent, absent, {accountID, "individual"}, credential}, want: 200, writes: 5},
+		{name: "trusted replacement", rows: []row{absent, absent, {accountID, "individual"}, credential},
 			want: 200, proof: true, trusted: true, previous: true, writes: 6},
 		{name: "unknown", rows: []row{absent, absent, absent}, want: 401, writes: 4},
-		{name: "without profile", rows: []row{absent, absent, {accountID}, absent}, want: 401, writes: 4},
-		{name: "bad password", rows: []row{absent, absent, {accountID}, {"other-password", profileID}}, want: 401, writes: 4},
+		{name: "without profile", rows: []row{absent, absent, {accountID, "individual"}, absent}, want: 401, writes: 4},
+		{name: "bad password", rows: []row{absent, absent, {accountID, "individual"}, {"other-password", profileID}}, want: 401, writes: 4},
 		{name: "blocked client", rows: []row{clientBlocked}, want: 429, writes: 1},
 		{name: "blocked account", rows: []row{absent, accountBlocked}, want: 429, writes: 2},
 		{name: "client lock failure", failedWrite: 1, want: 503, writes: 1},
 		{name: "client counter failure", rows: []row{{errFixture}}, want: 503, writes: 1},
 		{name: "account counter failure", rows: []row{absent, {errFixture}}, want: 503, writes: 2},
 		{name: "account query failure", rows: []row{absent, absent, {errFixture}}, want: 503, writes: 2},
-		{name: "credential failure", rows: []row{absent, absent, {accountID}, {errFixture}}, want: 503, writes: 2},
-		{name: "client write failure", rows: []row{absent, absent, {accountID}, credential}, failedWrite: 3, want: 503, writes: 3},
-		{name: "account write failure", rows: []row{absent, absent, {accountID}, credential}, failedWrite: 4, want: 503, writes: 4},
-		{name: "rotation failure", rows: []row{absent, absent, {accountID}, credential}, failedWrite: 5, previous: true, want: 503, writes: 5},
-		{name: "issuance failure", rows: []row{absent, absent, {accountID}, credential}, failedWrite: 5, want: 503, writes: 5},
+		{name: "credential failure", rows: []row{absent, absent, {accountID, "individual"}, {errFixture}}, want: 503, writes: 2},
+		{name: "client write failure", rows: []row{absent, absent, {accountID, "individual"}, credential}, failedWrite: 3, want: 503, writes: 3},
+		{name: "account write failure", rows: []row{absent, absent, {accountID, "individual"}, credential}, failedWrite: 4, want: 503, writes: 4},
+		{name: "rotation failure", rows: []row{absent, absent, {accountID, "individual"}, credential}, failedWrite: 5, previous: true, want: 503, writes: 5},
+		{name: "issuance failure", rows: []row{absent, absent, {accountID, "individual"}, credential}, failedWrite: 5, want: 503, writes: 5},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

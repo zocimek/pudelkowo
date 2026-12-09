@@ -72,6 +72,10 @@ func (row scriptedRow) Scan(dest ...any) error {
 	if row.result.err != nil {
 		return row.result.err
 	}
+	if flag, ok := dest[0].(*bool); ok {
+		*flag = row.result.verified
+		return nil
+	}
 	*(dest[0].(*string)) = row.result.account
 	switch next := dest[1].(type) {
 	case *bool:
@@ -182,7 +186,7 @@ func TestCompleteTransaction(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			tx := &scriptedTx{t: t, results: tc.results}
 			store := postgresStore{db: scriptedDB{scriptedTx: tx}, config: Config{ClientLimit: 1, LimitWindow: time.Minute}}
-			err := store.complete(t.Context(), tc.reason, "192.0.2.1", [32]byte{1}, tc.password)
+			err := store.complete(t.Context(), tc.reason, "192.0.2.1", [32]byte{1}, tc.password, false)
 			if tc.password == "" {
 				if err == nil {
 					t.Fatal("invalid password was stored")
@@ -193,6 +197,67 @@ func TestCompleteTransaction(t *testing.T) {
 			assertTransaction(t, tx, err == nil)
 			if tx.rolledBack != (tc.transactionStarted && err != nil) {
 				t.Fatal("completion did not preserve transaction boundaries")
+			}
+		})
+	}
+}
+
+func TestSyntheticFamilyChallengeTransactions(t *testing.T) {
+	attempt := sqlResult{contains: "pudelkowo.access_attempts", affected: "INSERT 0 1"}
+	account := sqlResult{contains: "FOR UPDATE", account: "manager", verified: true, email: "manager@example.test"}
+	consume := sqlResult{contains: "WHERE token_digest = $1 AND account_id", affected: "UPDATE 1"}
+	granted := sqlResult{contains: "synthetic_family_authorizations", verified: true}
+	denied := sqlResult{contains: granted.contains}
+	failed := sqlResult{contains: granted.contains, err: errDatabase}
+	issue := sqlResult{contains: "INSERT INTO pudelkowo.email_challenges"}
+	activate := sqlResult{contains: "SET kind = 'family'"}
+	reset := sqlResult{contains: "UPDATE pudelkowo.sessions", affected: "SELECT 1"}
+	invalidate := sqlResult{contains: "WHERE account_id = $1::uuid AND purpose"}
+	for _, tc := range []struct {
+		name      string
+		rows      []sqlResult
+		wantSend  bool
+		wantError error
+	}{
+		{"withdrawn grant withholds mail", []sqlResult{attempt, attempt, account, denied}, false, nil},
+		{"grant read error withholds mail", []sqlResult{attempt, attempt, account, failed}, false, errDatabase},
+		{"eligible mailbox receives reset", []sqlResult{attempt, attempt, account, granted, issue}, true, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tx := &scriptedTx{t: t, results: tc.rows}
+			store := postgresStore{db: scriptedDB{scriptedTx: tx}, config: Config{SyntheticFamilies: true, ClientLimit: 1, AddressLimit: 1, LimitWindow: time.Minute}}
+			send, err := store.issue(t.Context(), passwordReset, "manager@example.test", "192.0.2.1", [32]byte{1})
+			if send != tc.wantSend || !errors.Is(err, tc.wantError) {
+				t.Fatalf("reset issuance: %t %v", send, err)
+			}
+			assertTransaction(t, tx, err == nil)
+		})
+	}
+	for _, tc := range []struct {
+		name      string
+		reason    purpose
+		family    bool
+		rows      []sqlResult
+		wantError error
+	}{
+		{"closed family activation rolls back", enrollment, true, []sqlResult{attempt, account, consume}, errFamilyEnrollmentClosed},
+		{"missing grant rolls back challenge consume", enrollment, true, []sqlResult{attempt, account, consume, denied}, errFamilyGrant},
+		{"read failure rolls back family activation", enrollment, true, []sqlResult{attempt, account, consume, failed}, errDatabase},
+		{"family activation commits", enrollment, true, []sqlResult{attempt, account, consume, granted, activate, invalidate}, nil},
+		{"withdrawn grant blocks completion", passwordReset, false, []sqlResult{attempt, account, consume, denied}, errChallenge},
+		{"read failure rolls back reset", passwordReset, false, []sqlResult{attempt, account, consume, failed}, errDatabase},
+		{"eligible reset commits", passwordReset, false, []sqlResult{attempt, account, consume, granted, reset, invalidate}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tx := &scriptedTx{t: t, results: tc.rows}
+			store := postgresStore{db: scriptedDB{scriptedTx: tx}, config: Config{SyntheticFamilies: true, FamilyEnrollmentClosed: errors.Is(tc.wantError, errFamilyEnrollmentClosed), ClientLimit: 1, LimitWindow: time.Minute}}
+			err := store.complete(t.Context(), tc.reason, "192.0.2.1", [32]byte{1}, testPassword, tc.family)
+			if !errors.Is(err, tc.wantError) {
+				t.Fatalf("completion: %v", err)
+			}
+			assertTransaction(t, tx, err == nil)
+			if (err != nil) != tx.rolledBack {
+				t.Fatal("failure consumed the challenge")
 			}
 		})
 	}

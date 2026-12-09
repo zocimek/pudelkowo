@@ -1,7 +1,7 @@
 // Run from a dedicated checkout with its QA environment stopped.
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import {
   mkdir,
   mkdtemp,
@@ -125,10 +125,17 @@ async function assertStopped() {
 
 const status = () => exec('sh', ['.ai/scripts/test-env-status.sh'])
 
-function qaRequest(env, ca, path, { method = 'GET', headers, body } = {}) {
+function qaRequest(
+  env,
+  ca,
+  path,
+  { method = 'GET', headers, body, family } = {},
+) {
   return new Promise((resolve, reject) => {
     const request = httpsRequest(
-      env.baseUrl + '/api/v1/access' + path,
+      env.baseUrl +
+        (family ? '/api/v1/family-access' : '/api/v1/access') +
+        path,
       { ca, method, headers, signal: AbortSignal.timeout(10_000) },
       async (response) => {
         try {
@@ -179,8 +186,9 @@ async function assertAccountWiring(environment, email) {
     return response
   }
 
-  function post(path, body, headers = {}) {
+  function post(path, body, headers = {}, family = false) {
     return requester(path, {
+      family,
       method: 'POST',
       headers: {
         Origin: env.baseUrl,
@@ -192,13 +200,13 @@ async function assertAccountWiring(environment, email) {
     })
   }
 
-  async function mailProof(route) {
+  async function mailProof(route, recipient = email) {
     const files = await readdir(checkoutMailbox)
     for (const file of files) {
       if (!file.endsWith('.json') || delivered.has(file)) continue
       const path = resolve(checkoutMailbox, file)
       const message = JSON.parse(await readFile(path, 'utf8'))
-      if (message.to !== email) continue
+      if (message.to !== recipient) continue
       delivered.add(file)
       assert.equal((await stat(path)).mode & 0o777, 0o600)
       const link = message.body.match(/https:\/\/\S+/)?.[0]
@@ -389,6 +397,150 @@ async function assertAccountWiring(environment, email) {
       401,
       'session_required',
     )
+
+    const familyEmail = 'family-' + email
+    const operator = (action, address = familyEmail) =>
+      exec(process.execPath, ['.ai/scripts/test-env.mjs', action, address], {
+        env: { ...process.env, ...environment },
+      })
+    await assert.rejects(
+      operator('family-grant', 'manager@example.invalid'),
+      /synthetic .test mailbox/,
+    )
+    await assert.rejects(
+      operator('family-grant'),
+      /after enrollment and before activation/,
+    )
+    const sharedIndividualReply = await post(
+      '/login',
+      { email, password: replacementPassword },
+      {},
+      true,
+    )
+    const sharedIndividual = signedIn(sharedIndividualReply, false)
+    const sharedIndividualBody = JSON.parse(sharedIndividualReply.text)
+    assert.equal(sharedIndividualBody.accountKind, 'individual')
+    assert.ok(sharedIndividual.session.profileId)
+    assert.equal(sharedIndividual.managementProof, undefined)
+    const individualCookie = { Cookie: sharedIndividual.cookie }
+    check(await requester('/session', { headers: individualCookie }), 200)
+    check(
+      await requester('/session', { family: true, headers: individualCookie }),
+      401,
+      'session_required',
+    )
+    check(await post(enroll, { email: familyEmail }), 202)
+    const familyActivation = {
+      accountKind: 'family',
+      challengeProof: await mailProof('activate', familyEmail),
+      newPassword: originalPassword,
+    }
+    const activateFamily = () =>
+      post(enroll + '/activate', familyActivation, {}, true)
+    check(await activateFamily(), 403, 'family_not_authorized')
+    assert.match(
+      (await operator('family-grant')).stdout,
+      /QA family grant active/,
+    )
+    check(await activateFamily(), 204)
+    await assert.rejects(
+      operator('family-grant'),
+      /after enrollment and before activation/,
+    )
+
+    const familyLoginReply = await post(
+      '/login',
+      { email: familyEmail, password: originalPassword },
+      {},
+      true,
+    )
+    const familyLogin = signedIn(familyLoginReply, false)
+    assert.equal(JSON.parse(familyLoginReply.text).accountKind, 'family')
+    assert.equal(familyLogin.managementProof.scope, 'profile-picker')
+    const familyContext = {
+      Cookie: familyLogin.cookie,
+      'X-Session-Instance': familyLogin.session.sessionInstanceId,
+      'X-Context-Version': familyLogin.session.contextVersion,
+      'X-CSRF-Token': familyLogin.session.csrfToken,
+    }
+    check(
+      await requester('/session', { headers: familyContext }),
+      401,
+      'session_required',
+    )
+    const discovery = check(
+      await requester('/session', { family: true, headers: familyContext }),
+      200,
+    )
+    assert.equal(JSON.parse(discovery.text).activeProfile, undefined)
+    assert.equal(JSON.parse(discovery.text).managementProof, undefined)
+    check(
+      await requester('/profiles', { family: true, headers: familyContext }),
+      403,
+      'proof_required',
+    )
+    check(
+      await requester('/profiles', {
+        family: true,
+        headers: { ...familyContext, 'X-Context-Version': '2' },
+      }),
+      409,
+      'context_changed',
+    )
+
+    const pickerContext = {
+      ...familyContext,
+      'X-Management-Proof': familyLogin.managementProof.proof,
+    }
+    const roster = check(
+      await requester('/profiles', { family: true, headers: pickerContext }),
+      200,
+    )
+    assert.deepEqual(JSON.parse(roster.text), { profiles: [] })
+    const key = randomUUID()
+    const created = check(
+      await post(
+        '/profiles',
+        { alias: 'Pudełko' },
+        { ...pickerContext, 'Idempotency-Key': key },
+        true,
+      ),
+      200,
+    )
+    const profile = JSON.parse(created.text)
+    check(
+      await post(
+        '/session/profile',
+        { profileId: profile.profileId },
+        pickerContext,
+        true,
+      ),
+      200,
+    )
+    const selected = check(
+      await requester('/session', { family: true, headers: familyContext }),
+      200,
+    )
+    assert.deepEqual(JSON.parse(selected.text).activeProfile, profile)
+    assert.match(
+      (await operator('family-revoke')).stdout,
+      /QA family grant revoked/,
+    )
+    check(
+      await requester('/session', { family: true, headers: familyContext }),
+      401,
+      'session_required',
+    )
+    check(
+      await post(
+        '/login',
+        { email: familyEmail, password: originalPassword },
+        {},
+        true,
+      ),
+      401,
+      'invalid_credentials',
+    )
   } finally {
     await down()
     await Promise.all(
@@ -447,6 +599,7 @@ const environment = {
   PUDELKOWO_QA_WEB_PORT: '0',
   PUDELKOWO_QA_API_PORT: '0',
   PUDELKOWO_QA_POSTGRES_PORT: '0',
+  PUDELKOWO_QA_FAMILY_ENROLLMENT: '1',
 }
 
 const faultDirectory = await mkdtemp(join(tmpdir(), 'pudelkowo-qa-faults-'))
@@ -656,6 +809,17 @@ exec "$QA_TEST_DOCKER" "$@"
   ]) {
     assert.equal((await fetch(url)).status, 200)
   }
+  const closedFamily = await fetch(api.url + '/api/v1/family-access/session')
+  assert.equal(closedFamily.status, 404)
+  assert.deepEqual(await closedFamily.json(), { code: 'enrollment_closed' })
+  await assert.rejects(
+    exec(process.execPath, [
+      '.ai/scripts/test-env.mjs',
+      'family-grant',
+      'manager@no-accounts.test',
+    ]),
+    /Start the owned checkout QA environment with --accounts/,
+  )
   assert.equal((await stat(running.credentialsFile)).mode & 0o777, 0o600)
   assert.equal((await stat(ownership)).mode & 0o777, 0o600)
   const password = /^TEST_POSTGRES_PASSWORD=(.+)$/m.exec(
@@ -909,7 +1073,65 @@ exec "$QA_TEST_DOCKER" "$@"
 
   await assertAccountWiring(environment, 'qa-' + id + '@classroom.test')
   console.log(
-    'HTTPS account QA verified activation, sign-in, CSRF, revocation, reset and teardown.',
+    'HTTPS account QA verified shared sign-in, reciprocal discovery, fixture grant and revocation, picker selection, reset and teardown.',
+  )
+
+  const service = '.ai/qa/service'
+  const originalService = service + '.check-original'
+  await rename(service, originalService)
+  try {
+    // A listener can pass schema readiness and still lack the family routes.
+    // Reuse the account build so the launcher reaches this controlled binary.
+    await writeFile(
+      service,
+      `#!/usr/bin/env node
+import { createServer } from 'node:http'
+const server = createServer((request, response) => {
+  if (request.url === '/readyz') response.writeHead(200).end()
+  else if (request.url === '/api/v1/access/session')
+    response.writeHead(401, {'Cache-Control':'private, no-store'}).end('{"code":"session_required"}')
+  else response.writeHead(404).end()
+})
+server.listen(Number(process.env.HTTP_ADDR.split(':').at(-1)), '127.0.0.1', () =>
+  console.error(JSON.stringify({
+    msg: 'service listener ready', address: '127.0.0.1:' + server.address().port,
+  })),
+)
+process.stdin.resume()
+process.stdin.on('end', () => server.close())
+`,
+      { mode: 0o700 },
+    )
+    await assert.rejects(
+      up(environment, ['--accounts']),
+      /QA API does not expose the required account routes over HTTPS/,
+    )
+    await assertStopped()
+    assert.deepEqual(await checkoutResources(postgres.container), before)
+  } finally {
+    await rename(originalService, service)
+  }
+  console.log(
+    'The family-aware QA preview refuses an otherwise ready API missing the family routes.',
+  )
+
+  await up({ ...environment, PUDELKOWO_QA_FAMILY_ENROLLMENT: '0' }, [
+    '--accounts',
+  ])
+  assert.match((await status()).stdout, /TEST_ENV_STATUS=running/)
+  const closedEnrollment = await readDescriptor()
+  const closedCA = await readFile(closedEnrollment.tls.certificate)
+  for (const family of [false, true]) {
+    const reply = await qaRequest(closedEnrollment, closedCA, '/session', {
+      family,
+    })
+    assert.equal(reply.status, 401)
+    assert.deepEqual(JSON.parse(reply.text), { code: 'session_required' })
+  }
+  await down()
+  await assertReleased(closedEnrollment.runId)
+  console.log(
+    'Closing family enrollment preserves both discovery routes on the HTTPS preview.',
   )
 } finally {
   try {

@@ -26,7 +26,7 @@ func openAccountRoutes(pool *pgxpool.Pool, config accessSettings, hash func(stri
 	if err != nil {
 		return nil, nil, err
 	}
-	handlers, err := newAccountRoutes(pool, config.origin, hash, qaDelivery(spool))
+	handlers, err := newAccountRoutes(pool, config, hash, qaDelivery(spool))
 	if err != nil {
 		spool.Close()
 		return nil, nil, err
@@ -40,9 +40,10 @@ func qaDelivery(spool *testmail.Spool) identity.DeliverFunc {
 	}
 }
 
-func newAccountRoutes(pool *pgxpool.Pool, origin string, hash func(string) (string, error), deliver identity.DeliverFunc) (*accountRoutes, error) {
+func newAccountRoutes(pool *pgxpool.Pool, config accessSettings, hash func(string) (string, error), deliver identity.DeliverFunc) (*accountRoutes, error) {
 	enrollment, err := identity.NewHandler(pool, identity.Config{
-		QAEnabled: true, PublicBaseURL: origin,
+		QAEnabled: true, PublicBaseURL: config.origin, SyntheticFamilies: true,
+		FamilyEnrollmentClosed: config.familyEnrollmentClosed,
 	}, deliver)
 	if err != nil {
 		return nil, err
@@ -52,7 +53,8 @@ func newAccountRoutes(pool *pgxpool.Pool, origin string, hash func(string) (stri
 		return nil, errors.New("could not initialize the QA password timing control")
 	}
 	sessions, err := accesssession.New(pool, accesssession.Config{
-		Origin:              origin,
+		Origin:              config.origin,
+		SyntheticFamilies:   true,
 		DummyPasswordDigest: dummyDigest,
 		NormalizeEmail:      identity.NormalizeEmail,
 		// Finite synthetic QA limits for explicit trusted-device opt-in.

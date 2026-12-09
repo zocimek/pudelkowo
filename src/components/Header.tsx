@@ -69,9 +69,9 @@ export function Header({
         lab: catalogs[locale].pages.playground.title,
         library: catalogs[locale].pages.exercises.title,
         progress: catalogs[locale].pages.progress.title,
-        account: catalogs[locale].signIn,
+        account: profileLabel ?? catalogs[locale].signIn,
       }
-    : t
+    : { ...t, account: profileLabel ?? t.account }
   const primary = publicNavigation
     ? (['lab', 'library', 'progress'] as const)
     : (['academy', 'lab', 'library'] as const)
@@ -95,9 +95,7 @@ export function Header({
             : undefined
       }
     >
-      {destination === 'account' && profileLabel
-        ? profileLabel
-        : routeLabels[destination]}
+      {routeLabels[destination]}
     </a>
   )
   return (

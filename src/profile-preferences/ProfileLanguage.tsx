@@ -1,7 +1,11 @@
-import { useRef } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
+import { ChevronDown, Languages } from 'lucide-react'
 import { Button } from '../components/base/Button'
 import type { Locale } from '../locales'
-import { profilePreferencesCopy } from '../locales/profilePreferences'
+import {
+  profileLanguageNames,
+  profilePreferencesCopy,
+} from '../locales/profilePreferences'
 import type { PreferenceView } from './preferenceStore'
 
 export function ProfileLanguage({
@@ -9,44 +13,68 @@ export function ProfileLanguage({
   saving,
   open,
   save,
+  children,
 }: {
   locale: Locale
   saving: boolean
   open(interactive: boolean): void
   save(locale: Locale, interactive: boolean): void
+  children: ReactNode
 }) {
   const t = profilePreferencesCopy[locale]
   const disclosure = useRef<HTMLDetailsElement>(null)
+  const titleId = useId()
+  const languageId = useId()
   return (
-    <details ref={disclosure} data-control="disclosure">
-      <summary
-        onClickCapture={(event) => {
-          if (!disclosure.current!.open) open(event.isTrusted === true)
-        }}
-      >
-        {t.title}
-      </summary>
-      <div className="grid gap-lab-subgroup">
-        <p>{t.hint}</p>
-        <div
-          role="group"
-          aria-label={t.title}
-          className="flex flex-wrap gap-lab-subgroup"
+    <section
+      data-settings-card=""
+      data-language-settings=""
+      aria-labelledby={titleId}
+    >
+      <details ref={disclosure} data-control="disclosure">
+        <summary
+          aria-labelledby={titleId}
+          aria-describedby={languageId}
+          onClickCapture={(event) => {
+            if (!disclosure.current!.open) open(event.isTrusted === true)
+          }}
         >
-          {(['pl', 'en'] as const).map((choice) => (
-            <Button
-              key={choice}
-              label={choice.toUpperCase()}
-              lang={choice}
-              pressed={choice === locale}
-              aria-disabled={saving || undefined}
-              variant="secondary"
-              onClick={(event) => save(choice, event.isTrusted === true)}
-            />
-          ))}
+          <span data-settings-icon="">
+            <Languages aria-hidden="true" />
+          </span>
+          <span data-settings-language-summary="">
+            <span id={titleId} role="heading" aria-level={2}>
+              {t.title}
+            </span>
+            <span id={languageId} data-settings-language="" lang={locale}>
+              {profileLanguageNames[locale]}
+            </span>
+          </span>
+          <ChevronDown aria-hidden="true" data-settings-chevron="" />
+        </summary>
+        <div data-language-options="">
+          <p>{t.hint}</p>
+          <div
+            role="group"
+            aria-label={t.title}
+            className="flex flex-wrap gap-lab-group"
+          >
+            {(['pl', 'en'] as const).map((choice) => (
+              <Button
+                key={choice}
+                label={profileLanguageNames[choice]}
+                lang={choice}
+                pressed={choice === locale}
+                aria-disabled={saving || undefined}
+                variant="secondary"
+                onClick={(event) => save(choice, event.isTrusted === true)}
+              />
+            ))}
+          </div>
         </div>
-      </div>
-    </details>
+      </details>
+      {children}
+    </section>
   )
 }
 
@@ -74,7 +102,12 @@ export function ProfileLanguageFeedback({
         ? t.accessDenied
         : undefined
   return (
-    <div ref={region} tabIndex={-1} className="grid gap-lab-subgroup">
+    <div
+      ref={region}
+      tabIndex={-1}
+      data-language-feedback=""
+      className="grid gap-lab-group"
+    >
       {error && (
         <>
           <p role="alert">{error}</p>
@@ -90,7 +123,11 @@ export function ProfileLanguageFeedback({
           </div>
         </>
       )}
-      <p aria-live="polite" role={message ? 'status' : undefined}>
+      <p
+        aria-live="polite"
+        role={message ? 'status' : undefined}
+        data-saved={feedback?.status === 'success' || undefined}
+      >
         {message}
       </p>
     </div>

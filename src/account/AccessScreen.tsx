@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, Monitor, Shield } from 'lucide-react'
 import { Button } from '../components/base/Button'
 import { Confirmation } from '../components/base/Confirmation'
 import { TextField } from '../components/base/TextField'
@@ -269,6 +270,7 @@ export function AccessScreen({
   onLogout,
   completed,
   onComplete,
+  profileSettings,
 }: {
   mode: AccessMode
   token: string | null
@@ -279,6 +281,7 @@ export function AccessScreen({
   onLogout: () => void
   completed: ChallengeAction | null
   onComplete: (mode: ChallengeAction) => void
+  profileSettings: ReactNode
 }) {
   const t = accountCopy[locale]
   const common = catalogs[locale]
@@ -309,15 +312,22 @@ export function AccessScreen({
         : familyActive.profiles
           ? '/picker'
           : '/learner')
-    : active
+    : active && `individual:${state.contextGeneration}`
   const previous = useRef(focusKey)
-  const paused = useRef<{ view: string | boolean; control?: string } | null>(
-    null,
-  )
+  const previouslyElevated = useRef(false)
+  const paused = useRef<{
+    view: string
+    control?: string
+    languageOpen?: boolean
+  } | null>(null)
+  const languageDisclosure = () =>
+    sectionRef.current!.querySelector<HTMLDetailsElement>(
+      '[data-language-settings] details',
+    )
   const controls = () =>
     Array.from(
       sectionRef.current!.querySelectorAll<HTMLElement>(
-        '[data-family-controls] :is(button, input, a[href])',
+        ':is([data-family-controls], [data-individual-controls]) :is(button, input, a[href], summary)',
       ),
     )
   const controlKey = (element: HTMLElement) =>
@@ -325,11 +335,17 @@ export function AccessScreen({
       element.tagName,
       element.getAttribute('name') ??
         element.getAttribute('href') ??
+        element
+          .closest(
+            '[data-individual-controls="security"], [data-individual-controls="session"]',
+          )
+          ?.getAttribute('data-individual-controls') ??
+        (element.tagName === 'SUMMARY' ? 'profile-language' : undefined) ??
         element.textContent,
     ].join(':')
 
   useLayoutEffect(() => {
-    if (!familyActive) return
+    if (!focusKey) return
     return account.subscribe(() => {
       if (account.getState().status !== 'checking' || paused.current) return
       // Capture the control before the checking render removes the private DOM.
@@ -344,16 +360,23 @@ export function AccessScreen({
       paused.current = {
         view: focusKey,
         control: control && controlKey(control),
+        languageOpen: !familyActive && languageDisclosure()?.open,
       }
     })
   }, [account, familyActive, focusKey])
 
   useLayoutEffect(() => {
+    const elevated = Boolean(state.proof)
+    const newlyElevated = elevated && !previouslyElevated.current
+    previouslyElevated.current = elevated
     const saved = paused.current
     if (saved) {
       if (state.status === 'checking') return
       paused.current = null
       previous.current = focusKey
+      if (saved.view === focusKey && saved.languageOpen) {
+        languageDisclosure()?.setAttribute('open', '')
+      }
       if (saved.control && document.activeElement === document.body) {
         const restored =
           saved.view === focusKey
@@ -361,7 +384,9 @@ export function AccessScreen({
                 (element) => controlKey(element) === saved.control,
               )
             : undefined
-        const destination = restored ?? headingRef.current!
+        const closed = restored?.closest('details:not([open])')
+        const destination =
+          closed?.querySelector('summary') ?? restored ?? headingRef.current!
         destination.focus()
       }
       return
@@ -370,16 +395,41 @@ export function AccessScreen({
       previous.current = focusKey
       headingRef.current!.focus()
     }
-  }, [focusKey, state.status])
+    if (newlyElevated && !familyActive) {
+      sectionRef
+        .current!.querySelector<HTMLInputElement>(
+          '[data-individual-controls="security"] input',
+        )
+        ?.focus()
+    }
+  }, [familyActive, focusKey, state.proof, state.status])
   return (
     <section
       ref={sectionRef}
-      data-section-screen=""
+      data-section-screen={active ? undefined : ''}
+      data-account-settings={active ? '' : undefined}
       className="grid gap-learning"
     >
-      <h1 tabIndex={-1} ref={headingRef}>
-        {heading}
-      </h1>
+      <div
+        data-access-heading=""
+        data-settings-heading={active ? '' : undefined}
+        data-family-controls={familyActive ? '' : undefined}
+      >
+        <h1 tabIndex={-1} ref={headingRef}>
+          {heading}
+        </h1>
+        <a
+          data-settings-resume={active ? '' : undefined}
+          data-link-action={active ? 'primary' : undefined}
+          data-return={active ? undefined : ''}
+          href={guestHref}
+        >
+          {active && <ArrowLeft aria-hidden="true" />}
+          {state.status === 'active'
+            ? t.resumeLearning
+            : common.continueAsGuest}
+        </a>
+      </div>
       {mode === 'signin' &&
         completed &&
         (state.status === 'guest' || active) && (
@@ -387,6 +437,15 @@ export function AccessScreen({
             {completed === 'activate' ? t.activated : t.resetDone}
           </p>
         )}
+      {active && (
+        <div
+          data-family-controls={familyActive ? '' : undefined}
+          data-individual-controls={familyActive ? undefined : ''}
+          data-settings-profile=""
+        >
+          {profileSettings}
+        </div>
+      )}
       {mode === 'signin' && state.family && (
         <FamilyPanel
           key={state.family.contextKey}
@@ -394,57 +453,77 @@ export function AccessScreen({
           view={state.family}
           account={account}
           elevated={Boolean(state.proof)}
-          guestHref={guestHref}
           concealed={!active}
         />
       )}
       {active ? (
-        <div
-          className="grid gap-learning"
-          data-family-controls={familyActive ? '' : undefined}
-        >
-          {!familyActive && (
-            <>
-              <p>
-                {!state.hasProfile
-                  ? t.noProfile
-                  : state.trusted
-                    ? t.trusted
-                    : t.signedIn}
-              </p>
-              {state.hasProfile && (
-                <section
-                  aria-labelledby="account-security"
-                  className="grid gap-lab-subgroup"
-                >
-                  <h2 id="account-security">{t.security}</h2>
-                  <p>{state.proof ? t.revokeHint : t.failure.proof}</p>
-                  <PasswordForm
-                    key={state.proof ? 'elevated' : 'locked'}
-                    focus={Boolean(state.proof)}
-                    t={t}
-                    label={state.proof ? t.revoke : t.confirm}
-                    action={state.proof ? account.revoke : account.confirm}
-                    success={state.proof ? t.revoked : undefined}
-                  />
-                </section>
-              )}
-            </>
+        <>
+          {!familyActive && state.hasProfile && (
+            <section
+              key={`security:${state.contextGeneration}`}
+              aria-label={t.security}
+              data-settings-card=""
+              data-settings-columns=""
+              data-individual-controls="security"
+            >
+              <div data-settings-description="">
+                <h2>
+                  <span data-settings-icon="">
+                    <Shield aria-hidden="true" />
+                  </span>
+                  {t.security}
+                </h2>
+                <p>{state.proof ? t.revokeHint : t.failure.proof}</p>
+              </div>
+              <PasswordForm
+                key={state.proof ? 'elevated' : 'locked'}
+                t={t}
+                label={state.proof ? t.revoke : t.confirm}
+                action={state.proof ? account.revoke : account.confirm}
+                success={state.proof ? t.revoked : undefined}
+              />
+            </section>
           )}
-          <div>
-            <Confirmation
-              title={t.logoutQuestion}
-              description={t.logoutDescription}
-              action={t.logout}
-              cancel={t.cancel}
-              onConfirm={onLogout}
-              focusAfterConfirm={() =>
-                document.querySelector('[data-learner-main] h1')
-              }
-              destructive
-            />
-          </div>
-        </div>
+          <section
+            key={`session:${state.contextGeneration}`}
+            aria-label={t.deviceSession}
+            data-settings-card=""
+            data-settings-session=""
+            data-family-controls={familyActive ? '' : undefined}
+            data-individual-controls={familyActive ? undefined : 'session'}
+          >
+            <div data-settings-description="">
+              <h2>
+                <span data-settings-icon="">
+                  <Monitor aria-hidden="true" />
+                </span>
+                {t.deviceSession}
+              </h2>
+              <p>
+                {familyActive
+                  ? t.shared
+                  : !state.hasProfile
+                    ? t.noProfile
+                    : state.trusted
+                      ? t.trusted
+                      : t.signedIn}
+              </p>
+            </div>
+            <div>
+              <Confirmation
+                title={t.logoutQuestion}
+                description={t.logoutDescription}
+                action={t.logout}
+                cancel={t.cancel}
+                onConfirm={onLogout}
+                focusAfterConfirm={() =>
+                  document.querySelector('[data-learner-main] h1')
+                }
+                destructive
+              />
+            </div>
+          </section>
+        </>
       ) : challenge ? (
         <>
           {token ? (
@@ -468,10 +547,8 @@ export function AccessScreen({
         </>
       ) : email ? (
         <EmailForm key={mode} mode={mode} t={t} account={account} />
-      ) : state.status === 'checking' || state.status === 'exiting' ? (
-        <p role="status">
-          {state.status === 'checking' ? t.checking : t.exiting}
-        </p>
+      ) : state.status === 'exiting' ? null : state.status === 'checking' ? (
+        <p role="status">{t.checking}</p>
       ) : state.status === 'unavailable' ? (
         <div className="grid gap-lab-subgroup">
           <p role="status">{common.pages.access.description}</p>
@@ -497,12 +574,16 @@ export function AccessScreen({
           </div>
         </>
       )}
-      <div className="flex flex-wrap gap-lab-subgroup">
-        {mode !== 'signin' && <a href={href('signin')}>{common.signIn}</a>}
-        <a data-return="" href={guestHref}>
-          {common.continueAsGuest}
-        </a>
-      </div>
+      {!active && (
+        <>
+          {profileSettings}
+          {mode !== 'signin' && (
+            <div>
+              <a href={href('signin')}>{common.signIn}</a>
+            </div>
+          )}
+        </>
+      )}
     </section>
   )
 }

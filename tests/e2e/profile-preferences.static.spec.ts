@@ -34,6 +34,7 @@ async function fixture(
   let picker = false
   let nextSave: 'fail' | 'delay-fail' | 'delay-commit' | 'delay-ack' | undefined
   let delayed: ReturnType<typeof delay> | undefined
+  let logout: ReturnType<typeof delay> | undefined
   let nextDiscovery: ReturnType<typeof delay> | undefined
   let nextRead: { hold: ReturnType<typeof delay>; fail: boolean } | undefined
   let preferenceDenied = false
@@ -85,6 +86,8 @@ async function fixture(
     }
     expect(headers['x-session-instance']).toBe(sessionId)
     if (action === 'session/logout') {
+      logout?.started.resolve()
+      await logout?.release.promise
       signedIn = false
       active = undefined
       return respond(204)
@@ -176,6 +179,10 @@ async function fixture(
     decisions,
     activities,
     values,
+    delayLogout() {
+      logout = delay()
+      return logout
+    },
     discoveries: () => discoveries,
     denyPreferences: () => {
       preferenceDenied = true
@@ -216,6 +223,45 @@ const headerChoice = (page: Page, locale: string) =>
 const activeLearner = (page: Page, alias: string) =>
   page.getByRole('heading', { name: alias, level: 1 })
 
+test('restores individual language disclosure and keyboard focus after a passive session check', async ({
+  context,
+  page,
+}) => {
+  const api = await fixture(context, 'en', 'individual', 'en')
+  await page.goto(nestedApp + '#/access')
+  const summary = page.locator('summary')
+  const password = page.getByLabel('Current password')
+  await password.fill('discard this draft')
+  await expect(summary).toHaveAccessibleName('Profile language')
+  await expect(summary).toHaveAccessibleDescription('EN · English')
+  await summary.press('Enter')
+  const options = page.getByRole('group', { name: 'Profile language' })
+  await expect(options).toBeVisible()
+  await expect(summary).toBeFocused()
+
+  const discovery = api.delayNextDiscovery()
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  )
+  try {
+    await discovery.started.promise
+    await expect(summary).toHaveCount(0)
+    await expect(password).toHaveCount(0)
+  } finally {
+    discovery.release.resolve()
+  }
+  await expect(summary).toBeFocused()
+  await expect(options).toBeVisible()
+  await expect(password).toHaveValue('')
+  await expect
+    .poll(() => api.activities)
+    .toEqual([
+      ['GET', undefined],
+      ['GET', 'interactive'],
+      ['GET', undefined],
+    ])
+})
+
 for (const kind of ['individual', 'family'] as const) {
   test(`uses guest language through ${kind} focus discovery and a failed preference read`, async ({
     context,
@@ -224,9 +270,9 @@ for (const kind of ['individual', 'family'] as const) {
     const api = await fixture(context, 'en', kind)
     await page.goto(nestedApp + '#/access')
     await expect(language(page)).toHaveAttribute('lang', 'en')
-    const profileSettings = page
-      .locator('summary')
-      .filter({ hasText: /^(Profile language|Język profilu)$/ })
+    const profileSettings = page.locator('summary').filter({
+      has: page.getByText(/^(Profile language|Język profilu)$/),
+    })
     await expect(profileSettings).toBeVisible()
     const discovery = api.delayNextDiscovery()
     const read = api.delayNextRead(true)
@@ -515,12 +561,15 @@ test('saves the profile locale, retries passively, and restores guest PL across 
     ),
   ).toBe(true)
 
-  await page.getByText('Język profilu', { exact: true }).press('Enter')
+  await page
+    .locator('summary')
+    .filter({ has: page.getByText('Język profilu', { exact: true }) })
+    .press('Enter')
   await expect.poll(() => api.activities).toContainEqual(['GET', 'interactive'])
   api.failNextSave()
   const choice = page
     .getByRole('group', { name: 'Język profilu' })
-    .getByRole('button', { name: 'EN' })
+    .getByRole('button', { name: 'EN · English', exact: true })
   await choice.press('Enter')
   await expect(page.getByRole('alert')).toHaveText(
     'Nie udało się zapisać języka profilu.',
@@ -603,5 +652,61 @@ test('drops late acknowledgements and rejects stale writes across a two-tab lear
   await expect(page.getByText('Zapisano język profilu.')).toHaveCount(0)
   await expect(
     page.getByText('Nie udało się zapisać języka profilu.'),
+  ).toHaveCount(0)
+})
+
+test('keeps guest language and family privacy while logout and a preference reply are delayed', async ({
+  context,
+  page,
+}) => {
+  const api = await fixture(context, 'en')
+  const peer = await context.newPage()
+  const access = nestedApp + '#/access?returnTo=%23%2Fhome'
+  for (const tab of [page, peer]) {
+    await tab.goto(access)
+    await expect(activeLearner(tab, orbit.alias)).toBeVisible()
+    await expect(language(tab)).toHaveAttribute('lang', 'en')
+  }
+
+  const late = api.delayNextSave('delay-ack')
+  await headerChoice(page, 'PL').press('Enter')
+  await late.started.promise
+  await expect(page.getByText('Saving profile language…')).toBeVisible()
+
+  const logout = api.delayLogout()
+  const signOut = { name: 'Sign out', exact: true }
+  await peer.getByRole('button', signOut).press('Enter')
+  await peer
+    .getByRole('alertdialog')
+    .getByRole('button', signOut)
+    .press('Enter')
+  await logout.started.promise
+  for (const tab of [page, peer]) {
+    await expect(language(tab)).toHaveAttribute('lang', 'pl')
+    await expect(
+      tab.getByText(/Wylogowanie oczekuje na potwierdzenie/),
+    ).toBeVisible()
+    await expect(tab.getByText(orbit.alias, { exact: true })).toHaveCount(0)
+    await expect(tab.getByText('Język profilu', { exact: true })).toHaveCount(0)
+    await expect(tab.getByText('Zapisywanie języka profilu…')).toHaveCount(0)
+  }
+
+  late.release.resolve()
+  await late.responded.promise
+  await page.goto('about:blank')
+  await page.goBack({ waitUntil: 'domcontentloaded' })
+  await expect(language(page)).toHaveAttribute('lang', 'pl')
+  await expect(
+    page.getByText(/Wylogowanie oczekuje na potwierdzenie/),
+  ).toBeVisible()
+  await expect(page.getByText(orbit.alias, { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Zapisano język profilu.')).toHaveCount(0)
+  expect(api.values.get(orbit.profileId)).toBe('pl')
+
+  logout.release.resolve()
+  await expect(page.getByRole('button', { name: 'Zaloguj się' })).toBeVisible()
+  await expect(peer.getByRole('button', { name: 'Wykonaj krok' })).toBeVisible()
+  await expect(
+    peer.getByText(/Wylogowanie oczekuje na potwierdzenie/),
   ).toHaveCount(0)
 })

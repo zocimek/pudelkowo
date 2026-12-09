@@ -27,6 +27,7 @@ import {
   scrubAccessToken,
 } from './routes'
 import { SectionScreen } from './screens/SectionScreen'
+import { Button } from './components/base/Button'
 import { AccessScreen } from './account/AccessScreen'
 import { createSession } from './account/session'
 import { createPreferenceStore } from './profile-preferences/preferenceStore'
@@ -111,6 +112,7 @@ export default function App() {
   const feedback = profilePreferences?.feedback
   const saving =
     feedback?.status === 'pending' && feedback.operation.kind === 'save'
+  const exiting = accountState.status === 'exiting'
   const [appearance, setAppearance] = useState(readAppearance)
   const [sessionTheme, setSessionTheme] = useState(false)
   const previous = useRef(hash)
@@ -153,6 +155,14 @@ export default function App() {
     setGuestLocale(next)
     setSessionOnly(!saveLocale(next))
   }
+  const preferenceFeedback = profilePreferences && (
+    <ProfileLanguageFeedback
+      locale={locale}
+      feedback={feedback}
+      accessDenied={profilePreferences.accessDenied}
+      retry={preferences.retry}
+    />
+  )
   return (
     <LearnerShell
       publicNavigation
@@ -181,21 +191,41 @@ export default function App() {
           {sessionTheme && <p>{catalogs[locale].sessionTheme}</p>}
         </div>
       )}
-      {accountState.exitIncomplete && (
-        <div role="status" className="grid gap-lab-subgroup">
-          <p>{accountCopy[locale].exitIncomplete}</p>
-          <div>
-            <button
-              type="button"
-              data-control="button"
-              data-variant="secondary"
-              onClick={() => void account.revalidate()}
-            >
-              {accountCopy[locale].retry}
-            </button>
-          </div>
+      <div className="grid gap-lab-subgroup">
+        <div
+          aria-live="polite"
+          aria-atomic="true"
+          role={exiting ? 'status' : undefined}
+        >
+          {exiting && (
+            <>
+              <p>
+                {accountState.exitMemoryOnly
+                  ? accountCopy[locale].exitIncomplete
+                  : accountCopy[locale].exitPending}
+              </p>
+              {accountState.exitMemoryOnly && (
+                <p>
+                  {accountState.exitTrustedDevice === true
+                    ? accountCopy[locale].exitRestoreRiskTrusted
+                    : accountState.exitTrustedDevice === false
+                      ? accountCopy[locale].exitRestoreRiskUntrusted
+                      : accountCopy[locale].exitRestoreRisk}
+                </p>
+              )}
+            </>
+          )}
         </div>
-      )}
+        {exiting && (
+          <div>
+            <Button
+              label={accountCopy[locale].retry}
+              variant="secondary"
+              onClick={() => void account.revalidate()}
+            />
+          </div>
+        )}
+      </div>
       {inAccess &&
         (individualAccessEnabled ? (
           <AccessScreen
@@ -211,6 +241,20 @@ export default function App() {
             guestHref={guestHash}
             account={account}
             state={accountState}
+            profileSettings={
+              profileLanguageAvailable ? (
+                <ProfileLanguage
+                  locale={locale}
+                  saving={saving}
+                  open={preferences.open}
+                  save={preferences.save}
+                >
+                  {preferenceFeedback}
+                </ProfileLanguage>
+              ) : (
+                preferenceFeedback
+              )
+            }
             onLogout={() => {
               account.logout()
               setCompleted(null)
@@ -227,22 +271,7 @@ export default function App() {
             }}
           />
         ))}
-      {inAccess && profileLanguageAvailable && (
-        <ProfileLanguage
-          locale={locale}
-          saving={saving}
-          open={preferences.open}
-          save={preferences.save}
-        />
-      )}
-      {profilePreferences && (
-        <ProfileLanguageFeedback
-          locale={locale}
-          feedback={feedback}
-          accessDenied={profilePreferences.accessDenied}
-          retry={preferences.retry}
-        />
-      )}
+      {!inAccess && preferenceFeedback}
       <Activity mode={inAccess ? 'hidden' : 'visible'}>
         {guestPage === 'home' ? (
           <div

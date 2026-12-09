@@ -87,7 +87,7 @@ The service SHALL require a live grant and scoped password proof for picker and 
 - WHEN the holder confirms the family password
 - THEN a wrong password preserves the selected learner. Correct confirmation can open the picker or account security with separate five-minute proof scopes. The credential holder can revoke other sessions under account-security proof with the current password or reset their own credential through the verified test mailbox. Withdrawing the fixture grant revokes the family's sessions and clears their proofs.
 
-Verified by [live service tests](../../../backend/integration/family_lifecycle_test.go), [PL/EN browser fixtures](../../../tests/e2e/family-access.static.spec.ts), and [browser acceptance](#verify-synthetic-family-access). The [active-profile language](#requirement-isolate-active-profile-language) uses this same learner context. Full shared-device exit, including pending learning work, offline handoff and browser history, belongs to [#36](https://github.com/zocimek/pudelkowo/issues/36). [Approved phasing](../2026-12-07-accounts-profiles-application-shell.md#phasing-and-implementation-plan)
+Verified by [live service tests](../../../backend/integration/family_lifecycle_test.go), [PL/EN browser fixtures](../../../tests/e2e/family-access.static.spec.ts), and [browser acceptance](#verify-synthetic-family-access). The [active-profile language](#requirement-isolate-active-profile-language) uses this same learner context. See [shared-device exit](#requirement-end-private-device-access-while-preserving-guest-work) for logout and pending revocation. [Approved phasing](../2026-12-07-accounts-profiles-application-shell.md#phasing-and-implementation-plan)
 
 ## Requirement: Isolate active-profile language
 
@@ -119,7 +119,18 @@ Delivered for the language preference slice of [#33](https://github.com/zocimek/
 - WHEN a preference request is denied and discovery confirms the same credentials
 - THEN the shell shows that profile language is unavailable, keeps the guest language control usable and offers a passive retry. Repeated denial on retry stays visible without starting another discovery loop.
 
-The live individual and family cases dispatch a window `FocusEvent` and hold the session and preference responses separately. Guest EN remains visible until the current read restores PL. The static suite uses a real link, fragment assignment, Back and Forward in Chromium, Firefox and WebKit. It also dispatches the pagehide and persisted pageshow lifecycle events to exercise concealment and resume. Native tab activation and actual back-forward cache admission remain owner QA checks. [Live focus cases at dfd91e0](https://github.com/zocimek/pudelkowo/blob/dfd91e06ecdfcbbfc475ea78fd522e4411ad5eded6f2e53e8e8bf5ff89a9b59d/tests/qa/profile-preferences.spec.ts#L607) · [Static preference fixtures](../../../tests/e2e/profile-preferences.static.spec.ts) · [Approved revalidation and restart behavior](../2026-12-07-accounts-profiles-application-shell.md#restart-and-offline-boundaries)
+The live individual and family cases dispatch a window `FocusEvent` and hold the session and preference responses separately. Guest EN remains visible until the current read restores PL. The static suite uses a real link, fragment assignment, Back and Forward in Chromium, Firefox and WebKit. It also dispatches the pagehide and persisted pageshow lifecycle events to exercise concealment and resume. The shared-device exit suite exercises actual Back and records whether the browser restored the saved document from its cache. [Live preference focus cases at dfd91e0](https://github.com/zocimek/pudelkowo/blob/dfd91e06ecdfcbbfc475ea78fd522e4411ad5eded6f2e53e8e8bf5ff89a9b59d/tests/qa/profile-preferences.spec.ts#L607) · [Static preference fixtures](../../../tests/e2e/profile-preferences.static.spec.ts) · [Live shared-device exit suite](../../../tests/qa/shared-device-exit.spec.ts)
+
+During revalidation, a picker can retain its draft in memory. Its roster and controls stay concealed until the service checks the current proof. [Session focus handler](../../../src/account/session.ts)
+
+### Scenario: Keep a guest sign-in draft during passive discovery
+
+- GIVEN a guest is filling in the sign-in form
+- WHEN the tab is online and either regains focus while visible or becomes visible, or when it reconnects
+- THEN passive discovery preserves the draft and keyboard focus while the read is pending, when no session is found or when the read is temporarily unavailable.
+- THEN a confirmed live session replaces the form with the authorized view. Pending device sign-out takes priority over discovery and blocks sign-in until revocation or expiry is confirmed.
+
+The native Chromium cases cover family and individual sign-in after tab activation during a discovery outage and reconnection. The App and session tests cover form focus, confirmed sessions, cancellation and pending exits. [Native Chromium suite](../../../tests/qa/family-access.spec.ts) · [App tests](../../../src/App.test.tsx) · [Session tests](../../../src/account/session.test.ts)
 
 The PostgreSQL tests cover transaction ordering, scoped access, rollback and activity. The browser fixtures cover localized recovery, guest restoration and both handoff races. [PostgreSQL tests](../../../backend/integration/profile_preferences_test.go) · [Browser fixtures](../../../tests/e2e/profile-preferences.static.spec.ts)
 
@@ -128,6 +139,8 @@ The static suite holds a save across real Back navigation. The live individual c
 ## Verify synthetic account access
 
 From the checkout root, use the [validation prerequisites](../../../README.md#prepare-a-clean-checkout-for-validation) and [account QA setup](../../../README.md#run-synthetic-account-qa). On macOS Codex with seatbelt, obtain native browser approval before launching Playwright.
+
+The #31 suite supports both the original individual-only preview and the family-aware preview. The original preview uses **Create an individual account**. The family-aware preview uses **Create a test account** and defaults the activation form to **Individual**. [Synthetic family QA](#verify-synthetic-family-access)
 
 Use a separate, stopped QA checkout of the #65 revision for the individual-only rehearsal. The launcher serves the original #31 shell with both APIs available. Changing the mode in an active checkout replaces its disposable database and TLS certificate. Follow the [ordered rollback rehearsal](../../../README.md#rehearse-the-ordered-rollback) before switching a running environment.
 
@@ -144,9 +157,42 @@ At `ff438940b4af3cc18887c3548ec2298c916c7967b30f011de6f091bf4da814a8`, the full 
 
 For a manual check, start the individual-only HTTPS preview as shown above and run the README's browser command twice with `--headed` and distinct session names. Choose EN in both sessions and use a fresh `.test` address and two disposable passwords of at least 15 characters.
 
-1. In the first browser, visit **Progress**, choose **Sign in**, then **Create an individual account**. Request the email, open the matching [local activation link](../../../README.md#read-synthetic-account-mail-during-qa), submit a password, then explicitly sign in. Open the account route in a fresh tab and see **Account security**.
+1. In the first browser, visit **Progress**, choose **Sign in**, then use the enrollment link for the preview. Request the email, open the matching [local activation link](../../../README.md#read-synthetic-account-mail-during-qa), submit a password, then explicitly sign in. Open the account route in a fresh tab and see **Account security**.
 2. Sign in with the same account in the second browser. In the first browser, use **Confirm password** then **Sign out other sessions**. Reload the second browser and confirm it requires sign-in. The first browser still shows the account.
 3. In the second browser, request **Reset your password**, open the matching local reset link and submit the new password. Confirm the first browser requires sign-in on reload and that the old password fails. From **Progress**, sign in with the new password and confirm **Sign out** returns to guest **Progress**. Close both browser sessions and follow the README teardown.
+
+## Shared-device exit
+
+This record covers the shared-device exit increment for individual sessions and synthetic family sessions from [#36](https://github.com/zocimek/pudelkowo/issues/36). The [accepted specification](../2026-12-07-accounts-profiles-application-shell.md#added-requirement-end-private-device-access) retains the wider account lifecycle. Pending learning writes and their retention and disposal remain open with #36 and Q06.
+
+## Requirement: End private device access while preserving guest work
+
+The shell SHALL conceal the individual account or family context on confirmed exit and keep guest navigation, work and language available.
+
+### Scenario: Cancel or finish logout
+
+- WHEN the learner cancels confirmation, THEN the session stays active.
+- WHEN the learner confirms, THEN the shell leaves the private view immediately, retires picker and learner state, and restores the guest locale. A pending language save loses its UI binding across tabs. A save that committed before logout remains scoped to its original learner. With connectivity, a session-scoped revocation makes the old cookie unusable and private links require authentication.
+
+### Scenario: Pending exit with or without browser storage
+
+- WHEN the network is unavailable, THEN the shell retains pending intent by public session instance ID, checks it before discovering private state after reload, and blocks sign-in until the matching exit is confirmed. Open tabs receive exit notices. The shell retries on reconnect and every 60 seconds while the document runs online, with at most one logout request in flight per session instance per tab.
+- WHEN a logout request receives no response within 30 seconds, THEN the client aborts the request and ignores its late result. The intent stays pending and can retry on reconnect, on the next eligible 60-second tick, or when the learner selects **Try again**.
+- WHEN writing the marker fails, THEN the current document retains the intent in memory and allows guest use while revocation is pending. The warning explains that reopening can restore access. A remembered session uses the longer configured lifetime, a shared session expires after 30 minutes of inactivity or 8 hours from sign-in, whichever comes first, and an unknown mode shows a general warning.
+
+### Scenario: Late acknowledgement and replacement session
+
+- WHEN the server revokes A and delivers its acknowledgement after B signs in, THEN the logout response sends no cookie update and B stays usable.
+- WHEN a retry for A carries B's live cookie, THEN the API returns a conflict without setting a cookie or confirming whether A was revoked. The shell retires only A's local intent. B appears through ordinary session discovery or sign-in independently of the conflict.
+
+### Scenario: Back and private restoration
+
+- WHEN the private document receives `pagehide`, THEN it synchronously removes private controls and management proof.
+- WHEN a cached document receives persisted `pageshow`, THEN it checks pending intent and revalidates the live session before displaying private controls. An expired or revoked session falls back to guest access.
+
+## Verify shared-device exit
+
+Run the [shared-device browser suite](../../../tests/qa/shared-device-exit.spec.ts) with its [Playwright configuration](../../../tests/qa/shared-device-exit.config.ts) against the checkout-owned account service. It verifies the delayed acknowledgement in the live shell and sends an explicit server request to check the 409 and cookie contract. [Session unit tests](../../../src/account/session.test.ts) exercise the shell's 409 handling and the timeout boundary, ignored late reply and subsequent retry. The [stacked QA handoff](../../runs/2026-12-09-e09-s07/HANDOFF.md#integrated-family-and-profile-preferences) records source checks and exact PR evidence for individual, family and preference exit. It distinguishes genuine Chromium BFCache restoration from fresh-document Back. [PR #66 exact-head QA](https://github.com/zocimek/pudelkowo/pull/66#issuecomment-7537906482) The [static family suite](../../../tests/e2e/family-access.static.spec.ts) exercises picker and learner exit across tabs and Back while revocation is pending. The [preference fixtures](../../../tests/e2e/profile-preferences.static.spec.ts) also hold a committed save acknowledgement past logout.
 
 ## Verify synthetic family access
 

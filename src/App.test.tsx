@@ -181,6 +181,38 @@ it('keeps the gate closed on insecure origins and strips the proof from the URL'
   expect(screen.queryByRole('textbox')).toBeNull()
 })
 
+it.each([
+  ['online', 401, 'session_required'],
+  ['focus', 503, 'unavailable'],
+  ['online', 429, 'throttled'],
+] as const)(
+  'preserves the guest sign-in draft and focus after %s discovery returns %s',
+  async (event, status, code) => {
+    const fetch = openAccess()
+    const address =
+      await screen.findByLabelText<HTMLInputElement>('Email address')
+    const password = screen.getByLabelText<HTMLInputElement>('Password')
+    input('Email address', email)
+    input('Password', 'draft password')
+    password.focus()
+
+    const discovery = deferred<Response>()
+    fetch.mockReturnValueOnce(discovery.promise)
+    fireEvent(window, new Event(event))
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(screen.getByLabelText('Email address')).toBe(address)
+    expect(document.activeElement).toBe(password)
+
+    await act(async () =>
+      discovery.resolve(Response.json({ code }, { status })),
+    )
+    expect(screen.getByLabelText('Email address')).toBe(address)
+    expect(address.value).toBe(email)
+    expect(password.value).toBe('draft password')
+    expect(document.activeElement).toBe(password)
+  },
+)
+
 it('allows retry when discovery fails, acknowledges resend generically and keeps its email editable', async () => {
   const fetch = openAccess()
   fetch.mockResolvedValueOnce(
@@ -315,6 +347,11 @@ it('allows a session without an active profile to exit and reports a failed revo
   fireEvent(window, new Event('focus'))
   await screen.findByText('No learner profile is available in this session.')
   expect(screen.queryByRole('heading', { name: 'Account security' })).toBeNull()
+  const liveRegion = screen
+    .getByRole('main')
+    .querySelector('[aria-live="polite"][aria-atomic="true"]')
+  expect(liveRegion?.textContent).toBe('')
+  expect(screen.queryByRole('status')).toBeNull()
   fetch.mockRejectedValueOnce(new Error('offline'))
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
   fireEvent.click(
@@ -322,15 +359,19 @@ it('allows a session without an active profile to exit and reports a failed revo
       .getByRole('alertdialog')
       .querySelector('[data-variant=destructive]')!,
   )
-  await screen.findByText(
-    'Device sign-out is incomplete. Reconnect and retry before handing over this device.',
+  expect(await screen.findByRole('status')).toBe(liveRegion)
+  expect(liveRegion?.textContent).toBe(
+    'Sign-out is pending. You can continue as a guest while this device finishes signing out.',
   )
   fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
   await screen.findByRole('button', { name: 'Take one step' })
   await waitFor(() =>
-    expect(screen.queryByText(/Device sign-out is incomplete/)).toBeNull(),
+    expect(screen.queryByText(/Sign-out is pending/)).toBeNull(),
   )
+  expect(liveRegion?.isConnected).toBe(true)
+  expect(liveRegion?.textContent).toBe('')
+  expect(screen.queryByRole('status')).toBeNull()
   fireEvent.keyDown(screen.getByRole('button', { name: 'Take one step' }), {
     repeat: true,
   })
@@ -420,6 +461,180 @@ it('announces reset success and renders an untrusted session with a valid profil
   )
   submit('Sign in')
   await screen.findByText('You are signed in to your individual account.')
+})
+
+it.each([
+  [
+    true,
+    /longer lifetime of this remembered session/,
+    /dłuższy okres ważności tej zapamiętanej sesji/,
+  ],
+  [
+    false,
+    /30 minutes of inactivity or 8 hours from sign-in/,
+    /30 minutach bezczynności lub po 8 godzinach od zalogowania/,
+  ],
+])(
+  'keeps guest work and shows the PL/EN memory-only warning for trust=%s',
+  async (trustedDevice, englishRisk, polishRisk) => {
+    const fetch = openAccess('#/home')
+    fireEvent.click(screen.getByRole('button', { name: 'Take one step' }))
+    navigate('#/access?returnTo=%23%2Fhome')
+    fetch.mockResolvedValueOnce(
+      Response.json({ ...individualSession, trustedDevice }),
+    )
+    fireEvent(window, new Event('focus'))
+    const exit = await screen.findByRole('button', { name: 'Sign out' })
+    const browserStorage = localStorage
+    vi.stubGlobal('localStorage', {
+      getItem: browserStorage.getItem.bind(browserStorage),
+      get length() {
+        return browserStorage.length
+      },
+      key: browserStorage.key.bind(browserStorage),
+      removeItem: browserStorage.removeItem.bind(browserStorage),
+      setItem() {
+        throw new Error('Storage denied')
+      },
+    })
+    fetch.mockRejectedValueOnce(new Error('offline'))
+    fireEvent.click(exit)
+    fireEvent.click(
+      screen
+        .getByRole('alertdialog')
+        .querySelector('[data-variant=destructive]')!,
+    )
+    await screen.findByText(/Device sign-out is incomplete/)
+    expect(screen.getByText(englishRisk)).toBeDefined()
+    expect(screen.getByText('A = 3')).toBeDefined()
+    expect(document.documentElement.lang).toBe('en')
+    fireEvent.click(screen.getByRole('button', { name: 'PL' }))
+    expect(screen.getByText(polishRisk)).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    navigate('#/access?returnTo=%23%2Fhome')
+    expect(screen.queryByLabelText('Email address')).toBeNull()
+    fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    fireEvent(window, new Event('online'))
+    await screen.findByLabelText('Email address')
+    expect(screen.queryByText(/Device sign-out is incomplete/)).toBeNull()
+    expect(browserStorage.getItem('pudelkowo-language')).toBe('en')
+  },
+)
+
+it('shows a generic restore warning when a peer cannot identify the sign-in mode', async () => {
+  class Channel extends EventTarget {
+    static current: Channel
+    constructor() {
+      super()
+      Channel.current = this
+    }
+    close() {}
+  }
+  vi.stubGlobal('BroadcastChannel', Channel)
+  const fetch = openAccess()
+  await screen.findByLabelText('Email address')
+  fetch.mockRejectedValueOnce(new Error('offline'))
+  await act(async () => {
+    Channel.current.dispatchEvent(
+      new MessageEvent('message', {
+        data: { exit: individualSession.sessionInstanceId },
+      }),
+    )
+  })
+  expect(
+    screen.getByText(
+      'Reopening this page may restore your account before the session expires.',
+    ),
+  ).toBeDefined()
+  expect(screen.queryByLabelText('Email address')).toBeNull()
+})
+
+it.each(['same', 'changed'] as const)(
+  'conceals individual settings and restores only eligible controls after %s context discovery',
+  async (result) => {
+    const fetch = openAccess()
+    fetch.mockResolvedValueOnce(Response.json(individualSession))
+    fireEvent(window, new Event('focus'))
+    const summary = (await screen.findByText('Profile language')).closest(
+      'summary',
+    )!
+    summary.closest('details')!.open = true
+    input('Current password', 'discard this draft')
+    summary.focus()
+
+    const discovery = deferred<Response>()
+    fetch.mockReturnValueOnce(discovery.promise)
+    fireEvent(document, new Event('visibilitychange'))
+    expect(screen.queryByText('Profile language')).toBeNull()
+    expect(document.querySelector('input[type=password]')).toBeNull()
+
+    await act(async () =>
+      discovery.resolve(
+        Response.json({
+          ...individualSession,
+          contextVersion: result === 'same' ? '1' : '2',
+        }),
+      ),
+    )
+    const restored = screen.getByText('Profile language').closest('summary')!
+    expect(restored.closest('details')!.open).toBe(result === 'same')
+    expect(document.activeElement).toBe(
+      result === 'same' ? restored : screen.getByRole('heading', { level: 1 }),
+    )
+    expect(screen.getByLabelText('Current password')).toHaveProperty(
+      'value',
+      '',
+    )
+  },
+)
+
+it('removes private controls and a live confirmation dialog inside pagehide and revalidates before restoring', async () => {
+  const fetch = openAccess()
+  fetch.mockResolvedValueOnce(Response.json(individualSession))
+  fireEvent(window, new Event('focus'))
+  await screen.findByRole('heading', { name: 'Account security' })
+  input('Current password', 'fixture')
+  fetch.mockResolvedValueOnce(
+    Response.json({
+      scope: 'account-security',
+      proof: 'fixture-proof',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    }),
+  )
+  submit('Confirm password')
+  await screen.findByRole('button', { name: 'Sign out other sessions' })
+  const disclosure = screen.getByText('Profile language').closest('details')!
+  disclosure.open = true
+  const refresh = deferred<Response>()
+  fetch.mockReturnValueOnce(refresh.promise)
+  disclosure.querySelector('summary')!.focus()
+  fireEvent(window, new Event('focus'))
+  await act(async () => refresh.resolve(Response.json(individualSession)))
+  const restored = screen.getByText('Profile language').closest('details')!
+  expect(restored.open).toBe(true)
+  expect(document.activeElement).toBe(restored.querySelector('summary'))
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(screen.getByRole('alertdialog')).toBeDefined()
+
+  window.dispatchEvent(new PageTransitionEvent('pagehide'))
+  expect(document.querySelector('[data-confirmation]')).toBeNull()
+  expect(document.body.textContent).not.toContain('Account security')
+  expect(document.querySelector('input[type=password]')).toBeNull()
+
+  const check = deferred<Response>()
+  fetch.mockReturnValueOnce(check.promise)
+  window.dispatchEvent(
+    Object.assign(new Event('pageshow'), { persisted: true }),
+  )
+  expect(document.body.textContent).not.toContain('Account security')
+  check.resolve(Response.json(individualSession))
+  await screen.findByRole('button', { name: 'Confirm password' })
+  expect(screen.getByText('Profile language').closest('details')!.open).toBe(
+    false,
+  )
+  expect(
+    screen.queryByRole('button', { name: 'Sign out other sessions' }),
+  ).toBeNull()
 })
 
 it.each([
@@ -604,7 +819,7 @@ it('requires explicit selection, preserves the learner after denied switch, and 
   expect(document.activeElement).toBe(heading)
   expect(
     screen
-      .getByRole('link', { name: 'Continue learning' })
+      .getByRole('link', { name: 'Return to learning' })
       .getAttribute('href'),
   ).toBe('#/home')
   expect(screen.getByRole('link', { name: familyProfile.alias })).toBeDefined()
@@ -630,7 +845,7 @@ it('requires explicit selection, preserves the learner after denied switch, and 
   )
 })
 
-it('restores a locked family, hides the roster after proof denial and keeps guest return available', async () => {
+it('restores a locked family, hides the roster after proof denial and keeps the learning return available', async () => {
   const fetch = openAccess('#/access', true, true)
   fetch.mockResolvedValueOnce(Response.json(familySession))
   fireEvent(window, new Event('focus'))
@@ -655,9 +870,7 @@ it('restores a locked family, hides the roster after proof denial and keeps gues
     'Family access expired. Confirm the password to continue.',
   )
   expect(screen.queryByText(familyProfile.alias)).toBeNull()
-  expect(
-    screen.getByRole('link', { name: 'Continue as a guest' }),
-  ).toBeDefined()
+  expect(screen.getByRole('link', { name: 'Return to learning' })).toBeDefined()
 })
 
 it('removes private picker controls while checking on Back and restores an authorized draft', async () => {
@@ -717,6 +930,7 @@ it('removes private picker controls while checking on Back and restores an autho
   guest.focus()
   await act(async () => resume.resolve(Response.json(familySession)))
   expect(document.activeElement).toBe(guest)
+  expect(guest.textContent).toBe('Return to learning')
   expect(screen.getByLabelText('Learner alias')).toBeDefined()
   screen.getByLabelText('Learner alias').focus()
 
@@ -896,9 +1110,7 @@ it('uses profile settings without changing guest storage and restores the curren
 
   navigate('#/access')
   render(<App />)
-  const summary = await screen.findByText('Język profilu', {
-    selector: 'summary',
-  })
+  const summary = (await screen.findByText('Język profilu')).closest('summary')!
   expect(document.documentElement.lang).toBe('pl')
   fireEvent.click(summary)
   await waitFor(() => expect(requests).toHaveLength(2))
@@ -906,7 +1118,7 @@ it('uses profile settings without changing guest storage and restores the curren
   expect(requests).toHaveLength(2)
   summary.closest('details')!.open = true
   const choices = screen.getByRole('group', { name: 'Język profilu' })
-  const english = within(choices).getByRole('button', { name: 'EN' })
+  const english = within(choices).getByRole('button', { name: 'EN · English' })
   fireEvent.click(english)
   expect(english.getAttribute('aria-disabled')).toBe('true')
   expect(screen.getByText('Zapisywanie języka profilu…')).toBeDefined()
@@ -1136,9 +1348,7 @@ it('explains preference denial while keeping guest language usable and offering 
   navigate('#/access')
   render(<App />)
   await screen.findByText('Język profilu jest niedostępny.')
-  expect(
-    screen.queryByText('Język profilu', { selector: 'summary' }),
-  ).toBeNull()
+  expect(screen.queryByText('Język profilu', { exact: true })).toBeNull()
   expect(requests).toHaveLength(3)
   vi.spyOn(preference, 'saveLocale').mockReturnValueOnce(false)
   fireEvent.click(screen.getByRole('button', { name: 'EN' }))
@@ -1153,9 +1363,7 @@ it('explains preference denial while keeping guest language usable and offering 
   await act(async () => recovery.resolve(Response.json({ locale: 'pl' })))
   expect(screen.queryByRole('alert')).toBeNull()
   expect(document.documentElement.lang).toBe('pl')
-  expect(
-    screen.getByText('Język profilu', { selector: 'summary' }),
-  ).toBeDefined()
+  expect(screen.getByText('Język profilu', { exact: true })).toBeDefined()
   expect(requests.map((request) => request.method)).toEqual(
     Array(5).fill('GET'),
   )

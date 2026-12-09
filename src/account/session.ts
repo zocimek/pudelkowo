@@ -17,6 +17,8 @@ import {
 import type { ActivePreferenceContext } from '../profile-preferences/preferenceStore'
 
 const exitKey = 'pudelkowo-pending-logout'
+const exitPrefix = exitKey + ':'
+const exitValue = 'pending'
 const probeKey = exitKey + '-probe'
 const channelName = 'pudelkowo-access'
 const activityInterval = 5 * 60_000
@@ -53,7 +55,9 @@ type State = {
   proof: ManagementProof | null
   trusted: boolean
   hasProfile: boolean
-  exitIncomplete: boolean
+  exitMemoryOnly: boolean
+  exitTrustedDevice: boolean | null
+  contextGeneration: number
 }
 const initial: State = {
   family: null,
@@ -61,23 +65,61 @@ const initial: State = {
   proof: null,
   trusted: false,
   hasProfile: false,
-  exitIncomplete: false,
+  exitMemoryOnly: false,
+  exitTrustedDevice: null,
+  contextGeneration: 0,
 }
 
 function persistExit(id: string) {
   try {
-    localStorage.setItem(exitKey, id)
-    return localStorage.getItem(exitKey) === id
+    localStorage.setItem(exitPrefix + id, exitValue)
+    return localStorage.getItem(exitPrefix + id) === exitValue
   } catch {
     return false
   }
 }
 
-function pendingExit() {
+function storedExits() {
+  const ids = new Set<string>()
   try {
-    const id = localStorage.getItem(exitKey)
-    return id && validSessionId(id) ? id : null
+    // The individual-access build wrote one unscoped marker.
+    const legacy = localStorage.getItem(exitKey)
+    if (legacy && validSessionId(legacy)) ids.add(legacy)
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index)
+      if (!key?.startsWith(exitPrefix)) continue
+      const id = storageExitId(key, localStorage.getItem(key))
+      if (id) ids.add(id)
+    }
   } catch {
+    // Known intents remain in memory when storage becomes inaccessible.
+  }
+  return ids
+}
+
+function storageExitId(key: string | null, value: string | null) {
+  if (key === exitKey && value && validSessionId(value)) return value
+  if (key?.startsWith(exitPrefix) && value === exitValue) {
+    const id = key.slice(exitPrefix.length)
+    if (validSessionId(id)) return id
+  }
+  return null
+}
+
+function removeStoredExit(id: string) {
+  try {
+    localStorage.removeItem(exitPrefix + id)
+    if (localStorage.getItem(exitKey) === id) localStorage.removeItem(exitKey)
+  } catch {
+    // A confirmed exit stays confirmed in this document.
+  }
+}
+
+function openChannel() {
+  try {
+    return new BroadcastChannel(channelName)
+  } catch {
+    // Storage events still carry durable logout intent.
     return null
   }
 }
@@ -105,8 +147,13 @@ export function createSession(familyEnabled = false) {
   let state = initial
   let session: BoundSession | null = null
   let channel: BroadcastChannel | null = null
-  let exit: string | null = null
-  let revoking: Promise<void> | null = null
+  const pending = new Map<
+    string,
+    { durable: boolean; trustedDevice: boolean | null }
+  >()
+  const revoking = new Set<string>()
+  const resolved = new Set<string>()
+  let discoverAfterExit = false
   let discovery: AbortController | null = null
   let context = new AbortController()
   let preferenceBinding: ActivePreferenceContext | null = null
@@ -119,6 +166,10 @@ export function createSession(familyEnabled = false) {
   function update(patch: Partial<State>) {
     state = { ...state, ...patch }
     listeners.forEach((listener) => listener())
+  }
+
+  function announceChange(changed = true) {
+    if (changed) channel?.postMessage('changed')
   }
 
   function clearProof() {
@@ -145,14 +196,22 @@ export function createSession(familyEnabled = false) {
     next: BoundSession | null,
     { preserveCreationIntent = false, suspendPreferences = false } = {},
   ) {
-    if (!next && !suspendPreferences) preferenceBinding = null
     const changed = !sameContext(session, next)
     if (changed || !next) {
+      if (!suspendPreferences) preferenceBinding = null
       context.abort()
       context = new AbortController()
-      clearProof()
+      clearTimeout(proofTimer)
+      clearTimeout(pickerTimer)
+      picker = null
+      state = {
+        ...state,
+        proof: null,
+        family: null,
+        contextGeneration: state.contextGeneration + 1,
+      }
+      activityAfter = 0
       cancelFamilyRequest()
-      clearPicker()
     }
     if (
       !preserveCreationIntent &&
@@ -177,22 +236,18 @@ export function createSession(familyEnabled = false) {
         : null
     }
     if (next?.family) {
-      const current = changed ? null : state.family
-      update({
+      const current = state.family
+      state = {
+        ...state,
         family: {
-          contextKey: [
-            next.sessionInstanceId,
-            next.accountId,
-            next.contextVersion,
-            next.profileId,
-          ].join(':'),
+          contextKey: `family:${state.contextGeneration}`,
           profile: next.family.activeProfile,
           profiles: current?.profiles ?? null,
           loading: current?.loading ?? false,
           notice: current?.notice ?? null,
         },
-      })
-    } else if (state.family) update({ family: null })
+      }
+    }
   }
 
   function publishSession(next: BoundSession) {
@@ -210,48 +265,103 @@ export function createSession(familyEnabled = false) {
   }
 
   function finishExit(id: string) {
-    if (pendingExit() === id) {
-      try {
-        localStorage.removeItem(exitKey)
-      } catch {
-        // This document has a confirmed exit even when storage became denied.
+    resolved.add(id)
+    if (!pending.delete(id)) {
+      if (session?.sessionInstanceId === id) {
+        setSession(null)
+        update({ status: 'guest', trusted: false, hasProfile: false })
       }
+      return
     }
-    exit = null
-    update({ status: 'guest', exitIncomplete: false, trusted: false })
+    if (pending.size) {
+      showExit()
+      return
+    }
+    if (resumeExit()) return
+    const restore = discoverAfterExit && !hidden
+    discoverAfterExit = false
+    update({
+      status: restore ? 'checking' : 'guest',
+      exitMemoryOnly: false,
+      exitTrustedDevice: null,
+    })
+    if (restore) void revalidate()
   }
 
   function retryExit() {
-    if (!exit || revoking) return
-    const id = exit
-    revoking = api.logout(id).then((result) => {
-      revoking = null
-      if (exit !== id) {
-        retryExit()
-        return
-      }
-      if (result.ok || result.reason === 'changed') finishExit(id)
-      else update({ status: 'exiting', exitIncomplete: true })
+    for (const id of pending.keys()) {
+      if (revoking.has(id)) continue
+      revoking.add(id)
+      void api.logout(id).then((result) => {
+        revoking.delete(id)
+        if (!pending.has(id)) return
+        if (result.ok || result.reason === 'changed') {
+          removeStoredExit(id)
+          channel?.postMessage({ exited: id })
+          // A conflict means this browser no longer holds the expected cookie.
+          // Resolve only that intent. Any replacement follows normal sign-in
+          // or discovery, independently of this logout result.
+          finishExit(id)
+        }
+      })
+    }
+  }
+
+  function showExit() {
+    const restoreRisks = [...pending.values()]
+      .filter(({ durable }) => !durable)
+      .map(({ trustedDevice }) => trustedDevice)
+    update({
+      status: 'exiting',
+      trusted: false,
+      hasProfile: false,
+      exitMemoryOnly: restoreRisks.length > 0,
+      exitTrustedDevice: restoreRisks.includes(true)
+        ? true
+        : restoreRisks.includes(null)
+          ? null
+          : (restoreRisks[0] ?? null),
     })
   }
 
-  function beginExit(id: string, announce: boolean) {
+  function recordExit(
+    id: string,
+    durable: boolean,
+    reportedTrust: unknown = null,
+  ) {
+    if (resolved.has(id)) return
+    const current = pending.get(id)
+    const trustedDevice =
+      current?.trustedDevice ??
+      (session?.sessionInstanceId === id ? session.trustedDevice : null) ??
+      (typeof reportedTrust === 'boolean' ? reportedTrust : null)
+    if (current) {
+      if (
+        (durable && !current.durable) ||
+        trustedDevice !== current.trustedDevice
+      ) {
+        pending.set(id, { durable: current.durable || durable, trustedDevice })
+        showExit()
+      }
+      return
+    }
     familyResumePending = false
     cancelDiscovery()
     setSession(null)
-    exit = id
-    update({ status: 'exiting' })
-    if (announce) channel?.postMessage({ exit: id })
+    pending.set(id, { durable, trustedDevice })
+    showExit()
+  }
+
+  function resumeExit() {
+    for (const id of storedExits()) recordExit(id, true)
+    if (!pending.size) return false
     retryExit()
+    return true
   }
 
   async function revalidate(conceal = false) {
     if (hidden) return
-    const pending = exit ?? pendingExit()
-    if (pending) {
-      beginExit(pending, false)
-      return
-    }
+    if (resumeExit()) return
     if (conceal && session?.family) {
       familyResumePending = true
       update({ status: 'checking' })
@@ -266,31 +376,19 @@ export function createSession(familyEnabled = false) {
     if (conceal) update({ status: 'checking' })
     const family = familyApi && (await familyApi.discover(read.signal))
     if (read.signal.aborted) return
-    const pendingBetween = familyApi && pendingExit()
-    if (pendingBetween) {
-      beginExit(pendingBetween, false)
-      return
-    }
+    if (familyApi && resumeExit()) return
     const result =
       family && (family.ok || family.reason !== 'expired')
         ? family.ok
           ? { ok: true as const, value: familyBinding(family.value) }
           : family
         : await api.discover(read.signal)
-    if (read.signal.aborted) return
-    const pendingNow = pendingExit()
-    if (pendingNow) {
-      beginExit(pendingNow, false)
-      return
-    }
-    if (resume && result.ok && picker && sameContext(session, result.value)) {
+    if (retired(read.signal)) return
+    const authorized =
+      result.ok && !resolved.has(result.value.sessionInstanceId)
+    if (resume && authorized && picker && sameContext(session, result.value)) {
       const roster = await familyApi!.list(picker, read.signal)
-      if (read.signal.aborted) return
-      const pendingAfterRoster = pendingExit()
-      if (pendingAfterRoster) {
-        beginExit(pendingAfterRoster, false)
-        return
-      }
+      if (retired(read.signal)) return
       if (!roster.ok) {
         clearPicker(roster.reason)
         if (roster.reason === 'expired' || roster.reason === 'changed') {
@@ -303,13 +401,24 @@ export function createSession(familyEnabled = false) {
       }
     }
     discovery = null
-    if (result.ok) {
+    if (authorized) {
       publishSession(result.value)
     } else {
-      setSession(null, { suspendPreferences: result.reason === 'unavailable' })
+      if (
+        !conceal &&
+        state.status === 'guest' &&
+        !result.ok &&
+        (result.reason === 'unavailable' || result.reason === 'throttled')
+      )
+        return
+      setSession(null, {
+        suspendPreferences: !result.ok && result.reason === 'unavailable',
+      })
       update({
-        status: result.reason === 'expired' ? 'guest' : 'unavailable',
+        status:
+          result.ok || result.reason === 'expired' ? 'guest' : 'unavailable',
         trusted: false,
+        hasProfile: false,
       })
     }
   }
@@ -319,12 +428,13 @@ export function createSession(familyEnabled = false) {
     familyResumePending = false
     cancelDiscovery()
     setSession(null)
-    update({ status: 'checking', trusted: false })
+    if (!pending.size)
+      update({ status: 'checking', trusted: false, hasProfile: false })
   }
 
   function start() {
     hidden = false
-    channel = new BroadcastChannel(channelName)
+    channel = openChannel()
     function markHistoryEntry() {
       try {
         history.replaceState({ ...history.state, pudelkowoVisited: true }, '')
@@ -336,29 +446,38 @@ export function createSession(familyEnabled = false) {
     let tracksHistory = markHistoryEntry()
     function onMessage(event: MessageEvent) {
       const id: unknown = event.data?.exit
-      if (typeof id === 'string' && validSessionId(id)) beginExit(id, false)
-      else if (event.data === 'changed') {
-        if (familyApi) {
-          cancelDiscovery()
-          // Also retire proof and in-flight work when the server version is unchanged.
-          flushSync(() => {
-            update({ status: 'checking' })
+      const exited: unknown = event.data?.exited
+      if (typeof id === 'string' && validSessionId(id)) {
+        flushSync(() =>
+          recordExit(id, storedExits().has(id), event.data?.trustedDevice),
+        )
+        retryExit()
+      } else if (typeof exited === 'string' && validSessionId(exited)) {
+        flushSync(() => finishExit(exited))
+      } else if (event.data === 'changed') {
+        if (pending.size) discoverAfterExit = true
+        flushSync(() => {
+          if (familyApi && !pending.size) {
+            cancelDiscovery()
+            // A peer may have replaced management proof without changing the version.
             setSession(null, { preserveCreationIntent: true })
-          })
-        } else {
-          preferenceBinding = null
-        }
-        void revalidate(true)
+            update({ status: 'checking', trusted: false, hasProfile: false })
+          } else {
+            preferenceBinding = null
+          }
+          void revalidate(true)
+        })
       }
     }
     function onStorage(event: StorageEvent) {
-      if (
-        event.key === exitKey &&
-        event.newValue &&
-        validSessionId(event.newValue)
-      ) {
-        beginExit(event.newValue, false)
+      const id = storageExitId(event.key, event.newValue)
+      if (id) {
+        flushSync(() => recordExit(id, true))
+        retryExit()
       }
+    }
+    function refreshAccess() {
+      flushSync(() => void revalidate(state.status !== 'guest'))
     }
     function onHide() {
       flushSync(conceal)
@@ -366,12 +485,14 @@ export function createSession(familyEnabled = false) {
     function onShow(event: PageTransitionEvent) {
       if (event.persisted) {
         hidden = false
-        void revalidate(true)
+        flushSync(() => void revalidate(true))
       }
     }
     function onFocus() {
       if (document.visibilityState !== 'visible') return
-      if (session || navigator.onLine) flushSync(() => void revalidate(true))
+      if (session || pending.size || navigator.onLine) {
+        refreshAccess()
+      }
     }
     function onHistory(event: PopStateEvent) {
       // New fragment entries have no state. Back and Forward restore the
@@ -382,19 +503,20 @@ export function createSession(familyEnabled = false) {
       }
       if (session) flushSync(() => void revalidate(true))
     }
-    function onOnline() {
-      void revalidate(true)
-    }
-    channel.addEventListener('message', onMessage)
+    channel?.addEventListener('message', onMessage)
     window.addEventListener('storage', onStorage)
     window.addEventListener('pagehide', onHide)
     window.addEventListener('pageshow', onShow)
     window.addEventListener('focus', onFocus)
     window.addEventListener('popstate', onHistory)
-    window.addEventListener('online', onOnline)
+    window.addEventListener('online', refreshAccess)
     document.addEventListener('visibilitychange', onFocus)
     const timer = setInterval(() => {
-      if (session && document.visibilityState === 'visible') void revalidate()
+      if (pending.size) {
+        if (!hidden && navigator.onLine) resumeExit()
+      } else if (session && document.visibilityState === 'visible') {
+        void revalidate()
+      }
     }, discoveryInterval)
     void revalidate(true)
     return () => {
@@ -405,7 +527,7 @@ export function createSession(familyEnabled = false) {
       window.removeEventListener('pageshow', onShow)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('popstate', onHistory)
-      window.removeEventListener('online', onOnline)
+      window.removeEventListener('online', refreshAccess)
       document.removeEventListener('visibilitychange', onFocus)
       clearInterval(timer)
       conceal()
@@ -461,7 +583,6 @@ export function createSession(familyEnabled = false) {
     clearProof()
     clearPicker()
     publishSession(familyBinding(access.session))
-    channel?.postMessage('changed')
     picker = access
     // The timer is relative to receipt. Only the server knows the actual deadline.
     pickerTimer = setTimeout(() => {
@@ -483,9 +604,13 @@ export function createSession(familyEnabled = false) {
     return readPicker(access, beginFamilyRequest()!)
   }
 
+  function retired(signal: AbortSignal) {
+    return signal.aborted || resumeExit()
+  }
+
   async function readPicker(access: PickerAccess, controller: AbortController) {
     const result = await familyApi!.list(access, controller.signal)
-    if (controller.signal.aborted) return 'changed'
+    if (retired(controller.signal)) return 'changed'
     finishFamilyRequest()
     if (!result.ok) {
       clearPicker(result.reason)
@@ -526,7 +651,7 @@ export function createSession(familyEnabled = false) {
       }
     },
     async login(email: string, password: string, trust: boolean) {
-      if (signingIn || exit || pendingExit()) return 'unavailable'
+      if (hidden || signingIn || resumeExit()) return 'unavailable'
       signingIn = true
       cancelDiscovery()
       const current = context.signal
@@ -535,8 +660,13 @@ export function createSession(familyEnabled = false) {
         ? await familyApi.login(email, password, trustDevice)
         : await api.login(email, password, trustDevice)
       signingIn = false
-      resumeAfterRequest()
+      announceChange(result.ok)
       if (hidden) return 'unavailable'
+      resumeAfterRequest()
+      if (resumeExit()) {
+        if (result.ok) discoverAfterExit = true
+        return 'unavailable'
+      }
       if (current.aborted) {
         void revalidate(true)
         return 'unavailable'
@@ -547,7 +677,6 @@ export function createSession(familyEnabled = false) {
         return openPicker(signedIn)
       }
       publishSession('accountKind' in signedIn ? signedIn.session : signedIn)
-      channel?.postMessage('changed')
       return 'success'
     },
     async confirmPicker(password: string) {
@@ -556,12 +685,13 @@ export function createSession(familyEnabled = false) {
       const controller = beginFamilyRequest()
       if (!controller) return 'unavailable'
       const result = await familyApi.confirm(own, password, controller.signal)
-      if (controller.signal.aborted) return 'changed'
+      if (retired(controller.signal)) return 'changed'
       finishFamilyRequest()
       if (
         result.ok &&
         nextContext(result.value.session, own, Boolean(own.activeProfile))
       ) {
+        announceChange()
         return openPicker(result.value)
       }
       const reason = result.ok ? 'unavailable' : result.reason
@@ -591,7 +721,7 @@ export function createSession(familyEnabled = false) {
         Boolean(previous),
         controller.signal,
       )
-      if (controller.signal.aborted) return 'changed'
+      if (retired(controller.signal)) return 'changed'
       if (!result.ok) {
         finishFamilyRequest()
         familyFailure(result.reason)
@@ -612,7 +742,7 @@ export function createSession(familyEnabled = false) {
         profileId,
         controller.signal,
       )
-      if (controller.signal.aborted) return 'changed'
+      if (retired(controller.signal)) return 'changed'
       finishFamilyRequest()
       if (
         result.ok &&
@@ -620,7 +750,7 @@ export function createSession(familyEnabled = false) {
         nextContext(result.value, access.session, true)
       ) {
         publishSession(familyBinding(result.value))
-        channel?.postMessage('changed')
+        announceChange()
         return 'success'
       }
       const reason = result.ok ? 'unavailable' : result.reason
@@ -633,20 +763,20 @@ export function createSession(familyEnabled = false) {
     },
     credentialsChanged() {
       setSession(null)
-      void revalidate()
-      channel?.postMessage('changed')
+      void revalidate(true)
+      announceChange()
     },
     logout() {
       if (!session) return
-      const id = session.sessionInstanceId
-      const stored = persistExit(id)
-      update({ exitIncomplete: !stored })
-      beginExit(id, true)
+      const { sessionInstanceId: id, trustedDevice } = session
+      recordExit(id, persistExit(id))
+      channel?.postMessage({ exit: id, trustedDevice })
+      resumeExit()
     },
     async activity(event: Event) {
       if (
+        state.status !== 'active' ||
         !session?.profileId ||
-        (session.family && state.status !== 'active') ||
         !event.isTrusted ||
         document.visibilityState !== 'visible' ||
         !navigator.onLine ||
@@ -671,7 +801,7 @@ export function createSession(familyEnabled = false) {
       if (own.family && !controller) return 'unavailable'
       const signal = controller?.signal ?? context.signal
       const result = await api.confirm(own, password, signal)
-      if (signal.aborted) return 'expired'
+      if (retired(signal)) return 'expired'
       if (!result.ok) {
         if (controller) finishFamilyRequest()
         privateFailure(result.reason)
@@ -684,9 +814,9 @@ export function createSession(familyEnabled = false) {
       const receivedAt = performance.now()
       if (own.family) {
         clearPicker()
-        channel?.postMessage('changed')
+        announceChange()
         const found = await familyApi!.discover(signal)
-        if (signal.aborted) return 'expired'
+        if (retired(signal)) return 'expired'
         finishFamilyRequest()
         if (
           !found.ok ||
@@ -720,13 +850,13 @@ export function createSession(familyEnabled = false) {
       if (session.family && !controller) return 'unavailable'
       const signal = controller?.signal ?? context.signal
       const result = await api.revoke(session, state.proof, password, signal)
-      if (signal.aborted) return 'expired'
+      if (retired(signal)) return 'expired'
       if (controller) finishFamilyRequest()
       if (!result.ok) {
         privateFailure(result.reason)
         return result.reason
       }
-      channel?.postMessage('changed')
+      announceChange()
       return 'success'
     },
   }

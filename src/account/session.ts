@@ -475,7 +475,9 @@ export function createSession(familyEnabled = false) {
     }
     function onFocus() {
       if (document.visibilityState !== 'visible') return
-      if (session || pending.size || navigator.onLine) resume()
+      if (session || pending.size || navigator.onLine) {
+        flushSync(() => void revalidate(state.status !== 'guest'))
+      }
     }
     function onHistory(event: PopStateEvent) {
       // New fragment entries have no state. Back and Forward restore the

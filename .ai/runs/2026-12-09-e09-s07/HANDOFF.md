@@ -60,3 +60,11 @@ The subsequent PR #66 head `2f262664903b3b8ea1393a01d13901df58f577ec8b5fd6106985
 
 2026-12-09 — Final stacked review follow-up based on `2f26266`. Corrected the stacked evidence links and kept the exit announcement mounted as a polite, atomic live region. It exposes the existing status role only while a notice is present. The component regression checks node identity and the idle role, and the static journeys verify guest return and preservation of other status notices.
 Local follow-up verification passed `npm run check` (491 unit and 11 integration tests, 100% measured coverage), `npm run build` and all 78 static browser cases on Chromium, Firefox and WebKit. Record subsequent exact-head CI and owner QA on [PR #66](https://github.com/zocimek/pudelkowo/pull/66).
+
+## Stacked head and guest sign-in draft correction
+
+PR #66 stacked QA head `a2f97d567552ccf1eab48cb4691d0d878f7b575fb4268d56aae5c2608238ec8f` was signed over PR #67 base `685011102f52694cd41a10a2410fabff55c4f7fc19af43cffac0ac2cdfdb24b6`. Fresh checkout-owned HTTPS runs passed 15 shared-device exit, 6 family access, 9 profile preference and 3 individual access cases across Chromium, Firefox and WebKit. The preceding cumulative preflight passed 501 unit, 11 integration and 87 static browser cases. [Exact-head QA](https://github.com/zocimek/pudelkowo/pull/66#issuecomment-7545164490)
+
+2026-12-09 — Owner QA reproduced both guest sign-in fields clearing on focus in the same document. Headed Chromium reproduced it independently in a separate synthetic HTTPS stack. The correction keeps the guest form available while focus or visibility triggers discovery. Private sessions still enter the checking state, and offline focus still retries a pending exit before sign-in or discovery. The owner verified both synthetic account kinds on the corrected preview.
+
+The [native sign-in regressions](../../../tests/qa/family-access.spec.ts) passed for family and individual accounts. Both preserve the draft and keyboard focus across trusted tab activation, then finish a keyboard submission after the delayed server response. The application gate passed with 506 unit tests, 11 integration tests and 100% measured per-file coverage. The production build and 87 static browser cases passed across Chromium, Firefox and WebKit.

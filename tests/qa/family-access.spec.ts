@@ -1,9 +1,19 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
+import { once } from 'node:events'
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  unlink,
+  writeFile,
+} from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { chromium, expect, test, type Page } from '@playwright/test'
 import type { components } from '../../src/api/family-access/generated/schema'
+import { deferred } from '../fixtures/deferred'
 
 type FamilySession = components['schemas']['FamilySession']
 
@@ -59,9 +69,9 @@ async function fillSecret(page: Page, label: string, value: string) {
   }
 }
 
-async function requestActivation(page: Page, email: string) {
+async function requestActivation(page: Page, email: string, url = access) {
   const ui = controls(page)
-  await page.goto(access)
+  await page.goto(url)
   await page.getByRole('button', { name: 'EN', exact: true }).click()
   await ui.main
     .getByRole('link', { name: 'Create a test account', exact: true })
@@ -507,5 +517,140 @@ test('an ungranted family is refused and the original individual flow still work
     await expect(ui.heading('Account')).toBeVisible()
   } finally {
     await unlink(mail.path)
+  }
+})
+
+test.describe('native sign-in tab switching', () => {
+  test.skip(
+    ({ browserName }) => browserName !== 'chromium',
+    'Needs Chromium CDP',
+  )
+  test.use({
+    context: async ({ baseURL }, run) => {
+      const { baseUrl, tls } = JSON.parse(
+        await readFile('.ai/qa/test-env.json', 'utf8'),
+      )
+      expect(new URL(baseUrl).href).toBe(baseURL)
+      const profile = await mkdtemp('.ai/qa/login-draft-browser-')
+      const chrome = spawn(
+        chromium.executablePath(),
+        [
+          `--user-data-dir=${profile}`,
+          '--remote-debugging-port=0',
+          `--ignore-certificate-errors-spki-list=${tls.spki}`,
+          '--no-first-run',
+          'about:blank',
+        ],
+        { stdio: 'ignore' },
+      )
+      try {
+        let port = ''
+        await expect
+          .poll(async () => {
+            const endpoint = await readFile(
+              join(profile, 'DevToolsActivePort'),
+              'utf8',
+            ).catch(() => '')
+            port = endpoint.split('\n')[0]!
+            return port
+          })
+          .toMatch(/^\d+$/)
+        // The default Playwright context emulates focus even in background tabs.
+        const browser = await chromium.connectOverCDP(
+          `http://127.0.0.1:${port}`,
+          {
+            noDefaults: true,
+          },
+        )
+        try {
+          await run(browser.contexts()[0]!)
+        } finally {
+          await browser.close()
+        }
+      } finally {
+        if (chrome.exitCode === null && chrome.signalCode === null) {
+          const stopped = once(chrome, 'exit')
+          chrome.kill()
+          await stopped
+        }
+        await rm(profile, { recursive: true, force: true })
+      }
+    },
+  })
+
+  async function switchTabs(from: Page, to: Page) {
+    await to.bringToFront()
+    await from.waitForFunction(() => document.hidden && !document.hasFocus())
+    await to.waitForFunction(() => !document.hidden && document.hasFocus())
+  }
+
+  for (const kind of ['family', 'individual'] as const) {
+    test(`${kind} sign-in preserves a draft and completes after a delayed reply`, async ({
+      context,
+      page,
+      baseURL,
+      request,
+    }) => {
+      const email = `draft-${randomUUID()}@classroom.test`
+      const password = randomUUID()
+      const ui = controls(page)
+      const passwordField = ui.field('Password')
+      await requestActivation(page, email, new URL(access, baseURL!).href)
+      const mail = await activationMail(email)
+      const release = deferred<void>()
+      try {
+        if (kind === 'family') familyGrant('family-grant', email)
+        await openActivation(page, mail.body)
+        if (kind === 'family') {
+          await activateFamily(page, password, 204)
+        } else {
+          await fillSecret(page, 'New password', password)
+          await fillSecret(page, 'Repeat new password', password)
+          await ui.button('Activate your account').press('Enter')
+        }
+        await expect(ui.button('Sign in')).toBeEnabled()
+        const other = context.pages().find((tab) => tab !== page)!
+        await page.bringToFront()
+        await ui.field('Email address').fill(email)
+        await fillSecret(page, 'Password', password)
+        await expect(passwordField).toBeFocused()
+
+        await switchTabs(page, other)
+        const discovery = responseTo(page, individualAPI + '/session', 'GET')
+        await switchTabs(other, page)
+        expect((await discovery).status()).toBe(401)
+        await expect(ui.field('Email address')).toHaveValue(email)
+        expect((await passwordField.inputValue()) === password).toBe(true)
+        await expect(passwordField).toBeFocused()
+
+        const received = deferred<number>()
+        await page.route(
+          new URL(familyAPI + '/login', baseURL!).href,
+          async (route) => {
+            const response = await request.fetch(route.request(), {
+              maxRedirects: 0,
+            })
+            received.resolve(response.status())
+            await release.promise
+            await route.fulfill({ response })
+          },
+        )
+        await page.keyboard.press('Enter')
+        await expect(ui.button('Sign in')).toBeDisabled()
+        expect(await received.promise).toBe(200)
+        await switchTabs(page, other)
+        await switchTabs(other, page)
+        await expect(ui.button('Sign in')).toBeDisabled()
+        await expect(passwordField).toHaveValue('')
+        release.resolve()
+        await expect(
+          ui.heading(kind === 'family' ? picker : 'Account'),
+        ).toBeVisible()
+      } finally {
+        release.resolve()
+        if (kind === 'family') familyGrant('family-revoke', email)
+        await unlink(mail.path)
+      }
+    })
   }
 })

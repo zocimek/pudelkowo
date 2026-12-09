@@ -641,6 +641,82 @@ it('conceals an active session immediately on offline focus', async () => {
   expect(account.getState().status).toBe('unavailable')
 })
 
+it('keeps guest access available during focus discovery and retires it on sign-in', async () => {
+  fetch.mockResolvedValueOnce(noSession())
+  const account = started()
+  await settle()
+
+  const discovery = deferred<Response>()
+  const reply = deferred<Response>()
+  fetch
+    .mockReturnValueOnce(discovery.promise)
+    .mockReturnValueOnce(reply.promise)
+  dispatch('focus')
+  expect(account.getState().status).toBe('guest')
+
+  const login = account.login(email, password, false)
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(account.getState().status).toBe('guest')
+  expect(fetch.mock.calls.slice(1).map(([request]) => request.method)).toEqual([
+    'GET',
+    'POST',
+  ])
+  discovery.resolve(response(503, 'unavailable'))
+  await settle()
+  expect(account.getState().status).toBe('guest')
+  reply.resolve(Response.json({ session: own }))
+  expect(await login).toBe('success')
+  expect(account.getState().status).toBe('active')
+})
+
+it.each([
+  ['guest', noSession],
+  ['unavailable', () => response(503, 'unavailable')],
+  ['active', () => Response.json(own)],
+] as const)(
+  'reports %s after passive guest visibility discovery',
+  async (status, result) => {
+    fetch.mockResolvedValueOnce(noSession())
+    const account = started()
+    await settle()
+
+    const discovery = deferred<Response>()
+    fetch.mockReturnValueOnce(discovery.promise)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(account.getState().status).toBe('guest')
+    discovery.resolve(result())
+    await settle()
+    expect(account.getState().status).toBe(status)
+  },
+)
+
+it('retries only the pending exit on offline focus and keeps sign-in blocked', async () => {
+  fetch.mockResolvedValueOnce(Response.json(own))
+  const account = started()
+  await settle()
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  fetch.mockRejectedValueOnce(new Error('offline'))
+  account.logout()
+  await settle()
+
+  const revocation = deferred<Response>()
+  fetch.mockReturnValueOnce(revocation.promise)
+  dispatch('focus')
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(await account.login(email, password, false)).toBe('unavailable')
+  expect(account.getState().status).toBe('exiting')
+  expect(localStorage.getItem(`${exitKey}:${id}`)).toBe('pending')
+  expect(fetch).toHaveBeenCalledTimes(3)
+  const retry = fetch.mock.calls[2]![0]
+  expect(new URL(retry.url).pathname).toBe('/api/v1/access/session/logout')
+  expect(retry.headers.get('x-session-instance')).toBe(id)
+
+  revocation.resolve(ok())
+  await settle()
+  expect(account.getState().status).toBe('guest')
+  expect(localStorage.getItem(`${exitKey}:${id}`)).toBeNull()
+})
+
 it('uses storage notices when BroadcastChannel is unavailable and ignores malformed records', async () => {
   vi.stubGlobal('BroadcastChannel', undefined)
   localStorage.setItem('pudelkowo-language', 'en')

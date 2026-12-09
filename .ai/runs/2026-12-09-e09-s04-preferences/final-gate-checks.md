@@ -1,35 +1,31 @@
-# Final gate: PR #67 at `8dfd7b8be392524fe8bd31beca882c18b01fb035aba51942cd923b34e8473404`
+# Final gate: PR #67 at `6c59f8f`
 
-2026-12-09, `om-auto-continue-pr-loop` run `claude-pr67-a87efddd7c5448eaae3df64cfd26755c`. Target `feat/32-family-profiles` at `a6ca1b9115db2122b7338b358bc7f5e8535ac904460e724fad70071c72f36c46`, merge base `8dffe4cf3568eccd84ba7c497503824133ea57e781c699b2eae0d321210f38f2`.
+2026-12-09, `om-pr-autopilot` run `autopilot-67-43b1dc93b029442a81deae04c897988e`. Target `main` at `0d541ad8422704d772fae6450bc04b04e793499ad30de72686b8fb1ad6566131`. The previous gate, at `8dfd7b8` against `feat/32-family-profiles`, is in this file's history.
 
 ## Validation gate (`validation.commands`)
 
-| Command                  | Local result                                                                                                                                                                                                                          | Exact-head CI                                     |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `npm run check`          | Passed: 545 unit tests, 100% statements, branches, functions and lines (1521/1616/362/1376), 11 integration tests                                                                                                                     | verify: passed                                    |
-| `npm run test:e2e`       | Passed when run in parts (browser preflight, build, `npx playwright test`): 93/93 in Chromium, Firefox and WebKit                                                                                                                     |                                                   |
-| `npm run test:storybook` | Storybook build passed and Playwright passed 257/257. `.storybook/test-themes.mjs` could not launch Chromium inside the macOS sandbox (`bootstrap_check_in ... Permission denied`); this is an environment limit, not a story failure | storybook: passed, full script                    |
-| `npm run check:go`       | Not runnable locally: Go could not verify TLS through the sandbox proxy (`x509: OSStatus -26276`). Nothing under `backend/` changed since `939afaf`                                                                                   | Go checks and Go PostgreSQL integration: passed   |
-| `npm run check:api`      | Not runnable locally: `oasdiff` was not installed in this worktree and the sandbox blocks `git worktree add`. Nothing under `contracts/` or `tools/openapi/` changed since `939afaf`                                                  | verify (`install:api:tools`, `check:api`): passed |
-| `npm run check:db`       | Passed: immutable migrations through `20261208000000` and sqlc output verified                                                                                                                                                        | Go checks job: passed                             |
-
-CI for the exact head: [run 48322091796](https://github.com/zocimek/pudelkowo/actions/runs/48322091796) and [run 48322078097](https://github.com/zocimek/pudelkowo/actions/runs/48322078097), 8/8 jobs passed.
+| Command | Local result | Exact-head CI |
+| --- | --- | --- |
+| `npm run check` | Passed: 746 unit tests, 100% statements, branches, functions and lines per file; 11 integration tests | verify |
+| `npm run test:e2e` | Run in parts (build, `npx playwright test`): 93/93 in Chromium, Firefox and WebKit | |
+| `npm run test:storybook` | Not run locally; Chromium cannot launch inside the macOS sandbox | storybook |
+| `npm run check:go` | Go unit tests and `go vet` passed. golangci-lint cannot reach TLS through the sandbox proxy | Go checks |
+| `npm run check:api` | Not runnable in the sandbox (needs `git worktree add`). No contract changed during the sync | verify |
+| `npm run check:db` | Offline Go PostgreSQL integration passed, including the profile-preferences migration | Go PostgreSQL integration |
 
 ## Integration suite
 
-Live checkout-owned HTTPS, Go and PostgreSQL QA in Chromium, Firefox and WebKit, run on this head with a fresh environment for each suite because a combined run exhausts the client sign-in quota:
+Live checkout-owned HTTPS, Go and PostgreSQL QA in Chromium, Firefox and WebKit, on this head, with a fresh environment per suite:
 
-- `tests/qa/profile-preferences.config.ts`: 12/12. Covers saving, restoring after a fresh sign-in, isolation between two profiles, failure and retry, a stale write and guest separation.
+- `tests/qa/profile-preferences.config.ts`: 12/12.
 - `tests/qa/shared-device-exit.config.ts`: 15/15.
 - `tests/qa/family-access.config.ts`: 8 passed, 4 skipped by design (the native tab-switch cases run in Chromium only).
 - `tests/qa/individual-access.config.ts`: 3/3.
-
-The launcher failed twice with `QA PostgreSQL is missing an IPv4 loopback port` before succeeding on the third attempt. Docker was healthy; this looks like a transient port-allocation problem.
-
-## Style compliance
-
-The design-token guard (`check:tokens`) and lint run inside `npm run check` and passed. No auto-fixable findings, and no residual findings.
+- `tests/qa/session-expiry.config.ts`: 1/1, in an environment started with `--session-idle 120`.
 
 ## Independent review
 
-Codex CLI `gpt-6.2-sol`, non-interactive: REQUEST CHANGES on `4b460a8`, `7872261` and `210b08d`, then APPROVE on `8dfd7b8`. All findings were verified fixed. Details are in [checkpoint-pref-2-checks.md](checkpoint-pref-2-checks.md).
+Codex `gpt-6.2-astra`, non-interactive and read-only. It returned REQUEST CHANGES in rounds 1–8 (`d0fece0`, `630d6e8`, `1f7b08f`, `47c3cf7`, `e9df940`, `b053e0e`, `2a604ff`, `a45d131`), then **APPROVE** on `6c59f8f`.
+- Every finding was fixed with a test that failed first, and the matching mutants fail the suites.
+- Findings already identical on `main` are tracked in #72.
+- Details are in [NOTIFY.md](NOTIFY.md).

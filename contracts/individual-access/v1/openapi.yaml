@@ -11,6 +11,10 @@ info:
     private, no-store on every response, including validation and authentication
     failures. Do not log addresses, credentials or proofs. Enrollment, resend
     and activation are available only in explicitly enabled QA environments.
+    These values define the synthetic QA candidate. Policy and approval for
+    public activation remain a separate decision. Reject any POST body over
+    16 KiB (16,384 wire bytes), including streamed bodies, before decoding or
+    account work. Use a private, no-store 413 problem response.
 paths:
   /api/v1/access/enrollment:
     post:
@@ -25,6 +29,8 @@ paths:
           $ref: '#/components/responses/EmailAcknowledged'
         '404':
           $ref: '#/components/responses/EnrollmentClosed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Problem'
   /api/v1/access/enrollment/resend:
@@ -41,6 +47,8 @@ paths:
           $ref: '#/components/responses/EmailAcknowledged'
         '404':
           $ref: '#/components/responses/EnrollmentClosed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Problem'
   /api/v1/access/enrollment/activate:
@@ -63,13 +71,22 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/EnrollmentClosed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Problem'
   /api/v1/access/login:
     post:
       operationId: loginIndividual
       summary: Sign in with an individual password
-      description: Rotate the session credential on successful authentication.
+      description: |
+        On successful authentication, revoke the session identified by any
+        presented live session cookie and issue a new session credential.
+        A failed sign-in does not revoke the previous session. Apply the same
+        normalized submitted-address and client backoff to known and unknown
+        addresses. An unthrottled attempt without a verifiable account credential
+        performs an equal-cost dummy password verification. Return the same
+        generic failure and backoff semantics regardless of account existence.
       parameters:
         - $ref: '#/components/parameters/AccessRequest'
       requestBody:
@@ -100,12 +117,18 @@ paths:
           $ref: '#/components/responses/Problem'
         '429':
           $ref: '#/components/responses/PasswordBackoff'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Problem'
   /api/v1/access/password-reset:
     post:
       operationId: requestPasswordReset
       summary: Request an individual password reset challenge
+      description: |
+        Issue reset mail only for an activated individual account with an
+        existing password credential. For every other address return the same
+        202 acknowledgement without sending mail.
       parameters:
         - $ref: '#/components/parameters/AccessRequest'
       requestBody:
@@ -113,6 +136,8 @@ paths:
       responses:
         '202':
           $ref: '#/components/responses/EmailAcknowledged'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Problem'
   /api/v1/access/password-reset/complete:
@@ -120,7 +145,8 @@ paths:
       operationId: completePasswordReset
       summary: Replace the password using an emailed reset proof
       description: |
-        Atomically consume the unexpired reset challenge, replace the password,
+        Require an activated individual account with an existing credential.
+        Atomically consume the unexpired reset challenge, replace that credential,
         revoke all sessions and invalidate other outstanding reset challenges.
         A link visit has no side effect. Require explicit sign-in after success.
       parameters:
@@ -132,6 +158,8 @@ paths:
           $ref: '#/components/responses/NoContent'
         '400':
           $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Problem'
   /api/v1/access/session:
@@ -179,6 +207,8 @@ paths:
           $ref: '#/components/responses/Problem'
         '409':
           $ref: '#/components/responses/ContextChanged'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Problem'
   /api/v1/access/session/logout:
@@ -188,11 +218,13 @@ paths:
       description: |
         Available without a password in any context. A matching session is revoked
         idempotently. Matching Origin and the required non-simple header protect
-        retries after restart without private discovery or a persisted CSRF token. Confirmed absence or expiry can acknowledge exit. A different
-        live cookie session returns a conflict and is untouched. No response,
+        retries after restart without private discovery or a persisted CSRF token.
+        Confirmed absence or expiry can acknowledge exit. A different live cookie
+        session returns a conflict and is untouched. No response,
         including a delayed or repeated response, may send Set-Cookie.
       security:
         - sessionCookie: []
+        - {}
       parameters:
         - $ref: '#/components/parameters/AccessRequest'
         - $ref: '#/components/parameters/ExpectedSession'
@@ -201,6 +233,8 @@ paths:
           $ref: '#/components/responses/NoContent'
         '409':
           $ref: '#/components/responses/ContextChanged'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Problem'
   /api/v1/access/session/management-proof:
@@ -211,6 +245,9 @@ paths:
         Check the expected instance and context against the live session. Replace
         any previous proof for this session. Keep the opaque proof only in the
         requesting document's memory. Its deadline is five minutes from issuance.
+        On 401 invalid_credentials, preserve the current learner and allow a
+        password retry. On 401 session_required, conceal private content and
+        require fresh sign-in.
       security:
         - sessionCookie: []
           csrfToken: []
@@ -237,6 +274,8 @@ paths:
           $ref: '#/components/responses/ContextChanged'
         '429':
           $ref: '#/components/responses/PasswordBackoff'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Problem'
   /api/v1/access/session/revoke-others:
@@ -248,6 +287,9 @@ paths:
         current password in this request. Check authority at execution and revoke
         every other session, including trusted sessions, while keeping the current
         session valid. No reusable authorization for this action is issued.
+        On 401 invalid_credentials, preserve the current learner and allow a
+        password retry. On 401 session_required, conceal private content and
+        require fresh sign-in.
       security:
         - sessionCookie: []
           csrfToken: []
@@ -271,6 +313,8 @@ paths:
           $ref: '#/components/responses/ContextChanged'
         '429':
           $ref: '#/components/responses/PasswordBackoff'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         default:
           $ref: '#/components/responses/Problem'
 components:
@@ -327,7 +371,10 @@ components:
       name: X-Context-Version
       in: header
       required: true
-      description: The context version from login or discovery.
+      description: |
+        The context version from login or discovery. A syntactically valid
+        version above 9223372036854775807 returns 409 context_changed.
+        Revalidate the live session and use its current version.
       schema:
         $ref: '#/components/schemas/ContextVersion'
     LearnerActivity:
@@ -403,6 +450,15 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: Request body exceeds 16 KiB. Returns invalid_request.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Problem:
       description: Safe failure with no identifying data, submitted values or internal error details.
       headers:
@@ -418,20 +474,42 @@ components:
       format: uuid
     ContextVersion:
       type: string
-      description: Positive canonical decimal version, encoded as a string to preserve precision.
+      description: Positive signed 64-bit version, encoded in canonical decimal form to preserve precision.
       pattern: '^[1-9][0-9]{0,18}$'
     EmailAddress:
       type: string
-      format: email
-      maxLength: 254
+      minLength: 1
+      description: |
+        Synthetic QA sign-in address, shared by enrollment, resend, login and
+        password reset. Trim outer ASCII spaces (U+0020). Require one
+        syntactically valid bare ASCII mailbox address with a .test domain,
+        a local part of at most 64 bytes and a total of at most 254 bytes after
+        trimming. Lowercase the whole address for lookup and rate limiting.
+        Reject display names, non-ASCII input and internal whitespace. Do not
+        apply Unicode normalization or domain conversion.
     Password:
       type: string
       format: password
       minLength: 1
-      description: Password accepted in request bodies only.
+      maxLength: 256
+      description: |
+        Existing credential with 1 to 256 Unicode code points and at most
+        1024 UTF-8 bytes. Compare the submitted value without trimming,
+        normalization or truncation.
+    NewPassword:
+      type: string
+      format: password
+      minLength: 15
+      maxLength: 128
+      description: |
+        New credential for synthetic QA only, measured in Unicode code points.
+        Keep the submitted value without trimming, normalization or truncation.
+        A well-formed value rejected by the configured QA policy returns 400
+        password_rejected. Public password policy requires separate approval.
     Secret:
       type: string
       minLength: 1
+      maxLength: 512
       description: Opaque value. Keep out of logs and persistent browser storage.
     EmailRequest:
       type: object
@@ -448,7 +526,7 @@ components:
         challengeProof:
           $ref: '#/components/schemas/Secret'
         newPassword:
-          $ref: '#/components/schemas/Password'
+          $ref: '#/components/schemas/NewPassword'
     CurrentPassword:
       type: object
       additionalProperties: false
@@ -476,7 +554,7 @@ components:
     OwnSession:
       type: object
       additionalProperties: false
-      required: [sessionInstanceId, contextVersion, accountId, profileId, trustedDevice, csrfToken]
+      required: [sessionInstanceId, contextVersion, accountId, trustedDevice, csrfToken]
       properties:
         sessionInstanceId:
           $ref: '#/components/schemas/Identifier'
@@ -485,6 +563,7 @@ components:
         accountId:
           $ref: '#/components/schemas/Identifier'
         profileId:
+          description: Always present for individual accounts. Omitted when no active profile is selected.
           $ref: '#/components/schemas/Identifier'
         trustedDevice:
           type: boolean
@@ -508,7 +587,8 @@ components:
           $ref: '#/components/schemas/Secret'
         scope:
           type: string
-          enum: [account-security]
+          enum: [account-security, profile-picker]
+          description: Individual access only issues account-security proofs. Profile-picker is reserved for family access.
         expiresAt:
           type: string
           format: date-time
@@ -518,15 +598,12 @@ components:
       required: [code]
       properties:
         code:
-          type: string
-          enum:
-            - invalid_request
-            - invalid_challenge
-            - invalid_credentials
-            - session_required
-            - csrf_rejected
-            - proof_required
-            - context_changed
-            - enrollment_closed
-            - throttled
-            - unavailable
+          $ref: '#/components/schemas/ProblemCode'
+    ProblemCode:
+      type: string
+      pattern: '^[a-z][a-z0-9_]*$'
+      description: |
+        Known codes are invalid_request, invalid_challenge, invalid_credentials,
+        password_rejected, session_required, csrf_rejected, proof_required,
+        context_changed, enrollment_closed, throttled and unavailable.
+        Treat any unknown code as a generic failure.

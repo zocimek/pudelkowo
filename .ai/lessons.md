@@ -54,3 +54,5 @@ For a sign-in prototype, enter from guest work and a protected link before evalu
 For a database outage rehearsal on a Docker-assigned host port, compare the published address before and after the interruption. Pausing and unpausing preserves the mapping and exercises the ping timeout. Stopping and starting may publish a different port and leave the API probing the old one.
 
 After changing a database rehearsal or its negative controls, rerun it on the committed revision. Give the reviewer the SHA and the matching run output so they can check every refusal and the successful recovery.
+
+Before publishing a versioned API, run its compatibility gate against known next-phase response shapes. Exercise open problem codes and responses without a selected profile through the actual generated types.

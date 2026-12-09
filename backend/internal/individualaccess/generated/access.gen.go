@@ -18,6 +18,7 @@ import (
 // Defines values for ManagementProofScope.
 const (
 	AccountSecurity ManagementProofScope = "account-security"
+	ProfilePicker   ManagementProofScope = "profile-picker"
 )
 
 // Valid indicates whether the value is a known member of the ManagementProofScope enum.
@@ -25,47 +26,7 @@ func (e ManagementProofScope) Valid() bool {
 	switch e {
 	case AccountSecurity:
 		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ProblemCode.
-const (
-	ProblemCodeContextChanged     ProblemCode = "context_changed"
-	ProblemCodeCsrfRejected       ProblemCode = "csrf_rejected"
-	ProblemCodeEnrollmentClosed   ProblemCode = "enrollment_closed"
-	ProblemCodeInvalidChallenge   ProblemCode = "invalid_challenge"
-	ProblemCodeInvalidCredentials ProblemCode = "invalid_credentials"
-	ProblemCodeInvalidRequest     ProblemCode = "invalid_request"
-	ProblemCodeProofRequired      ProblemCode = "proof_required"
-	ProblemCodeSessionRequired    ProblemCode = "session_required"
-	ProblemCodeThrottled          ProblemCode = "throttled"
-	ProblemCodeUnavailable        ProblemCode = "unavailable"
-)
-
-// Valid indicates whether the value is a known member of the ProblemCode enum.
-func (e ProblemCode) Valid() bool {
-	switch e {
-	case ProblemCodeContextChanged:
-		return true
-	case ProblemCodeCsrfRejected:
-		return true
-	case ProblemCodeEnrollmentClosed:
-		return true
-	case ProblemCodeInvalidChallenge:
-		return true
-	case ProblemCodeInvalidCredentials:
-		return true
-	case ProblemCodeInvalidRequest:
-		return true
-	case ProblemCodeProofRequired:
-		return true
-	case ProblemCodeSessionRequired:
-		return true
-	case ProblemCodeThrottled:
-		return true
-	case ProblemCodeUnavailable:
+	case ProfilePicker:
 		return true
 	default:
 		return false
@@ -242,24 +203,42 @@ type ChallengeCompletion struct {
 	// ChallengeProof Opaque value. Keep out of logs and persistent browser storage.
 	ChallengeProof Secret `json:"challengeProof"`
 
-	// NewPassword Password accepted in request bodies only.
-	NewPassword Password `json:"newPassword"`
+	// NewPassword New credential for synthetic QA only, measured in Unicode code points.
+	// Keep the submitted value without trimming, normalization or truncation.
+	// A well-formed value rejected by the configured QA policy returns 400
+	// password_rejected. Public password policy requires separate approval.
+	NewPassword NewPassword `json:"newPassword"`
 }
 
-// ContextVersion Positive canonical decimal version, encoded as a string to preserve precision.
+// ContextVersion Positive signed 64-bit version, encoded in canonical decimal form to preserve precision.
 type ContextVersion = string
 
 // CurrentPassword defines model for CurrentPassword.
 type CurrentPassword struct {
-	// CurrentPassword Password accepted in request bodies only.
+	// CurrentPassword Existing credential with 1 to 256 Unicode code points and at most
+	// 1024 UTF-8 bytes. Compare the submitted value without trimming,
+	// normalization or truncation.
 	CurrentPassword Password `json:"currentPassword"`
 }
 
-// EmailAddress defines model for EmailAddress.
-type EmailAddress = openapi_types.Email
+// EmailAddress Synthetic QA sign-in address, shared by enrollment, resend, login and
+// password reset. Trim outer ASCII spaces (U+0020). Require one
+// syntactically valid bare ASCII mailbox address with a .test domain,
+// a local part of at most 64 bytes and a total of at most 254 bytes after
+// trimming. Lowercase the whole address for lookup and rate limiting.
+// Reject display names, non-ASCII input and internal whitespace. Do not
+// apply Unicode normalization or domain conversion.
+type EmailAddress = string
 
 // EmailRequest defines model for EmailRequest.
 type EmailRequest struct {
+	// Email Synthetic QA sign-in address, shared by enrollment, resend, login and
+	// password reset. Trim outer ASCII spaces (U+0020). Require one
+	// syntactically valid bare ASCII mailbox address with a .test domain,
+	// a local part of at most 64 bytes and a total of at most 254 bytes after
+	// trimming. Lowercase the whole address for lookup and rate limiting.
+	// Reject display names, non-ASCII input and internal whitespace. Do not
+	// apply Unicode normalization or domain conversion.
 	Email EmailAddress `json:"email"`
 }
 
@@ -268,9 +247,18 @@ type Identifier = openapi_types.UUID
 
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
+	// Email Synthetic QA sign-in address, shared by enrollment, resend, login and
+	// password reset. Trim outer ASCII spaces (U+0020). Require one
+	// syntactically valid bare ASCII mailbox address with a .test domain,
+	// a local part of at most 64 bytes and a total of at most 254 bytes after
+	// trimming. Lowercase the whole address for lookup and rate limiting.
+	// Reject display names, non-ASCII input and internal whitespace. Do not
+	// apply Unicode normalization or domain conversion.
 	Email EmailAddress `json:"email"`
 
-	// Password Password accepted in request bodies only.
+	// Password Existing credential with 1 to 256 Unicode code points and at most
+	// 1024 UTF-8 bytes. Compare the submitted value without trimming,
+	// normalization or truncation.
 	Password Password `json:"password"`
 
 	// RequestManagementProof Request a document-local account-security proof at password sign-in.
@@ -291,37 +279,56 @@ type ManagementProof struct {
 	ExpiresAt time.Time `json:"expiresAt"`
 
 	// Proof Opaque value. Keep out of logs and persistent browser storage.
-	Proof Secret               `json:"proof"`
+	Proof Secret `json:"proof"`
+
+	// Scope Individual access only issues account-security proofs. Profile-picker is reserved for family access.
 	Scope ManagementProofScope `json:"scope"`
 }
 
-// ManagementProofScope defines model for ManagementProof.Scope.
+// ManagementProofScope Individual access only issues account-security proofs. Profile-picker is reserved for family access.
 type ManagementProofScope string
+
+// NewPassword New credential for synthetic QA only, measured in Unicode code points.
+// Keep the submitted value without trimming, normalization or truncation.
+// A well-formed value rejected by the configured QA policy returns 400
+// password_rejected. Public password policy requires separate approval.
+type NewPassword = string
 
 // OwnSession defines model for OwnSession.
 type OwnSession struct {
 	AccountId Identifier `json:"accountId"`
 
-	// ContextVersion Positive canonical decimal version, encoded as a string to preserve precision.
+	// ContextVersion Positive signed 64-bit version, encoded in canonical decimal form to preserve precision.
 	ContextVersion ContextVersion `json:"contextVersion"`
 
 	// CsrfToken Opaque value. Keep out of logs and persistent browser storage.
-	CsrfToken         Secret     `json:"csrfToken"`
-	ProfileId         Identifier `json:"profileId"`
-	SessionInstanceId Identifier `json:"sessionInstanceId"`
-	TrustedDevice     bool       `json:"trustedDevice"`
+	CsrfToken Secret `json:"csrfToken"`
+
+	// ProfileId Always present for individual accounts. Omitted when no active profile is selected.
+	ProfileId         *Identifier `json:"profileId,omitempty"`
+	SessionInstanceId Identifier  `json:"sessionInstanceId"`
+	TrustedDevice     bool        `json:"trustedDevice"`
 }
 
-// Password Password accepted in request bodies only.
+// Password Existing credential with 1 to 256 Unicode code points and at most
+// 1024 UTF-8 bytes. Compare the submitted value without trimming,
+// normalization or truncation.
 type Password = string
 
 // Problem defines model for Problem.
 type Problem struct {
+	// Code Known codes are invalid_request, invalid_challenge, invalid_credentials,
+	// password_rejected, session_required, csrf_rejected, proof_required,
+	// context_changed, enrollment_closed, throttled and unavailable.
+	// Treat any unknown code as a generic failure.
 	Code ProblemCode `json:"code"`
 }
 
-// ProblemCode defines model for Problem.Code.
-type ProblemCode string
+// ProblemCode Known codes are invalid_request, invalid_challenge, invalid_credentials,
+// password_rejected, session_required, csrf_rejected, proof_required,
+// context_changed, enrollment_closed, throttled and unavailable.
+// Treat any unknown code as a generic failure.
+type ProblemCode = string
 
 // Secret Opaque value. Keep out of logs and persistent browser storage.
 type Secret = string
@@ -332,7 +339,7 @@ type AccessRequest string
 // CsrfToken Opaque value. Keep out of logs and persistent browser storage.
 type CsrfToken = Secret
 
-// ExpectedContext Positive canonical decimal version, encoded as a string to preserve precision.
+// ExpectedContext Positive signed 64-bit version, encoded in canonical decimal form to preserve precision.
 type ExpectedContext = ContextVersion
 
 // ExpectedSession defines model for ExpectedSession.
@@ -352,6 +359,9 @@ type EnrollmentClosed = Problem
 
 // PasswordBackoff defines model for PasswordBackoff.
 type PasswordBackoff = Problem
+
+// PayloadTooLarge defines model for PayloadTooLarge.
+type PayloadTooLarge = Problem
 
 // Email defines model for Email.
 type Email = EmailRequest
@@ -417,7 +427,9 @@ type SignalOwnActivityParams struct {
 	// XSessionInstance The public session instance identifier from login or discovery. It grants no access.
 	XSessionInstance ExpectedSession `json:"X-Session-Instance"`
 
-	// XContextVersion The context version from login or discovery.
+	// XContextVersion The context version from login or discovery. A syntactically valid
+	// version above 9223372036854775807 returns 409 context_changed.
+	// Revalidate the live session and use its current version.
 	XContextVersion ExpectedContext `json:"X-Context-Version"`
 }
 
@@ -440,7 +452,9 @@ type ConfirmAccountSecurityParams struct {
 	// XSessionInstance The public session instance identifier from login or discovery. It grants no access.
 	XSessionInstance ExpectedSession `json:"X-Session-Instance"`
 
-	// XContextVersion The context version from login or discovery.
+	// XContextVersion The context version from login or discovery. A syntactically valid
+	// version above 9223372036854775807 returns 409 context_changed.
+	// Revalidate the live session and use its current version.
 	XContextVersion ExpectedContext `json:"X-Context-Version"`
 
 	// LearnerActivity Send only on the original user-initiated request. Absence means passive.
@@ -460,7 +474,9 @@ type RevokeOtherSessionsParams struct {
 	// XSessionInstance The public session instance identifier from login or discovery. It grants no access.
 	XSessionInstance ExpectedSession `json:"X-Session-Instance"`
 
-	// XContextVersion The context version from login or discovery.
+	// XContextVersion The context version from login or discovery. A syntactically valid
+	// version above 9223372036854775807 returns 409 context_changed.
+	// Revalidate the live session and use its current version.
 	XContextVersion ExpectedContext `json:"X-Context-Version"`
 
 	// LearnerActivity Send only on the original user-initiated request. Absence means passive.
@@ -1126,6 +1142,15 @@ type PasswordBackoffApplicationProblemPlusJSONResponse struct {
 	Headers PasswordBackoffResponseHeaders
 }
 
+type PayloadTooLargeResponseHeaders struct {
+	CacheControl string
+}
+type PayloadTooLargeApplicationProblemPlusJSONResponse struct {
+	Body Problem
+
+	Headers PayloadTooLargeResponseHeaders
+}
+
 type ProblemResponseHeaders struct {
 	CacheControl string
 }
@@ -1177,6 +1202,29 @@ func (response RequestEnrollment404ApplicationProblemPlusJSONResponse) VisitRequ
 		w.Header().Set("Cache-Control", v)
 	}
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestEnrollment413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response RequestEnrollment413ApplicationProblemPlusJSONResponse) VisitRequestEnrollmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Cache-Control: %w", err)
+		}
+		w.Header().Set("Cache-Control", v)
+	}
+	w.WriteHeader(413)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1275,6 +1323,29 @@ func (response ActivateIndividual404ApplicationProblemPlusJSONResponse) VisitAct
 	return err
 }
 
+type ActivateIndividual413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response ActivateIndividual413ApplicationProblemPlusJSONResponse) VisitActivateIndividualResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Cache-Control: %w", err)
+		}
+		w.Header().Set("Cache-Control", v)
+	}
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ActivateIndividualdefaultResponseHeaders struct {
 	CacheControl string
 }
@@ -1346,6 +1417,29 @@ func (response ResendEnrollment404ApplicationProblemPlusJSONResponse) VisitResen
 		w.Header().Set("Cache-Control", v)
 	}
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResendEnrollment413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response ResendEnrollment413ApplicationProblemPlusJSONResponse) VisitResendEnrollmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Cache-Control: %w", err)
+		}
+		w.Header().Set("Cache-Control", v)
+	}
+	w.WriteHeader(413)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1443,6 +1537,29 @@ func (response LoginIndividual401ApplicationProblemPlusJSONResponse) VisitLoginI
 	return err
 }
 
+type LoginIndividual413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response LoginIndividual413ApplicationProblemPlusJSONResponse) VisitLoginIndividualResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Cache-Control: %w", err)
+		}
+		w.Header().Set("Cache-Control", v)
+	}
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type LoginIndividual429ApplicationProblemPlusJSONResponse struct {
 	PasswordBackoffApplicationProblemPlusJSONResponse
 }
@@ -1525,6 +1642,29 @@ func (response RequestPasswordReset202Response) VisitRequestPasswordResetRespons
 	return nil
 }
 
+type RequestPasswordReset413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response RequestPasswordReset413ApplicationProblemPlusJSONResponse) VisitRequestPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Cache-Control: %w", err)
+		}
+		w.Header().Set("Cache-Control", v)
+	}
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RequestPasswordResetdefaultApplicationProblemPlusJSONResponse struct {
 	Body       Problem
 	Headers    ProblemResponseHeaders
@@ -1592,6 +1732,29 @@ func (response CompletePasswordReset400ApplicationProblemPlusJSONResponse) Visit
 		w.Header().Set("Cache-Control", v)
 	}
 	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompletePasswordReset413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response CompletePasswordReset413ApplicationProblemPlusJSONResponse) VisitCompletePasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Cache-Control: %w", err)
+		}
+		w.Header().Set("Cache-Control", v)
+	}
+	w.WriteHeader(413)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1780,6 +1943,29 @@ func (response SignalOwnActivity409ApplicationProblemPlusJSONResponse) VisitSign
 	return err
 }
 
+type SignalOwnActivity413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response SignalOwnActivity413ApplicationProblemPlusJSONResponse) VisitSignalOwnActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Cache-Control: %w", err)
+		}
+		w.Header().Set("Cache-Control", v)
+	}
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SignalOwnActivitydefaultResponseHeaders struct {
 	CacheControl string
 }
@@ -1850,6 +2036,29 @@ func (response LogoutOwnSession409ApplicationProblemPlusJSONResponse) VisitLogou
 		w.Header().Set("Cache-Control", v)
 	}
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogoutOwnSession413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response LogoutOwnSession413ApplicationProblemPlusJSONResponse) VisitLogoutOwnSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Cache-Control: %w", err)
+		}
+		w.Header().Set("Cache-Control", v)
+	}
+	w.WriteHeader(413)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1958,6 +2167,29 @@ func (response ConfirmAccountSecurity409ApplicationProblemPlusJSONResponse) Visi
 		w.Header().Set("Cache-Control", v)
 	}
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmAccountSecurity413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmAccountSecurity413ApplicationProblemPlusJSONResponse) VisitConfirmAccountSecurityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Cache-Control: %w", err)
+		}
+		w.Header().Set("Cache-Control", v)
+	}
+	w.WriteHeader(413)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2114,6 +2346,29 @@ func (response RevokeOtherSessions409ApplicationProblemPlusJSONResponse) VisitRe
 		w.Header().Set("Cache-Control", v)
 	}
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeOtherSessions413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeOtherSessions413ApplicationProblemPlusJSONResponse) VisitRevokeOtherSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header Cache-Control: %w", err)
+		}
+		w.Header().Set("Cache-Control", v)
+	}
+	w.WriteHeader(413)
 	_, err := buf.WriteTo(w)
 	return err
 }

@@ -75,7 +75,13 @@ export interface paths {
         put?: never;
         /**
          * Sign in with an individual password
-         * @description Rotate the session credential on successful authentication.
+         * @description On successful authentication, revoke the session identified by any
+         *     presented live session cookie and issue a new session credential.
+         *     A failed sign-in does not revoke the previous session. Apply the same
+         *     normalized submitted-address and client backoff to known and unknown
+         *     addresses. An unthrottled attempt without a verifiable account credential
+         *     performs an equal-cost dummy password verification. Return the same
+         *     generic failure and backoff semantics regardless of account existence.
          */
         post: operations["loginIndividual"];
         delete?: never;
@@ -93,7 +99,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request an individual password reset challenge */
+        /**
+         * Request an individual password reset challenge
+         * @description Issue reset mail only for an activated individual account with an
+         *     existing password credential. For every other address return the same
+         *     202 acknowledgement without sending mail.
+         */
         post: operations["requestPasswordReset"];
         delete?: never;
         options?: never;
@@ -112,7 +123,8 @@ export interface paths {
         put?: never;
         /**
          * Replace the password using an emailed reset proof
-         * @description Atomically consume the unexpired reset challenge, replace the password,
+         * @description Require an activated individual account with an existing credential.
+         *     Atomically consume the unexpired reset challenge, replace that credential,
          *     revoke all sessions and invalidate other outstanding reset challenges.
          *     A link visit has no side effect. Require explicit sign-in after success.
          */
@@ -180,8 +192,9 @@ export interface paths {
          * Revoke the cookie session identified by the expected instance ID
          * @description Available without a password in any context. A matching session is revoked
          *     idempotently. Matching Origin and the required non-simple header protect
-         *     retries after restart without private discovery or a persisted CSRF token. Confirmed absence or expiry can acknowledge exit. A different
-         *     live cookie session returns a conflict and is untouched. No response,
+         *     retries after restart without private discovery or a persisted CSRF token.
+         *     Confirmed absence or expiry can acknowledge exit. A different live cookie
+         *     session returns a conflict and is untouched. No response,
          *     including a delayed or repeated response, may send Set-Cookie.
          */
         post: operations["logoutOwnSession"];
@@ -205,6 +218,9 @@ export interface paths {
          * @description Check the expected instance and context against the live session. Replace
          *     any previous proof for this session. Keep the opaque proof only in the
          *     requesting document's memory. Its deadline is five minutes from issuance.
+         *     On 401 invalid_credentials, preserve the current learner and allow a
+         *     password retry. On 401 session_required, conceal private content and
+         *     require fresh sign-in.
          */
         post: operations["confirmAccountSecurity"];
         delete?: never;
@@ -228,6 +244,9 @@ export interface paths {
          *     current password in this request. Check authority at execution and revoke
          *     every other session, including trusted sessions, while keeping the current
          *     session valid. No reusable authorization for this action is issued.
+         *     On 401 invalid_credentials, preserve the current learner and allow a
+         *     password retry. On 401 session_required, conceal private content and
+         *     require fresh sign-in.
          */
         post: operations["revokeOtherSessions"];
         delete?: never;
@@ -242,15 +261,33 @@ export interface components {
     schemas: {
         /** Format: uuid */
         Identifier: string;
-        /** @description Positive canonical decimal version, encoded as a string to preserve precision. */
+        /** @description Positive signed 64-bit version, encoded in canonical decimal form to preserve precision. */
         ContextVersion: string;
-        /** Format: email */
+        /**
+         * @description Synthetic QA sign-in address, shared by enrollment, resend, login and
+         *     password reset. Trim outer ASCII spaces (U+0020). Require one
+         *     syntactically valid bare ASCII mailbox address with a .test domain,
+         *     a local part of at most 64 bytes and a total of at most 254 bytes after
+         *     trimming. Lowercase the whole address for lookup and rate limiting.
+         *     Reject display names, non-ASCII input and internal whitespace. Do not
+         *     apply Unicode normalization or domain conversion.
+         */
         EmailAddress: string;
         /**
          * Format: password
-         * @description Password accepted in request bodies only.
+         * @description Existing credential with 1 to 256 Unicode code points and at most
+         *     1024 UTF-8 bytes. Compare the submitted value without trimming,
+         *     normalization or truncation.
          */
         Password: string;
+        /**
+         * Format: password
+         * @description New credential for synthetic QA only, measured in Unicode code points.
+         *     Keep the submitted value without trimming, normalization or truncation.
+         *     A well-formed value rejected by the configured QA policy returns 400
+         *     password_rejected. Public password policy requires separate approval.
+         */
+        NewPassword: string;
         /** @description Opaque value. Keep out of logs and persistent browser storage. */
         Secret: string;
         EmailRequest: {
@@ -258,7 +295,7 @@ export interface components {
         };
         ChallengeCompletion: {
             challengeProof: components["schemas"]["Secret"];
-            newPassword: components["schemas"]["Password"];
+            newPassword: components["schemas"]["NewPassword"];
         };
         CurrentPassword: {
             currentPassword: components["schemas"]["Password"];
@@ -281,7 +318,8 @@ export interface components {
             sessionInstanceId: components["schemas"]["Identifier"];
             contextVersion: components["schemas"]["ContextVersion"];
             accountId: components["schemas"]["Identifier"];
-            profileId: components["schemas"]["Identifier"];
+            /** @description Always present for individual accounts. Omitted when no active profile is selected. */
+            profileId?: components["schemas"]["Identifier"];
             trustedDevice: boolean;
             csrfToken: components["schemas"]["Secret"];
         };
@@ -291,15 +329,24 @@ export interface components {
         };
         ManagementProof: {
             proof: components["schemas"]["Secret"];
-            /** @enum {string} */
-            scope: "account-security";
+            /**
+             * @description Individual access only issues account-security proofs. Profile-picker is reserved for family access.
+             * @enum {string}
+             */
+            scope: "account-security" | "profile-picker";
             /** Format: date-time */
             expiresAt: string;
         };
         Problem: {
-            /** @enum {string} */
-            code: "invalid_request" | "invalid_challenge" | "invalid_credentials" | "session_required" | "csrf_rejected" | "proof_required" | "context_changed" | "enrollment_closed" | "throttled" | "unavailable";
+            code: components["schemas"]["ProblemCode"];
         };
+        /**
+         * @description Known codes are invalid_request, invalid_challenge, invalid_credentials,
+         *     password_rejected, session_required, csrf_rejected, proof_required,
+         *     context_changed, enrollment_closed, throttled and unavailable.
+         *     Treat any unknown code as a generic failure.
+         */
+        ProblemCode: string;
     };
     responses: {
         /** @description Completed with no response body. */
@@ -350,6 +397,16 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Request body exceeds 16 KiB. Returns invalid_request. */
+        PayloadTooLarge: {
+            headers: {
+                "Cache-Control": components["headers"]["PrivateNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Safe failure with no identifying data, submitted values or internal error details. */
         Problem: {
             headers: {
@@ -368,7 +425,11 @@ export interface components {
         ManagementProofHeader: components["schemas"]["Secret"];
         /** @description The public session instance identifier from login or discovery. It grants no access. */
         ExpectedSession: components["schemas"]["Identifier"];
-        /** @description The context version from login or discovery. */
+        /**
+         * @description The context version from login or discovery. A syntactically valid
+         *     version above 9223372036854775807 returns 409 context_changed.
+         *     Revalidate the live session and use its current version.
+         */
         ExpectedContext: components["schemas"]["ContextVersion"];
         /**
          * @description Send only on the original user-initiated request. Absence means passive.
@@ -415,6 +476,7 @@ export interface operations {
         responses: {
             202: components["responses"]["EmailAcknowledged"];
             404: components["responses"]["EnrollmentClosed"];
+            413: components["responses"]["PayloadTooLarge"];
             default: components["responses"]["Problem"];
         };
     };
@@ -432,6 +494,7 @@ export interface operations {
         responses: {
             202: components["responses"]["EmailAcknowledged"];
             404: components["responses"]["EnrollmentClosed"];
+            413: components["responses"]["PayloadTooLarge"];
             default: components["responses"]["Problem"];
         };
     };
@@ -450,6 +513,7 @@ export interface operations {
             204: components["responses"]["NoContent"];
             400: components["responses"]["Problem"];
             404: components["responses"]["EnrollmentClosed"];
+            413: components["responses"]["PayloadTooLarge"];
             default: components["responses"]["Problem"];
         };
     };
@@ -486,6 +550,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+            413: components["responses"]["PayloadTooLarge"];
             429: components["responses"]["PasswordBackoff"];
             default: components["responses"]["Problem"];
         };
@@ -503,6 +568,7 @@ export interface operations {
         requestBody: components["requestBodies"]["Email"];
         responses: {
             202: components["responses"]["EmailAcknowledged"];
+            413: components["responses"]["PayloadTooLarge"];
             default: components["responses"]["Problem"];
         };
     };
@@ -520,6 +586,7 @@ export interface operations {
         responses: {
             204: components["responses"]["NoContent"];
             400: components["responses"]["Problem"];
+            413: components["responses"]["PayloadTooLarge"];
             default: components["responses"]["Problem"];
         };
     };
@@ -553,7 +620,11 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
                 /** @description The public session instance identifier from login or discovery. It grants no access. */
                 "X-Session-Instance": components["parameters"]["ExpectedSession"];
-                /** @description The context version from login or discovery. */
+                /**
+                 * @description The context version from login or discovery. A syntactically valid
+                 *     version above 9223372036854775807 returns 409 context_changed.
+                 *     Revalidate the live session and use its current version.
+                 */
                 "X-Context-Version": components["parameters"]["ExpectedContext"];
             };
             path?: never;
@@ -564,6 +635,7 @@ export interface operations {
             204: components["responses"]["NoContent"];
             401: components["responses"]["Problem"];
             409: components["responses"]["ContextChanged"];
+            413: components["responses"]["PayloadTooLarge"];
             default: components["responses"]["Problem"];
         };
     };
@@ -583,6 +655,7 @@ export interface operations {
         responses: {
             204: components["responses"]["NoContent"];
             409: components["responses"]["ContextChanged"];
+            413: components["responses"]["PayloadTooLarge"];
             default: components["responses"]["Problem"];
         };
     };
@@ -593,7 +666,11 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
                 /** @description The public session instance identifier from login or discovery. It grants no access. */
                 "X-Session-Instance": components["parameters"]["ExpectedSession"];
-                /** @description The context version from login or discovery. */
+                /**
+                 * @description The context version from login or discovery. A syntactically valid
+                 *     version above 9223372036854775807 returns 409 context_changed.
+                 *     Revalidate the live session and use its current version.
+                 */
                 "X-Context-Version": components["parameters"]["ExpectedContext"];
                 /**
                  * @description Send only on the original user-initiated request. Absence means passive.
@@ -619,6 +696,7 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             409: components["responses"]["ContextChanged"];
+            413: components["responses"]["PayloadTooLarge"];
             429: components["responses"]["PasswordBackoff"];
             default: components["responses"]["Problem"];
         };
@@ -631,7 +709,11 @@ export interface operations {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
                 /** @description The public session instance identifier from login or discovery. It grants no access. */
                 "X-Session-Instance": components["parameters"]["ExpectedSession"];
-                /** @description The context version from login or discovery. */
+                /**
+                 * @description The context version from login or discovery. A syntactically valid
+                 *     version above 9223372036854775807 returns 409 context_changed.
+                 *     Revalidate the live session and use its current version.
+                 */
                 "X-Context-Version": components["parameters"]["ExpectedContext"];
                 /**
                  * @description Send only on the original user-initiated request. Absence means passive.
@@ -649,6 +731,7 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["ContextChanged"];
+            413: components["responses"]["PayloadTooLarge"];
             429: components["responses"]["PasswordBackoff"];
             default: components["responses"]["Problem"];
         };

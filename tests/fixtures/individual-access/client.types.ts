@@ -27,3 +27,15 @@ export async function checkIndividualAccessClient(client: Client<paths>) {
     },
   })
 }
+
+export const futureCode = {
+  code: 'future_revision_conflict',
+} satisfies import('../../../src/api/individual-access/generated/schema').components['schemas']['Problem']
+
+export const noActiveProfile = {
+  sessionInstanceId: '30000000-0000-4000-8000-000000000001',
+  contextVersion: '1',
+  accountId: '10000000-0000-4000-8000-000000000001',
+  trustedDevice: false,
+  csrfToken: 'fixture-csrf',
+} satisfies import('../../../src/api/individual-access/generated/schema').components['schemas']['OwnSession']

@@ -2,6 +2,8 @@
 
 For prototype account forms, try typing an unfamiliar fictional address from a blank form. Follow it through activation and explicit sign-in. Sample identities should help the reviewer fill the same editable fields.
 
+When adding a standalone browser fixture, run Playwright with the checkout-owned QA URL and confirm that it selects only shared tests and starts no local preview. Exercise the fixture separately with the QA URL unset.
+
 For release compatibility specs, exercise the transition binary before and after the contraction it ships. Trace the pinned migrator's no-op, reconnect and history paths before claiming that one lock covers validation and execution.
 
 A migration filename can sort after the published tip and still contain an invalid date. When validating timestamp revisions, check the exact UTC round trip and exercise calendar overflow, clock overflow and a real leap day.

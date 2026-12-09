@@ -11,25 +11,25 @@ if (sharedPreview && !/^http:\/\/127\.0\.0\.1:\d+\/?$/.test(sharedPreview)) {
 export default defineConfig({
   globalSetup: './tools/browser-preflight.mjs',
   testDir: './tests/e2e',
+  testIgnore: sharedPreview ? '**/*.static.spec.ts' : undefined,
   use: { baseURL: sharedPreview || 'http://127.0.0.1:4173' },
   projects: (['chromium', 'firefox', 'webkit'] as const).map((browserName) => ({
     name: browserName,
     use: { browserName },
   })),
-  webServer: [
-    ...(sharedPreview
-      ? []
-      : [
-          {
-            command:
-              'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
-            url: 'http://127.0.0.1:4173',
-          },
-        ]),
-    {
-      command: `node tests/storybook/serve-production.mjs ${nestedApp}`,
-      url: nestedApp,
-      gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
-    },
-  ],
+  webServer: sharedPreview
+    ? undefined
+    : [
+        {
+          command:
+            'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+          url: 'http://127.0.0.1:4173',
+        },
+        {
+          command: `node tests/storybook/serve-production.mjs ${nestedApp} --build`,
+          env: { VITE_INDIVIDUAL_ACCESS: 'true' },
+          url: nestedApp,
+          gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
+        },
+      ],
 })

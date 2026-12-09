@@ -38,6 +38,8 @@ export default function App() {
   const hash = useSyncExternalStore(subscribe, currentHash)
   const page = pageFromHash(hash)
   const inAccess = page === 'access'
+  const individualAccessEnabled =
+    import.meta.env.VITE_INDIVIDUAL_ACCESS === 'true'
   const guestHash = inAccess ? guestReturnHref(hash) : hash
   const guestPage = pageFromHash(guestHash)
   const [locale, setLocale] = useState(readLocale)
@@ -68,7 +70,11 @@ export default function App() {
     <LearnerShell
       publicNavigation
       section={sectionByPage[page]}
-      links={{ account: inAccess ? hash : accessHref(hash) }}
+      links={
+        individualAccessEnabled
+          ? { account: inAccess ? hash : accessHref(hash) }
+          : undefined
+      }
       appearance={appearance}
       onAppearanceChange={changeAppearance}
       locale={locale}

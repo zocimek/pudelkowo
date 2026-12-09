@@ -22,6 +22,22 @@ const languages = {
   },
 } as const
 
+test('the public build advertises available guest destinations', async ({
+  page,
+}) => {
+  await page.goto('/#/home')
+  const navigation = page.getByRole('navigation', { name: 'Nawigacja' })
+  await expect(navigation.getByRole('link')).toHaveText([
+    'Pracownia',
+    'Zadania',
+    'Postępy',
+  ])
+  await page.getByRole('button', { name: 'EN' }).click()
+  await expect(
+    page.getByRole('navigation', { name: 'Navigation' }).getByRole('link'),
+  ).toHaveText(['Playground', 'Exercises', 'Progress'])
+})
+
 for (const locale of ['pl', 'en'] as const) {
   test(`returns to guest work in ${locale} with denied storage while offline`, async ({
     page,
@@ -141,11 +157,22 @@ test('uses the playground for an unsafe return from a directly opened access URL
   await page.addInitScript(() =>
     localStorage.setItem('pudelkowo-language', 'en'),
   )
-  await page.goto(nestedApp + '#/access?returnTo=%2F%2Fexample.invalid%2F')
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  const untrustedAccess =
+    nestedApp + '#/access?returnTo=%2F%2Fexample.invalid%2F'
+  await page.goto(untrustedAccess)
+  const heading = page.getByRole('heading', { name: 'Sign in' })
+  await expect(heading).toBeVisible()
   await page.getByRole('link', { name: 'Continue as a guest' }).click()
   await expect(page).toHaveURL(nestedApp + '#/playground')
   await expect(page.getByRole('heading', { name: 'Playground' })).toBeFocused()
+  await page.goBack()
+  await expect(page).toHaveURL(untrustedAccess)
+  await expect(heading).toBeFocused()
+  await expect(
+    page.getByRole('link', { name: 'Continue as a guest' }),
+  ).toHaveAttribute('href', '#/playground')
+  await page.goForward()
+  await expect(page).toHaveURL(nestedApp + '#/playground')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })

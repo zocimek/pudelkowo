@@ -4,7 +4,11 @@ import { afterEach, expect, it, vi } from 'vitest'
 import App from './App'
 import * as preference from './localePreference'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  localStorage.removeItem('pudelkowo-language')
+  vi.unstubAllEnvs()
+})
 
 it('labels the current section and its exercise detail for assistive technology', () => {
   window.history.replaceState(null, '', '#/exercises')
@@ -62,6 +66,7 @@ it('renders the learner home inside a single public main landmark', () => {
 })
 
 it('returns from unavailable sign-in with the guest step and language intact', () => {
+  vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
   window.history.replaceState(null, '', '#/home')
   render(<App />)
   fireEvent.click(screen.getByRole('button', { name: 'Wykonaj krok' }))
@@ -85,7 +90,6 @@ it('returns from unavailable sign-in with the guest step and language intact', (
   expect(screen.getByRole('button', { name: 'Start again' })).toBeDefined()
   expect(screen.getByText('A = 3')).toBeDefined()
   expect(document.documentElement.lang).toBe('en')
-  localStorage.removeItem('pudelkowo-language')
 })
 
 it('saves an explicit theme or explains its session-only fallback independently of the language', () => {

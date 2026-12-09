@@ -357,6 +357,32 @@ it('never shows a headerless selection that arrives after the carried deadline',
   expect(status(account)).not.toBe('active')
 })
 
+it('lets a replacement family sign-in ignore the previous session deadline', async () => {
+  const account = await signedInFamily(start + 30 * minute)
+  // The old deadline passes before its timer runs; a new session signs in.
+  vi.setSystemTime(start + 31 * minute)
+  const other = { ...familyOwn, sessionInstanceId: otherInstance }
+  familyRoutes({
+    // A headerless reply: only the new session's own deadline could refuse it.
+    'POST /api/v1/family-access/login': () =>
+      Response.json({
+        accountKind: 'family',
+        session: other,
+        managementProof: {
+          proof: 'fixture-picker-2',
+          scope: 'profile-picker',
+          expiresAt: new Date(start + 36 * minute).toISOString(),
+        },
+      }),
+    'GET /api/v1/family-access/profiles': () =>
+      Response.json({ profiles: [learner] }),
+  })
+  expect(await account.login('family@classroom.test', password, false)).toBe(
+    'success',
+  )
+  expect(status(account)).toBe('active')
+})
+
 it('never opens family account security when its context arrived expired', async () => {
   const account = await signedInFamily(start + 30 * minute)
   familyRoutes({

@@ -673,9 +673,9 @@ export function createSession(familyEnabled = false) {
   }
 
   // Sign-in and picker confirmation report the deadline of the new picker
-  // context; without one the binding stays on its discovery bound.
+  // context; without one the binding stays on its discovery bound. Callers
+  // refuse a context that already expired before opening it.
   async function openPicker(access: PickerAccess, deadline?: Deadline) {
-    if (staleTransition(deadline)) return 'expired'
     clearProof()
     clearPicker()
     const bound = familyBinding(access.session)
@@ -785,6 +785,8 @@ export function createSession(familyEnabled = false) {
         result.ok &&
         nextContext(result.value.session, own, Boolean(own.activeProfile))
       ) {
+        // Re-confirmation continues this session: honor its carried deadline too.
+        if (staleTransition(result.deadline)) return 'expired'
         return openPicker(result.value, result.deadline)
       }
       const reason = result.ok ? 'unavailable' : result.reason

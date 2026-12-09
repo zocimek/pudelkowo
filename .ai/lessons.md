@@ -62,3 +62,5 @@ Before publishing a versioned API, run its compatibility gate against known next
 When separate discovery endpoints share one cookie, specify probe order, the exact fallback problem and cancellation across both requests. Verify wrong-kind, expired and denied responses with the same cookie format before handing off to the UI.
 
 When a request header can renew idle time, send it to session discovery just before expiry and verify that the stored activity timestamp and original deadline hold.
+
+When a sign-in form serves multiple account kinds, trace one credential submission through verifier and backoff accounting. Check the same shell against the rollout and rollback service versions, including closure of any one enrollment path.

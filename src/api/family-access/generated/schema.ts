@@ -17,7 +17,10 @@ export interface paths {
          * Choose an account kind and password using the emailed challenge
          * @description Use the challenge issued by the existing access enrollment routes. Only
          *     the mailbox holder completing this request chooses the account kind.
-         *     Family activation requires a live operator-provisioned fixture grant.
+         *     Family activation requires open family enrollment and a live operator
+         *     fixture grant. With family enrollment closed, return 404
+         *     enrollment_closed for a family choice after validating the challenge
+         *     and leave it unused. Individual activation still works in enabled QA.
          *     Activation creates the credential and consumes the challenge atomically.
          *     Individual activation creates one profile. Family activation starts with
          *     zero profiles. This route never issues a session.
@@ -39,12 +42,20 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start a family session and issue a fresh picker proof
-         * @description Verify the manager password and live fixture grant. Start an unselected
-         *     family context at version 1. Rotate the cookie session. Return a
-         *     five-minute picker proof to the signing-in document.
+         * Sign in to an eligible QA account from the family-aware shell
+         * @description Accept one email and password submission for either account kind.
+         *     Resolve eligibility and kind from the normalized address on the server
+         *     and apply the shared account and client backoff once per submission. An
+         *     unthrottled submission verifies exactly one password, using an equal-cost
+         *     dummy digest if there is no eligible credential. Never probe a second
+         *     endpoint. Unknown addresses, wrong passwords and ineligible accounts
+         *     have the same generic invalid_credentials response. Return accountKind
+         *     only in an authorized success. Rotate the cookie session on success.
+         *     Individual success includes the sole active profile. Family success
+         *     starts unselected at version 1 with a five-minute picker proof.
+         *     Closing family enrollment leaves this operation available.
          */
-        post: operations["loginFamilyManager"];
+        post: operations["signInAccount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -69,6 +80,8 @@ export interface paths {
          *     GET /api/v1/access/session only on explicit 401 session_required.
          *     Never fall back on any other denial, malformed response or transport
          *     failure. The individual discovery endpoint refuses family cookies.
+         *     Keep this route mounted while the family-aware shell can be served,
+         *     including while family enrollment is closed and during rollback drain.
          */
         get: operations["discoverFamilySession"];
         put?: never;
@@ -211,7 +224,7 @@ export interface components {
             /** @enum {string} */
             accountKind: "individual" | "family";
         };
-        FamilyLoginRequest: {
+        AccountSignInRequest: {
             email: components["schemas"]["EmailAddress"];
             password: components["schemas"]["Password"];
             /**
@@ -219,6 +232,32 @@ export interface components {
              * @default false
              */
             trustDevice: boolean;
+        };
+        AccountSignInResult: components["schemas"]["IndividualSignInResult"] | components["schemas"]["FamilySignInResult"];
+        IndividualSignInResult: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            accountKind: "individual";
+            session: components["schemas"]["IndividualSignInSession"];
+        };
+        FamilySignInResult: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            accountKind: "family";
+            session: components["schemas"]["UnselectedSession"];
+            managementProof: components["schemas"]["PickerProof"];
+        };
+        IndividualSignInSession: {
+            sessionInstanceId: components["schemas"]["Identifier"];
+            contextVersion: components["schemas"]["ContextVersion"];
+            accountId: components["schemas"]["Identifier"];
+            profileId: components["schemas"]["Identifier"];
+            trustedDevice: boolean;
+            csrfToken: components["schemas"]["Secret"];
         };
         UnselectedSession: {
             sessionInstanceId: components["schemas"]["Identifier"];
@@ -409,7 +448,7 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    loginFamilyManager: {
+    signInAccount: {
         parameters: {
             query?: never;
             header: {
@@ -421,20 +460,24 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["FamilyLoginRequest"];
+                "application/json": components["schemas"]["AccountSignInRequest"];
             };
         };
         responses: {
-            /** @description Unselected context and fresh picker proof. */
+            /** @description Authorized individual session or family picker access. */
             200: {
                 headers: {
                     "Cache-Control": components["headers"]["PrivateNoStore"];
-                    /** @description __Host-session with Path=/, Secure, HttpOnly, SameSite=Lax and no Domain. */
+                    /**
+                     * @description Set __Host-session with Path=/, Secure, HttpOnly, SameSite=Lax
+                     *     and no Domain. Omit Max-Age and Expires unless trust was
+                     *     requested and enabled with bounded persistence and server expiry.
+                     */
                     "Set-Cookie": string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PickerAccess"];
+                    "application/json": components["schemas"]["AccountSignInResult"];
                 };
             };
             401: components["responses"]["Problem"];

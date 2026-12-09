@@ -70,7 +70,7 @@ func TestUnknownCookieDiscovery(t *testing.T) {
 			return missingFamily.VisitDiscoverFamilySessionResponse(c.Response())
 		}
 	})
-	router.GET(individualSessionPath, func(c *echo.Context) error {
+	discoverIndividual := func(c *echo.Context) error {
 		probes = append(probes, individualSessionPath)
 		cookie, _ := c.Request().Cookie("__Host-session")
 		if cookie.Value == "individual" {
@@ -81,14 +81,16 @@ func TestUnknownCookieDiscovery(t *testing.T) {
 			}).VisitDiscoverOwnSessionResponse(c.Response())
 		}
 		return missingIndividual.VisitDiscoverOwnSessionResponse(c.Response())
-	})
+	}
+	router.GET(individualSessionPath, discoverIndividual)
+	var service http.Handler = router
 	get := func(t *testing.T, path, cookie string) *httptest.ResponseRecorder {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		req.AddCookie(&http.Cookie{Name: "__Host-session", Value: cookie})
 		res := httptest.NewRecorder()
-		router.ServeHTTP(res, req)
-		if res.Header().Get("Cache-Control") != noStore || res.Header().Get("Set-Cookie") != "" {
+		service.ServeHTTP(res, req)
+		if (res.Code != 404 && res.Header().Get("Cache-Control") != noStore) || res.Header().Get("Set-Cookie") != "" {
 			t.Fatalf("discovery changed cache or cookie state: %v", res.Header())
 		}
 		return res
@@ -159,6 +161,34 @@ func TestUnknownCookieDiscovery(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("rollback switches the shell before retiring compatible routes", func(t *testing.T) {
+		legacy := echo.New()
+		legacy.GET(individualSessionPath, discoverIndividual)
+		defer func() { service = router }()
+		// In the drain phase, open family-aware pages still need the probe route.
+		probes = nil
+		if result := discover(t, "individual"); result != "individual" ||
+			!slices.Equal(probes, []string{familySessionPath, individualSessionPath}) {
+			t.Fatalf("draining family-aware shell could not discover the individual: %s via %v", result, probes)
+		}
+		// Reverting the service first leaves a mounted shell without its contract.
+		service = legacy
+		probes = nil
+		if result := discover(t, "individual"); result != "unavailable" || len(probes) != 0 {
+			t.Fatalf("retired route did not fail closed: %s via %v", result, probes)
+		}
+		// Deploy the individual-only shell while the compatible service is still live.
+		service = router
+		before := get(t, individualSessionPath, "individual")
+		// Once the family-aware shell has drained, withdraw the compatible routes.
+		service = legacy
+		after := get(t, individualSessionPath, "individual")
+		if before.Code != 200 || after.Code != 200 || before.Body.String() != after.Body.String() {
+			t.Fatalf("ordered rollback changed individual discovery: %d %s -> %d %s",
+				before.Code, before.Body, after.Code, after.Body)
+		}
+	})
 
 	t.Run("two documents with the same cookie", func(t *testing.T) {
 		discoverTab := func(reply *httptest.ResponseRecorder, version string, wantAlias bool) {

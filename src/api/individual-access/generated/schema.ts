@@ -75,7 +75,10 @@ export interface paths {
         put?: never;
         /**
          * Sign in with an individual password
-         * @description On successful authentication, revoke the session identified by any
+         * @description This individual-only operation remains available to individual clients.
+         *     Clients in the family-aware QA shell submit credentials once to
+         *     POST /api/v1/family-access/login for either account kind.
+         *     On successful authentication, revoke the session identified by any
          *     presented live session cookie and issue a new session credential.
          *     A failed sign-in does not revoke the previous session. Apply the same
          *     normalized submitted-address and client backoff to known and unknown

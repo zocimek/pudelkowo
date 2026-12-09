@@ -180,3 +180,58 @@ test('the material controls what learners can read and independent programs omit
     await expect(task).toHaveCount(0)
   }
 })
+
+const taskDisclosure = (page: Page) =>
+  page.locator('[data-labor-anatomy=task] > details')
+
+test('below the md breakpoint Execution and Results open with the task collapsed', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto(story('build'))
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', true)
+  await page.getByRole('tab', { name: 'Execution', exact: true }).click()
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', false)
+  await page.getByRole('tab', { name: 'Results', exact: true }).click()
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', false)
+})
+
+test('an explicit task choice below md persists across Execution and Results', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto(story('build'))
+  await taskDisclosure(page).locator('summary').press('Enter')
+  await taskDisclosure(page).locator('summary').press('Enter')
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', true)
+  await page.getByRole('tab', { name: 'Execution', exact: true }).click()
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', true)
+  await page.getByRole('tab', { name: 'Results', exact: true }).click()
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', true)
+})
+
+test('on desktop the task stays open when entering Execution', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1152, height: 850 })
+  await page.goto(story('build'))
+  await page.getByRole('tab', { name: 'Execution', exact: true }).click()
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', true)
+})
+
+test('Results explain the local check in plain words and show case input without quotes', async ({
+  page,
+}) => {
+  await page.goto(story('check'))
+  await expect(page.getByText('Checked on this device.')).toBeVisible()
+  const meaning = page.locator('[data-labor-provenance]')
+  await expect(meaning.locator('p')).toBeHidden()
+  await meaning.locator('summary').press('Enter')
+  await expect(meaning.locator('p')).toHaveText(
+    'This device worked out the result. The server has not checked this solution independently.',
+  )
+  const input = page.locator('[data-labor-cases] li dl code').first()
+  await expect(input).not.toHaveText(/"/)
+  await page.getByLabel('Show whitespace').check()
+  await expect(input).toHaveText(/^"/)
+})

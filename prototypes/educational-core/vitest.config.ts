@@ -9,6 +9,7 @@ export default defineConfig({
         'prototypes/educational-core/program.ts',
         'prototypes/educational-core/accountFixtures.ts',
         'prototypes/educational-core/workspaceProgram.ts',
+        'prototypes/educational-core/typedAnswer.ts',
       ],
       reportsDirectory: 'prototypes/educational-core/.qa/coverage',
       reporter: ['text'],

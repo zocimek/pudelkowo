@@ -56,6 +56,8 @@ F numbers refer to the approved audit. Brief rule numbers are prefixed with “b
 
 For an assigned task, place one full-width native disclosure between the view switcher and the workspace. Open it on first entry. The whole summary toggles with a click, Enter or Space. A collapsed summary may include a short context supplied by the author. Keep the learner’s choice across Build, Execution and Results. Standalone practice omits the panel. [Product Owner decision](https://github.com/zocimek/pudelkowo/pull/55#issuecomment-7496077191)
 
+**Amended 2026-12-09 for narrow screens.** Below the md breakpoint, entering Execution or Results shows the task collapsed to its summary unless the learner has toggled it. An explicit learner choice still persists across all three views. Desktop is unchanged. On a 320 × 568 screen the open task placed the step effect at y = 760, which broke P2/B03. [Audit finding 3](2026-12-09-ux-audit.md)
+
 Keep prose at reading width and group authored examples with their expected output. Reflow optional diagrams, tables, formulas and additional paragraphs into reading order on narrow screens. Opening the task changes the vertical position of the workspace. Build keeps the same editor and palette widths in either state, with the established responsive palette at smaller widths. The disclosure controls presentation only.
 
 ## Accepted resolutions
@@ -64,6 +66,13 @@ Keep prose at reading width and group authored examples with their expected outp
 - **P2 · Immediate explanation and trace depth.** Keep the last executed instruction, its effect and the next instruction visible in the default lab view, including on a short screen. Derive the localized explanation deterministically from the actual execution state and name the executed instruction in the selected language. AI-generated explanations are excluded from this summary. For the audited first step, an illustrative rendering is “Linia 1 · Wczytaj do · A: 0 → 3. Następna: linia 2 · Zwiększ.” In EN it reads “Line 1 · Read into · A: 0 → 3. Next: line 2 · Increase.” The full trace may be available on demand. Sources: owner clarification, R04, B03, F6–7.
 - **Functional color and quiet surfaces.** Apply B04 to both layout patterns. Give color a job, and retain readable labels and state cues. **Recognition and freedom to retry.** Apply B07–B08 to achievements and recovery. No reward gates or error penalties.
 - **P3 · Everyday reference candidate.** Explore how a family writes algorithm steps, calculations and changes of value on paper. The parent reported writing out steps while working with their daughter. The candidate concerns representation of reasoning. Notebook styling and a verified learner preference are outside this decision. [Parent interview](../specs/research/interviews/family-contest-practice.md)
+- **2026-12-09 audit rules.** The Product Owner approved these after the [UX audit](2026-12-09-ux-audit.md):
+  - Every learner question offers a way to respond and be checked, or is visibly marked as a discussion prompt.
+  - Academy predictions use a typed integer submitted with Enter, consistent with Educational Core.
+  - A wrong prediction leaves the state and the illustration unchanged, gives a specific hint and allows a retry. Only a correct answer or an explicit hint advances.
+  - The first visit explains the product in one line, shows box A as a MemoryBox, and after the step offers the first lesson as the primary action.
+  - Child-facing result text says "checked on this device". The R08 explanation sits in a disclosure, and the four R08 statuses stay distinct.
+  - "Trzy tace / żetony" (input = tokens on one tray, 4 → 12) is the canonical fixture for stories, the prototype and handoffs.
 
 ## Placing Assembly instructions
 

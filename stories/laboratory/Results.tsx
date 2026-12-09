@@ -81,9 +81,11 @@ export function Results({
       <h2 data-view-heading="" tabIndex={-1}>
         {summary ?? t.summary}
       </h2>
-      <p>
-        {t.local} · {provenance ?? t.provenance}
-      </p>
+      <p data-local-status="">{t.local}</p>
+      <details data-labor-provenance="">
+        <summary>{t.localMeaning}</summary>
+        <p>{provenance ?? t.provenance}</p>
+      </details>
       {stale && (
         <p key={locale} role="status" data-caution="">
           {t.stale}
@@ -121,7 +123,11 @@ export function Results({
                   <div>
                     <dt>{t.input}</dt>
                     <dd>
-                      <code>{JSON.stringify(c.input)}</code>
+                      <code>
+                        {markers
+                          ? JSON.stringify(c.input)
+                          : c.input || t.emptyInput}
+                      </code>
                     </dd>
                   </div>
                   <div>

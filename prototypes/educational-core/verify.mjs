@@ -18,7 +18,8 @@ try {
   const shot = (name) => page.screenshot({ path: evidence + name + '.png' })
   await page.goto('http://127.0.0.1:4177/?material=exercises#s01')
   await expect(current.locator('h1')).toBeFocused()
-  await page.keyboard.press('Tab')
+  // Tab order: title search, material filter, then the first material.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Tab')
   await expect(current.getByRole('link').first()).toBeFocused()
   expect(
     await page.evaluate(
@@ -27,7 +28,7 @@ try {
   ).toBe('solid')
   await page.keyboard.press('Enter')
   await expect(current).toHaveAttribute('id', 's02')
-  await current.getByRole('link', { name: /Ile tacek/ }).click()
+  await current.getByRole('link', { name: /Ile tac/ }).click()
   async function answer(raw, result) {
     await field().fill(raw)
     await current.locator('form button').click()
@@ -37,7 +38,7 @@ try {
   await answer('1+6', 'całkowitą')
   await answer('8', 'Spróbuj')
   await review.locator('summary').click()
-  await page.getByLabel('Language', { exact: true }).selectOption('en')
+  await page.locator('select[aria-label="Language"]').selectOption('en')
   await expect(field()).toHaveValue('8')
   await expect(current.getByRole('status')).toHaveText('Try again.')
   await expect(current.getByText('Content in Polish')).toBeVisible()
@@ -52,7 +53,7 @@ try {
   await expect(current.locator('summary')).toBeFocused()
   await answer(' +007 ', 'right')
   await current.getByRole('link', { name: 'Choose another question' }).click()
-  await current.getByRole('link', { name: /How many pieces/ }).click()
+  await current.getByRole('link', { name: /How many tokens/ }).click()
   await answer('12', 'right')
   await current.getByRole('link', { name: 'Exercise library' }).click()
   await current.getByRole('link', { name: /How many trays/ }).click()
@@ -70,7 +71,7 @@ try {
     current.getByRole('textbox', { name: 'Your answer' }),
   ).toBeVisible()
   await review.locator('summary').click()
-  await page.getByLabel('Language', { exact: true }).selectOption('pl')
+  await page.locator('select[aria-label="Language"]').selectOption('pl')
   await preset('Direct inverse')
   await preset('Full scenario')
   await button('← Back').click()
@@ -84,8 +85,8 @@ try {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 900 })
     for (const lang of ['pl', 'en'])
       for (const theme of ['light', 'dark']) {
-        await page.getByLabel('Language', { exact: true }).selectOption(lang)
-        await page.getByLabel('Theme', { exact: true }).selectOption(theme)
+        await page.locator('select[aria-label="Language"]').selectOption(lang)
+        await page.locator('select[aria-label="Theme"]').selectOption(theme)
         for (const [label, id] of [
           ['Populated library', 's01'],
           ['Empty library', 's01'],
@@ -127,15 +128,15 @@ try {
     ),
   ).toBeTruthy()
   await page.evaluate(() => (document.documentElement.style.fontSize = ''))
-  await page.getByLabel('Theme', { exact: true }).selectOption('light')
-  await page.getByLabel('Language', { exact: true }).selectOption('pl')
+  await page.locator('select[aria-label="Theme"]').selectOption('light')
+  await page.locator('select[aria-label="Language"]').selectOption('pl')
   await preset('Populated library')
   await review.locator('summary').click()
   await shot('library-mobile')
   await page.setViewportSize({ width: 1440, height: 900 })
   await review.locator('summary').click()
   await button('Presentation').click()
-  await expect(page.locator('.screen:visible')).toHaveCount(15)
+  await expect(page.locator('.screen:visible')).toHaveCount(20)
   for (const id of ['s04', 's03', 's02', 's01']) {
     await page.locator('.screen-nav a[href="#' + id + '"]').click()
     await expect(current).toHaveAttribute('id', id)

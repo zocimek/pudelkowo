@@ -5,6 +5,7 @@ import { assemblyCopy } from '../../locales/assembly'
 import { learnerCopy } from '../../locales/learner'
 import { Button } from '../../components/base/Button'
 import { learnerRoutes, type LearnerLinks } from './navigation'
+import { MemoryBox } from '../../components/product/MemoryBox'
 import { TrayFigure } from './TrayFigure'
 
 export function LearnerHome({
@@ -13,17 +14,20 @@ export function LearnerHome({
   activity,
   links,
   publicNavigation = false,
+  lessonHref,
 }: {
   locale: Locale
   returning?: boolean
   activity?: { title: string; href: string; illustration?: ReactNode }
   publicNavigation?: boolean
   links?: LearnerLinks
+  lessonHref?: string
 }) {
   const t = learnerCopy[locale]
   const instruction = assemblyCopy[locale]
   const href = { ...learnerRoutes, ...links }
   const [stepped, setStepped] = useState(false)
+  const lessonNext = stepped && lessonHref !== undefined
   return (
     <div data-learning-scene="">
       <header>
@@ -52,8 +56,14 @@ export function LearnerHome({
             </h2>
             <p>{t.welcomeText}</p>
             <div data-learner-actions="">
+              {lessonNext && (
+                <a data-link-action="primary" href={lessonHref}>
+                  {t.startLesson}
+                </a>
+              )}
               <Button
                 label={stepped ? t.reset : t.step}
+                variant={lessonNext ? 'secondary' : undefined}
                 onClick={() => setStepped(!stepped)}
               />
               <a href={href.lab}>
@@ -64,7 +74,14 @@ export function LearnerHome({
             </div>
           </div>
           <div key={locale} data-first-step="" aria-live="polite">
-            <b>A = {stepped ? '3' : '2'}</b>
+            <dl data-memory-grid="">
+              <MemoryBox
+                letter="A"
+                value={stepped ? 3 : 2}
+                previous={stepped ? 2 : undefined}
+                locale={locale}
+              />
+            </dl>
             {stepped && <p>{t.changed}</p>}
           </div>
         </section>

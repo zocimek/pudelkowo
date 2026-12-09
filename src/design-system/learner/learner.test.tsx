@@ -8,11 +8,25 @@ import { TrayFigure } from './TrayFigure'
 afterEach(cleanup)
 it('shows a single example step, resets it and links to the public Lab', () => {
   render(<LearnerHome locale="pl" />)
-  expect(screen.getByText('A = 2')).toBeTruthy()
+  const box = () => document.querySelector('[data-box="A"] strong')?.textContent
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+    'Odkryj, jak program zmienia liczby',
+  )
+  expect(box()).toBe('2')
+  expect(screen.queryByText(/Poprzednio/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Wykonaj krok' }))
-  expect(screen.getByText('A = 3')).toBeTruthy()
+  expect(box()).toBe('3')
+  expect(
+    screen.getByText('A: 2 → 3. Instrukcja dodała 1 do pudełka A.'),
+  ).toBeTruthy()
+  expect(
+    document.querySelector('[data-first-step]')?.getAttribute('aria-live'),
+  ).toBe('polite')
+  expect(
+    screen.queryByRole('link', { name: 'Zacznij pierwszą lekcję' }),
+  ).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Zacznij od nowa' }))
-  expect(screen.getByText('A = 2')).toBeTruthy()
+  expect(box()).toBe('2')
   expect(
     screen
       .getByRole('link', { name: 'Otwórz laboratorium' })
@@ -21,6 +35,26 @@ it('shows a single example step, resets it and links to the public Lab', () => {
   expect(
     screen.getByRole('link', { name: 'Akademia' }).getAttribute('href'),
   ).toBe('#/academy')
+})
+it('offers the first lesson as the primary action only after the step', () => {
+  render(<LearnerHome locale="en" lessonHref="#lesson" />)
+  expect(
+    screen.queryByRole('link', { name: 'Start the first lesson' }),
+  ).toBeNull()
+  const step = screen.getByRole('button', { name: 'Take one step' })
+  expect(step.getAttribute('data-variant')).toBe('primary')
+  fireEvent.click(step)
+  const lesson = screen.getByRole('link', { name: 'Start the first lesson' })
+  expect(lesson.getAttribute('href')).toBe('#lesson')
+  expect(lesson.getAttribute('data-link-action')).toBe('primary')
+  expect(
+    screen
+      .getByRole('button', { name: 'Start again' })
+      .getAttribute('data-variant'),
+  ).toBe('secondary')
+  expect(
+    screen.getByText('A: 2 → 3. The instruction added 1 to box A.'),
+  ).toBeTruthy()
 })
 it('continues the specified task and describes the number of collected trays', () => {
   render(<LearnerHome locale="en" returning links={{ lab: './build' }} />)

@@ -31,25 +31,27 @@ try {
   await expect(screen.getByText('Wykonaj krok')).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(screen.locator('[data-box=A] strong')).toHaveText('3')
-  await link('Zacznij zabawę z tackami')
+  await link('Zacznij zabawę z tacami')
   await verifyId('s02')
-  for (const [lang, prompt, hint] of [
+  for (const [lang, prompt, hint, byTray] of [
     [
       'pl',
-      'Co może tu oznaczać A? Pokaż na tackach',
-      'A oznacza liczbę tacek.',
+      'Jaka liczba kryje się pod A?',
+      'A to liczba żetonów na jednej tacy.',
+      'Tacami: 4 + 4 + 4 = 12',
     ],
     [
       'en',
-      'What could A mean here? Show it on the trays.',
-      'A is the number of trays.',
+      'Which number is hidden under A?',
+      'A is the number of tokens on one tray.',
+      'By trays: 4 + 4 + 4 = 12',
     ],
   ]) {
     if (!(await review.evaluate((e) => e.open)))
       await review.locator('summary').click()
     await toolbar.getByLabel('Language', { exact: true }).selectOption(lang)
     const content = await screen.innerText()
-    const positions = ['3+3+3+3 = 12', '4+4+4 = 12', 'A+A+A', prompt].map((v) =>
+    const positions = [byTray, 'A + A + A = 12', prompt].map((v) =>
       content.indexOf(v),
     )
     expect(
@@ -57,7 +59,7 @@ try {
     ).toBe(true)
     await expect(screen.getByText(hint, { exact: true })).toBeHidden()
   }
-  await page.getByLabel('Language', { exact: true }).selectOption('pl')
+  await toolbar.getByLabel('Language', { exact: true }).selectOption('pl')
   await shot('tray-example')
   await screen.getByRole('link', { name: /Program do liczenia/ }).click()
   await verifyId('s05')
@@ -155,10 +157,13 @@ try {
   await link('Wróć')
   await expect(screen.locator('[data-line]')).toHaveCount(5)
   await preset('P08 · Lesson')
-  await button('Weź po jednym z każdej tacki')
+  await button('Opróżnij pierwszą tacę do pudełka B')
   await screen.getByRole('textbox').fill('7')
-  await button('Wykonaj drugi ruch i sprawdź')
-  await expect(screen.getByText('Do poprawy', { exact: true })).toBeVisible()
+  await button('Sprawdź')
+  await expect(
+    screen.getByText('Na razie zebrano 4 żetony. Dolicz jeszcze jedną tacę.'),
+  ).toBeVisible()
+  await expect(screen.getByText('B = 4')).toBeVisible()
   await button('Podpowiedź')
   await button('Podpowiedź')
   await screen.getByRole('textbox').fill('8')
@@ -169,11 +174,11 @@ try {
     .getByRole('option', { name: 'Zwiększ B o A', exact: true })
     .press('Enter')
   await button('Sprawdź')
-  await expect(screen.locator('.piece-box')).toContainText('B · 12')
+  await expect(screen.getByText('B = 12')).toBeVisible()
   await button('Program do liczenia')
   await link('Moje zadania')
   await expect(
-    screen.getByRole('link', { name: /Pionki z czterech tacek.*Gotowe/ }),
+    screen.getByRole('link', { name: /Żetony z trzech tac.*Gotowe/ }),
   ).toBeVisible()
   await link('Początek')
   await link('Trening na czas')
@@ -182,7 +187,7 @@ try {
     await screen.getByRole('textbox').fill(raw)
     await button('Zapisz odpowiedź')
   }
-  await link('Ile pionków?')
+  await link('Ile żetonów?')
   const tick = () =>
     toolbar.getByRole('button', { name: 'Advance 5 seconds' }).click()
   await tick()
@@ -211,10 +216,10 @@ try {
   await button('Zacznij')
   await tick()
   await preset('P09 · Return visit')
-  await screen.getByRole('link', { name: /Wróć do zadania/ }).click()
+  await screen.getByRole('link', { name: /Kontynuuj zadanie/ }).click()
   await verifyId('s14')
   await expect(screen.getByText(/55/)).toBeVisible()
-  await link('Ile pionków?')
+  await link('Ile żetonów?')
   await submit('12')
   await link('Trening na czas')
   await link('Kod kłódki')
@@ -224,7 +229,7 @@ try {
   await button('Pokaż podsumowanie')
   await expect(screen.getByText('Twój wynik: 2/2')).toBeVisible()
   await preset('P09 · Return visit')
-  await screen.getByRole('link', { name: /Wróć do zadania/ }).click()
+  await screen.getByRole('link', { name: /Kontynuuj zadanie/ }).click()
   await verifyId('s05')
   await preset('P09 · Storage unavailable')
   await expect(screen.getByText(/Zapis jest niedostępny/)).toBeVisible()
@@ -234,12 +239,13 @@ try {
   await expect(screen.getByRole('textbox')).toHaveValue('')
   await preset('P11 · Private link')
   await verifyId('s10')
-  await button('Utwórz konto pokazowe')
-  await button('Wejdź')
+  await screen.locator('[data-sample-details] summary').click()
+  await button('Wypełnij danymi opiekuna')
+  await button('Zaloguj się')
   await verifyId('s11')
   await button('Koło')
   await link('Przenieś wybrane zadania')
-  await screen.getByRole('checkbox', { name: 'Ile pionków?' }).check()
+  await screen.getByRole('checkbox', { name: 'Ile żetonów?' }).check()
   await screen.getByRole('checkbox', { name: 'Program do liczenia' }).check()
   await button('Przenieś wybrane zadania')
   await expect(screen.getByText(/Część prac/)).toBeVisible()
@@ -254,9 +260,13 @@ try {
   await expect(screen.locator('[data-line]')).toHaveCount(5)
   await preset('P10 · Save failed')
   await button('Spróbuj zapisać ponownie')
-  await link('Kto się uczy?')
+  await link('Zarządzaj profilami')
+  await screen.locator('input[type=password]').fill('Orbita7')
+  await button('Otwórz profile')
   await button('Trójkąt')
-  await link('Kto się uczy?')
+  await link('Zarządzaj profilami')
+  await screen.locator('input[type=password]').fill('Orbita7')
+  await button('Otwórz profile')
   await button('Koło')
   await screen.getByText('Historia pracy', { exact: true }).click()
   await expect(screen.getByText(/Próby: 1\/3/)).toBeVisible()
@@ -268,7 +278,9 @@ try {
   await expect(
     screen.getByText('Wynik potwierdzony', { exact: true }),
   ).toBeVisible()
-  await link('Kto się uczy?')
+  await link('Zarządzaj profilami')
+  await screen.locator('input[type=password]').fill('Orbita7')
+  await button('Otwórz profile')
   await button('Trójkąt')
   await expect(
     screen.getByRole('link', { name: /Program do liczenia/ }),
@@ -293,7 +305,8 @@ try {
         for (let n = 1; n <= 15; n++) {
           const id = 's' + String(n).padStart(2, '0')
           await toolbar.locator('a[href="#' + id + '"]').click()
-          await verifyId(id)
+          // The signed-in transfer preset redirects the access form to s09 and the profile chooser to s18.
+          await verifyId(({ s10: 's09', s11: 's18' })[id] ?? id)
           await expect(screen.locator('h1')).toBeFocused()
           expect(
             await page.evaluate(

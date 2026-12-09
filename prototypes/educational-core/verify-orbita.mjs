@@ -16,8 +16,17 @@ try {
     const button = (name) => s.getByRole('button', { name, exact: true })
     await expect(s).toHaveAttribute('id', 's06')
     await page.screenshot({ path: evidence + 'home-' + width + '.png' })
+    await expect(
+      s.getByRole('heading', { name: 'Odkryj, jak program zmienia liczby' }),
+    ).toBeVisible()
+    await expect(s.locator('[data-box=A] strong')).toHaveText('2')
     await button('Wykonaj krok').press('Enter')
-    await expect(s.getByText('A = 3')).toBeVisible()
+    await expect(s.locator('[data-box=A] strong')).toHaveText('3')
+    await expect(s.locator('[data-box=A]')).toContainText('2')
+    await expect(button('Wykonaj krok').or(button('Zacznij od nowa'))).toBeFocused()
+    await expect(
+      s.getByRole('link', { name: 'Zacznij pierwszą lekcję' }),
+    ).toHaveAttribute('href', /material=academy#s07/)
     await s.getByRole('link', { name: 'Otwórz laboratorium' }).click()
     await expect(s).toHaveAttribute('id', 's05')
     const disclosure = s.locator('[data-task-instructions] details')
@@ -32,7 +41,7 @@ try {
     await expect(s.getByRole('heading', { name: /1\/3/ })).toBeVisible()
     await page.screenshot({ path: evidence + 'results-' + width + '.png' })
     const failed = s.locator('[data-labor-cases] li').nth(1)
-    await expect(failed.locator('dd')).toHaveText(['"2"', '6', '4'])
+    await expect(failed.locator('dd')).toHaveText(['2', '6', '4'])
     await failed.getByRole('button').click()
     await expect(s.locator('[data-box=A] strong')).toHaveText('0')
     for (let i = 0; i < 4; i++) await button('Krok').press('Enter')

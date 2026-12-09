@@ -1,4 +1,5 @@
 import { LayerFigure } from './LayerFigure'
+import { ScenarioQuestion } from './ScenarioQuestion'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
@@ -383,19 +384,7 @@ function App() {
         <section data-learning-panel="" aria-label={tx('layerTitle')}>
           <h2>{tx('layerTitle')}</h2>
           <LayerFigure locale={locale} />
-          <p>
-            {tx('byTray')}: <samp>3+3+3+3 = 12</samp>
-          </p>
-          <p>
-            {tx('byLayer')}: <samp>4+4+4 = 12</samp>
-          </p>
-          <p>
-            <samp>A+A+A</samp>
-          </p>
-          <p>{tx('aQuestion')}</p>
-          <Disclosure label={tx('hint')}>
-            <p>{tx('aHint')}</p>
-          </Disclosure>
+          <ScenarioQuestion locale={locale} />
         </section>
       )}
       <section data-learning-panel="">

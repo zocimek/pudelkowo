@@ -26,7 +26,7 @@ try {
       'http://127.0.0.1:4177/?material=exercise/demo-program&layout=blocks#s05',
     )
     await expect(
-      s.getByText('2 tacki → program powinien wypisać 6'),
+      s.getByText('4 żetony na tacy → program powinien wypisać 12'),
     ).toBeVisible()
     await details.locator('summary').press('Enter')
     await expect(details.getByText('Program wczytuje')).toBeVisible()

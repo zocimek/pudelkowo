@@ -1,0 +1,49 @@
+# Design handoff · Accounts, Profiles & Application Shell
+
+For the implementer of #31, #32, #33 (preferences) and #36 (session exit). The behaviour contract is the [spec](../../specs/2026-12-07-accounts-profiles-application-shell.md). This file adds only the UI decisions an implementer would otherwise have to guess. It follows the [design index](../README.md) and the [2026-12-09 audit](../2026-12-09-ux-audit.md).
+
+## State of work
+
+| Item | State | Rule for this increment |
+| --- | --- | --- |
+| #65 family profiles, #67 profile preferences | Open: #65 is in review, #67 in the merge queue | Do not change UI inside these PRs. The header change below ships as a follow-up after #67 merges. |
+| Production shell | `LearnerShell` with `publicNavigation` on `main`. It still uses the Pracownia/Zadania/Postępy labels and has no Academy. | The shell switches to Orbita navigation (Akademia, Laboratorium, Biblioteka, Więcej) when Academy and Library routes exist. Until then, keep the existing links ([compatibility](../../../BACKWARD_COMPATIBILITY.md)). |
+
+## Screens and references
+
+| Journey | Storybook | Prototype (simulated) | Spec |
+| --- | --- | --- | --- |
+| Sign in, register, verify, recover | `screens-account--access` | s10, s16, s17 | #31 |
+| Choose or create a family profile, return to management | `screens-account--profiles` | s11, s18 | #32 |
+| Leave the device, incomplete offline exit | `screens-account--session` | s15 (presets "P15", "Offline exit") | #36 |
+| Shell, language, theme, More menu | `product-header--playground`, `screens-learning--home` | Every screen | Shell row of the spec |
+| Settings: profile language versus account security | No full-screen story | s15 | #33 |
+
+## Decision to implement after #67 · active profile in the header (audit finding 2)
+
+| State | Desktop | 320 px |
+| --- | --- | --- |
+| Guest | Button "Zaloguj się" / "Sign in" at the right of the header, before PL/EN | Short form next to the menu button |
+| Individual or family learner | Button with the alias and a caret. Its menu: "Zmień profil" / "Switch profile" (family only), "Ustawienia" / "Settings", "Zakończ na tym urządzeniu" / "Finish on this device" | The alias is truncated with an ellipsis after about 10 characters and stays visible outside the menu |
+| Manager in the picker | Alias button hidden, because the picker is the context | Same |
+
+- **Components:** use the shadcn/ui DropdownMenu composition already used by "Więcej" (`src/components/Header.tsx`). The trigger exposes the full alias as its accessible name. Escape returns focus to the trigger.
+- **Placement:** remove the alias from the "Więcej" menu so it is not duplicated.
+- **Exit:** "Zakończ na tym urządzeniu" opens the existing exit flow (s15). Its confirmation keeps Cancel as the initial focus.
+- **Tests:** after a profile switch the header shows the new alias before any private content renders (R07). Check PL and EN, both themes, 320 × 568 at 200% text, and keyboard order (alias before PL/EN).
+
+## Required states
+
+Use the states in the spec's Delta. The UI-specific additions:
+
+- **Exit confirmation:** say what happens to unsent work. The wording depends on Q06, so leave a TODO linked to Q06 rather than inventing a policy (audit finding 18).
+- **Transfer with nothing to move:** explain why the list is empty instead of showing only a disabled button (finding 11).
+- **Home secondary link:** "Konto dla dorosłego" ("Account for an adult") becomes the same "Zaloguj się" ("Sign in") entry as the header (finding 15).
+
+## Production versus simulation
+
+The prototype's sign-in, mailbox, family password and trust choice are simulations. "Dane do wypróbowania" ("Sample data") and the `@example.test` hint must not ship. Production uses the API clients in `src/api/*-access` from #65/#67.
+
+## Gaps and blockers
+
+Q05 blocks registration and recovery for minors. Q06 blocks export, deletion and the exit-warning wording. Settings has no full-screen story yet: compose it from LearnerShell, TextField, Select and Feedback, and capture it in the PR.

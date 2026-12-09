@@ -30,6 +30,7 @@ import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
 import { TaskInstructions } from '../../src/components/product/TaskInstructions'
 import type { ReactNode } from 'react'
+import { isBelowMd } from './narrowScreen'
 import type { Snapshot } from '../../src/components/product/step'
 import type { SaveState } from './fixtures'
 import { labText } from './copy'
@@ -134,6 +135,14 @@ export function Workspace({
   const [stale, setStale] = useState(false)
   const [edited, setEdited] = useState(false)
   const host = useRef<HTMLDivElement>(null)
+  const taskToggled = useRef(false)
+  useLayoutEffect(() => {
+    if (view === 'build' || taskToggled.current || !isBelowMd()) return
+    const details = host.current?.querySelector<HTMLDetailsElement>(
+      '[data-task-instructions] details',
+    )
+    if (details) details.open = false
+  }, [view])
   useLayoutEffect(() => {
     const workspace = host.current!
     const heading = workspace.querySelector('h1')!
@@ -195,6 +204,7 @@ export function Workspace({
     output: '',
   }
   const previous = step > 0 ? trace?.[step - 1] : undefined
+  const inputTotal = input.trim() ? input.trim().split(/\s+/).length : 0
   const executed = previous?.next
   const names = rows.map((r) => sentence(r, rows, locale))
   const effect =
@@ -205,6 +215,7 @@ export function Workspace({
             current: snapshot,
             executed: { line: executed, name: names[executed - 1]! },
             program: names,
+            input,
           },
           locale,
         )
@@ -462,7 +473,18 @@ export function Workspace({
               </Tabs.Trigger>
             ))}
           </Tabs.List>
-          <Tabs.Content value={view} data-labor-workspace="">
+          <Tabs.Content
+            value={view}
+            data-labor-workspace=""
+            onClickCapture={(event) => {
+              if (
+                (event.target as Element).closest(
+                  '[data-task-instructions] summary',
+                )
+              )
+                taskToggled.current = true
+            }}
+          >
             {task && (
               <TaskInstructions
                 locale={locale}
@@ -698,7 +720,11 @@ export function Workspace({
                   <div>
                     <h2>{t.input}</h2>
                     <p>
-                      {t.consumedCount}: <code>{snapshot.consumed}</code>
+                      {t.consumedCount}:{' '}
+                      <code>
+                        {snapshot.consumed}
+                        {inputTotal > 0 && ' ' + t.ofTotal + ' ' + inputTotal}
+                      </code>
                     </p>
                     {inputControls()}
                   </div>

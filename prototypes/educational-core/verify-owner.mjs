@@ -45,39 +45,46 @@ try {
   }
   await page.goto('http://127.0.0.1:4177/')
   await expect(box('A')).toHaveText('2')
-  await shot('owner-home-before', screen.locator('.home-demo'))
+  await shot('owner-home-before', screen)
   await click('Wykonaj krok')
   await expect(box('A')).toHaveText('3')
-  await shot('owner-home-step', screen.locator('.home-demo'))
-  await screen.getByRole('link', { name: 'Przejdź do pracowni' }).click()
+  await shot('owner-home-step', screen)
+  await expect(
+    screen.getByRole('link', { name: 'Zacznij pierwszą lekcję' }),
+  ).toHaveAttribute('href', /material=academy#s07/)
+  await screen.getByRole('link', { name: 'Otwórz laboratorium' }).click()
   await expect(screen).toHaveAttribute('id', 's05')
   await click('Krok')
   await screen.getByRole('link', { name: 'Początek', exact: true }).click()
-  await shot('owner-home-return', screen.locator('.resume-card'))
+  await shot('owner-home-return', screen)
   await screen
-    .getByRole('link', { name: /Wróć do zadania.*Program do liczenia/ })
+    .getByRole('link', { name: /Kontynuuj zadanie/ })
     .click()
   await expect(screen).toHaveAttribute('id', 's05')
   await page.goto('http://127.0.0.1:4177/?material=academy#s07')
-  const trays = screen.locator('.piece-tray span'),
-    pieces = screen.locator('.piece-box')
-  expect(
-    (await trays.allTextContents()).map((s) => s.trim().split(' ').length),
-  ).toEqual([3, 3, 3, 3])
-  await click('Weź po jednym z każdej tacki')
-  expect(
-    (await trays.allTextContents()).map((s) => s.trim().split(' ').length),
-  ).toEqual([2, 2, 2, 2])
-  await expect(pieces).toContainText('B · 4')
-  await shot('owner-four-pieces', screen.locator('.collect-board'))
-  await screen.getByRole('textbox', { name: 'Twoja odpowiedź' }).fill('8')
-  await click('Wykonaj drugi ruch i sprawdź')
-  await expect(pieces).toContainText('B · 8')
+  const boxB = screen.locator('[data-current-count]')
+  const figure = screen.locator('[data-counting-trays] figcaption')
+  await expect(figure).toContainText('3 tace po 4 żetony')
+  await expect(boxB).toContainText('B = 0')
+  await click('Opróżnij pierwszą tacę do pudełka B')
+  await expect(boxB).toContainText('B = 4')
+  await shot('owner-four-tokens', screen.locator('.collect-board'))
+  const answer = screen.getByRole('textbox', { name: 'Twoja odpowiedź' })
+  await answer.fill('7')
+  await click('Sprawdź')
+  await expect(boxB).toContainText('B = 4')
+  await expect(answer).toHaveValue('7')
+  await expect(
+    screen.getByText('Na razie zebrano 4 żetony. Dolicz jeszcze jedną tacę.'),
+  ).toBeVisible()
+  await answer.fill('8')
+  await answer.press('Enter')
+  await expect(boxB).toContainText('B = 8')
   await expect(screen.getByRole('textbox')).toHaveCount(0)
   await expect(btn('Dalej')).toBeVisible()
-  await shot('owner-eight-pieces', screen.locator('.collect-board'))
+  await shot('owner-eight-tokens', screen.locator('.collect-board'))
   await preset('P08 · Lesson')
-  await expect(pieces).toContainText('B · 0')
+  await expect(boxB).toContainText('B = 0')
   await page.goto('http://127.0.0.1:4177/?material=exercise/demo-program#s05')
   for (const layout of ['sentence', 'blocks', 'listing']) {
     await preset('F1')

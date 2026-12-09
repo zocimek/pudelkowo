@@ -42,9 +42,10 @@ for (const example of [
   {
     story: 'screens-learning--lesson',
     region: '[data-prediction]',
-    step: '12',
+    answers: ['12', '8'],
+    step: 'Check',
     localized: 'Na razie zebrano 4 żetony.',
-    next: '8',
+    next: 'Sprawdź',
     after: 'Tak! 4 + 4 = 8.',
   },
   {
@@ -77,9 +78,9 @@ for (const example of [
     story: 'screens-learning--home',
     region: '[data-first-step]',
     step: 'Take one step',
-    localized: 'Instrukcja dodała 1.',
+    localized: 'Instrukcja dodała 1 do pudełka A.',
     next: 'Zacznij od nowa',
-    after: 'A = 2',
+    after: 'Pudełko A',
   },
 ]) {
   test(

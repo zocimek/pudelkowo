@@ -53,3 +53,17 @@ Verification obtained on the fix:
 - The static E2E suite passed 93/93.
 - Pending: blocked by sandbox. The live profile-preferences (expected 12/12) and shared-device-exit suites did not run because `test-env-up.sh` failed with `EPERM: operation not permitted, open '.ai/qa/test-env-tls/cert.pem'`.
 - Pending: the required independent Codex (GPT sol) review of the final head.
+
+## PR #67 independent Codex review of 4b460a8
+
+2026-12-09. The independent Codex (GPT sol) review of `4b460a8ea1b1a990aa14a9712407dfbb10ea99d622106c02212bf01ffbfad8ce` returned REQUEST CHANGES with one minor focus finding. The review verified that all three prior findings were fixed.
+
+The finding: after a preference denial, activating Try again focuses the feedback region. When the retry succeeds, the shell swaps the denial feedback for `ProfileLanguage`, which unmounts the focused region and drops keyboard focus to `<body>`.
+
+UX decision: when recovery follows the learner's own Try again activation from the denial state, focus moves once to the restored "Profile language" summary. Passive recovery (revalidation on focus, online or pageshow) never moves focus. A second denial keeps focus on the feedback region. Focus that has moved elsewhere is not taken. It is restored only from `<body>`.
+
+Fix: `App.tsx` sets a one-shot `restoreLanguageFocus` ref from the denial retry handler. A layout effect consumes it. On availability it focuses the summary if focus is on `<body>`. When the retry settles unavailable it clears the intent. Both modes share this path, so the tests use the individual mode.
+
+Tests in `src/App.test.tsx`: the retry-focus test failed on the previous code (focus on `<body>`) and passes now. The passive recovery, repeated denial, stale intent and moved-focus tests guard the boundaries and passed on the previous code. The static E2E retry journey now also asserts that the summary is focused.
+
+Verification: `npm run check` passed with 534 unit tests at 100% per-file coverage and 11 integration tests. `npm run build` passed. The static Playwright suite did not run for this change because the subagent shell could not execute it in the worktree under the sandbox. Re-review by Codex is pending.

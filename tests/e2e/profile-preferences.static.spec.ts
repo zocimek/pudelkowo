@@ -457,6 +457,7 @@ test('shows a persistent denial, leaves guest language usable and retries passiv
   api.allowPreferences()
   await page.getByRole('button', { name: 'Spróbuj ponownie' }).click()
   await expect(page.getByText('Wczytano język profilu.')).toBeVisible()
+  await expect(page.locator('[data-language-settings] summary')).toBeFocused()
   expect(api.activities).toEqual([
     ['GET', undefined],
     ['GET', undefined],

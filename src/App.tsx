@@ -155,12 +155,31 @@ export default function App() {
     setGuestLocale(next)
     setSessionOnly(!saveLocale(next))
   }
+  // One-shot: set only when the learner retries a denial, cleared once the
+  // retry resolves, so passive recovery never moves focus.
+  const restoreLanguageFocus = useRef(false)
+  useLayoutEffect(() => {
+    if (!restoreLanguageFocus.current) return
+    if (profileLanguageAvailable) {
+      restoreLanguageFocus.current = false
+      const active = document.activeElement
+      if (!active || active === document.body)
+        document
+          .querySelector<HTMLElement>('[data-language-settings] summary')!
+          .focus()
+    } else if (feedback?.status !== 'pending') {
+      restoreLanguageFocus.current = false
+    }
+  }, [profileLanguageAvailable, feedback])
   const preferenceFeedback = profilePreferences && (
     <ProfileLanguageFeedback
       locale={locale}
       feedback={feedback}
       accessDenied={profilePreferences.accessDenied}
-      retry={preferences.retry}
+      retry={() => {
+        restoreLanguageFocus.current = profilePreferences.accessDenied === true
+        preferences.retry()
+      }}
     />
   )
   return (

@@ -281,11 +281,11 @@ type ManagementProof struct {
 	// Proof Opaque value. Keep out of logs and persistent browser storage.
 	Proof Secret `json:"proof"`
 
-	// Scope Individual access only issues account-security proofs. Profile-picker is reserved for family access.
+	// Scope These operations issue account-security proofs. The reserved profile-picker scope is issued by family v1 and cannot authorize account-security actions.
 	Scope ManagementProofScope `json:"scope"`
 }
 
-// ManagementProofScope Individual access only issues account-security proofs. Profile-picker is reserved for family access.
+// ManagementProofScope These operations issue account-security proofs. The reserved profile-picker scope is issued by family v1 and cannot authorize account-security actions.
 type ManagementProofScope string
 
 // NewPassword New credential for synthetic QA only, measured in Unicode code points.
@@ -304,7 +304,7 @@ type OwnSession struct {
 	// CsrfToken Opaque value. Keep out of logs and persistent browser storage.
 	CsrfToken Secret `json:"csrfToken"`
 
-	// ProfileId Always present for individual accounts. Omitted when no active profile is selected.
+	// ProfileId Present on individual v1 session responses. Family discovery uses its separate family v1 response.
 	ProfileId         *Identifier `json:"profileId,omitempty"`
 	SessionInstanceId Identifier  `json:"sessionInstanceId"`
 	TrustedDevice     bool        `json:"trustedDevice"`
@@ -514,19 +514,19 @@ type RevokeOtherSessionsJSONRequestBody = CurrentPassword
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// RequestEnrollment Request an individual enrollment challenge in QA
+	// RequestEnrollment Request an enrollment challenge in QA
 	// (POST /api/v1/access/enrollment)
 	RequestEnrollment(ctx *echo.Context, params RequestEnrollmentParams) error
 	// ActivateIndividual Activate an individual account in QA
 	// (POST /api/v1/access/enrollment/activate)
 	ActivateIndividual(ctx *echo.Context, params ActivateIndividualParams) error
-	// ResendEnrollment Request another individual enrollment challenge in QA
+	// ResendEnrollment Request another enrollment challenge in QA
 	// (POST /api/v1/access/enrollment/resend)
 	ResendEnrollment(ctx *echo.Context, params ResendEnrollmentParams) error
 	// LoginIndividual Sign in with an individual password
 	// (POST /api/v1/access/login)
 	LoginIndividual(ctx *echo.Context, params LoginIndividualParams) error
-	// RequestPasswordReset Request an individual password reset challenge
+	// RequestPasswordReset Request an own-account password reset challenge in QA
 	// (POST /api/v1/access/password-reset)
 	RequestPasswordReset(ctx *echo.Context, params RequestPasswordResetParams) error
 	// CompletePasswordReset Replace the password using an emailed reset proof
@@ -2434,19 +2434,19 @@ func (response RevokeOtherSessionsdefaultApplicationProblemPlusJSONResponse) Vis
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
-	// RequestEnrollment Request an individual enrollment challenge in QA
+	// RequestEnrollment Request an enrollment challenge in QA
 	// (POST /api/v1/access/enrollment)
 	RequestEnrollment(ctx context.Context, request RequestEnrollmentRequestObject) (RequestEnrollmentResponseObject, error)
 	// ActivateIndividual Activate an individual account in QA
 	// (POST /api/v1/access/enrollment/activate)
 	ActivateIndividual(ctx context.Context, request ActivateIndividualRequestObject) (ActivateIndividualResponseObject, error)
-	// ResendEnrollment Request another individual enrollment challenge in QA
+	// ResendEnrollment Request another enrollment challenge in QA
 	// (POST /api/v1/access/enrollment/resend)
 	ResendEnrollment(ctx context.Context, request ResendEnrollmentRequestObject) (ResendEnrollmentResponseObject, error)
 	// LoginIndividual Sign in with an individual password
 	// (POST /api/v1/access/login)
 	LoginIndividual(ctx context.Context, request LoginIndividualRequestObject) (LoginIndividualResponseObject, error)
-	// RequestPasswordReset Request an individual password reset challenge
+	// RequestPasswordReset Request an own-account password reset challenge in QA
 	// (POST /api/v1/access/password-reset)
 	RequestPasswordReset(ctx context.Context, request RequestPasswordResetRequestObject) (RequestPasswordResetResponseObject, error)
 	// CompletePasswordReset Replace the password using an emailed reset proof

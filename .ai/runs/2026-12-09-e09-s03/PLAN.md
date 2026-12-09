@@ -7,7 +7,7 @@ Source: [Accepted Accounts, Profiles & Application Shell](../../specs/2026-12-07
 
 | Step | Acceptance | Status |
 | --- | --- | --- |
-| FAM-1 | Publish additive family contract and compatible migration on top of the stable session contract, including empty picker, aliases, grants and context transitions. | implemented, review pending |
+| FAM-1 | Publish additive family contract and compatible migration on top of the stable session contract, including empty picker, aliases, grants and context transitions. | review corrections implemented, re-review pending |
 | FAM-2 | Implement family activation, creation, selection, re-confirmation and isolation. Verify idempotent retries, cross-account denial and two tabs in real PostgreSQL. | pending |
 | FAM-3 | Integrate accessible PL/EN family UI, checkout-owned synthetic QA and end-to-end evidence. | pending |
 

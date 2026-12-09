@@ -218,8 +218,8 @@ type CurrentPassword struct {
 	CurrentPassword Password `json:"currentPassword"`
 }
 
-// EmailAddress Synthetic QA sign-in address, shared by enrollment, resend, login and
-// password reset. Trim outer ASCII spaces (U+0020). Require one
+// EmailAddress Synthetic QA sign-in address. The existing access enrollment, resend
+// and own-account password reset operations use the same address. Trim outer ASCII spaces (U+0020). Require one
 // syntactically valid bare ASCII mailbox address with a .test domain,
 // a local part of at most 64 bytes and a total of at most 254 bytes after
 // trimming. Lowercase the whole address for lookup and rate limiting.
@@ -229,8 +229,8 @@ type EmailAddress = string
 
 // FamilyLoginRequest defines model for FamilyLoginRequest.
 type FamilyLoginRequest struct {
-	// Email Synthetic QA sign-in address, shared by enrollment, resend, login and
-	// password reset. Trim outer ASCII spaces (U+0020). Require one
+	// Email Synthetic QA sign-in address. The existing access enrollment, resend
+	// and own-account password reset operations use the same address. Trim outer ASCII spaces (U+0020). Require one
 	// syntactically valid bare ASCII mailbox address with a .test domain,
 	// a local part of at most 64 bytes and a total of at most 254 bytes after
 	// trimming. Lowercase the whole address for lookup and rate limiting.

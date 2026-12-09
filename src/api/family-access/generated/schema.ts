@@ -63,6 +63,12 @@ export interface paths {
          * @description Passive discovery. An unselected session omits activeProfile and returns
          *     no alias, list or proof, even if a different tab has a fresh proof.
          *     A selected session returns only the active authorized profile and alias.
+         *     Missing, expired, revoked or ineligible sessions, including individual
+         *     cookies, return 401 session_required without private metadata.
+         *     For an unknown cookie kind, probe this endpoint first and fall back to
+         *     GET /api/v1/access/session only on explicit 401 session_required.
+         *     Never fall back on any other denial, malformed response or transport
+         *     failure. The individual discovery endpoint refuses family cookies.
          */
         get: operations["discoverFamilySession"];
         put?: never;
@@ -158,8 +164,8 @@ export interface components {
         /** @description Positive signed 64-bit version, encoded in canonical decimal form to preserve precision. */
         ContextVersion: string;
         /**
-         * @description Synthetic QA sign-in address, shared by enrollment, resend, login and
-         *     password reset. Trim outer ASCII spaces (U+0020). Require one
+         * @description Synthetic QA sign-in address. The existing access enrollment, resend
+         *     and own-account password reset operations use the same address. Trim outer ASCII spaces (U+0020). Require one
          *     syntactically valid bare ASCII mailbox address with a .test domain,
          *     a local part of at most 64 bytes and a total of at most 254 bytes after
          *     trimming. Lowercase the whole address for lookup and rate limiting.
@@ -519,7 +525,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Owned aliases in ascending profile ID order. */
+            /** @description Owned aliases ordered by canonical alias in UTF-8 byte order, then by ascending profile ID for ties. */
             200: {
                 headers: {
                     "Cache-Control": components["headers"]["PrivateNoStore"];

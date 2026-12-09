@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -17,10 +18,15 @@ import (
 	"github.com/zocimek/pudelkowo/backend/db"
 	"github.com/zocimek/pudelkowo/backend/internal/dbmeta"
 	"github.com/zocimek/pudelkowo/backend/internal/identity"
+	access "github.com/zocimek/pudelkowo/backend/internal/individualaccess/generated"
 	"github.com/zocimek/pudelkowo/backend/internal/migration"
+	"github.com/zocimek/pudelkowo/backend/internal/passwordcredential"
 )
 
-const familyAccess = 20261209000100
+const (
+	familyAccess          = 20261209000100
+	familyAccountSecurity = 20261209000200
+)
 
 func TestFamilyAccessUpgrade(t *testing.T) {
 	f := newAccessSessionFixture(t)
@@ -45,10 +51,11 @@ func TestFamilyAccessUpgrade(t *testing.T) {
 	files, err := fs.Sub(db.Files, "migrations")
 	requireOK(t, "read production migrations", err)
 	requireOK(t, "upgrade populated generation 1", migration.Up(f.ctx, *migrator, files, migration.Revision(familyAccess)))
-	requireOK(t, "repeat migration", migration.Up(f.ctx, *migrator, files, migration.Revision(familyAccess)))
+	requireOK(t, "apply family account-security expansion", migration.Up(f.ctx, *migrator, files, migration.Revision(familyAccountSecurity)))
+	requireOK(t, "repeat migration", migration.Up(f.ctx, *migrator, files, migration.Revision(familyAccountSecurity)))
 	generation, revision, err := dbmeta.ReadCompatibility(f.ctx, f.pool)
 	requireOK(t, "read through original compatibility query", err)
-	if generation != 1 || revision == nil || *revision != familyAccess {
+	if generation != 1 || revision == nil || *revision != familyAccountSecurity {
 		t.Fatalf("unexpected generation %d or revision %v", generation, revision)
 	}
 
@@ -86,6 +93,54 @@ WHERE a.normalized_email = $1 AND a.verified_at IS NOT NULL`, pending).Scan(&old
 	accessSessionStatus(t, f.request("/session", "", client, login, nil), 401, "session_required")
 
 	checkFamilyConstraints(t, f, account, profile)
+	t.Run("original account security and reset", func(t *testing.T) {
+		const otherEmail = "other@upgrade.test"
+		f.account(t, otherEmail)
+		foreign := f.login(t, client, otherEmail, false, false, nil)
+		other := f.login(t, client, email, true, true, nil)
+
+		password := accessSessionBody(t, map[string]string{"currentPassword": sessionQAPassword})
+		confirmed := f.request("/session/management-proof", password, client, fresh, nil)
+		accessSessionStatus(t, confirmed, 200, "")
+		var security access.ManagementProof
+		requireOK(t, "decode original confirmation proof", json.Unmarshal(confirmed.Body.Bytes(), &security))
+		if security.Scope != access.AccountSecurity || security.Proof == "" || !security.ExpiresAt.Equal(f.clock().Add(5*time.Minute)) {
+			t.Fatalf("unexpected original account confirmation result: %+v", security)
+		}
+		fresh.ManagementProof = &security
+		revoked := f.request("/session/revoke-others", password, client, fresh, nil)
+		accessSessionStatus(t, revoked, 204, "")
+		if revoked.Header().Get("Set-Cookie") != "" {
+			t.Fatal("original revoke-others replaced the current cookie")
+		}
+		accessSessionStatus(t, f.request("/session", "", client, fresh, nil), 200, "")
+		accessSessionStatus(t, f.request("/session", "", client, other, nil), 401, "session_required")
+		if times := f.times(t, other); times.revoked == nil || times.proofExpires != nil {
+			t.Fatal("original revoke-others did not clear the other device proof")
+		}
+		accessSessionStatus(t, f.request("/session", "", client, foreign, nil), 200, "")
+
+		const newPassword = "Post-upgrade reset passphrase"
+		requireIdentityReply(t, identityPOST(app, "password-reset", client+":1234", map[string]string{"email": email}), 202, "")
+		resetProof := mailbox.proof(t, email, 0, "reset")
+		currentPeer := f.login(t, client, email, false, true, nil)
+		payload := map[string]string{"challengeProof": resetProof, "newPassword": newPassword}
+		requireIdentityReply(t, identityPOST(app, "password-reset/complete", client+":1234", payload), 204, "")
+		requireIdentityReply(t, identityPOST(app, "password-reset/complete", client+":1234", payload), 400, "invalid_challenge")
+		for _, session := range []*accessSessionLogin{fresh, currentPeer} {
+			accessSessionStatus(t, f.request("/session", "", client, session, nil), 401, "session_required")
+			if times := f.times(t, session); times.revoked == nil || times.proofExpires != nil {
+				t.Fatal("original reset did not revoke the session and clear its proof")
+			}
+		}
+		var digest string
+		requireOK(t, "read the reset individual credential", f.pool.QueryRow(f.ctx,
+			"SELECT password_digest FROM pudelkowo.password_credentials WHERE account_id = $1", account).Scan(&digest))
+		if !passwordcredential.Matches(digest, newPassword) || passwordcredential.Matches(digest, sessionQAPassword) {
+			t.Fatal("original reset did not replace the password")
+		}
+		accessSessionStatus(t, f.request("/session", "", client, foreign, nil), 200, "")
+	})
 }
 
 func checkFamilyConstraints(t *testing.T, f *accessSessionFixture, individual, individualProfile uuid.UUID) {
@@ -163,7 +218,8 @@ UPDATE pudelkowo.sessions SET management_proof_digest = decode($2, 'hex'),
     management_expires_at = now() + interval '5 minutes'
 WHERE id = $1`
 	proofDigest := hex.EncodeToString(make([]byte, 32))
-	reject("23514", issueProof, session, proofDigest, "account-security")
+	exec(issueProof, session, proofDigest, "account-security")
+	reject("23514", "UPDATE pudelkowo.sessions SET profile_id = $2 WHERE id = $1", session, profileA)
 	exec(issueProof, session, proofDigest, "profile-picker")
 	reject("23514", "UPDATE pudelkowo.sessions SET context_version = 2 WHERE id = $1", session)
 	reject("23514", "UPDATE pudelkowo.sessions SET profile_id = $2 WHERE id = $1", session, profileA)
@@ -183,6 +239,7 @@ FROM pudelkowo.sessions WHERE id = $1`, session).Scan(&selected, &version, &reta
 	}
 	exec(selectProfile, session, profileA)
 	reject("23514", issueProof, session, proofDigest, "profile-picker")
+	reject("23514", issueProof, session, proofDigest, "account-security")
 	requireOK(t, "inspect selected context", f.pool.QueryRow(f.ctx, `
 SELECT profile_id = $2, context_version, management_proof_digest IS NOT NULL
 FROM pudelkowo.sessions WHERE id = $1`, session, profileA).Scan(&selected, &version, &retainedProof))
@@ -198,5 +255,17 @@ FROM pudelkowo.sessions WHERE id = $1`, session, profileA).Scan(&selected, &vers
 	requireOK(t, "decode old client's family denial", json.Unmarshal(familyCookie.Body.Bytes(), &problem))
 	if len(problem) != 1 {
 		t.Fatal("original discovery revealed family metadata")
+	}
+	exec(`
+UPDATE pudelkowo.sessions SET profile_id = NULL, context_version = context_version + 1,
+    management_proof_digest = decode($2, 'hex'), management_scope = 'account-security',
+    management_context_version = context_version + 1, management_expires_at = now() + interval '5 minutes'
+WHERE id = $1`, session, proofDigest)
+	var scope string
+	requireOK(t, "verify family account-security transition", f.pool.QueryRow(f.ctx, `
+SELECT profile_id IS NOT NULL, context_version, management_scope
+FROM pudelkowo.sessions WHERE id = $1`, session).Scan(&selected, &version, &scope))
+	if selected || version != 3 || scope != "account-security" {
+		t.Fatal("family account-security confirmation did not leave the learner and rebind proof")
 	}
 }

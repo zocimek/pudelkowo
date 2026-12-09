@@ -7,7 +7,7 @@ Source: [Accepted Accounts, Profiles & Application Shell](../../specs/2026-12-07
 
 | Step | Acceptance | Status |
 | --- | --- | --- |
-| FAM-1 | Publish additive family contract and compatible migration on top of the stable session contract, including empty picker, aliases, grants and context transitions. | unified sign-in correction 7dbd2a0 verified, Opus re-review in progress |
+| FAM-1 | Publish additive family contract and compatible migration on top of the stable session contract, including empty picker, aliases, grants and context transitions. | Opus approved 7dbd2a0, minor findings addressed |
 | FAM-2 | Implement family activation, creation, selection, re-confirmation and isolation. Verify idempotent retries, cross-account denial and two tabs in real PostgreSQL. | implementation in progress |
 | FAM-3 | Integrate accessible PL/EN family UI, checkout-owned synthetic QA and end-to-end evidence. | UI f3d3eb1 integrated, 48 static browser cases passed, live QA awaits FAM-2 |
 

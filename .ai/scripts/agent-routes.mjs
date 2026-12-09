@@ -3,21 +3,36 @@ import { posix } from 'node:path'
 export const BUDGETS = { root: 150, unit: 120 }
 
 const IMPORT = '@AGENTS.md'
-const FENCE = /^\s*(```|~~~)/
-const HEADING = /^#{1,6}\s+(.+?)\s*#*\s*$/
+const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/
+const ATX = /^ {0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$/
+const SETEXT = /^ {0,3}(=+|-+)\s*$/
+const INLINE_CODE = /(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g
 // Destination is either <wrapped> or bare, optionally followed by a title.
 const LINK =
   /\[[^\]]*\]\(\s*(?:<([^>]*)>|([^)\s]+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g
+const DEFINITION = /^ {0,3}\[[^\]]+\]:\s*(?:<([^>]*)>|(\S+))/
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 
+function closesFence(fence, match) {
+  return (
+    match !== null &&
+    match[1][0] === fence[0] &&
+    match[1].length >= fence.length &&
+    match[2].trim() === ''
+  )
+}
+
+// Blanks fenced code so it yields neither headings nor routes.
 function proseLines(markdown) {
-  let fenced = false
+  let fence = null
   return markdown.split('\n').map((line) => {
-    if (FENCE.test(line)) {
-      fenced = !fenced
+    const match = FENCE.exec(line)
+    if (fence) {
+      if (closesFence(fence, match)) fence = null
       return ''
     }
-    return fenced ? '' : line
+    if (match) fence = match[1]
+    return match ? '' : line
   })
 }
 
@@ -28,13 +43,22 @@ function slugify(heading) {
     .replace(/\s/g, '-')
 }
 
+function headingTexts(markdown) {
+  const lines = proseLines(markdown)
+  return lines.flatMap((line, index) => {
+    const atx = ATX.exec(line)
+    if (atx) return [atx[1]]
+    const next = lines[index + 1] ?? ''
+    const paragraph = line.trim() !== '' && !SETEXT.test(line)
+    return paragraph && SETEXT.test(next) ? [line.trim()] : []
+  })
+}
+
 export function headingSlugs(markdown) {
   const seen = new Map()
   const slugs = new Set()
-  for (const line of proseLines(markdown)) {
-    const match = HEADING.exec(line)
-    if (!match) continue
-    const base = slugify(match[1])
+  for (const heading of headingTexts(markdown)) {
+    const base = slugify(heading)
     const count = seen.get(base) ?? 0
     seen.set(base, count + 1)
     slugs.add(count === 0 ? base : `${base}-${count}`)
@@ -43,23 +67,42 @@ export function headingSlugs(markdown) {
 }
 
 function routes(markdown) {
-  return proseLines(markdown).flatMap((line, index) =>
-    [...line.matchAll(LINK)]
+  return proseLines(markdown).flatMap((line, index) => {
+    const prose = line.replace(INLINE_CODE, '')
+    const definition = DEFINITION.exec(prose)
+    return [...(definition ? [definition] : []), ...prose.matchAll(LINK)]
       .map((match) => match[1] ?? match[2])
       .filter((target) => !SCHEME.test(target))
-      .map((target) => ({ target, line: index + 1 })),
-  )
+      .map((target) => ({ target, line: index + 1 }))
+  })
+}
+
+function decodeTarget(target) {
+  const hash = target.indexOf('#')
+  const raw = hash < 0 ? target : target.slice(0, hash)
+  const anchor = hash < 0 ? '' : target.slice(hash + 1)
+  try {
+    return {
+      raw,
+      path: decodeURIComponent(raw),
+      anchor: decodeURIComponent(anchor),
+    }
+  } catch {
+    return null
+  }
 }
 
 function checkRoute({ file, dir, target, line, exists, read }) {
-  const [path, anchor] = target.split('#')
-  const resolved = path ? posix.normalize(posix.join(dir, path)) : file
   const where = `${file}:${line}:`
+  const decoded = decodeTarget(target)
+  if (!decoded) return [`${where} route ${target} is not a valid URL path`]
+  const { raw, path, anchor } = decoded
+  const resolved = path ? posix.normalize(posix.join(dir, path)) : file
   if (resolved.startsWith('..')) {
     return [`${where} route ${target} leaves the repository`]
   }
   const key = resolved.replace(/\/$/, '')
-  if (!exists(key)) return [`${where} route ${path} does not exist`]
+  if (!exists(key)) return [`${where} route ${raw} does not exist`]
   if (anchor && key.endsWith('.md') && !headingSlugs(read(key)).has(anchor)) {
     return [`${where} anchor #${anchor} not found in ${key}`]
   }

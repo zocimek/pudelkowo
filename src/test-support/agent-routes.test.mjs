@@ -214,3 +214,76 @@ describe('runCheck', () => {
     })
   })
 })
+
+describe('Markdown fidelity', () => {
+  const check = (text, extra = {}) =>
+    checkInstructionFile({
+      file: 'AGENTS.md',
+      ...repo({ 'AGENTS.md': text, 'CLAUDE.md': IMPORT, ...extra }),
+    })
+
+  it('collects underlined headings but not thematic breaks or tables', () => {
+    const markdown = [
+      'Start here',
+      '----------',
+      '',
+      'Second',
+      '======',
+      '',
+      '| a | b |',
+      '| --- | --- |',
+      '',
+      '---',
+    ].join('\n')
+
+    expect([...headingSlugs(markdown)]).toEqual(['start-here', 'second'])
+  })
+
+  it('closes a fence only with the same character and at least its length', () => {
+    const text = [
+      '````md',
+      '~~~',
+      '```',
+      '```sh',
+      '````',
+      '[broken](missing.md)',
+    ].join('\n')
+
+    expect(check(text)).toEqual([
+      'AGENTS.md:6: route missing.md does not exist',
+    ])
+  })
+
+  it('ignores link syntax inside inline code spans', () => {
+    expect(
+      check('Write `[label](path.md)` or ``[x](`y`.md)`` here.\n'),
+    ).toEqual([])
+  })
+
+  it('checks reference definitions as routes', () => {
+    const text = [
+      '[Guide][guide] and [Docs][docs]',
+      '',
+      '[guide]: missing.md',
+      '  [docs]: <docs/guide.md> "Title"',
+      '[web]: https://example.com',
+    ].join('\n')
+
+    expect(check(text, { 'docs/guide.md': '# Guide\n' })).toEqual([
+      'AGENTS.md:3: route missing.md does not exist',
+    ])
+  })
+
+  it('decodes percent-encoded paths and anchors and rejects malformed ones', () => {
+    const text = [
+      '[a](guide%20file.md#pude%C5%82kowo)',
+      '[b](bad%zz.md)',
+      '[c](guide%20file.md#bad%zz)',
+    ].join('\n')
+
+    expect(check(text, { 'guide file.md': '# Pudełkowo\n' })).toEqual([
+      'AGENTS.md:2: route bad%zz.md is not a valid URL path',
+      'AGENTS.md:3: route guide%20file.md#bad%zz is not a valid URL path',
+    ])
+  })
+})

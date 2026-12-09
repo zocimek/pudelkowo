@@ -16,3 +16,9 @@ Remaining: none
 Codex (gpt-6.2-sol) found three silent misses in `check:agents`: titled links `[x](path "title")` were skipped, git-quoted non-ASCII paths dropped unit files, and discovery and exit handling sat outside the coverage gate. Fixed the link parser, switched to `git ls-files -z`, and moved discovery and exit decisions into the covered module; an empty file set now fails.
 Verified: Codex's reproductions now fail the check; npm run check (100% coverage) and npm run build pass.
 Remaining: none
+
+## 2026-12-09 · Second independent review
+
+Codex (gpt-6.2-sol) on 049c350 confirmed the earlier fixes and found five more: live routes were not in `npm run check`, reference-style links were unchecked while inline-code examples failed, a `~~~` line closed a backtick fence, underlined headings had no anchors, and `%20` paths failed. Added `check:agents` to `npm run check`, checked reference definitions, stripped inline code spans, matched closing fences by character and length, collected setext headings, and decoded paths and anchors (malformed escapes are reported).
+Verified: CLI probes for the broken cases fail; npm run check (now including check:agents, 100% coverage) and npm run build pass.
+Remaining: none

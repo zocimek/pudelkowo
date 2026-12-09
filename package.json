@@ -16,7 +16,7 @@
     "lint": "oxlint --deny-warnings src tests *.config.ts .storybook stories tools/token-guard tools/browser-preflight.mjs tools/openapi/*.mjs tools/db-checks/*.mjs .ai/scripts/*.mjs",
     "format:check": "prettier --check src tests \"*.config.ts\" \"*.json\" \".oxlintrc.json\" \".prettierrc.json\" index.html .github/workflows .storybook stories tools/token-guard tools/browser-preflight.mjs tools/openapi/*.mjs tools/db-checks/*.mjs \".ai/scripts/*.mjs\"",
     "format": "prettier --write src tests \"*.config.ts\" \"*.json\" \".oxlintrc.json\" \".prettierrc.json\" index.html .github/workflows .storybook stories tools/token-guard tools/browser-preflight.mjs tools/openapi/*.mjs tools/db-checks/*.mjs \".ai/scripts/*.mjs\"",
-    "check": "npm run format:check && npm run lint && npm run check:tokens && npm run typecheck && npm run test:coverage && npm run test:integration",
+    "check": "npm run check:agents && npm run format:check && npm run lint && npm run check:tokens && npm run typecheck && npm run test:coverage && npm run test:integration",
     "check:go": "bash tools/go-checks/check.sh",
     "check:db": "node tools/db-checks/check.mjs",
     "check:agents": "node .ai/scripts/agent-routes-check.mjs",

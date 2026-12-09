@@ -66,6 +66,8 @@ case "${1:-check}" in
     fi
     go vet "$unit_scope"
     go run "$lint_tool" run --no-config "$unit_scope"
+    go vet -tags=dev_migration_down ./cmd/dev-migrate-down
+    go run "$lint_tool" run --no-config --build-tags=dev_migration_down ./cmd/dev-migrate-down
     go vet -tags=integration ./integration
     go run "$lint_tool" run --no-config --build-tags=integration ./integration
     unit_coverage
@@ -74,7 +76,7 @@ case "${1:-check}" in
       exit 1
     fi
     go test -race -count=1 "$unit_scope"
-    if ! go run "$vuln_tool" -db https://vuln.go.dev "$unit_scope"; then
+    if ! go run "$vuln_tool" -db https://vuln.go.dev -tags dev_migration_down "$unit_scope"; then
       echo "Go vulnerability scan failed. Review the output above. If the database was unreachable, restore HTTPS access to https://vuln.go.dev and rerun npm run check:go." >&2
       exit 1
     fi

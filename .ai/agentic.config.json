@@ -11,7 +11,8 @@
       "npm run test:e2e",
       "npm run test:storybook",
       "npm run check:go",
-      "npm run check:api"
+      "npm run check:api",
+      "npm run check:db"
     ]
   },
   "labels": {

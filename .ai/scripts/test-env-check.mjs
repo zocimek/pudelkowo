@@ -2,7 +2,15 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
@@ -371,6 +379,50 @@ exec "$QA_TEST_DOCKER" "$@"
   const password = /^TEST_POSTGRES_PASSWORD=(.+)$/m.exec(
     await readFile(running.credentialsFile, 'utf8'),
   )[1]
+  const runtimeQuery = (sql) =>
+    exec(
+      'docker',
+      [
+        'exec',
+        '-e',
+        'PGPASSWORD',
+        postgres.container,
+        'psql',
+        '-XAt',
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-h',
+        '127.0.0.1',
+        '-U',
+        'pudelkowo_local_runtime',
+        '-d',
+        'pudelkowo',
+        '-c',
+        sql,
+      ],
+      { env: { ...process.env, PGPASSWORD: password } },
+    )
+  assert.equal(new URL(postgres.url).username, 'pudelkowo_local_runtime')
+  assert.equal(
+    (
+      await runtimeQuery(
+        'SELECT version_id FROM pudelkowo.goose_db_version ORDER BY id;',
+      )
+    ).stdout.trim(),
+    '0\n' + (await readFile('backend/db/local-target', 'utf8')).trim(),
+  )
+  assert.equal(
+    (
+      await runtimeQuery(
+        "SELECT EXISTS (SELECT FROM pg_catalog.pg_stat_activity WHERE usename='pudelkowo_local_runtime' AND pid <> pg_backend_pid());",
+      )
+    ).stdout.trim(),
+    't',
+  )
+  await assert.rejects(
+    runtimeQuery('SET ROLE pudelkowo_owner;'),
+    /permission denied/,
+  )
   assert.equal(postgres.passwordEnv, 'TEST_POSTGRES_PASSWORD')
   assert.equal(JSON.stringify(running).includes(password), false)
   assert.equal(running.credentials.length, 0)
@@ -535,6 +587,34 @@ exec "$QA_TEST_DOCKER" "$@"
   assert.equal(await readFile(dependencySentinel, 'utf8'), id)
   console.log(
     'API, web and PostgreSQL port collisions release partial resources and preserve the foreign listener and developer sentinel.',
+  )
+
+  // Simulate a verified operator rejecting its target after Compose is up.
+  // Restoring the cached executable leaves the real checkout build intact.
+  const migrate = '.ai/qa/migrate'
+  const originalMigrate = migrate + '.check-original'
+  await rename(migrate, originalMigrate)
+  try {
+    await writeFile(
+      migrate,
+      '#!/bin/sh\nprintf "%s\\n" "validate existing history for revision 20261208000000: injected failure" >&2\nexit 1\n',
+      { mode: 0o700 },
+    )
+    await assert.rejects(
+      up(environment),
+      /validate existing history for revision 20261208000000: injected failure/,
+    )
+    await assertStopped()
+    assert.deepEqual(await checkoutResources(postgres.container), before)
+    assert.equal(
+      (await query('SELECT value FROM qa_sentinel;')).stdout.trim(),
+      id,
+    )
+  } finally {
+    await rename(originalMigrate, migrate)
+  }
+  console.log(
+    'A migration refusal stops QA before readiness and releases its partial Docker resources.',
   )
 } finally {
   try {

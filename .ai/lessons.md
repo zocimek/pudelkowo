@@ -4,6 +4,14 @@ For prototype account forms, try typing an unfamiliar fictional address from a b
 
 For release compatibility specs, exercise the transition binary before and after the contraction it ships. Trace the pinned migrator's no-op, reconnect and history paths before claiming that one lock covers validation and execution.
 
+A migration filename can sort after the published tip and still contain an invalid date. When validating timestamp revisions, check the exact UTC round trip and exercise calendar overflow, clock overflow and a real leap day.
+
+Run reference-dependent Git tests from a depth-one checkout as CI does. Explicitly fetch the pinned fixture into the positive test checkout and leave a separate shallow checkout without it for the missing-fixture control.
+
+When a destructive Go CLI uses a build tag, keep its validation in the default coverage scope and check the tagged executable in CI. When a lifecycle test substitutes a cached binary, reuse the previous build inputs so the launcher reaches the substitute.
+
+For versioned Go migration tools, verify the downloaded module checksum against the committed pin before invoking `go run ...@version`. Run validation and generation from a clean commit and check the full porcelain status before recording deterministic output.
+
 For HTTP interoperability fixtures, test the validator-to-binder boundary with literal wire bytes and verify body-limit errors under both known and unknown lengths. Re-encoding a JavaScript value loses duplicate keys and numeric spelling before the server sees them.
 
 When a gate checks committed generated output but runs interoperability tests from the working tree, reject uncommitted inputs and verify that a compatible local schema edit still fails the overall gate.
@@ -42,3 +50,5 @@ When a prototype reuses a catalog layout with live material, inspect the populat
 For a sign-in prototype, enter from guest work and a protected link before evaluating the form. Verify the origin after cancellation, the identity used to route a successful sign-in, and what happens to device trust if the address changes. Move simulator failure controls to the facilitator toolbar.
 
 For a database outage rehearsal on a Docker-assigned host port, compare the published address before and after the interruption. Pausing and unpausing preserves the mapping and exercises the ping timeout. Stopping and starting may publish a different port and leave the API probing the old one.
+
+After changing a database rehearsal or its negative controls, rerun it on the committed revision. Give the reviewer the SHA and the matching run output so they can check every refusal and the successful recovery.

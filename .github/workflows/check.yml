@@ -93,8 +93,15 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache-dependency-path: |
+            backend/go.sum
+            tools/db-checks/go.sum
       - run: npm run check:go
+      - name: Fetch the pinned PostgreSQL baseline
+        run: node tools/db-checks/check.mjs --fetch-baseline
+      - run: npm run check:db
+      - name: Verify database validation rejects drift
+        run: node --test tools/db-checks/check.test.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && hashFiles('backend/coverage/unit.out') != '' }}
         with:
@@ -133,3 +140,5 @@ jobs:
       - run: npm run test:go:integration
       - name: Verify the checkout-owned QA lifecycle
         run: node .ai/scripts/test-env-check.mjs
+      - name: Rehearse persisted developer database recovery
+        run: node .ai/scripts/dev-env-check.mjs

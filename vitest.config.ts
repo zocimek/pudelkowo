@@ -3,8 +3,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     include: [
-      'src/**/*.test.{ts,tsx}',
-      'src/test-support/*.test.mjs',
+      'src/**/*.test.{mjs,ts,tsx}',
       'tests/integration/**/*.test.{ts,tsx}',
     ],
     restoreMocks: true,
@@ -12,10 +11,12 @@ export default defineConfig({
       provider: 'v8',
       include: [
         'src/**/*.{ts,tsx}',
-        '.ai/scripts/test-env-config.mjs',
         'tools/openapi/assert-wire.mjs',
+        '.ai/scripts/test-env-config.mjs',
+        '.ai/scripts/dev-env-config.mjs',
+        '.ai/scripts/local-postgres.mjs',
       ],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/main.tsx'],
+      exclude: ['src/**/*.test.{mjs,ts,tsx}', 'src/**/*.d.ts', 'src/main.tsx'],
       reporter: ['text', 'html', 'lcov'],
       thresholds: { perFile: true, 100: true },
     },

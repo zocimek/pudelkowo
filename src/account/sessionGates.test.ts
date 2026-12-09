@@ -12,6 +12,7 @@ import {
   id,
   installSessionHarness,
   learner,
+  newer,
   live,
   minute,
   noSession,
@@ -569,6 +570,43 @@ describe('an exit processed inside a notification of a running flow', () => {
     expect(requests().slice(before)).not.toContain(
       'GET /api/v1/family-access/profiles',
     )
+    stop()
+  })
+
+  it('opens the picker of a replacement login while the old binding expires', async () => {
+    routes({
+      'GET /api/v1/family-access/session': () =>
+        live(selected, start + 30 * minute),
+    })
+    const account = started(true)
+    await settle()
+    const stop = createPreferenceStore(account, preferences()).start()
+    await settle()
+    const reply = deferred<Response>()
+    routes({
+      'POST /api/v1/family-access/login': () => reply.promise,
+      'GET /api/v1/family-access/profiles': () =>
+        Response.json({ profiles: [learner] }),
+    })
+    const login = account.login('family@classroom.test', password, false)
+    // The old deadline passes before its timer runs; a new session answers.
+    vi.setSystemTime(start + 31 * minute)
+    reply.resolve(
+      live(
+        {
+          accountKind: 'family',
+          session: { ...familyOwn, sessionInstanceId: newer },
+          managementProof: {
+            proof: 'fixture-picker-2',
+            scope: 'profile-picker',
+            expiresAt: new Date(start + 36 * minute).toISOString(),
+          },
+        },
+        start + 90 * minute,
+      ),
+    )
+    expect(await login).toBe('success')
+    expect(account.getState().family?.profiles).toEqual([learner])
     stop()
   })
 

@@ -4,7 +4,7 @@ Refs #33 (partial). Base: feat/32-family-profiles at bd97c54d2edc849373bbd08cc3b
 
 | Step | Acceptance | Status |
 | --- | --- | --- |
-| PREF-1 | Versioned profile-scoped read/write, additive migration, atomic expected session/context and authorized active profile checks. Individual and family support. | pending |
+| PREF-1 | Versioned profile-scoped read/write, additive migration, atomic expected session/context and authorized active profile checks. Individual and family support. | contract published, service pending |
 | PREF-2 | PL/EN UI with guest fallback and separate guest storage, visible pending/success/error/retry, stale-response rejection, actual permitted user activity. | pending |
 | PREF-3 | Real browser-to-database tests across two profiles and two tabs for failure and delayed acknowledgement. Record delivered Delta and obtain independent exact-head review. | pending |
 

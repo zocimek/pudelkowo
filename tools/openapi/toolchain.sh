@@ -7,6 +7,7 @@ bin="$root/tools/openapi/.bin"
 fixture=contracts/fixtures/interop
 access=contracts/individual-access/v1
 family=contracts/family-access/v1
+preferences=contracts/profile-preferences/v1
 go_version=go1.27.4
 generator_version=v2.9.0
 oasdiff_version=1.42.0
@@ -51,21 +52,21 @@ case "${1:-}" in
     scratch=$(mktemp -d)
     trap 'rm -rf "$scratch"' EXIT
     echo '{}' > "$scratch/empty.yaml"
-    for contract in "$fixture" "$access" "$family"; do
+    for contract in "$fixture" "$access" "$family" "$preferences"; do
       "$bin/oasdiff" --config "$scratch/empty.yaml" validate "$contract/openapi.yaml" --allow-external-refs=false --fail-on WARN
     done
     ;;
   generate-go)
     cd "${2:-$root}"
     mkdir -p backend/internal/contractfixture/generated backend/internal/individualaccess/generated \
-      backend/internal/familyaccess/generated
-    for contract in "$fixture" "$access" "$family"; do
+      backend/internal/familyaccess/generated backend/internal/profilepreferences/generated
+    for contract in "$fixture" "$access" "$family" "$preferences"; do
       "$bin/oapi-codegen" --config "$contract/oapi-codegen.yaml" "$contract/openapi.yaml"
     done
     ;;
   generate-ts)
     cd "${2:-$root}"
-    for contract in "$fixture" "$access" "$family"; do
+    for contract in "$fixture" "$access" "$family" "$preferences"; do
       node "$root/tools/openapi-typescript/node_modules/openapi-typescript/bin/cli.js" --redocly "$contract/redocly.yaml"
     done
     ;;

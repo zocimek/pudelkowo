@@ -5,7 +5,9 @@ export const BUDGETS = { root: 150, unit: 120 }
 const IMPORT = '@AGENTS.md'
 const FENCE = /^\s*(```|~~~)/
 const HEADING = /^#{1,6}\s+(.+?)\s*#*\s*$/
-const LINK = /\[[^\]]*\]\(([^)\s]+)\)/g
+// Destination is either <wrapped> or bare, optionally followed by a title.
+const LINK =
+  /\[[^\]]*\]\(\s*(?:<([^>]*)>|([^)\s]+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 
 function proseLines(markdown) {
@@ -43,7 +45,7 @@ export function headingSlugs(markdown) {
 function routes(markdown) {
   return proseLines(markdown).flatMap((line, index) =>
     [...line.matchAll(LINK)]
-      .map((match) => match[1])
+      .map((match) => match[1] ?? match[2])
       .filter((target) => !SCHEME.test(target))
       .map((target) => ({ target, line: index + 1 })),
   )
@@ -91,4 +93,21 @@ export function checkInstructionFile({ file, exists, read }) {
     errors.push(...checkRoute({ file, dir, ...route, exists, read }))
   }
   return errors
+}
+
+export function instructionFiles(gitOutput) {
+  return gitOutput
+    .split('\0')
+    .filter((path) => path === 'AGENTS.md' || path.endsWith('/AGENTS.md'))
+}
+
+export function runCheck({ files, exists, read }) {
+  if (files.length === 0) {
+    return { code: 1, output: 'No AGENTS.md files found.\n' }
+  }
+  const errors = files.flatMap((file) =>
+    checkInstructionFile({ file, exists, read }),
+  )
+  if (errors.length > 0) return { code: 1, output: `${errors.join('\n')}\n` }
+  return { code: 0, output: `Checked ${files.length} AGENTS.md files.\n` }
 }

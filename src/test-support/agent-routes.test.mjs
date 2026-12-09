@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   checkInstructionFile,
   headingSlugs,
+  instructionFiles,
+  runCheck,
 } from '../../.ai/scripts/agent-routes.mjs'
 
 const IMPORT = '@AGENTS.md\n'
@@ -134,5 +136,81 @@ describe('checkInstructionFile', () => {
     expect(
       checkInstructionFile({ file: 'x/AGENTS.md', ...repo(wrong) }),
     ).toEqual(['x/CLAUDE.md must contain only @AGENTS.md'])
+  })
+})
+
+describe('route links with optional titles', () => {
+  it('checks destinations followed by a title or wrapped in angle brackets', () => {
+    const files = {
+      'AGENTS.md': [
+        '# Root',
+        '[a](missing.md "Read first")',
+        "[b](<gone dir/file.md> 'title')",
+        '[c](docs/guide.md (title))',
+      ].join('\n'),
+      'CLAUDE.md': IMPORT,
+      'docs/guide.md': '# Guide\n',
+    }
+
+    expect(checkInstructionFile({ file: 'AGENTS.md', ...repo(files) })).toEqual(
+      [
+        'AGENTS.md:2: route missing.md does not exist',
+        'AGENTS.md:3: route gone dir/file.md does not exist',
+      ],
+    )
+  })
+})
+
+describe('instructionFiles', () => {
+  it('keeps AGENTS.md paths verbatim from NUL-separated git output', () => {
+    const output = [
+      'AGENTS.md',
+      'lekcję/AGENTS.md',
+      'docs/NOT-AGENTS.md',
+      'src/AGENTS.md.bak',
+      'src/AGENTS.md',
+      '',
+    ].join('\0')
+
+    expect(instructionFiles(output)).toEqual([
+      'AGENTS.md',
+      'lekcję/AGENTS.md',
+      'src/AGENTS.md',
+    ])
+  })
+})
+
+describe('runCheck', () => {
+  it('passes and counts the files when every route resolves', () => {
+    const files = { 'AGENTS.md': '# Root\n', 'CLAUDE.md': IMPORT }
+
+    expect(runCheck({ files: ['AGENTS.md'], ...repo(files) })).toEqual({
+      code: 0,
+      output: 'Checked 1 AGENTS.md files.\n',
+    })
+  })
+
+  it('fails with every error from every checked file', () => {
+    const files = {
+      'AGENTS.md': '[x](gone.md)\n',
+      'CLAUDE.md': IMPORT,
+      'u/AGENTS.md': '# U\n',
+    }
+
+    expect(
+      runCheck({ files: ['AGENTS.md', 'u/AGENTS.md'], ...repo(files) }),
+    ).toEqual({
+      code: 1,
+      output:
+        'AGENTS.md:1: route gone.md does not exist\n' +
+        'u/CLAUDE.md must contain only @AGENTS.md\n',
+    })
+  })
+
+  it('fails when no instruction files are found', () => {
+    expect(runCheck({ files: [], ...repo({}) })).toEqual({
+      code: 1,
+      output: 'No AGENTS.md files found.\n',
+    })
   })
 })

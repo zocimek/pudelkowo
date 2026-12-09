@@ -83,17 +83,24 @@ func TestUnknownCookieDiscovery(t *testing.T) {
 		return missingIndividual.VisitDiscoverOwnSessionResponse(c.Response())
 	}
 	router.GET(individualSessionPath, discoverIndividual)
-	var service http.Handler = router
-	get := func(t *testing.T, path, cookie string) *httptest.ResponseRecorder {
-		t.Helper()
+	send := func(service http.Handler, path, cookie string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		req.AddCookie(&http.Cookie{Name: "__Host-session", Value: cookie})
 		res := httptest.NewRecorder()
 		service.ServeHTTP(res, req)
-		if (res.Code != 404 && res.Header().Get("Cache-Control") != noStore) || res.Header().Get("Set-Cookie") != "" {
+		return res
+	}
+	getPrivate := func(t *testing.T, service http.Handler, path, cookie string) *httptest.ResponseRecorder {
+		t.Helper()
+		res := send(service, path, cookie)
+		if res.Header().Get("Cache-Control") != noStore || res.Header().Get("Set-Cookie") != "" {
 			t.Fatalf("discovery changed cache or cookie state: %v", res.Header())
 		}
 		return res
+	}
+	get := func(t *testing.T, path, cookie string) *httptest.ResponseRecorder {
+		t.Helper()
+		return getPrivate(t, router, path, cookie)
 	}
 	requireSessionRequired := func(t *testing.T, reply *httptest.ResponseRecorder) {
 		t.Helper()
@@ -107,7 +114,7 @@ func TestUnknownCookieDiscovery(t *testing.T) {
 
 	schema := contract(t).Components.Schemas["FamilySession"].Value
 	// Exercise the documented consumer decision against the generated responses.
-	discover := func(t *testing.T, cookie string) string {
+	discover := func(t *testing.T, get func(*testing.T, string, string) *httptest.ResponseRecorder, cookie string) string {
 		t.Helper()
 		reply := get(t, familySessionPath, cookie)
 		if reply.Code == 200 {
@@ -156,37 +163,74 @@ func TestUnknownCookieDiscovery(t *testing.T) {
 			if tc.fallback {
 				want = append(want, individualSessionPath)
 			}
-			if result := discover(t, tc.cookie); result != tc.result || !slices.Equal(probes, want) {
+			if result := discover(t, get, tc.cookie); result != tc.result || !slices.Equal(probes, want) {
 				t.Fatalf("discovery = %q via %v, want %q via %v", result, probes, tc.result, want)
 			}
 		})
 	}
 
 	t.Run("rollback switches the shell before retiring compatible routes", func(t *testing.T) {
-		legacy := echo.New()
-		legacy.GET(individualSessionPath, discoverIndividual)
-		defer func() { service = router }()
-		// In the drain phase, open family-aware pages still need the probe route.
+		legacy := http.NewServeMux()
+		legacy.HandleFunc("GET "+individualSessionPath, func(w http.ResponseWriter, r *http.Request) {
+			probes = append(probes, r.URL.Path)
+			cookie, err := r.Cookie("__Host-session")
+			if err != nil || cookie.Value != "individual" {
+				t.Fatalf("legacy discovery did not receive the individual cookie: %v", err)
+			}
+			w.Header().Set("Cache-Control", noStore)
+			w.Header().Set("Content-Type", "application/json")
+			const legacyReply = `{"accountId":"` + instance + `","profileId":"` + profile +
+				`","sessionInstanceId":"` + instance + `","contextVersion":"1","csrfToken":"legacy-csrf","trustedDevice":false}`
+			if _, err := w.Write([]byte(legacyReply)); err != nil {
+				t.Fatal(err)
+			}
+		})
+
 		probes = nil
-		if result := discover(t, "individual"); result != "individual" ||
+		if result := discover(t, get, "individual"); result != "individual" ||
 			!slices.Equal(probes, []string{familySessionPath, individualSessionPath}) {
 			t.Fatalf("draining family-aware shell could not discover the individual: %s via %v", result, probes)
 		}
-		// Reverting the service first leaves a mounted shell without its contract.
-		service = legacy
+
+		// The retired family route is the only request outside a mounted access boundary.
 		probes = nil
-		if result := discover(t, "individual"); result != "unavailable" || len(probes) != 0 {
+		retired := func(t *testing.T, path, cookie string) *httptest.ResponseRecorder {
+			t.Helper()
+			if path != familySessionPath {
+				t.Fatalf("discovery fell back after the service retired %s", familySessionPath)
+			}
+			probes = append(probes, path)
+			res := send(legacy, path, cookie)
+			if res.Code != 404 || res.Header().Get("Set-Cookie") != "" {
+				t.Fatalf("unexpected retired-route response: %d %v", res.Code, res.Header())
+			}
+			return res
+		}
+		if result := discover(t, retired, "individual"); result != "unavailable" ||
+			!slices.Equal(probes, []string{familySessionPath}) {
 			t.Fatalf("retired route did not fail closed: %s via %v", result, probes)
 		}
-		// Deploy the individual-only shell while the compatible service is still live.
-		service = router
-		before := get(t, individualSessionPath, "individual")
-		// Once the family-aware shell has drained, withdraw the compatible routes.
-		service = legacy
-		after := get(t, individualSessionPath, "individual")
-		if before.Code != 200 || after.Code != 200 || before.Body.String() != after.Body.String() {
-			t.Fatalf("ordered rollback changed individual discovery: %d %s -> %d %s",
-				before.Code, before.Body, after.Code, after.Body)
+
+		// The individual-only consumer goes directly to its discovery endpoint in both phases.
+		for _, phase := range []struct {
+			service http.Handler
+			csrf    string
+		}{
+			{router, "fixture-individual-csrf"},
+			{legacy, "legacy-csrf"},
+		} {
+			probes = nil
+			reply := getPrivate(t, phase.service, individualSessionPath, "individual")
+			var session individual.OwnSession
+			if err := json.Unmarshal(reply.Body.Bytes(), &session); err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(probes, []string{individualSessionPath}) || reply.Code != 200 ||
+				reply.Header().Get("Content-Type") != "application/json" || session.AccountId != id ||
+				session.SessionInstanceId != id || session.ProfileId == nil || *session.ProfileId != learner ||
+				session.ContextVersion != "1" || session.CsrfToken != phase.csrf {
+				t.Fatalf("individual-only discovery via %v at %s: %d %s", probes, phase.csrf, reply.Code, reply.Body)
+			}
 		}
 	})
 

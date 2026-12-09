@@ -50,9 +50,12 @@ export interface paths {
          *     dummy digest if there is no eligible credential. Never probe a second
          *     endpoint. Unknown addresses, wrong passwords and ineligible accounts
          *     have the same generic invalid_credentials response. Return accountKind
-         *     only in an authorized success. Rotate the cookie session on success.
-         *     Individual success includes the sole active profile. Family success
-         *     starts unselected at version 1 with a five-minute picker proof.
+         *     only in an authorized success. Revoke any presented live session and
+         *     clear its proof on success, even when its kind differs from the new
+         *     session's kind. Individual success includes the sole active profile.
+         *     Individuals obtain an account-security proof through
+         *     POST /api/v1/access/session/management-proof. Family success starts
+         *     unselected at version 1 with a five-minute picker proof.
          *     Closing family enrollment leaves this operation available.
          */
         post: operations["signInAccount"];
@@ -314,7 +317,7 @@ export interface components {
             };
             content?: never;
         };
-        /** @description Enrollment is unavailable outside an explicitly enabled QA environment. */
+        /** @description Enrollment is closed in this environment or for the requested account kind. */
         EnrollmentClosed: {
             headers: {
                 "Cache-Control": components["headers"]["PrivateNoStore"];

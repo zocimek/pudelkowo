@@ -96,13 +96,13 @@ The shell SHALL conceal the individual account on confirmed exit and keep guest 
 
 ### Scenario: Pending exit with or without browser storage
 
-- WHEN the network is unavailable, THEN the shell retains pending intent by public session instance ID, checks it before discovering private state after reload, and blocks sign-in until the matching exit is confirmed. Open tabs receive exit notices and the shell retries when connectivity returns.
-- WHEN writing the marker fails, THEN the current document retains the intent in memory, warns that reopening can restore the session, and allows guest use while revocation is pending.
+- WHEN the network is unavailable, THEN the shell retains pending intent by public session instance ID, checks it before discovering private state after reload, and blocks sign-in until the matching exit is confirmed. Open tabs receive exit notices. The shell retries on reconnect and every 60 seconds while the document runs online, with at most one logout request in flight per session instance per tab.
+- WHEN writing the marker fails, THEN the current document retains the intent in memory and allows guest use while revocation is pending. The warning explains that reopening can restore access. A remembered session uses the longer configured lifetime, a shared session expires after 30 minutes of inactivity or 8 hours from sign-in, whichever comes first, and an unknown mode shows a general warning.
 
 ### Scenario: Late acknowledgement and replacement session
 
 - WHEN the server revokes A and delivers its acknowledgement after B signs in, THEN the logout response sends no cookie update and B stays usable.
-- WHEN a retry for A carries B's live cookie, THEN the API returns a conflict. The shell can retire A's local intent and rediscover the current session. The conflict establishes that the browser now holds B's cookie, without confirming server revocation of A.
+- WHEN a retry for A carries B's live cookie, THEN the API returns a conflict without setting a cookie or confirming whether A was revoked. The shell retires only A's local intent. B appears through ordinary session discovery or sign-in independently of the conflict.
 
 ### Scenario: Back and private restoration
 
@@ -111,4 +111,4 @@ The shell SHALL conceal the individual account on confirmed exit and keep guest 
 
 ## Verification
 
-Run the [shared-device browser suite](../../../tests/qa/shared-device-exit.spec.ts) with its [Playwright configuration](../../../tests/qa/shared-device-exit.config.ts) against the checkout-owned account service. The [EXIT-2 handoff](../../runs/2026-12-09-e09-s07/HANDOFF.md#exit-2-browser-qa) records prerequisites and the observed cache outcomes.
+Run the [shared-device browser suite](../../../tests/qa/shared-device-exit.spec.ts) with its [Playwright configuration](../../../tests/qa/shared-device-exit.config.ts) against the checkout-owned account service. It verifies the delayed acknowledgement in the live shell and sends an explicit server request to check the 409 and cookie contract. [Session unit tests](../../../src/account/session.test.ts) exercise the shell's 409 handling. The [EXIT-2 handoff](../../runs/2026-12-09-e09-s07/HANDOFF.md#exit-2-browser-qa) records the genuine Chromium BFCache restores and the fresh-document Back results.

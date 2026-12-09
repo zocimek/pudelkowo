@@ -17,7 +17,7 @@ npx playwright test -c tests/qa/shared-device-exit.config.ts
 sh .ai/scripts/test-env-down.sh
 ```
 
-All 15 cases passed on macOS arm64 against checkout run `0506a6b047d2c205ce6a9efac1c48c8d`. HTTPS returned 200, the Go API reported ready, and PostgreSQL 18.7 accepted connections. The suite uses Playwright offline emulation, account API request blocking for the reload with assets available, and delayed delivery of a real logout response. It verifies cancellation, guest work and language, durable intent, both storage-denial modes, real cross-tab exit, and B surviving both the delayed 204 and a stale A retry returning 409.
+All 15 cases passed on macOS arm64 against checkout run `0506a6b047d2c205ce6a9efac1c48c8d`. HTTPS returned 200, the Go API reported ready, and PostgreSQL 18.7 accepted connections. The suite uses Playwright offline emulation, account API request blocking for the reload with assets available, and delayed delivery of a real logout response. It verifies cancellation, guest work and language, durable intent, both storage-denial modes, real cross-tab exit, and the browser shell staying with B after the delayed 204. A direct server-level logout request sends A's instance ID with B's cookie and checks for 409, no Set-Cookie, and B staying usable. The [unit tests](../../../src/account/session.test.ts) verify the browser shell's own 409 handling.
 
 | Engine | Back with live session | Back after server revocation without tab notice | Back after peer UI logout |
 | --- | --- | --- | --- |
@@ -35,3 +35,9 @@ The [delivered #36 Delta](../../specs/capabilities/account-sessions-and-profile-
 A 409 with expected instance A confirms that this browser now carries a different live cookie. It clears only A's local intent and does not attest that A was revoked. Neither the response nor a peer's completion notice revokes, replaces, or independently restores the new session. Any other recorded intent remains pending.
 Focused tests passed (87). `npm run check` passed (305 unit and 11 integration tests, 100% on all four coverage measures). `npm run build` and all 42 standalone E2E cases passed across Chromium, Firefox and WebKit on ports 4173 and 4183. The Storybook gate passed 81 stories per theme and 257 Playwright cases on ports 4181 and 4182.
 Next — integrate the separate EXIT-2 browser evidence and delivered Delta, then obtain independent exact-head review. Keep real pending learning writes with the open #36 scope.
+
+## Reconciled HEAD and F1–F3 follow-up
+
+QA head: `2d646b1ce23cc27f88279809fd06b47078246c139e9d0d098bc991331de66a4d`. The build, `npm run check` (339 unit and 11 integration tests, 100% measured coverage), and all 15 live EXIT-2 cases passed. The browser observed B surviving A's delayed 204. The 409 check used a direct server-level request with B's cookie and A's instance ID.
+Full Chromium recorded trusted persisted `pageshow` both with a live session and after a server revocation without a tab notice. Peer UI logout evicted the cached document in Chromium (`broadcastchannel-message`). Firefox and WebKit verified synchronous concealment and safe Back through a fresh document, with `persisted: false`.
+All six focused storage-denial cases passed against the reconciled application in an isolated HTTPS and PostgreSQL account run. Chromium, Firefox and WebKit verified the exact English warning for both sign-in modes in the originating and peer tabs. F4, the timeout for a stalled logout request, stays with t20.

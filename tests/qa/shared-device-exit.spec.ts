@@ -228,11 +228,16 @@ for (const trusted of [false, true]) {
       )
       await confirmExit(page)
       await failed
-      await expect(main(page).getByText(incomplete)).toBeVisible()
-      await expect(main(page).getByText(/Reopen|restor/i)).toBeVisible()
-      await expect(main(peer).getByText(incomplete)).toBeVisible()
-      await expectClosed(page)
-      await expectClosed(peer)
+      const restoreWarning = trusted
+        ? 'Reopening this page may restore your account for the longer lifetime of this remembered session.'
+        : 'Reopening this page may restore your account until the session expires after 30 minutes of inactivity or 8 hours from sign-in, whichever comes first.'
+      for (const tab of [page, peer]) {
+        await expect(main(tab).getByText(incomplete)).toBeVisible()
+        await expect(
+          main(tab).getByText(restoreWarning, { exact: true }),
+        ).toBeVisible()
+        await expectClosed(tab)
+      }
       expect(
         await page.evaluate(
           (key) => localStorage.getItem(key),

@@ -3,3 +3,5 @@
 2026-12-09: Issue claim verified and a separate stacked worktree prepared. Keep guest and profile locale ownership distinct.
 
 2026-12-09: Published the versioned preferences contract, generated bindings and additive migration for UI implementation. Verified contract lint and both generators. Next, bind the preference operations to the committed FAM-2 learner transaction and run the populated PostgreSQL and pipeline checks.
+
+2026-12-09: Integrated PREF-1 with the verified FAM-2 parent and mounted the generated routes in supervised account QA. PostgreSQL verified a populated upgrade, explicit family grants, stale context denial, and rollback with a clean passive retry. PREF-2 and PREF-3 remain in their own tracking steps.

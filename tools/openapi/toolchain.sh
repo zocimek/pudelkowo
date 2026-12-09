@@ -101,7 +101,7 @@ case "${1:-}" in
     )
     export PUDELKOWO_FIXTURE_BINARY="$fixture_binary"
     if [[ "$1" == test-http ]]; then
-      GOTOOLCHAIN="$go_version" go -C backend test ./internal/individualaccess ./internal/familyaccess
+      GOTOOLCHAIN="$go_version" go -C backend test ./internal/individualaccess ./internal/familyaccess ./internal/profilepreferences
       node --test tests/fixtures/openapi/success.test.mjs
     else
       export PUDELKOWO_FIXTURE_STATIC="$scratch/browser"

@@ -982,6 +982,7 @@ export function createSession(familyEnabled = false) {
     async confirmPicker(password: string) {
       const own = session?.family
       if (!familyApi || !own || state.status !== 'active') return 'expired'
+      if (expireIfOverdue()) return 'expired'
       const controller = beginFamilyRequest()
       if (!controller) return 'unavailable'
       const result = await familyApi.confirm(own, password, controller.signal)
@@ -1011,6 +1012,7 @@ export function createSession(familyEnabled = false) {
         return 'proof'
       const alias = canonicalAlias(value)
       if (!alias) return 'unavailable'
+      if (expireIfOverdue()) return 'expired'
       const controller = beginFamilyRequest()
       if (!controller) return 'unavailable'
       const previous = creationKeys.get(alias)
@@ -1030,6 +1032,9 @@ export function createSession(familyEnabled = false) {
         familyFailure(result.reason)
         return result.reason
       }
+      // No private roster read starts past the deadline; expiry also ends
+      // this family request.
+      if (expireIfOverdue()) return 'expired'
       const refreshed = await readPicker(picker!, controller)
       if (refreshed === 'success') creationKeys.delete(alias)
       return refreshed
@@ -1037,6 +1042,7 @@ export function createSession(familyEnabled = false) {
     async selectAlias(profileId: string) {
       if (!picker || state.status !== 'active' || !state.family?.profiles)
         return 'proof'
+      if (expireIfOverdue()) return 'expired'
       const controller = beginFamilyRequest()
       if (!controller) return 'unavailable'
       const access = picker

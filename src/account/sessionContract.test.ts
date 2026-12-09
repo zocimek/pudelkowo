@@ -442,7 +442,67 @@ describe('the deadline of a picker roster', () => {
     expect(shown).toEqual([])
     expect(status(account)).not.toBe('active')
   })
+
+  const discoveryOnly = {
+    'GET /api/v1/family-access/session': noSession,
+    'GET /api/v1/access/session': noSession,
+  }
+
+  it.each([
+    [
+      'picker confirmation',
+      (account: Account) => account.confirmPicker(password),
+    ],
+    ['alias creation', (account: Account) => account.createAlias('Kometa')],
+    [
+      'learner selection',
+      (account: Account) => account.selectAlias(learner.profileId),
+    ],
+  ])(
+    'refuses %s once the deadline passed before its timer ran',
+    async (_, action) => {
+      const account = await signedInFamily(start + 2 * minute)
+      routes(discoveryOnly)
+      vi.setSystemTime(start + 3 * minute)
+      const before = requests().length
+      const result = action(account)
+      // Concealed at once, before any request could leave.
+      expect(status(account)).not.toBe('active')
+      expect(await result).toBe('expired')
+      await settle()
+      const sent = requests().slice(before)
+      expect(sent.filter((request) => request.startsWith('POST'))).toEqual([])
+      expect(
+        sent.filter(
+          (request) => request === 'GET /api/v1/family-access/session',
+        ),
+      ).toHaveLength(1)
+    },
+  )
+
+  it('reads no roster after a creation acknowledged past the deadline', async () => {
+    const account = await signedInFamily(start + 2 * minute)
+    const created = deferred<Response>()
+    routes({
+      ...discoveryOnly,
+      'POST /api/v1/family-access/profiles': () => created.promise,
+    })
+    const before = requests().length
+    const creating = account.createAlias('Kometa')
+    vi.setSystemTime(start + 3 * minute)
+    created.resolve(
+      Response.json({ profileId: own.profileId, alias: 'Kometa' }),
+    )
+    expect(await creating).toBe('expired')
+    expect(status(account)).not.toBe('active')
+    await settle()
+    expect(requests().slice(before)).not.toContain(
+      'GET /api/v1/family-access/profiles',
+    )
+  })
 })
+
+type Account = ReturnType<typeof createSession>
 
 describe('notices across transports', () => {
   it('fences a storage-only tab when the signing-in tab has a channel', async () => {

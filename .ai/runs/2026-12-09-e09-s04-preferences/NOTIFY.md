@@ -48,3 +48,5 @@
 - Committed selections, picker and family security confirmations, and revocations are announced before the `retired()` fence.
 
 One old test now checks for stored exit markers instead of an empty store. `npm run check` (716 unit tests, 100% per-file coverage), `npm run build` and static E2E 93/93 passed. The tracker SHA fix ships separately in #71. Next: an Astra re-review and live QA on the new head.
+
+2026-12-09: Live QA passed all five suites on `1f7b08f`. Astra's third round confirmed all four previous findings resolved and returned REQUEST CHANGES with two majors. Picker confirmation, alias creation and learner selection now check the known deadline before sending a mutation, and a creation acknowledgement checks it before reading the roster. Four failing-first tests in `sessionContract.test.ts` cover these paths. `npm run check` (720 unit tests, 100% per-file coverage), `npm run build` and static E2E 93/93 passed. Next: an Astra re-review and live QA on the new head.

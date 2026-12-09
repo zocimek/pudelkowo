@@ -1,21 +1,27 @@
 # E09-S04 preference handoff
 
-The owner authorized active-profile preferences from #33. PREF-1 uses the committed FAM-2 learner transaction from the integrated PR #65 predecessor. Browser UI and manual QA continue under PREF-2 and PREF-3.
+The owner authorized active-profile preferences from #33. All Steps (PREF-1 to PREF-3) are done. PR #67 is complete and waits only for human QA (`needs-qa`) and the owner's separate approval to merge the exact HEAD, after #64 and #65.
 
 ## PREF-1 contract
 
-[Profile preferences v1](../../../contracts/profile-preferences/v1/README.md) defines the typed GET/POST wire shape, context headers, activity marker, storage ownership, and localized UI recovery rules. The additive generation-1 migration leaves existing profiles unset. UI work can follow the frozen contract at `6abe5f8adeb5d508c728fa25c15224429b80c8c9d1f3041a171bd103041d9c4c`. The integration merge kept that commit and moved the unpublished migration to `20261209000300` after family account security.
+[Profile preferences v1](../../../contracts/profile-preferences/v1/README.md) defines the typed GET/POST wire shape, the context headers, the activity marker, storage ownership and the localized UI recovery rules. The additive generation-1 migration `20261209000300` leaves existing profiles unset. The preference callback receives the live account and profile under FAM-2 authorization and commits its write together with any qualifying activity. A stale writer fails with `409 context_changed` before any update. A deferred commit failure rolls back both the language and the activity.
 
-The preference callback receives the live account and profile under FAM-2 authorization and commits its write with any qualifying activity. PostgreSQL tests proved a stale writer waits behind a switch and fails, a deferred commit failure rolls back the saved language and activity, and a passive retry saves successfully. The upgrade retained existing access and enforced profile ownership. Unit cases exercise valid and rejected input, unset and saved data, database errors, and access middleware short circuits.
+## PREF-2 and PREF-3 outcome
 
-## PREF-2 and PREF-3 acceptance
+- The shell applies the saved PL/EN to the authorized active profile only, keeps the guest language in `pudelkowo-language`, conceals private state during revalidation, and recovers failed or interrupted saves through a passive read in the same scope. This includes recovery across a peer-tab context notice.
+- After the learner's own successful retry from the denial state, keyboard focus returns to the restored "Profile language" control. Navigation and passive recovery never move focus.
+- Review history and fixes: [checkpoint-pref-2-checks.md](checkpoint-pref-2-checks.md). Final gate at code head `8dfd7b8`: [final-gate-checks.md](final-gate-checks.md).
+  - The independent Codex CLI review (`gpt-6.2-sol`) approved `8dfd7b8`.
+  - Exact-head CI passed 8/8.
+  - Live QA passed: preferences 12/12 (including restoration after a fresh sign-in), shared-device exit 15/15, family 8 passed with 4 skipped by design, individual 3/3.
 
-The integrated application at `afa4633` passed 465 unit tests with 100% measured per-file coverage, 11 integration tests, the production build and 69/69 standalone browser tests. The original PREF-2 checkpoint records the isolated task branch. The integrated tree contains both the corrected migration inventory and the error variable naming required by CI. The family contract now links the QA migration target and the compatibility table protects profile preferences v1.
+## Next
 
-Live QA at `dfd91e0` passed 9/9 in Chromium, Firefox and WebKit against checkout-owned HTTPS, Go and PostgreSQL. The database held six first-learner PL rows, three second-learner EN rows and three individual PL rows. All six synthetic family grants were revoked. Focus was dispatched explicitly. The tests held the actual discovery and preference responses separately in each account mode. Guest EN remained until the current-context preference read restored PL. Go checks and the shared preview suite (18/18) also passed. See the [delivered capability and owner walkthrough](../../specs/capabilities/account-sessions-and-profile-isolation.md). The outstanding gates are final CI, independent Opus review and owner QA. Leave #33 open for learning records and material revisions.
+1. A human QA reviewer follows the manual QA instructions on PR #67 and adds `qa-approved` or `qa-failed`.
+2. The owner merges #64 and #65 first, then gives a separate merge authorization for the exact HEAD of #67.
+3. Leave #33 open for learning records, history and material revision dependencies.
 
-The signed PR #67 re-review of `6850111` requested changes because Back or focus could lose an unacknowledged save and offline discovery could drop a failed save. The [pending-save checkpoint](checkpoint-pref-2-checks.md#pr-67-pending-save-recovery) records the correction, the accepted guest-language fallback during the passive read and the verification for the next exact-head review.
+Known environment notes:
 
-The [Chromium checkpoint](checkpoint-pref-2-checks.md#chromium-ci-regression) records the test race in job 148197970708 and the focus assertion that gates the keyboard save before Back. Exact-head CI, independent review and owner QA remain pending.
-
-The live suite also signs out and signs in again with a new session for the family learner and the individual profile, and verifies that the saved PL returns from the server while the guest language stays EN (12/12 in Chromium, Firefox and WebKit).
+- Run each live suite in a fresh QA environment, because a combined run exhausts the client sign-in quota.
+- `VITE_FAMILY_ACCESS` defaults to `true` when the launcher is given `--accounts`.

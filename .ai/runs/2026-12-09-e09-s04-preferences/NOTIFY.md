@@ -11,3 +11,5 @@
 2026-12-09: Corrected the preference test sentinel name for Staticcheck ST1012. The targeted lint and unit coverage checks passed. Run the full Go gate on the cumulative tip.
 
 2026-12-09: Reproduced and corrected the PR #67 pending-save and offline-focus finding. The browser regression and live reconnect checks passed. Request independent review of the signed correction when the commit-specific gates finish.
+
+2026-12-09: Reproduced the keyboard race from job 148197970708 with controlled event ordering in Linux Chromium. The E2E test now waits for destination focus before starting the save. See the [CI regression checkpoint](checkpoint-pref-2-checks.md#chromium-ci-regression).

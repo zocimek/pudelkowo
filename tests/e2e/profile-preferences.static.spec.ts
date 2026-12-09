@@ -353,6 +353,8 @@ test('recovers a save interrupted by Back after reconfirming the same learner', 
   await expect(language(page)).toHaveAttribute('lang', 'pl')
   await page.locator('header a[href="#/exercises"]').first().click()
   await expect(page).toHaveURL(/#\/exercises$/)
+  // Fragment navigation moves focus after the URL changes.
+  await expect(page.getByRole('heading', { name: 'Zadania' })).toBeFocused()
 
   const save = api.delayNextSave('delay-fail')
   const discovery = api.delayNextDiscovery()
@@ -360,8 +362,8 @@ test('recovers a save interrupted by Back after reconfirming the same learner', 
   const failed = page.getByText('Nie udało się zapisać języka profilu.')
   try {
     await headerChoice(page, 'EN').press('Enter')
-    await save.started.promise
     await expect(page.getByText('Zapisywanie języka profilu…')).toBeVisible()
+    await save.started.promise
     await page.goBack()
     await expect(page).toHaveURL(/#\/access$/)
     await discovery.started.promise

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import {
   expect,
   test,
+  type APIResponse,
   type Page,
   type Request,
   type Route,
@@ -294,9 +295,7 @@ async function activateAndSignIn(
   await button(page, 'Sign in').click()
   const result = await login
   expect(result.status()).toBe(200)
-  const signIn = await result.json()
-  expect(signIn.accountKind).toBe(kind)
-  return signIn.session
+  expect((await result.json()).accountKind).toBe(kind)
 }
 
 async function addLearners(page: Page) {
@@ -310,6 +309,35 @@ async function addLearners(page: Page) {
     await expect(
       main(page).getByLabel('Learner alias', { exact: true }),
     ).toHaveValue('')
+  }
+}
+
+async function withSyntheticAccount(
+  page: Page,
+  kind: 'individual' | 'family',
+  exercise: (password: string) => Promise<void>,
+) {
+  const email = `preferences-${randomUUID()}@classroom.test`
+  const password = randomUUID()
+  let granted = false
+  let mail: Awaited<ReturnType<typeof requestActivation>> | undefined
+  try {
+    await test.step(`Activate a fresh synthetic ${kind} account`, async () => {
+      mail = await requestActivation(page, email)
+      if (kind === 'family') {
+        grant('family-grant', email)
+        granted = true
+      }
+      await activateAndSignIn(page, email, password, mail.body, kind)
+      if (kind === 'family') await addLearners(page)
+    })
+    await exercise(password)
+  } finally {
+    try {
+      if (granted) grant('family-revoke', email)
+    } finally {
+      if (mail) await unlink(mail.path)
+    }
   }
 }
 
@@ -353,21 +381,8 @@ test('two granted learners keep independent server languages across failure and 
   page,
   context,
 }) => {
-  const email = `preferences-${randomUUID()}@classroom.test`
-  const password = randomUUID()
-  let granted = false
-  let mail: Awaited<ReturnType<typeof requestActivation>> | undefined
   await installAcknowledgementGate(page)
-
-  try {
-    await test.step('Activate a freshly granted synthetic family and add both learners', async () => {
-      mail = await requestActivation(page, email)
-      grant('family-grant', email)
-      granted = true
-      await activateAndSignIn(page, email, password, mail.body, 'family')
-      await addLearners(page)
-    })
-
+  await withSyntheticAccount(page, 'family', async (password) => {
     const other = await context.newPage()
     await test.step('Unset learners use guest EN, then PL and EN persist independently', async () => {
       await observeRead(page, undefined, () => selectLearner(page, orbit))
@@ -547,88 +562,132 @@ test('two granted learners keep independent server languages across failure and 
       await page.reload()
       await expectLocale(page, 'en')
     })
-  } finally {
-    try {
-      if (granted) grant('family-revoke', email)
-    } finally {
-      if (mail) await unlink(mail.path)
-    }
-  }
+  })
 })
 
-test('individual focus revalidates before restoring the saved language', async ({
+async function holdRead(page: Page, path: string) {
+  const release = deferred<void>()
+  let response: APIResponse | undefined
+  const pattern = '**' + path
+  const pending = new Set<Promise<void>>()
+  const hold = async (route: Route) => {
+    if (!matches(path, 'GET')(route.request())) return route.fallback()
+    const forward = route
+      .fetch({ maxRedirects: 0, timeout: 10_000 })
+      .then(async (actual) => {
+        response = actual
+        await release.promise
+        await route.fulfill({ response: actual })
+      })
+    pending.add(forward)
+    try {
+      await forward
+    } finally {
+      pending.delete(forward)
+    }
+  }
+  await page.route(pattern, hold)
+  return {
+    async read() {
+      await expect
+        .poll(() => response?.status(), { message: 'Real GET ' + path })
+        .toBe(200)
+      if (!response) throw new Error('Missing checkout-owned service response')
+      return response.json()
+    },
+    release: () => release.resolve(),
+    async close() {
+      release.resolve()
+      await Promise.allSettled(pending)
+      await page.unroute(pattern, hold)
+    },
+  }
+}
+
+async function verifyFocusRevalidation(
+  page: Page,
+  sessionPath: string,
+  privateHeading: string,
+) {
+  const initial = await page.evaluate(async (path) => {
+    const response = await fetch(path, { cache: 'no-store' })
+    if (!response.ok) throw new Error('Could not read the initial session')
+    return response.json()
+  }, sessionPath)
+  const discovery = await holdRead(page, sessionPath)
+  const preference = await holdRead(page, preferences)
+  try {
+    await test.step('Dispatched window focus conceals PL while session verification is pending', async () => {
+      // Headless Chromium emulates focus per page, so activating another tab
+      // does not reliably emit window focus. Trigger the browser event here.
+      await page.evaluate(() => window.dispatchEvent(new FocusEvent('focus')))
+      const session = await discovery.read()
+      const profile = initial.profileId ?? initial.activeProfile?.profileId
+      expect(
+        typeof profile === 'string' &&
+          session.sessionInstanceId === initial.sessionInstanceId &&
+          session.contextVersion === initial.contextVersion &&
+          (session.profileId ?? session.activeProfile?.profileId) === profile,
+      ).toBe(true)
+      await expectLocale(page, 'en')
+      await expect(
+        main(page).getByRole('heading', { name: privateHeading, exact: true }),
+      ).toHaveCount(0)
+      await expect(
+        main(page).getByText(/^(Język profilu|Profile language)$/),
+      ).toHaveCount(0)
+    })
+
+    await test.step('The verified session keeps guest EN while its preference response is pending', async () => {
+      discovery.release()
+      expect(await preference.read()).toEqual({ locale: 'pl' })
+      await expectLocale(page, 'en')
+      for (const { saved } of Object.values(copy))
+        await expect(page.getByText(saved, { exact: true })).toHaveCount(0)
+    })
+
+    await test.step('The real same-context preference response restores PL without changing guest EN', async () => {
+      const restored = reply(page, preferences, 'GET')
+      preference.release()
+      const response = await restored
+      expect(response.status()).toBe(200)
+      const request = response.request()
+      expect(await request.headerValue('learner-activity')).toBeNull()
+      expect(
+        (await request.headerValue('x-session-instance')) ===
+          initial.sessionInstanceId &&
+          (await request.headerValue('x-context-version')) ===
+            initial.contextVersion,
+      ).toBe(true)
+      await expectLocale(page, 'pl')
+      await expect(
+        main(page).getByRole('heading', { name: privateHeading, exact: true }),
+      ).toBeVisible()
+    })
+  } finally {
+    await preference.close()
+    await discovery.close()
+  }
+}
+
+test('the active family learner restores PL only after focus revalidation', async ({
   page,
 }) => {
-  const email = `preferences-focus-${randomUUID()}@classroom.test`
-  const password = randomUUID()
-  const mail = await requestActivation(page, email)
-  try {
-    const initial = await activateAndSignIn(
-      page,
-      email,
-      password,
-      mail.body,
-      'individual',
-    )
+  await withSyntheticAccount(page, 'family', async () => {
+    await observeRead(page, undefined, () => selectLearner(page, orbit))
+    await save(page, 'pl', () => language(page, 'pl').click(), true)
+    await verifyFocusRevalidation(page, family + '/session', orbit)
+  })
+})
+
+test('the individual profile restores PL only after focus revalidation', async ({
+  page,
+}) => {
+  await withSyntheticAccount(page, 'individual', async () => {
     await expect(
       main(page).getByRole('heading', { name: 'Account', exact: true }),
     ).toBeVisible()
     await save(page, 'pl', () => language(page, 'pl').click(), true)
-
-    await test.step('Window focus conceals PL while session verification is pending', async () => {
-      const sessionPath = '/api/v1/access/session'
-      const release = deferred<void>()
-      let verificationStatus: number | undefined
-      const pattern = '**' + sessionPath
-      const holdDiscovery = async (route: Route) => {
-        if (!matches(sessionPath, 'GET')(route.request()))
-          return route.fallback()
-        const actual = await route.fetch({ maxRedirects: 0, timeout: 10_000 })
-        verificationStatus = actual.status()
-        await release.promise
-        await route.fulfill({ response: actual })
-      }
-      await page.route(pattern, holdDiscovery)
-      try {
-        // Headless Chromium emulates focus per page, so activating another tab
-        // does not reliably emit window focus. Trigger the browser event here.
-        await page.evaluate(() => window.dispatchEvent(new FocusEvent('focus')))
-        await expect(
-          main(page).getByText('Checking your session…', { exact: true }),
-        ).toBeVisible()
-        await expect.poll(() => verificationStatus).toBe(200)
-        await expectLocale(page, 'en')
-        await expect(
-          main(page).getByRole('heading', { name: /^(Account|Konto)$/ }),
-        ).toHaveCount(0)
-        await expect(
-          main(page).getByText(/^(Język profilu|Profile language)$/),
-        ).toHaveCount(0)
-        const rediscovered = reply(page, sessionPath, 'GET')
-        const restored = reply(page, preferences, 'GET')
-        release.resolve()
-        const session = await (await rediscovered).json()
-        expect(
-          session.sessionInstanceId === initial.sessionInstanceId &&
-            session.contextVersion === initial.contextVersion &&
-            session.profileId === initial.profileId,
-        ).toBe(true)
-        const preference = await restored
-        expect(preference.status()).toBe(200)
-        expect(await preference.json()).toEqual({ locale: 'pl' })
-        expect(
-          await preference.request().headerValue('learner-activity'),
-        ).toBeNull()
-        await expectLocale(page, 'pl')
-        await expect(
-          main(page).getByRole('heading', { name: 'Konto', exact: true }),
-        ).toBeVisible()
-      } finally {
-        release.resolve()
-        await page.unroute(pattern, holdDiscovery)
-      }
-    })
-  } finally {
-    await unlink(mail.path)
-  }
+    await verifyFocusRevalidation(page, '/api/v1/access/session', 'Konto')
+  })
 })

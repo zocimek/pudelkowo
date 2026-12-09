@@ -51,3 +51,7 @@ QA head: `2880c3a85fc4ccf9215631d03b468eeb8764216ea790b5560992d53c09a2e3b8`. t20
 All three engines concealed private controls before revalidation. Full Chromium 159 restored the live and server-revoked documents from BFCache. Peer UI logout evicted the cached document with `broadcastchannel-message`. Firefox 159 and WebKit 27.2 loaded fresh documents in all three actual Back scenarios.
 
 Claude Opus 5.5 (`claude-opus-5-5`) approved `2880c3a` after reviewing Delta blob `44b3550ff0949736a659e7a94b3521a3034cf7c04b33c63c303a1ede95a4d8f0`. This handoff and the Delta record the timeout corrections requested in F1 and F3. The exact-head live run supplies the evidence requested in F2. Merge remains subject to owner approval.
+
+## Integrated family and profile preferences
+
+The cumulative application at `0b9e4bc` includes the exact PR #67 candidate as an ancestor. The shared exit controller conceals family picker and learner content, clears preference bindings and discards late results across handoff. The checkout-owned preview passed the shared browser suite (18), family journeys (6), language preference journeys (9), individual access (3) and shared-device exit (15). The standalone suite passed 78 cases. Chromium restored a real BFCache document. Firefox and WebKit used fresh documents for Back. The profile preference focus suite dispatches a window focus event and separately holds discovery and preference responses. Real pending learning writes remain with open #36. Final CI, independent review of the stacked diff and human QA remain pending.

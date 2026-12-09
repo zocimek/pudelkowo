@@ -52,7 +52,7 @@ Require valid UTF-8 and at most 40 code points before trimming outer ASCII space
 
 ## Integration and rollout
 
-The shared #31 operations retain their URLs, headers and JSON shapes. Both additive migrations preserve generation 1 and existing individual defaults. The checkout QA target is `20261209000200`. Activity requires a selected authorized learner. Logout recognizes both family contexts, revokes only the expected session and never sends a cookie update. Preference and shared-exit delivery remain in #33 and #36.
+The shared #31 operations retain their URLs, headers and JSON shapes. Both additive migrations preserve generation 1 and existing individual defaults. Checkout QA applies the revision selected in [`backend/db/local-target`](../../../backend/db/local-target). Activity requires a selected authorized learner. Logout recognizes both family contexts, revokes only the expected session and never sends a cookie update. Preference and shared-exit delivery remain in #33 and #36.
 
 1. Apply the additive schema and deploy the family-aware QA service first. Verify both discovery routes, the shared sign-in route and explicit activation through the same HTTPS origin the shell will use. Enable the family-aware shell only when that service handles every request from it. Keep the individual-only shell on the #31 routes during service rollout.
 2. Closing family enrollment affects only new family activation. Keep shared sign-in, discovery, and explicit individual activation mounted. Previously eligible synthetic managers still sign in while their fixture grants and family access remain valid. Individual sessions and entry continue in the family-aware shell.

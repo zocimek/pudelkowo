@@ -43,9 +43,12 @@ const en = {
   logoutQuestion: 'Sign out on this device?',
   logoutDescription: 'You’ll return to your guest work.',
   cancel: 'Cancel',
-  exiting: 'Signing out…',
+  exitPending:
+    'Sign-out is pending. You can continue as a guest while this device finishes signing out.',
   exitIncomplete:
     'Device sign-out is incomplete. Reconnect and retry before handing over this device.',
+  exitRestoreRisk:
+    'Reopening this page may restore your account before the session expires. A remembered session can last longer.',
   sending: 'Submitting…',
   failure: {
     unavailable: 'The account service is unavailable. Try again.',
@@ -105,9 +108,12 @@ export const accountCopy = {
     logoutQuestion: 'Wylogować się na tym urządzeniu?',
     logoutDescription: 'Wrócisz do swojej pracy w trybie gościa.',
     cancel: 'Anuluj',
-    exiting: 'Wylogowywanie…',
+    exitPending:
+      'Wylogowanie oczekuje na potwierdzenie. Możesz w tym czasie korzystać z trybu gościa.',
     exitIncomplete:
       'Wylogowanie na tym urządzeniu nie jest zakończone. Połącz się z siecią i spróbuj ponownie przed przekazaniem urządzenia.',
+    exitRestoreRisk:
+      'Ponowne otwarcie tej strony może przywrócić dostęp do konta przed wygaśnięciem sesji. Zapamiętana sesja może trwać dłużej.',
     sending: 'Wysyłanie…',
     failure: {
       unavailable: 'Usługa kont jest niedostępna. Spróbuj ponownie.',

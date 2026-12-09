@@ -316,13 +316,13 @@ it('allows a session without an active profile to exit and reports a failed revo
       .querySelector('[data-variant=destructive]')!,
   )
   await screen.findByText(
-    'Device sign-out is incomplete. Reconnect and retry before handing over this device.',
+    'Sign-out is pending. You can continue as a guest while this device finishes signing out.',
   )
   fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
   await screen.findByRole('button', { name: 'Take one step' })
   await waitFor(() =>
-    expect(screen.queryByText(/Device sign-out is incomplete/)).toBeNull(),
+    expect(screen.queryByText(/Sign-out is pending/)).toBeNull(),
   )
   fireEvent.keyDown(screen.getByRole('button', { name: 'Take one step' }), {
     repeat: true,
@@ -413,4 +413,81 @@ it('announces reset success and renders an untrusted session with a valid profil
   )
   submit('Sign in')
   await screen.findByText('You are signed in to your individual account.')
+})
+
+it('keeps the memory-only exit warning with guest work and blocks sign-in until retry is acknowledged', async () => {
+  const fetch = openAccess('#/home')
+  fireEvent.click(screen.getByRole('button', { name: 'Take one step' }))
+  navigate('#/access?returnTo=%23%2Fhome')
+  fetch.mockResolvedValueOnce(Response.json(individualSession))
+  fireEvent(window, new Event('focus'))
+  const exit = await screen.findByRole('button', { name: 'Sign out' })
+  const browserStorage = localStorage
+  vi.stubGlobal('localStorage', {
+    getItem: browserStorage.getItem.bind(browserStorage),
+    get length() {
+      return browserStorage.length
+    },
+    key: browserStorage.key.bind(browserStorage),
+    removeItem: browserStorage.removeItem.bind(browserStorage),
+    setItem() {
+      throw new Error('Storage denied')
+    },
+  })
+  fetch.mockRejectedValueOnce(new Error('offline'))
+  fireEvent.click(exit)
+  fireEvent.click(
+    screen
+      .getByRole('alertdialog')
+      .querySelector('[data-variant=destructive]')!,
+  )
+  await screen.findByText(/Device sign-out is incomplete/)
+  expect(
+    screen.getByText(/Reopening this page may restore your account/),
+  ).toBeDefined()
+  expect(screen.getByText('A = 3')).toBeDefined()
+  expect(document.documentElement.lang).toBe('en')
+  navigate('#/access?returnTo=%23%2Fhome')
+  expect(screen.queryByLabelText('Email address')).toBeNull()
+  fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+  fireEvent(window, new Event('online'))
+  await screen.findByLabelText('Email address')
+  expect(screen.queryByText(/Device sign-out is incomplete/)).toBeNull()
+  expect(browserStorage.getItem('pudelkowo-language')).toBe('en')
+})
+
+it('removes private controls and a live confirmation dialog inside pagehide and revalidates before restoring', async () => {
+  const fetch = openAccess()
+  fetch.mockResolvedValueOnce(Response.json(individualSession))
+  fireEvent(window, new Event('focus'))
+  await screen.findByRole('heading', { name: 'Account security' })
+  input('Current password', 'fixture')
+  fetch.mockResolvedValueOnce(
+    Response.json({
+      scope: 'account-security',
+      proof: 'fixture-proof',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    }),
+  )
+  submit('Confirm password')
+  await screen.findByRole('button', { name: 'Sign out other sessions' })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(screen.getByRole('alertdialog')).toBeDefined()
+
+  window.dispatchEvent(new PageTransitionEvent('pagehide'))
+  expect(document.querySelector('[data-confirmation]')).toBeNull()
+  expect(document.body.textContent).not.toContain('Account security')
+  expect(document.querySelector('input[type=password]')).toBeNull()
+
+  const check = deferred<Response>()
+  fetch.mockReturnValueOnce(check.promise)
+  window.dispatchEvent(
+    Object.assign(new Event('pageshow'), { persisted: true }),
+  )
+  expect(document.body.textContent).not.toContain('Account security')
+  check.resolve(Response.json(individualSession))
+  await screen.findByRole('button', { name: 'Confirm password' })
+  expect(
+    screen.queryByRole('button', { name: 'Sign out other sessions' }),
+  ).toBeNull()
 })

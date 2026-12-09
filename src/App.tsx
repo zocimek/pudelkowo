@@ -26,6 +26,7 @@ import {
   scrubAccessToken,
 } from './routes'
 import { SectionScreen } from './screens/SectionScreen'
+import { Button } from './components/base/Button'
 import { AccessScreen } from './account/AccessScreen'
 import { createSession } from './account/session'
 import { accountCopy } from './locales/account'
@@ -134,18 +135,24 @@ export default function App() {
           {sessionTheme && <p>{catalogs[locale].sessionTheme}</p>}
         </div>
       )}
-      {accountState.exitIncomplete && (
-        <div role="status" className="grid gap-lab-subgroup">
-          <p>{accountCopy[locale].exitIncomplete}</p>
+      {accountState.status === 'exiting' && (
+        <div className="grid gap-lab-subgroup">
+          <div role="status">
+            <p>
+              {accountState.exitMemoryOnly
+                ? accountCopy[locale].exitIncomplete
+                : accountCopy[locale].exitPending}
+            </p>
+            {accountState.exitMemoryOnly && (
+              <p>{accountCopy[locale].exitRestoreRisk}</p>
+            )}
+          </div>
           <div>
-            <button
-              type="button"
-              data-control="button"
-              data-variant="secondary"
+            <Button
+              label={accountCopy[locale].retry}
+              variant="secondary"
               onClick={() => void account.revalidate()}
-            >
-              {accountCopy[locale].retry}
-            </button>
+            />
           </div>
         </div>
       )}

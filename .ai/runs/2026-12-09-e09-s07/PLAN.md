@@ -7,7 +7,7 @@ Source: [Accepted Accounts, Profiles & Application Shell](../../specs/2026-12-07
 
 | Step | Acceptance | Status |
 | --- | --- | --- |
-| EXIT-1 | Implement durable per-session pending logout and safe memory-only fallback, immediate concealment and guest navigation, idempotent reconnect and no stale session revocation. | pending |
+| EXIT-1 | Implement durable per-session pending logout and safe memory-only fallback, immediate concealment and guest navigation, idempotent reconnect and no stale session revocation. | implemented, local checks passed |
 | EXIT-2 | Verify storage denial, BFCache, reload, two tabs, late responses and subsequent login in the production browser shell. Real pending learning writes remain with open #36. | pending |
 
 Q05/Q06 real cohort and retention decisions remain open. Astra verifies commits and gates, Sol implements, Opus independently reviews each phase. Merge after #64 and only on separate owner approval.

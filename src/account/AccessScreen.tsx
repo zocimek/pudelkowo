@@ -362,13 +362,14 @@ export function AccessScreen({
   const challenge = mode === 'activate' || mode === 'reset'
   const email = mode === 'enroll' || mode === 'resend' || mode === 'recover'
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const previous = useRef(active)
+  const privateView = active ? state.contextGeneration : null
+  const previous = useRef(privateView)
   useEffect(() => {
-    if (previous.current !== active) {
-      previous.current = active
+    if (previous.current !== privateView) {
+      previous.current = privateView
       headingRef.current!.focus()
     }
-  }, [active])
+  }, [privateView])
   return (
     <section data-section-screen="" className="grid gap-learning">
       <h1 tabIndex={-1} ref={headingRef}>
@@ -382,7 +383,7 @@ export function AccessScreen({
           </p>
         )}
       {active ? (
-        <div className="grid gap-learning">
+        <div key={privateView} className="grid gap-learning">
           <p>
             {!state.hasProfile
               ? t.noProfile
@@ -441,10 +442,8 @@ export function AccessScreen({
         </>
       ) : email ? (
         <EmailForm key={mode} mode={mode} t={t} account={account} />
-      ) : state.status === 'checking' || state.status === 'exiting' ? (
-        <p role="status">
-          {state.status === 'checking' ? t.checking : t.exiting}
-        </p>
+      ) : state.status === 'exiting' ? null : state.status === 'checking' ? (
+        <p role="status">{t.checking}</p>
       ) : state.status === 'unavailable' ? (
         <div className="grid gap-lab-subgroup">
           <p role="status">{common.pages.access.description}</p>

@@ -37,6 +37,10 @@ const fetch = vi.fn<(request: Request) => Promise<Response>>()
 const stop: Array<() => void> = []
 const backingStorage = localStorage
 const storage = {
+  get length() {
+    return backingStorage.length
+  },
+  key: vi.fn((index: number) => backingStorage.key(index)),
   getItem: vi.fn((key: string) => backingStorage.getItem(key)),
   setItem: vi.fn((key: string, value: string) =>
     backingStorage.setItem(key, value),
@@ -80,7 +84,13 @@ beforeEach(() => {
 afterEach(() => {
   stop.splice(0).forEach((cleanup) => cleanup())
   backingStorage.clear()
-  Object.values(storage).forEach((mock) => mock.mockReset())
+  for (const mock of [
+    storage.key,
+    storage.getItem,
+    storage.setItem,
+    storage.removeItem,
+  ])
+    mock.mockReset()
   fetch.mockReset()
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -213,8 +223,6 @@ it('discovery and navigation revalidate passively and conceal on BFCache restore
   await settle()
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValueOnce('hidden')
   window.dispatchEvent(new Event('focus'))
-  vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false)
-  window.dispatchEvent(new Event('focus'))
   expect(fetch).toHaveBeenCalledTimes(4)
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValueOnce('hidden')
   await vi.advanceTimersByTimeAsync(60_000)
@@ -297,25 +305,37 @@ it('recovers from security failures and refuses a late security result after rep
 })
 
 it('blocks login and retries durable logout without any private discovery', async () => {
-  localStorage.setItem(exitKey, id)
-  fetch.mockRejectedValueOnce(new Error('offline'))
+  const marker = `${exitKey}:${id}`
+  fetch
+    .mockResolvedValueOnce(Response.json(own))
+    .mockRejectedValueOnce(new Error('offline'))
+  const original = started()
+  await settle()
+  original.logout()
+  await settle()
+  expect(localStorage.getItem(marker)).toBe('pending')
+  stop.pop()!()
+  fetch.mockRejectedValueOnce(new Error('still offline after reload'))
   const account = started()
   expect(await account.login(email, password, false)).toBe('unavailable')
   await settle()
   expect(account.getState()).toMatchObject({
     status: 'exiting',
-    exitIncomplete: true,
+    exitMemoryOnly: false,
   })
-  expect(localStorage.getItem(exitKey)).toBe(id)
+  expect(localStorage.getItem(marker)).toBe('pending')
   fetch.mockResolvedValueOnce(ok())
   window.dispatchEvent(new Event('online'))
   await settle()
-  expect(localStorage.getItem(exitKey)).toBeNull()
+  expect(localStorage.getItem(marker)).toBeNull()
   expect(account.getState()).toMatchObject({
     status: 'guest',
-    exitIncomplete: false,
+    exitMemoryOnly: false,
   })
-  expect(fetch.mock.calls.map(([req]) => new URL(req.url).pathname)).toEqual([
+  expect(
+    fetch.mock.calls.slice(1).map(([req]) => new URL(req.url).pathname),
+  ).toEqual([
+    '/api/v1/access/session/logout',
     '/api/v1/access/session/logout',
     '/api/v1/access/session/logout',
   ])
@@ -338,50 +358,89 @@ it('handles ignored messages, storage races and replaced cookie logout conflict'
   delayed.resolve(Response.json(own))
   await settle()
   expect(account.getState().status).toBe('exiting')
+  dispatch('storage', { key: exitKey, newValue: id })
+  const nextExit = deferred<Response>()
+  fetch.mockReturnValueOnce(nextExit.promise)
+  localStorage.setItem(`${exitKey}:${newer}`, 'pending')
+  dispatch('storage', { key: `${exitKey}:${newer}`, newValue: 'pending' })
   Channel.current.receive({ exit: newer })
-  dispatch('storage', { key: exitKey, newValue: newer })
-  expect(fetch).toHaveBeenCalledTimes(2)
-  fetch.mockResolvedValueOnce(response(409, 'context_changed'))
+  expect(fetch).toHaveBeenCalledTimes(3)
   revocation.resolve(ok())
   await settle()
-  expect(account.getState().status).toBe('guest')
+  expect(account.getState().status).toBe('exiting')
+  expect(localStorage.getItem(exitKey)).toBeNull()
+  expect(localStorage.getItem(`${exitKey}:${newer}`)).toBe('pending')
   expect(fetch.mock.calls.at(-1)![0].headers.get('x-session-instance')).toBe(
     newer,
   )
+  const replacement = { ...own, sessionInstanceId: accountId }
+  fetch.mockResolvedValueOnce(Response.json(replacement))
+  nextExit.resolve(response(409, 'context_changed'))
+  await settle()
+  expect(account.getState().status).toBe('active')
+  expect(localStorage.getItem(`${exitKey}:${newer}`)).toBeNull()
 })
 
-it('finishes online logout when storage is denied or becomes unwritable', async () => {
-  fetch.mockResolvedValueOnce(Response.json(own))
+it('remembers a confirmed exit when storage becomes read-only', async () => {
+  fetch.mockResolvedValueOnce(Response.json(own)).mockResolvedValueOnce(ok())
   const account = started()
   await settle()
-  account.logout()
-  await settle()
-  expect(account.getState().exitIncomplete).toBe(true)
-  storage.removeItem.mockImplementationOnce(() => {
+  storage.removeItem.mockImplementation(() => {
     throw new Error('read-only')
   })
-  fetch.mockResolvedValueOnce(ok())
-  await account.revalidate()
-  await settle()
-  expect(account.getState()).toMatchObject({
-    status: 'guest',
-    exitIncomplete: false,
-  })
-  localStorage.removeItem(exitKey)
-  storage.getItem.mockImplementation(() => {
-    throw new Error('denied')
-  })
-  fetch.mockResolvedValueOnce(Response.json(own)).mockResolvedValueOnce(ok())
-  await account.revalidate()
   account.logout()
   await settle()
+  expect(localStorage.getItem(`${exitKey}:${id}`)).toBe('pending')
+  fetch.mockResolvedValueOnce(Response.json(own))
+  await account.revalidate()
   expect(account.getState()).toMatchObject({
     status: 'guest',
-    exitIncomplete: false,
+    exitMemoryOnly: false,
   })
   account.logout()
-  expect(fetch).toHaveBeenCalledTimes(5)
+  expect(fetch).toHaveBeenCalledTimes(3)
 })
+
+it.each(['denied', 'silently unavailable'])(
+  'retains memory-only exit when storage is %s',
+  async (failure) => {
+    fetch.mockResolvedValueOnce(Response.json(own))
+    const account = started()
+    await settle()
+    storage.setItem.mockImplementation(() => {
+      if (failure === 'denied') throw new Error('denied')
+    })
+    if (failure === 'denied')
+      storage.getItem.mockImplementation(() => {
+        throw new Error('denied')
+      })
+    fetch.mockRejectedValueOnce(new Error('offline'))
+    account.logout()
+    expect(account.getState()).toMatchObject({
+      status: 'exiting',
+      exitMemoryOnly: true,
+      proof: null,
+    })
+    expect(Channel.current.postMessage).toHaveBeenCalledWith({ exit: id })
+    await settle()
+    fetch.mockRejectedValueOnce(new Error('still offline'))
+    expect(await account.login(email, password, false)).toBe('unavailable')
+    await settle()
+    window.dispatchEvent(new PageTransitionEvent('pagehide'))
+    fetch.mockResolvedValueOnce(ok())
+    dispatch('pageshow', { persisted: true })
+    await settle()
+    expect(account.getState()).toMatchObject({
+      status: 'guest',
+      exitMemoryOnly: false,
+    })
+    expect(
+      fetch.mock.calls
+        .slice(1)
+        .every(([req]) => req.headers.get('x-session-instance') === id),
+    ).toBe(true)
+  },
+)
 
 it('notifies other tabs after a credential change and discovers session expiry', async () => {
   fetch
@@ -391,6 +450,178 @@ it('notifies other tabs after a credential change and discovers session expiry',
   await settle()
   account.credentialsChanged()
   expect(Channel.current.postMessage).toHaveBeenCalledWith('changed')
+  await settle()
+  expect(account.getState().status).toBe('guest')
+})
+
+it('records independent logout intents without overwriting another session', async () => {
+  fetch.mockResolvedValueOnce(Response.json(own))
+  const account = started()
+  await settle()
+  localStorage.setItem(`${exitKey}:${newer}`, 'pending')
+  fetch.mockRejectedValue(new Error('offline'))
+  account.logout()
+  expect(localStorage.getItem(`${exitKey}:${id}`)).toBe('pending')
+  expect(localStorage.getItem(`${exitKey}:${newer}`)).toBe('pending')
+  await settle()
+})
+
+it('conceals an active session immediately on offline focus', async () => {
+  fetch.mockResolvedValueOnce(Response.json(own))
+  const account = started()
+  await settle()
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  fetch.mockRejectedValueOnce(new Error('offline'))
+  window.dispatchEvent(new Event('focus'))
+  expect(account.getState().status).toBe('checking')
+  await settle()
+  expect(account.getState().status).toBe('unavailable')
+})
+
+it('uses storage notices when BroadcastChannel is unavailable and ignores malformed records', async () => {
+  vi.stubGlobal('BroadcastChannel', undefined)
+  localStorage.setItem('pudelkowo-language', 'en')
+  localStorage.setItem(`${exitKey}:bad-id`, 'pending')
+  localStorage.setItem(`${exitKey}:${newer}`, 'invalid')
+  fetch.mockResolvedValueOnce(Response.json(own))
+  const account = started()
+  await settle()
+  const marker = `${exitKey}:${id}`
+  localStorage.setItem(marker, 'pending')
+  fetch.mockResolvedValueOnce(ok())
+  dispatch('storage', { key: marker, newValue: 'pending' })
+  expect(account.getState().status).toBe('exiting')
+  await settle()
+  expect(account.getState().status).toBe('guest')
+  expect(localStorage.getItem('pudelkowo-language')).toBe('en')
+  expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+it('ignores a delayed logout response from A after a peer confirms A and B signs in', async () => {
+  const b = { ...own, sessionInstanceId: newer }
+  fetch.mockImplementation(async () => Response.json(own))
+  const first = started()
+  const firstChannel = Channel.current
+  const second = started()
+  const secondChannel = Channel.current
+  await settle()
+
+  const lateA = deferred<Response>()
+  fetch.mockReturnValueOnce(lateA.promise).mockResolvedValueOnce(ok())
+  first.logout()
+  secondChannel.receive(firstChannel.postMessage.mock.lastCall![0])
+  expect(second.getState()).toMatchObject({
+    status: 'exiting',
+    exitMemoryOnly: false,
+  })
+  expect(
+    fetch.mock.calls
+      .slice(2)
+      .map(([req]) => req.headers.get('x-session-instance')),
+  ).toEqual([id, id])
+  await settle()
+  fetch.mockResolvedValueOnce(noSession())
+  firstChannel.receive('changed')
+  firstChannel.receive(secondChannel.postMessage.mock.lastCall![0])
+  await settle()
+  expect(first.getState().status).toBe('guest')
+
+  fetch.mockResolvedValueOnce(Response.json({ session: b }))
+  expect(await first.login(email, password, false)).toBe('success')
+  const before = fetch.mock.calls.length
+  firstChannel.receive({ exit: id })
+  lateA.resolve(ok())
+  firstChannel.receive({ exited: id })
+  await settle()
+  expect(fetch).toHaveBeenCalledTimes(before)
+  expect(first.getState().status).toBe('active')
+  fetch.mockResolvedValueOnce(Response.json(makeProof(1000)))
+  expect(await first.confirm(password)).toBe('success')
+  expect(fetch.mock.calls.at(-1)![0].headers.get('x-session-instance')).toBe(
+    newer,
+  )
+})
+
+it('fences a login reply if another tab begins exit while login is in flight', async () => {
+  fetch.mockResolvedValueOnce(noSession())
+  const account = started()
+  await settle()
+  const signIn = deferred<Response>()
+  const exit = deferred<Response>()
+  fetch.mockReturnValueOnce(signIn.promise).mockReturnValueOnce(exit.promise)
+  const result = account.login(email, password, false)
+  Channel.current.receive({ exit: id })
+  expect(account.getState()).toMatchObject({
+    status: 'exiting',
+    exitMemoryOnly: true,
+  })
+  signIn.resolve(
+    Response.json({ session: { ...own, sessionInstanceId: newer } }),
+  )
+  expect(await result).toBe('unavailable')
+  expect(account.getState().status).toBe('exiting')
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...own, sessionInstanceId: newer }),
+  )
+  exit.resolve(ok())
+  await settle()
+  expect(account.getState().status).toBe('active')
+})
+
+it('discovers again when a peer completed exit before its intent reached this tab', async () => {
+  const reading = deferred<Response>()
+  fetch.mockReturnValueOnce(reading.promise)
+  const account = started()
+  fetch.mockResolvedValueOnce(noSession())
+  Channel.current.receive({ exited: id })
+  reading.resolve(Response.json(own))
+  await settle()
+  expect(account.getState().status).toBe('guest')
+
+  const b = { ...own, sessionInstanceId: newer }
+  fetch.mockResolvedValueOnce(Response.json(b))
+  await account.revalidate()
+  expect(account.getState().status).toBe('active')
+  fetch.mockResolvedValueOnce(noSession())
+  Channel.current.receive({ exited: newer })
+  expect(account.getState().status).toBe('checking')
+  await settle()
+  expect(account.getState().status).toBe('guest')
+})
+
+it('finds a new durable exit before releasing the sign-in barrier after an acknowledgement', async () => {
+  localStorage.setItem(`${exitKey}:${id}`, 'pending')
+  const first = deferred<Response>()
+  const second = deferred<Response>()
+  fetch.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+  const account = started()
+  localStorage.setItem(`${exitKey}:${newer}`, 'pending')
+  first.resolve(ok())
+  await settle()
+  expect(account.getState().status).toBe('exiting')
+  expect(await account.login(email, password, false)).toBe('unavailable')
+  expect(fetch.mock.calls.at(-1)![0].headers.get('x-session-instance')).toBe(
+    newer,
+  )
+  second.resolve(ok())
+  await settle()
+  expect(account.getState().status).toBe('guest')
+})
+
+it('revalidates instead of trusting a login response from before page restoration', async () => {
+  fetch.mockResolvedValueOnce(noSession())
+  const account = started()
+  await settle()
+  const entered = deferred<Response>()
+  fetch.mockReturnValueOnce(entered.promise)
+  const result = account.login(email, password, false)
+  dispatch('pagehide')
+  expect(await account.login(email, password, false)).toBe('unavailable')
+  dispatch('pageshow', { persisted: true })
+  expect(account.getState().status).toBe('checking')
+  fetch.mockResolvedValueOnce(noSession())
+  entered.resolve(Response.json({ session: own }))
+  expect(await result).toBe('unavailable')
   await settle()
   expect(account.getState().status).toBe('guest')
 })

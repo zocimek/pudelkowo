@@ -7,6 +7,8 @@ import {
 } from '../api/individual-access/client'
 
 const exitKey = 'pudelkowo-pending-logout'
+const exitPrefix = exitKey + ':'
+const exitValue = 'pending'
 const probeKey = exitKey + '-probe'
 const channelName = 'pudelkowo-access'
 const activityInterval = 5 * 60_000
@@ -18,30 +20,68 @@ type State = {
   proof: ManagementProof | null
   trusted: boolean
   hasProfile: boolean
-  exitIncomplete: boolean
+  exitMemoryOnly: boolean
+  contextGeneration: number
 }
 const initial: State = {
   status: 'checking',
   proof: null,
   trusted: false,
   hasProfile: false,
-  exitIncomplete: false,
+  exitMemoryOnly: false,
+  contextGeneration: 0,
 }
 
 function persistExit(id: string) {
   try {
-    localStorage.setItem(exitKey, id)
-    return localStorage.getItem(exitKey) === id
+    localStorage.setItem(exitPrefix + id, exitValue)
+    return localStorage.getItem(exitPrefix + id) === exitValue
   } catch {
     return false
   }
 }
 
-function pendingExit() {
+function storedExits() {
+  const ids = new Set<string>()
   try {
-    const id = localStorage.getItem(exitKey)
-    return id && validSessionId(id) ? id : null
+    // The individual-access build wrote one unscoped marker.
+    const legacy = localStorage.getItem(exitKey)
+    if (legacy && validSessionId(legacy)) ids.add(legacy)
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index)
+      if (!key?.startsWith(exitPrefix)) continue
+      const id = storageExitId(key, localStorage.getItem(key))
+      if (id) ids.add(id)
+    }
   } catch {
+    // Known intents remain in memory when storage becomes inaccessible.
+  }
+  return ids
+}
+
+function storageExitId(key: string | null, value: string | null) {
+  if (key === exitKey && value && validSessionId(value)) return value
+  if (key?.startsWith(exitPrefix) && value === exitValue) {
+    const id = key.slice(exitPrefix.length)
+    if (validSessionId(id)) return id
+  }
+  return null
+}
+
+function removeStoredExit(id: string) {
+  try {
+    localStorage.removeItem(exitPrefix + id)
+    if (localStorage.getItem(exitKey) === id) localStorage.removeItem(exitKey)
+  } catch {
+    // A confirmed exit stays confirmed in this document.
+  }
+}
+
+function openChannel() {
+  try {
+    return new BroadcastChannel(channelName)
+  } catch {
+    // Storage events still carry durable logout intent.
     return null
   }
 }
@@ -63,8 +103,10 @@ export function createSession() {
   let state = initial
   let session: OwnSession | null = null
   let channel: BroadcastChannel | null = null
-  let exit: string | null = null
-  let revoking: Promise<void> | null = null
+  const pending = new Map<string, boolean>()
+  const revoking = new Set<string>()
+  const resolved = new Set<string>()
+  let discoverAfterExit = false
   let discovery: AbortController | null = null
   let context = new AbortController()
   let proofTimer: ReturnType<typeof setTimeout> | undefined
@@ -84,14 +126,21 @@ export function createSession() {
 
   function setSession(next: OwnSession | null) {
     if (
-      session?.sessionInstanceId !== next?.sessionInstanceId ||
-      session?.contextVersion !== next?.contextVersion ||
-      session?.accountId !== next?.accountId ||
-      session?.profileId !== next?.profileId
+      !next ||
+      session?.sessionInstanceId !== next.sessionInstanceId ||
+      session?.contextVersion !== next.contextVersion ||
+      session?.accountId !== next.accountId ||
+      session?.profileId !== next.profileId
     ) {
       context.abort()
       context = new AbortController()
-      clearProof()
+      clearTimeout(proofTimer)
+      state = {
+        ...state,
+        proof: null,
+        contextGeneration: state.contextGeneration + 1,
+      }
+      activityAfter = 0
     }
     session = next
   }
@@ -101,48 +150,72 @@ export function createSession() {
     discovery = null
   }
 
-  function finishExit(id: string) {
-    if (pendingExit() === id) {
-      try {
-        localStorage.removeItem(exitKey)
-      } catch {
-        // This document has a confirmed exit even when storage became denied.
+  function finishExit(id: string, discoverReplacement: boolean) {
+    resolved.add(id)
+    if (!pending.delete(id)) {
+      if (session?.sessionInstanceId === id || discovery) {
+        setSession(null)
+        void revalidate(true)
       }
+      return
     }
-    exit = null
-    update({ status: 'guest', exitIncomplete: false, trusted: false })
+    discoverAfterExit ||= discoverReplacement
+    if (pending.size) {
+      showExit()
+      return
+    }
+    if (resumeExit()) return
+    const restore = discoverAfterExit && !hidden
+    discoverAfterExit = false
+    update({ status: restore ? 'checking' : 'guest', exitMemoryOnly: false })
+    if (restore) void revalidate()
   }
 
   function retryExit() {
-    if (!exit || revoking) return
-    const id = exit
-    revoking = api.logout(id).then((result) => {
-      revoking = null
-      if (exit !== id) {
-        retryExit()
-        return
-      }
-      if (result.ok || result.reason === 'changed') finishExit(id)
-      else update({ status: 'exiting', exitIncomplete: true })
+    for (const id of pending.keys()) {
+      if (revoking.has(id)) continue
+      revoking.add(id)
+      void api.logout(id).then((result) => {
+        revoking.delete(id)
+        if (!pending.has(id)) return
+        if (result.ok || result.reason === 'changed') {
+          removeStoredExit(id)
+          channel?.postMessage({ exited: id })
+          // A conflict confirms a different live cookie. Rediscover before
+          // exposing it, and never retry logout with that session's ID.
+          finishExit(id, !result.ok)
+        }
+      })
+    }
+  }
+
+  function showExit() {
+    update({
+      status: 'exiting',
+      trusted: false,
+      hasProfile: false,
+      exitMemoryOnly: [...pending.values()].includes(false),
     })
   }
 
-  function beginExit(id: string, announce: boolean) {
+  function recordExit(id: string, durable: boolean) {
+    if (resolved.has(id) || pending.has(id)) return
     cancelDiscovery()
     setSession(null)
-    exit = id
-    update({ status: 'exiting' })
-    if (announce) channel?.postMessage({ exit: id })
+    pending.set(id, durable)
+    showExit()
+  }
+
+  function resumeExit() {
+    for (const id of storedExits()) recordExit(id, true)
+    if (!pending.size) return false
     retryExit()
+    return true
   }
 
   async function revalidate(conceal = false) {
     if (hidden) return
-    const pending = exit ?? pendingExit()
-    if (pending) {
-      beginExit(pending, false)
-      return
-    }
+    if (resumeExit()) return
     if (signingIn) return
     cancelDiscovery()
     const read = new AbortController()
@@ -151,12 +224,8 @@ export function createSession() {
     const result = await api.discover(read.signal)
     if (read.signal.aborted) return
     discovery = null
-    const pendingNow = pendingExit()
-    if (pendingNow) {
-      beginExit(pendingNow, false)
-      return
-    }
-    if (result.ok) {
+    if (resumeExit()) return
+    if (result.ok && !resolved.has(result.value.sessionInstanceId)) {
       setSession(result.value)
       update({
         status: 'active',
@@ -166,8 +235,10 @@ export function createSession() {
     } else {
       setSession(null)
       update({
-        status: result.reason === 'expired' ? 'guest' : 'unavailable',
+        status:
+          result.ok || result.reason === 'expired' ? 'guest' : 'unavailable',
         trusted: false,
+        hasProfile: false,
       })
     }
   }
@@ -176,25 +247,35 @@ export function createSession() {
     hidden = true
     cancelDiscovery()
     setSession(null)
-    update({ status: 'checking', trusted: false })
+    if (!pending.size)
+      update({ status: 'checking', trusted: false, hasProfile: false })
   }
 
   function start() {
     hidden = false
-    channel = new BroadcastChannel(channelName)
+    channel = openChannel()
     function onMessage(event: MessageEvent) {
       const id: unknown = event.data?.exit
-      if (typeof id === 'string' && validSessionId(id)) beginExit(id, false)
-      else if (event.data === 'changed') void revalidate(true)
+      const exited: unknown = event.data?.exited
+      if (typeof id === 'string' && validSessionId(id)) {
+        flushSync(() => recordExit(id, storedExits().has(id)))
+        retryExit()
+      } else if (typeof exited === 'string' && validSessionId(exited)) {
+        flushSync(() => finishExit(exited, true))
+      } else if (event.data === 'changed') {
+        if (pending.size) discoverAfterExit = true
+        resume()
+      }
     }
     function onStorage(event: StorageEvent) {
-      if (
-        event.key === exitKey &&
-        event.newValue &&
-        validSessionId(event.newValue)
-      ) {
-        beginExit(event.newValue, false)
+      const id = storageExitId(event.key, event.newValue)
+      if (id) {
+        flushSync(() => recordExit(id, true))
+        retryExit()
       }
+    }
+    function resume() {
+      flushSync(() => void revalidate(true))
     }
     function onHide() {
       flushSync(conceal)
@@ -202,26 +283,22 @@ export function createSession() {
     function onShow(event: PageTransitionEvent) {
       if (event.persisted) {
         hidden = false
-        void revalidate(true)
+        resume()
       }
     }
     function onFocus() {
-      if (document.visibilityState === 'visible' && navigator.onLine)
-        void revalidate(true)
+      if (document.visibilityState === 'visible') resume()
     }
     function onHistory() {
       if (session) onFocus()
     }
-    function onOnline() {
-      void revalidate(true)
-    }
-    channel.addEventListener('message', onMessage)
+    channel?.addEventListener('message', onMessage)
     window.addEventListener('storage', onStorage)
     window.addEventListener('pagehide', onHide)
     window.addEventListener('pageshow', onShow)
     window.addEventListener('focus', onFocus)
     window.addEventListener('popstate', onHistory)
-    window.addEventListener('online', onOnline)
+    window.addEventListener('online', resume)
     document.addEventListener('visibilitychange', onFocus)
     const timer = setInterval(() => {
       if (session && document.visibilityState === 'visible') void revalidate()
@@ -235,7 +312,7 @@ export function createSession() {
       window.removeEventListener('pageshow', onShow)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('popstate', onHistory)
-      window.removeEventListener('online', onOnline)
+      window.removeEventListener('online', resume)
       document.removeEventListener('visibilitychange', onFocus)
       clearInterval(timer)
       conceal()
@@ -262,13 +339,18 @@ export function createSession() {
       }
     },
     async login(email: string, password: string, trust: boolean) {
-      if (signingIn || exit || pendingExit()) return 'unavailable'
+      if (hidden || signingIn || resumeExit()) return 'unavailable'
       signingIn = true
       cancelDiscovery()
       const current = context.signal
       const result = await api.login(email, password, trust && canTrustDevice())
       signingIn = false
-      if (hidden || current.aborted) return 'unavailable'
+      if (result.ok) channel?.postMessage('changed')
+      if (hidden) return 'unavailable'
+      const exiting = resumeExit()
+      if (exiting) discoverAfterExit ||= result.ok
+      else if (current.aborted) void revalidate(true)
+      if (exiting || current.aborted) return 'unavailable'
       if (!result.ok) return result.reason
       setSession(result.value)
       update({
@@ -276,23 +358,23 @@ export function createSession() {
         trusted: result.value.trustedDevice,
         hasProfile: Boolean(result.value.profileId),
       })
-      channel?.postMessage('changed')
       return 'success'
     },
     credentialsChanged() {
       setSession(null)
-      void revalidate()
+      void revalidate(true)
       channel?.postMessage('changed')
     },
     logout() {
       if (!session) return
       const id = session.sessionInstanceId
-      const stored = persistExit(id)
-      update({ exitIncomplete: !stored })
-      beginExit(id, true)
+      recordExit(id, persistExit(id))
+      channel?.postMessage({ exit: id })
+      resumeExit()
     },
     async activity(event: Event) {
       if (
+        state.status !== 'active' ||
         !session?.profileId ||
         !event.isTrusted ||
         document.visibilityState !== 'visible' ||

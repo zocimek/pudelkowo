@@ -228,7 +228,7 @@ it('distinguishes fragment visits from traversal and revalidates passively on re
   expect(account.preferenceContext()).toBe('suspended')
   await settle()
   Channel.current.receive('changed')
-  expect(account.preferenceContext()).toBeNull()
+  expect(account.preferenceContext()).toBe('suspended')
   await settle()
   document.dispatchEvent(new Event('visibilitychange'))
   await settle()

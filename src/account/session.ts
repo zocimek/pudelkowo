@@ -460,10 +460,12 @@ export function createSession(familyEnabled = false) {
           if (familyApi && !pending.size) {
             cancelDiscovery()
             // A peer may have replaced management proof without changing the version.
-            setSession(null, { preserveCreationIntent: true })
+            // A language edit survives until rediscovery confirms the same scope.
+            setSession(null, {
+              preserveCreationIntent: true,
+              suspendPreferences: true,
+            })
             update({ status: 'checking', trusted: false, hasProfile: false })
-          } else {
-            preferenceBinding = null
           }
           void revalidate(true)
         })

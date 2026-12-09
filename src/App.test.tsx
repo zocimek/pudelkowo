@@ -1331,6 +1331,157 @@ it('recovers a failed preference save after offline focus and reconnect', async 
   expect(await retry.json()).toEqual({ locale: 'en' })
 })
 
+type Kind = 'individual' | 'family'
+
+const failedSave = 'Nie udało się zapisać języka profilu.'
+
+function peerPreferenceFixture(kind: Kind) {
+  class Channel extends EventTarget {
+    static current: Channel
+    constructor() {
+      super()
+      Channel.current = this
+    }
+    postMessage() {}
+    close() {}
+  }
+  vi.stubGlobal('BroadcastChannel', Channel)
+  vi.stubEnv('VITE_FAMILY_ACCESS', kind === 'family' ? 'true' : 'false')
+  vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
+  vi.stubGlobal('isSecureContext', true)
+  localStorage.setItem('pudelkowo-language', 'en')
+  const family = { ...familySession, activeProfile: familyProfile }
+  const posts: Request[] = []
+  let save: () => Promise<Response> = async () =>
+    Response.json({}, { status: 503 })
+  let discover: () => Promise<Response> = async () =>
+    Response.json(kind === 'family' ? family : individualSession)
+  let stored = 'pl'
+  vi.stubGlobal('fetch', (request: Request) => {
+    if (request.url.endsWith('/profile/preferences')) {
+      if (request.method === 'GET')
+        return Promise.resolve(Response.json({ locale: stored }))
+      posts.push(request)
+      return save()
+    }
+    if (request.url.includes('family-access') !== (kind === 'family'))
+      return Promise.resolve(
+        Response.json({ code: 'session_required' }, { status: 401 }),
+      )
+    return discover()
+  })
+  return {
+    posts,
+    family,
+    setSave: (next: () => Promise<Response>) => (save = next),
+    setDiscover: (next: () => Promise<Response>) => (discover = next),
+    setStored: (locale: string) => (stored = locale),
+    async open() {
+      navigate('#/access')
+      render(<App />)
+      await waitFor(() => expect(document.documentElement.lang).toBe('pl'))
+    },
+    peerChanged: () =>
+      act(async () => {
+        Channel.current.dispatchEvent(
+          new MessageEvent('message', { data: 'changed' }),
+        )
+      }),
+  }
+}
+
+function chooseEnglish() {
+  fireEvent.click(
+    within(screen.getByRole('banner')).getByRole('button', { name: 'EN' }),
+  )
+}
+
+it.each(['individual', 'family'] as const)(
+  'keeps a failed %s preference save across a peer context notice and offers the passive retry',
+  async (kind) => {
+    const fixture = peerPreferenceFixture(kind)
+    await fixture.open()
+    chooseEnglish()
+    await screen.findByText(failedSave)
+
+    const discovery = deferred<Response>()
+    fixture.setDiscover(() => discovery.promise)
+    await fixture.peerChanged()
+    expect(document.documentElement.lang).toBe('en')
+    expect(screen.queryByText(failedSave)).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    await act(async () =>
+      discovery.resolve(
+        Response.json(kind === 'family' ? fixture.family : individualSession),
+      ),
+    )
+    await screen.findByText(failedSave)
+    expect(document.documentElement.lang).toBe('pl')
+    fixture.setSave(async () => Response.json({ locale: 'en' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+    await screen.findByText('Profile language saved.')
+    expect(fixture.posts).toHaveLength(2)
+    expect(await fixture.posts[1]!.json()).toEqual({ locale: 'en' })
+  },
+)
+
+it.each([
+  ['individual', { contextVersion: '2' }],
+  [
+    'family',
+    {
+      activeProfile: {
+        profileId: '30000000-0000-4000-8000-000000000009',
+        alias: 'Synthetic Comet',
+      },
+    },
+  ],
+] as const)(
+  'discards a failed %s preference save when rediscovery after a peer notice returns a different context',
+  async (kind, change) => {
+    const fixture = peerPreferenceFixture(kind)
+    await fixture.open()
+    chooseEnglish()
+    await screen.findByText(failedSave)
+
+    const next = {
+      ...(kind === 'family' ? fixture.family : individualSession),
+      ...change,
+    }
+    fixture.setDiscover(async () => Response.json(next))
+    await fixture.peerChanged()
+    await waitFor(() => expect(document.documentElement.lang).toBe('pl'))
+    expect(screen.queryByText(failedSave)).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeNull()
+    expect(fixture.posts).toHaveLength(1)
+  },
+)
+
+it.each(['individual', 'family'] as const)(
+  'settles an in-flight %s preference save with the passive read after a peer context notice',
+  async (kind) => {
+    const fixture = peerPreferenceFixture(kind)
+    await fixture.open()
+    fixture.setSave(() => deferred<Response>().promise)
+    chooseEnglish()
+    await waitFor(() => expect(fixture.posts).toHaveLength(1))
+
+    fixture.setStored('en')
+    await fixture.peerChanged()
+    await waitFor(() => expect(document.documentElement.lang).toBe('en'))
+    await waitFor(() =>
+      expect(screen.getByText('Profile language')).toBeDefined(),
+    )
+    expect(screen.queryByText(failedSave)).toBeNull()
+    expect(screen.queryByText('Profile language is unavailable.')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(fixture.posts).toHaveLength(1)
+  },
+)
+
 it('explains preference denial while keeping guest language usable and offering passive recovery', async () => {
   vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
   vi.stubGlobal('isSecureContext', true)

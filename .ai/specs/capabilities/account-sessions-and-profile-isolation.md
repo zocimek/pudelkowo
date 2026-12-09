@@ -115,7 +115,7 @@ Delivered for the language preference slice of [#33](https://github.com/zocimek/
 ### Scenario: Conceal language during focus or resume revalidation
 
 - WHEN a tab regains focus, returns through browser history or resumes from the back-forward cache and must revalidate private access
-- THEN the shell uses guest language while the active context and its preference are unconfirmed. The shell keeps an interrupted or failed save hidden in page memory through temporary discovery failures, including offline focus and reconnect. Recovery requires the same account, profile, session instance, context version and CSRF token. A passive read restores the profile language. If that read matches the requested value, the edit is settled. Otherwise the shell restores the save error and offers a passive retry. Pagehide, denied preference access, expiry, sign-out or a session or learner handoff discards the edit.
+- THEN the shell uses guest language while the active context and its preference are unconfirmed. The shell keeps an interrupted or failed save hidden in page memory through temporary discovery failures, including offline focus and reconnect. Recovery requires the same account, profile, session instance, context version and CSRF token. A passive read restores the profile language. If that read matches the requested value, the edit is settled. Otherwise the shell restores the save error and offers a passive retry. A context-change notice from a peer tab keeps the edit in the same way until rediscovery confirms the same scope. Pagehide, denied preference access, expiry, sign-out or a session or learner handoff discards the edit.
 - WHEN a preference request is denied and discovery confirms the same credentials
 - THEN the shell shows that profile language is unavailable, keeps the guest language control usable and offers a passive retry. Repeated denial on retry stays visible without starting another discovery loop.
 
@@ -223,6 +223,8 @@ For the owner's manual check, start the same HTTPS preview, open it in a fresh h
 ## Verify active-profile language
 
 The live PREF-3 suite passed 9/9 on application head `afa463377bdf5096a810d19cae3e7cd490145822b5168d2d3e9e465d475da46e` with QA commit `dfd91e06ecdfcbbfc475ea78fd522e4411ad5eded6f2e53e8e8bf5ff89a9b59d`. Chromium, Firefox and WebKit each passed the two-tab save and handoff case and both focus cases. PostgreSQL confirmed that the first learner retained PL and the second retained EN in the handoff case. [Live suite at dfd91e0](https://github.com/zocimek/pudelkowo/blob/dfd91e06ecdfcbbfc475ea78fd522e4411ad5eded6f2e53e8e8bf5ff89a9b59d/tests/qa/profile-preferences.spec.ts)
+
+The live PREF-3 suite at application tree `939afaf` (QA commit `d1bb53a`) passed 12/12, 4 cases in each browser, including fresh sign-in restoration of the saved language for the family learner and the individual profile while guest EN stays separate. The results above are historical for `afa4633`.
 
 On `afa4633`, the combined static browser suite passed 69/69. The 465 unit tests reached 100% per-file statement, branch, function and line coverage, and all 11 frontend integration tests passed. [Static preference fixtures at afa4633](https://github.com/zocimek/pudelkowo/blob/afa463377bdf5096a810d19cae3e7cd490145822b5168d2d3e9e465d475da46e/tests/e2e/profile-preferences.static.spec.ts) · [PREF-3 tracking](../../runs/2026-12-09-e09-s04-preferences/PLAN.md)
 

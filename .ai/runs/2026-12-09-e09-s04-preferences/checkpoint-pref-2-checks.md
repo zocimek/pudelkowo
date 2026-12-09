@@ -37,3 +37,19 @@ OpenAPI and database verification use the signed tree. Independent exact-head re
 In Linux Chromium, hold `hashchange` after the link changes the URL, focus EN in the old header, then deliver `hashchange` before sending Enter. The `Zadania` heading takes focus and the fixture sees only the initial GET. The original test would wait for a POST that never starts. Waiting for the destination heading to take focus before pressing Enter preserves the keyboard save, Back, rediscovery and passive retry sequence.
 
 `npm run check` passed with 483 unit and 11 integration tests. The production build and all 81 E2E cases passed in the Ubuntu Playwright 1.65.1 image. The fixed case passed nine runs across Chromium, Firefox and WebKit with route rendering deliberately delayed.
+
+## PR #67 independent review of d1bb53a
+
+2026-12-09. A supplementary Claude Opus review of `d1bb53a` returned APPROVE with one minor finding and one nit.
+
+The finding: a peer `changed` notice cleared the preference binding, so `preferenceContext()` returned `null` instead of `'suspended'`. The preference store then dropped the unconfirmed save and aborted an in-flight save, although the server had changed neither the session nor the context version. The family path now passes `suspendPreferences: true` to `setSession` and the individual path no longer clears the binding. The edit survives until rediscovery confirms the same account, profile, session instance, context version and CSRF token. Any other outcome discards it.
+
+The nit: the capability document lacked the peer-notice clause and the live evidence for 12/12 at `d1bb53a`. Both are now in the scenario and evidence sections.
+
+Verification obtained on the fix:
+
+- The two new "keeps a failed individual/family preference save across a peer context notice" tests fail with the previous `session.ts` and pass with the fix. The changed-scope discard and in-flight settle cases passed against the previous code as well, so they guard the boundaries rather than the defect.
+- `npm run check` passed with 529 unit tests at 100% per-file statement, branch, function and line coverage and 11 integration tests. `npm run build` passed.
+- The static E2E suite passed 93/93.
+- Pending: blocked by sandbox. The live profile-preferences (expected 12/12) and shared-device-exit suites did not run because `test-env-up.sh` failed with `EPERM: operation not permitted, open '.ai/qa/test-env-tls/cert.pem'`.
+- Pending: the required independent Codex (GPT sol) review of the final head.

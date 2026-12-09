@@ -373,6 +373,50 @@ it('retries while the service recovers without an online or focus event', async 
   ).toEqual(Array(3).fill(['/api/v1/access/session/logout', id]))
 })
 
+it('aborts a hung logout and retries the same intent on the next timer tick', async () => {
+  const marker = `${exitKey}:${id}`
+  const hung = deferred<Response>()
+  const retry = deferred<Response>()
+  fetch
+    .mockResolvedValueOnce(Response.json(own))
+    .mockReturnValueOnce(hung.promise)
+    .mockReturnValueOnce(retry.promise)
+  const account = started()
+  await settle()
+  account.logout()
+  const firstRequest = fetch.mock.calls[1]![0]
+
+  await vi.advanceTimersByTimeAsync(29_999)
+  expect(firstRequest.signal.aborted).toBe(false)
+  expect(fetch).toHaveBeenCalledTimes(2)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(firstRequest.signal.aborted).toBe(true)
+  expect(account.getState().status).toBe('exiting')
+  expect(localStorage.getItem(marker)).toBe('pending')
+
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect(fetch).toHaveBeenCalledTimes(3)
+  const retryRequest = fetch.mock.calls[2]![0]
+  for (const request of [firstRequest, retryRequest]) {
+    expect(new URL(request.url).pathname).toBe('/api/v1/access/session/logout')
+    expect(request.headers.get('x-session-instance')).toBe(id)
+  }
+  // Simulate a transport that delivers the response despite cancellation.
+  hung.resolve(ok())
+  await settle()
+  expect(account.getState().status).toBe('exiting')
+  expect(localStorage.getItem(marker)).toBe('pending')
+  expect(Channel.current.postMessage).not.toHaveBeenCalledWith({ exited: id })
+
+  retry.resolve(ok())
+  await settle()
+  expect(account.getState().status).toBe('guest')
+  expect(localStorage.getItem(marker)).toBeNull()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(retryRequest.signal.aborted).toBe(false)
+  expect(fetch).toHaveBeenCalledTimes(3)
+})
+
 it('upgrades a peer intent when a later storage notice confirms persistence', async () => {
   const marker = `${exitKey}:${id}`
   const revocation = deferred<Response>()
@@ -394,7 +438,7 @@ it('upgrades a peer intent when a later storage notice confirms persistence', as
     exitMemoryOnly: false,
   })
   expect(fetch).toHaveBeenCalledTimes(2)
-  await vi.advanceTimersByTimeAsync(60_000)
+  await account.revalidate()
   expect(fetch).toHaveBeenCalledTimes(2)
   revocation.resolve(ok())
   await settle()

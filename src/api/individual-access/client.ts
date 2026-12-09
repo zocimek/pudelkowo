@@ -21,6 +21,7 @@ type Result<T> = { ok: true; value: T } | { ok: false; reason: AccessFailure }
 
 const request = { 'X-Access-Request': 'same-origin' } as const
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
+const logoutTimeout = 30_000
 
 function validSession(data: unknown): data is OwnSession {
   if (!data || typeof data !== 'object') return false
@@ -180,17 +181,31 @@ export function createAccessClient() {
         acknowledged,
       )
     },
-    logout(sessionInstanceId: string) {
-      return submit(
+    async logout(sessionInstanceId: string) {
+      const controller = new AbortController()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const timeout = new Promise<Result<true>>((resolve) => {
+        timer = setTimeout(() => {
+          controller.abort()
+          resolve({ ok: false, reason: 'unavailable' })
+        }, logoutTimeout)
+      })
+      const operation = submit(
         () =>
           api.POST('/api/v1/access/session/logout', {
             params: {
               header: { ...request, 'X-Session-Instance': sessionInstanceId },
             },
+            signal: controller.signal,
           }),
         204,
         acknowledged,
       )
+      try {
+        return await Promise.race([operation, timeout])
+      } finally {
+        clearTimeout(timer)
+      }
     },
     confirm(session: OwnSession, currentPassword: string, signal: AbortSignal) {
       return submit(

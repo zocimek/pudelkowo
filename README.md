@@ -276,14 +276,14 @@ To roll back the baseline, stop QA and development from each checkout that owns 
 Use the repository launchers from the checkout root. The first launch can install dependencies and build the frontend, API and migration operator. QA applies the [selected revision](backend/db/local-target) with the same operator as development before starting the API. To verify reuse, run the launcher again and confirm that the descriptor still reports the same run ID and URLs. The launcher reuses a healthy environment when its build, settings and freshness still match. The launchers print the descriptor path and web URL. Inspect the descriptor for the loopback web and API URLs, API readiness path, and PostgreSQL host and port. Its runtime database URL contains a password variable reference. The disposable runtime credential lives in the ignored file identified by `credentialsFile`. Keep that file and the ownership records private.
 
 ```sh
-sh .ai/scripts/test-env-up.sh
+npm run qa:env:up
 ```
 
-Open `baseUrl` with the configured browser provider and check the API at the descriptor's `/readyz` URL. For Playwright against this same build, use the [shared browser QA instructions](SDLC.md#shared-browser-qa). On macOS Codex with the seatbelt sandbox, obtain native browser approval before launching a browser.
+Pass launcher flags after `--`, for example `npm run qa:env:up -- --force-rebuild`. `npm run qa:env -- up` and `npm run qa:env -- down` reach the same launcher directly. Open `baseUrl` with the configured browser provider and check the API at the descriptor's `/readyz` URL. For Playwright against this same build, use the [shared browser QA instructions](SDLC.md#shared-browser-qa). On macOS Codex with the seatbelt sandbox, obtain native browser approval before launching a browser.
 
-When finished, run `sh .ai/scripts/test-env-down.sh` from the same checkout. Teardown uses checkout ownership and the `local.pudelkowo.qa-run` Docker label to remove the disposable database, volume and network. The developer volume and password remain available.
+When finished, run `npm run qa:env:down` from the same checkout. Teardown uses checkout ownership and the `local.pudelkowo.qa-run` Docker label to remove the disposable database, volume and network. The developer volume and password remain available.
 
-If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry the launcher or run teardown. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting.
+If setup reports a port conflict, release the requested ports or clear the optional `PUDELKOWO_QA_WEB_PORT`, `PUDELKOWO_QA_API_PORT` and `PUDELKOWO_QA_POSTGRES_PORT` overrides to use automatic allocation. If Docker is unavailable or the context changed, reconnect to the original daemon before retrying. On startup failure, inspect `.ai/qa/test-env.log` and retry `npm run qa:env:up` or run `npm run qa:env:down`. If the descriptor is stale or malformed, rerun startup so the launcher can rebuild it from checkout ownership. A valid backup ownership record can recover a damaged primary. If both `.ai/qa/test-env-owner.json` and `.ai/qa/test-env-owner.backup.json` are unusable, restore a matching private record before retrying. Preserve both records and the checkout lock during diagnosis. Avoid broad Docker cleanup and leave recorded PIDs to the launcher. The launcher owns the API lifeline and its internal `PUDELKOWO_QA_LIFELINE` setting.
 
 ## Build and verify
 
@@ -393,6 +393,8 @@ npm run test:browser -- close
 ```
 
 Stop the preview with Ctrl+C.
+
+Agents call the QA entry points (`npm run qa:env:up`, `qa:env:down`, `qa:env`, `test:browser`, `test:playwright`, `test:e2e` and `test:storybook`) as separate single commands, without an environment prefix, pipe or `&&`. The shared [`.claude/settings.json`](.claude/settings.json) runs exactly these commands outside the Claude Code sandbox, which cannot launch browsers or reach Docker. A command prefixed with `PUDELKOWO_QA_URL=...` does not match the whitelist and needs explicit approval ([matcher rules](https://code.claude.com/docs/en/permissions#wrappers)). Keep calls separate by convention so each one is matched and reviewed on its own; see the accepted risk in [shared browser QA](SDLC.md#shared-browser-qa).
 
 ## Architecture and directory guide
 

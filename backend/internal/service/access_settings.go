@@ -8,8 +8,9 @@ import (
 )
 
 type accessSettings struct {
-	origin   string
-	checkout string
+	origin                 string
+	checkout               string
+	familyEnrollmentClosed bool
 }
 
 func readAccessSettings(lookup environment, socket netip.AddrPort, lifeline string) (accessSettings, error) {
@@ -35,5 +36,9 @@ func readAccessSettings(lookup environment, socket netip.AddrPort, lifeline stri
 	if !filepath.IsAbs(checkout) {
 		return accessSettings{}, errors.New("PUDELKOWO_QA_CHECKOUT must be an absolute checkout path")
 	}
-	return accessSettings{origin: origin, checkout: checkout}, nil
+	enrollment, set := lookup("PUDELKOWO_QA_FAMILY_ENROLLMENT")
+	if set && enrollment != "0" && enrollment != "1" {
+		return accessSettings{}, errors.New("PUDELKOWO_QA_FAMILY_ENROLLMENT must be 0 or 1")
+	}
+	return accessSettings{origin: origin, checkout: checkout, familyEnrollmentClosed: enrollment == "0"}, nil
 }

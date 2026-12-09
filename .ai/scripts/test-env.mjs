@@ -12,7 +12,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { get as httpsGet } from 'node:https'
+import { request as httpsRequest } from 'node:https'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -72,6 +72,8 @@ const frontendFiles = [
 const composeOverride = qa + '/compose.qa.json'
 const ownerLabel = 'local.pudelkowo.qa-run'
 const host = '127.0.0.1'
+const accessProxyPattern = '^/api/v1/(?:access|family-access)(?:[/?]|$)'
+const accessPath = new RegExp(accessProxyPattern)
 // Go settings cap the shutdown budget at one minute.
 const serviceDrainLimit = 60_000
 const processExitLimit = serviceDrainLimit + 1_000
@@ -510,6 +512,7 @@ async function prepare(config, force) {
           env: {
             ...process.env,
             ...(config.accounts ? { VITE_INDIVIDUAL_ACCESS: 'true' } : {}),
+            VITE_FAMILY_ACCESS: String(config.accounts),
           },
           stdio: 'inherit',
         },
@@ -561,14 +564,15 @@ async function listen(server, port) {
   })
 }
 
-function startService(databaseUrl, port, accountsOrigin) {
+function startService(databaseUrl, config, accountsOrigin) {
   const child = spawn(appBinary, [], {
     env: {
       ...serviceEnvironment(databaseUrl),
-      HTTP_ADDR: host + ':' + port,
+      HTTP_ADDR: host + ':' + config.api,
       PUDELKOWO_QA_LIFELINE: '1',
       PUDELKOWO_QA_ACCOUNTS: accountsOrigin ? '1' : '0',
       PUDELKOWO_QA_ORIGIN: accountsOrigin ?? '',
+      PUDELKOWO_QA_FAMILY_ENROLLMENT: config.familyEnrollment,
       PUDELKOWO_QA_CHECKOUT: root,
     },
     stdio: ['pipe', 'ignore', 'pipe'],
@@ -637,26 +641,63 @@ async function createPreviewTLS() {
   return { cert: await readFile(tlsCertificate), key: await readFile(tlsKey) }
 }
 
-async function probePreview(baseUrl, accounts) {
+async function probePreview(baseUrl, accounts, shell = true) {
   if (!accounts) return probe(baseUrl + '/')
   const ca = await readFile(tlsCertificate).catch(() => null)
   if (!ca) return false
-  const probeHttps = (path, status) =>
+  const probeHttps = (path, status, code, method = 'GET') =>
     new Promise((resolve) => {
-      const request = httpsGet(
+      const request = httpsRequest(
         baseUrl + path,
-        { ca, signal: AbortSignal.timeout(3_000) },
-        (response) => {
-          response.resume()
-          resolve(response.statusCode === status)
+        {
+          ca,
+          method,
+          signal: AbortSignal.timeout(3_000),
+          ...(method === 'POST' && {
+            headers: {
+              Origin: baseUrl,
+              'X-Access-Request': 'same-origin',
+              'Content-Type': 'application/json',
+            },
+          }),
+        },
+        async (response) => {
+          try {
+            if (!code) {
+              response.resume()
+              resolve(response.statusCode === status)
+              return
+            }
+            const chunks = []
+            for await (const chunk of response) chunks.push(chunk)
+            const problem = JSON.parse(Buffer.concat(chunks).toString())
+            resolve(
+              response.statusCode === status &&
+                response.headers['cache-control'] === 'private, no-store' &&
+                Object.keys(problem).length === 1 &&
+                problem.code === code,
+            )
+          } catch {
+            resolve(false)
+          }
         },
       )
       request.on('error', () => resolve(false))
+      request.end(method === 'POST' ? '{}' : undefined)
     })
-  return (
-    (await probeHttps('/', 200)) &&
-    (await probeHttps('/api/v1/access/session', 401))
-  )
+  const probes = [
+    probeHttps('/api/v1/access/session', 401, 'session_required'),
+    probeHttps('/api/v1/family-access/session', 401, 'session_required'),
+    probeHttps('/api/v1/family-access/login', 400, 'invalid_request', 'POST'),
+    probeHttps(
+      '/api/v1/family-access/enrollment/activate',
+      400,
+      'invalid_request',
+      'POST',
+    ),
+  ]
+  if (shell) probes.push(probeHttps('/', 200))
+  return (await Promise.all(probes)).every(Boolean)
 }
 
 function unavailableAccess(response, status) {
@@ -668,7 +709,7 @@ function unavailableAccess(response, status) {
     .end('{"code":"unavailable"}')
 }
 
-async function startPreview(config, https, apiTarget) {
+async function startPreview(config, https, apiTarget, shellReady) {
   const requireFrontend = createRequire(resolve(frontend, 'package.json'))
   const { preview } = await import(
     pathToFileURL(requireFrontend.resolve('vite')).href
@@ -677,7 +718,23 @@ async function startPreview(config, https, apiTarget) {
     return await preview({
       root: resolve(frontend),
       build: { outDir: resolve(previewDirectory) },
-      ...(https && { logLevel: 'silent' }),
+      ...(https && {
+        logLevel: 'silent',
+        plugins: [
+          {
+            name: 'checkout-account-route-readiness',
+            configurePreviewServer(server) {
+              server.middlewares.use((request, response, next) => {
+                if (shellReady() || accessPath.test(request.url ?? '')) {
+                  next()
+                } else {
+                  unavailableAccess(response, 503)
+                }
+              })
+            },
+          },
+        ],
+      }),
       preview: {
         host,
         port: config.web,
@@ -687,7 +744,7 @@ async function startPreview(config, https, apiTarget) {
           https,
           cors: false,
           proxy: {
-            '^/api/v1/access(?:[/?]|$)': {
+            [accessProxyPattern]: {
               configure(proxy, proxyOptions) {
                 proxy.on('error', (_, __, response) => {
                   if (!response.headersSent) unavailableAccess(response, 502)
@@ -725,6 +782,7 @@ async function start(owner, config) {
   let web
   let closed
   let apiUrl
+  let shellReady = false
   const childAlive = () =>
     api?.child.exitCode === null && api.child.signalCode === null
   const shutdown = () =>
@@ -837,12 +895,18 @@ async function start(owner, config) {
     )
 
     const tls = config.accounts ? await createPreviewTLS() : undefined
-    if (tls) web = await startPreview(config, tls, () => apiUrl)
+    if (tls)
+      web = await startPreview(
+        config,
+        tls,
+        () => apiUrl,
+        () => shellReady,
+      )
     const accountsOrigin = tls
       ? 'https://' + host + ':' + web.httpServer.address().port
       : undefined
 
-    api = startService(databaseUrl, config.api, accountsOrigin)
+    api = startService(databaseUrl, config, accountsOrigin)
     owner.apiProcess = {
       pid: api.child.pid,
       started: processStarted(api.child.pid),
@@ -865,6 +929,11 @@ async function start(owner, config) {
     web ??= await startPreview(config)
     const webPort = web.httpServer.address().port
     const baseUrl = accountsOrigin ?? 'http://' + host + ':' + webPort
+    if (config.accounts && !(await probePreview(baseUrl, true, false)))
+      throw new Error(
+        'The QA API does not expose the required account routes over HTTPS.',
+      )
+    shellReady = true
     if (!(await probePreview(baseUrl, config.accounts)))
       throw new Error('The QA web preview did not become ready.')
     const browserCommand = frontend + '/node_modules/.bin/agent-browser'
@@ -994,6 +1063,7 @@ async function up() {
   const config = {
     ...readTestEnvironmentSettings(process.env),
     accounts: args.includes('--accounts'),
+    familyEnrollment: process.env.PUDELKOWO_QA_FAMILY_ENROLLMENT ?? '1',
   }
   const daemon = dockerId()
   docker(['compose', 'version'], 'Docker Compose v2 is unavailable.')
@@ -1057,9 +1127,86 @@ async function up() {
   }
 }
 
+async function familyGrant(action, rawEmail) {
+  const email = rawEmail?.toLowerCase()
+  const mailbox =
+    /^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+test$/
+  if (
+    args.length !== 2 ||
+    !email ||
+    rawEmail !== rawEmail.trim() ||
+    !/^[\x20-\x7e]+$/.test(rawEmail) ||
+    !mailbox.test(email) ||
+    email.length > 254 ||
+    email.indexOf('@') > 64
+  )
+    throw new Error(
+      'Use family-grant or family-revoke with one synthetic .test mailbox.',
+    )
+  const owner = await readOwnership()
+  const env = await publishedDescriptor()
+  if (
+    !owner?.accounts ||
+    !matchesTestEnvironment(owner, env, checkout) ||
+    dockerId() !== owner.daemon ||
+    !(await healthy(owner, env))
+  )
+    throw new Error('Start the owned checkout QA environment with --accounts.')
+  const container = docker([
+    'container',
+    'inspect',
+    '--format',
+    '{{.Id}}',
+    env.services[1].container,
+  ])
+  if (!ownedResources(owner, 'container').includes(container))
+    throw new Error(
+      'The QA PostgreSQL container does not match this checkout run.',
+    )
+  command(
+    'docker',
+    [
+      'exec',
+      '-i',
+      '--user',
+      'postgres',
+      container,
+      'psql',
+      '-Xq',
+      '--single-transaction',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-v',
+      'grant=' + (action === 'family-grant' ? 'true' : 'false'),
+      '-v',
+      'email=' + email,
+      '-U',
+      'pudelkowo',
+      '-d',
+      'pudelkowo',
+      '-f',
+      '-',
+    ],
+    'Could not change the QA fixture grant. Provision only after enrollment and before activation. Revoke only a provisioned fixture.',
+    {
+      input: await readFile('.ai/scripts/qa-family-grant.sql', 'utf8'),
+      timeout: 10_000,
+    },
+  )
+  console.log(
+    action === 'family-grant'
+      ? 'QA family grant active'
+      : 'QA family grant revoked',
+  )
+}
+
 try {
-  const action = readTestEnvironmentAction(args)
-  if (action === 'down') {
+  const [operatorAction, email] = args
+  const operator = ['family-grant', 'family-revoke'].includes(operatorAction)
+  const action = operator ? operatorAction : readTestEnvironmentAction(args)
+  if (operator) {
+    await withLock(() => familyGrant(action, email))
+  } else if (action === 'down') {
     await withLock(async () => dispose(await readOwnership()))
     console.log('TEST_ENV_STATUS=stopped')
   } else if (action === 'status') {

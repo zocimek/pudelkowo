@@ -18,7 +18,7 @@ const (
 )
 
 func mountAccess(router *echo.Echo, origin string, access generated.ServerInterface) {
-	router.Use(accessBoundary(origin))
+	router.Use(accessBoundary(origin, accessPrefix, false))
 	if access == nil {
 		return
 	}
@@ -44,12 +44,12 @@ func mountAccess(router *echo.Echo, origin string, access generated.ServerInterf
 	})
 }
 
-func accessBoundary(origin string) echo.MiddlewareFunc {
+func accessBoundary(origin, prefix string, deferOrigin bool) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {
 			request := c.Request()
 			path := request.URL.Path
-			if path != accessPrefix && !strings.HasPrefix(path, accessPrefix+"/") {
+			if path != prefix && !strings.HasPrefix(path, prefix+"/") {
 				return next(c)
 			}
 			c.Response().Header().Set("Cache-Control", "private, no-store")
@@ -58,7 +58,7 @@ func accessBoundary(origin string) echo.MiddlewareFunc {
 			}
 			origins := request.Header.Values("Origin")
 			if "https://"+request.Host != origin ||
-				((request.Method == http.MethodPost || len(origins) > 0) &&
+				(!deferOrigin && (request.Method == http.MethodPost || len(origins) > 0) &&
 					(len(origins) != 1 || origins[0] != origin)) {
 				return accessProblem(c, http.StatusForbidden, "csrf_rejected")
 			}

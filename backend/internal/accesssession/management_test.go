@@ -179,7 +179,7 @@ func TestPeerAndTransactionFailures(t *testing.T) {
 	}
 	for _, tx := range []*script{
 		{failBegin: true},
-		{failCommit: true, rows: []row{absent, absent, {accountID}, {"synthetic", profileID}}},
+		{failCommit: true, rows: []row{absent, absent, {accountID, "individual"}, {"synthetic", profileID}}},
 	} {
 		_, router := setup(t, tx)
 		doRequest(t, router, "/login", loginBody, 503, nil)

@@ -1,0 +1,244 @@
+// @vitest-environment happy-dom
+import { expect, it, vi } from 'vitest'
+import { deferred } from '../../tests/fixtures/deferred'
+import type {
+  createPreferencesClient,
+  PreferenceResult,
+} from '../api/profile-preferences/client'
+import {
+  createPreferenceStore,
+  type ActivePreferenceContext,
+} from './preferenceStore'
+import type { Locale } from '../locales'
+
+const confirmed = (locale?: Locale): PreferenceResult => ({ ok: true, locale })
+const unavailable: PreferenceResult = { ok: false, reason: 'unavailable' }
+const denied: PreferenceResult = { ok: false, reason: 'denied' }
+
+function fixture() {
+  let context: ActivePreferenceContext | null = null
+  let lifetime = new AbortController()
+  let notify: () => void = () => {}
+  const source = {
+    subscribe: vi.fn((listener: () => void) => {
+      notify = listener
+      return () => {
+        notify = () => {}
+      }
+    }),
+    preferenceContext: () => context,
+    rediscoverPreferences: vi.fn(),
+  }
+  const client = {
+    read: vi.fn<ReturnType<typeof createPreferencesClient>['read']>(),
+    save: vi.fn<ReturnType<typeof createPreferencesClient>['save']>(),
+  }
+  const store = createPreferenceStore(source, client)
+  const stop = store.start()
+
+  function publish(
+    version: string | null,
+    sameContext = false,
+    token = 'token-' + version,
+  ) {
+    if (!sameContext) {
+      lifetime.abort()
+      lifetime = new AbortController()
+    }
+    context =
+      version === null
+        ? null
+        : {
+            credentials: {
+              sessionInstanceId: 'synthetic-session',
+              contextVersion: version,
+              csrfToken: token,
+            },
+            signal: lifetime.signal,
+          }
+    notify()
+  }
+  return { store, client, publish, stop, source }
+}
+
+it('reads passively when a profile arrives and when the same context is rediscovered', async () => {
+  const { store, client, publish, stop } = fixture()
+  const changed = vi.fn()
+  const unsubscribe = store.subscribe(changed)
+  store.open(true)
+  store.save('en', true)
+  store.retry()
+  expect(client.read).not.toHaveBeenCalled()
+  expect(client.save).not.toHaveBeenCalled()
+  client.read
+    .mockResolvedValueOnce(confirmed())
+    .mockResolvedValueOnce(confirmed('en'))
+  publish('1')
+  await Promise.resolve()
+  expect(store.getSnapshot()?.locale).toBeUndefined()
+  publish('1', true)
+  await Promise.resolve()
+  expect(store.getSnapshot()?.locale).toBe('en')
+  expect(
+    client.read.mock.calls.map(([, options]) => options.interactive),
+  ).toEqual([false, false])
+  expect(changed).toHaveBeenCalled()
+  unsubscribe()
+  changed.mockClear()
+  stop()
+  expect(changed).not.toHaveBeenCalled()
+  expect(store.getSnapshot()).toBeNull()
+})
+
+it('supersedes a passive read on settings open and refuses a late read after a save', async () => {
+  const { store, client, publish } = fixture()
+  const boot = deferred<PreferenceResult>()
+  const opened = deferred<PreferenceResult>()
+  const saved = deferred<PreferenceResult>()
+  client.read
+    .mockReturnValueOnce(boot.promise)
+    .mockReturnValueOnce(opened.promise)
+  client.save.mockReturnValueOnce(saved.promise)
+  publish('1')
+  store.open(true)
+  expect(client.read.mock.calls[0]![1].signal.aborted).toBe(true)
+  expect(client.read.mock.calls[1]![1].interactive).toBe(true)
+  expect(store.getSnapshot()?.feedback).toMatchObject({
+    status: 'pending',
+    operation: { kind: 'read' },
+  })
+  store.save('en', true)
+  expect(client.read.mock.calls[1]![1].signal.aborted).toBe(true)
+  publish('1', true)
+  store.open(true)
+  store.save('pl', true)
+  expect(client.save).toHaveBeenCalledTimes(1)
+  expect(client.read).toHaveBeenCalledTimes(2)
+  expect(store.getSnapshot()?.locale).toBeUndefined()
+  saved.resolve(confirmed('en'))
+  await saved.promise
+  boot.resolve(confirmed('pl'))
+  opened.resolve(confirmed('pl'))
+  await opened.promise
+  expect(store.getSnapshot()).toMatchObject({
+    locale: 'en',
+    feedback: { status: 'success', operation: { kind: 'save' } },
+  })
+  store.save('en', true)
+  expect(client.save).toHaveBeenCalledTimes(1)
+})
+
+it('keeps the previous language when saving fails and retries the current edit passively', async () => {
+  const { store, client, publish } = fixture()
+  client.read.mockResolvedValue(confirmed('pl'))
+  client.save
+    .mockResolvedValueOnce(unavailable)
+    .mockResolvedValueOnce(unavailable)
+    .mockResolvedValueOnce(confirmed('en'))
+  publish('1')
+  await Promise.resolve()
+  store.save('en', true)
+  await Promise.resolve()
+  expect(store.getSnapshot()).toMatchObject({
+    locale: 'pl',
+    feedback: { status: 'failed', operation: { kind: 'save', locale: 'en' } },
+  })
+  publish('1', true)
+  store.open(true)
+  expect(client.read).toHaveBeenCalledTimes(1)
+  store.save('en', true)
+  await Promise.resolve()
+  store.retry()
+  await Promise.resolve()
+  expect(
+    client.save.mock.calls.map(([, locale, options]) => [
+      locale,
+      options.interactive,
+    ]),
+  ).toEqual([
+    ['en', true],
+    ['en', false],
+    ['en', false],
+  ])
+  expect(store.getSnapshot()).toMatchObject({
+    locale: 'en',
+    feedback: { status: 'success', operation: { kind: 'save' } },
+  })
+  publish('1', true)
+  await Promise.resolve()
+  expect(store.getSnapshot()?.locale).toBe('pl')
+  expect(store.getSnapshot()?.feedback).toBeUndefined()
+})
+
+it('retries a failed read passively and confirms recovery', async () => {
+  const { store, client, publish } = fixture()
+  client.read
+    .mockResolvedValueOnce(unavailable)
+    .mockResolvedValueOnce(confirmed())
+  publish('1')
+  await Promise.resolve()
+  expect(store.getSnapshot()?.feedback).toEqual({
+    status: 'failed',
+    operation: { kind: 'read' },
+  })
+  store.retry()
+  expect(store.getSnapshot()?.feedback).toMatchObject({ status: 'pending' })
+  await Promise.resolve()
+  expect(store.getSnapshot()?.feedback).toEqual({
+    status: 'success',
+    operation: { kind: 'read' },
+  })
+  expect(
+    client.read.mock.calls.map(([, options]) => options.interactive),
+  ).toEqual([false, false])
+})
+
+it('removes pending and failed edits at a handoff, even if a response arrives afterwards', async () => {
+  const { store, client, publish } = fixture()
+  const old = deferred<PreferenceResult>()
+  client.read
+    .mockResolvedValueOnce(confirmed('en'))
+    .mockResolvedValueOnce(confirmed('pl'))
+  client.save
+    .mockReturnValueOnce(old.promise)
+    .mockResolvedValueOnce(unavailable)
+  publish('1')
+  await Promise.resolve()
+  store.save('pl', true)
+  publish('2')
+  await Promise.resolve()
+  old.resolve(confirmed('en'))
+  await old.promise
+  expect(client.save.mock.calls[0]![2].signal.aborted).toBe(true)
+  expect(store.getSnapshot()).toMatchObject({ locale: 'pl' })
+  expect(store.getSnapshot()?.feedback).toBeUndefined()
+  store.save('en', true)
+  await Promise.resolve()
+  publish(null)
+  store.retry()
+  expect(client.save).toHaveBeenCalledTimes(2)
+  expect(store.getSnapshot()).toBeNull()
+})
+
+it('conceals a denied scope, rediscovering once until the credentials change', async () => {
+  const { store, client, publish, source } = fixture()
+  client.read
+    .mockResolvedValueOnce(confirmed('en'))
+    .mockResolvedValueOnce(confirmed('pl'))
+  client.save.mockResolvedValueOnce(denied)
+  publish('1')
+  await Promise.resolve()
+  store.save('pl', true)
+  await Promise.resolve()
+  expect(store.getSnapshot()).toBeNull()
+  expect(source.rediscoverPreferences).toHaveBeenCalledTimes(1)
+  publish(null)
+  publish('1')
+  store.save('en', true)
+  expect(client.read).toHaveBeenCalledTimes(1)
+  expect(client.save).toHaveBeenCalledTimes(1)
+  publish(null)
+  publish('1', false, 'rotated-token')
+  await Promise.resolve()
+  expect(store.getSnapshot()).toMatchObject({ locale: 'pl' })
+})

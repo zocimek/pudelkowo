@@ -1,0 +1,5 @@
+package: generated
+output: backend/internal/profilepreferences/generated/preferences.gen.go
+generate:
+  models: true
+  echo5-server: true

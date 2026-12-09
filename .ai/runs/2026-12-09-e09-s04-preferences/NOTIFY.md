@@ -1,0 +1,11 @@
+# E09-S04 preference notifications
+
+2026-12-09: Issue claim verified and a separate stacked worktree prepared. Keep guest and profile locale ownership distinct.
+
+2026-12-09: Published the versioned preferences contract, generated bindings and additive migration for UI implementation. Verified contract lint and both generators. Next, bind the preference operations to the committed FAM-2 learner transaction and run the populated PostgreSQL and pipeline checks.
+
+2026-12-09: Integrated PREF-1 with the verified FAM-2 parent and mounted the generated routes in supervised account QA. PostgreSQL verified a populated upgrade, explicit family grants, stale context denial, and rollback with a clean passive retry. PREF-2 and PREF-3 remain in their own tracking steps.
+
+2026-12-09: The full PostgreSQL suite exposed a fixed migration inventory in the fresh-production-schema fixture. Added revision 00300 to the expected inventory. The targeted schema test now passes. Rerun the full suite and the committed OpenAPI gate.
+
+2026-12-09: Corrected the preference test sentinel name for Staticcheck ST1012. The targeted lint and unit coverage checks passed. Run the full Go gate on the cumulative tip.

@@ -70,3 +70,9 @@ When a request header can renew idle time, send it to session discovery just bef
 When a sign-in form serves multiple account kinds, trace one credential submission through verifier and backoff accounting. Check the same shell against the rollout and rollback service versions, including closure of any one enrollment path.
 
 After selecting an alias in the browser fixture, wait for the listbox to close and focus to return to the select trigger before pressing Enter on the separate submit button.
+
+When adding a live region to a shared screen, test an existing action while the new region is idle. Empty status roles can compete with the action’s status even when they add no visible text.
+
+When the checkout preview enables family access, run the legacy individual browser journey from enrollment. The family-aware shell uses the shared enrollment link and defaults the activation form to Individual.
+
+For a signed-in browser fixture, initialize the guest language before opening the app. Clicking the language toolbar after session discovery can save a profile preference and announce feedback alongside the action under test.

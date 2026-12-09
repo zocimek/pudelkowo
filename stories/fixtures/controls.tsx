@@ -78,9 +78,10 @@ export function HeaderExample({ args }: { args: HeaderProps }) {
       profileLabel={args.profileLabel}
       appearanceControl={args.appearanceControl}
       locale={locale}
-      onLanguageChange={(next) => {
-        setLocale(next)
-        args.onLanguageChange(next)
+      languagePending={args.languagePending}
+      onLanguageChange={(next, interactive) => {
+        if (!args.languagePending) setLocale(next)
+        args.onLanguageChange(next, interactive)
       }}
     />
   )

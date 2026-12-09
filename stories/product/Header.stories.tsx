@@ -16,6 +16,7 @@ const argTypes = {
   publicNavigation: { control: 'boolean' },
   profileLabel: { control: 'text' },
   appearanceControl: { control: false },
+  languagePending: { control: 'boolean' },
 } as const satisfies Required<
   Pick<NonNullable<Meta<HeaderProps>['argTypes']>, keyof HeaderProps>
 >
@@ -45,7 +46,10 @@ export const Playground: StoryObj<typeof meta> = {
     const button = canvas.getByRole('button', { name: 'PL' })
     await userEvent.click(button)
     await expect(button).toHaveAttribute('aria-pressed', 'true')
-    await expect(context.args.onLanguageChange).toHaveBeenCalledWith('pl')
+    await expect(context.args.onLanguageChange).toHaveBeenCalledWith(
+      'pl',
+      false,
+    )
     await scan(context, 'selected')
   },
 }

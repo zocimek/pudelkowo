@@ -1422,3 +1422,21 @@ it('discovers a replacement family session only after a pending exit completes',
     familyPath + 'session',
   ])
 })
+
+it('retires the active learner preference binding before notifying aborted work on exit', async () => {
+  const account = await startFamily(learner)
+  const binding = account.preferenceContext()!
+  const observed = vi.fn(() => account.preferenceContext())
+  binding.signal.addEventListener('abort', observed)
+  const logout = deferred<Response>()
+  fetch.mockReturnValueOnce(logout.promise)
+
+  account.logout()
+  expect(observed).toHaveReturnedWith(null)
+  expect(account.preferenceContext()).toBeNull()
+  expect(account.getState()).toMatchObject({ status: 'exiting', family: null })
+
+  logout.resolve(ok())
+  await settle()
+  expect(account.preferenceContext()).toBeNull()
+})

@@ -14,6 +14,8 @@ import {
   type OwnSession,
 } from '../api/individual-access/client'
 
+import type { ActivePreferenceContext } from '../profile-preferences/preferenceStore'
+
 const exitKey = 'pudelkowo-pending-logout'
 const exitPrefix = exitKey + ':'
 const exitValue = 'pending'
@@ -143,6 +145,7 @@ export function createSession(familyEnabled = false) {
   let discoverAfterExit = false
   let discovery: AbortController | null = null
   let context = new AbortController()
+  let preferenceBinding: ActivePreferenceContext | null = null
   let proofTimer: ReturnType<typeof setTimeout> | undefined
   let activityAfter = 0
   let signingIn = false
@@ -187,6 +190,7 @@ export function createSession(familyEnabled = false) {
       session?.accountId !== next?.accountId ||
       session?.profileId !== next?.profileId
     if (changed || !next) {
+      preferenceBinding = null
       context.abort()
       context = new AbortController()
       clearTimeout(proofTimer)
@@ -209,6 +213,16 @@ export function createSession(familyEnabled = false) {
       creationSessionId = undefined
     }
     session = next
+    preferenceBinding = next?.profileId
+      ? {
+          credentials: {
+            sessionInstanceId: next.sessionInstanceId,
+            contextVersion: next.contextVersion,
+            csrfToken: next.csrfToken,
+          },
+          signal: context.signal,
+        }
+      : null
     if (next?.family) {
       const current = state.family
       state = {
@@ -547,6 +561,12 @@ export function createSession(familyEnabled = false) {
     start,
     revalidate,
     getState: () => state,
+    preferenceContext() {
+      return preferenceBinding
+    },
+    rediscoverPreferences() {
+      void revalidate(true)
+    },
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => {

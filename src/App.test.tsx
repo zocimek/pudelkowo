@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import { deferred } from '../tests/fixtures/deferred'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -153,7 +154,11 @@ function openAccess(hash = '#/access', secure = true, family = false) {
   fetch.mockImplementation(async () =>
     Response.json({ code: 'session_required' }, { status: 401 }),
   )
-  vi.stubGlobal('fetch', fetch)
+  vi.stubGlobal('fetch', (request: Request) =>
+    request.url.endsWith('/profile/preferences')
+      ? Promise.resolve(Response.json({}))
+      : fetch(request),
+  )
   navigate(hash)
   render(<App />)
   return fetch
@@ -836,4 +841,142 @@ it('does not repopulate the picker after a creation form is closed', async () =>
     screen.getByRole('heading', { name: 'What will this instruction do?' }),
   ).toBeDefined()
   expect(screen.queryByText(familyProfile.alias)).toBeNull()
+})
+
+it('uses profile settings without changing guest storage and restores the current guest language on exit', async () => {
+  vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
+  vi.stubGlobal('isSecureContext', true)
+  localStorage.setItem('pudelkowo-language', 'pl')
+  let active = true
+  const pending = deferred<Response>()
+  const requests: Request[] = []
+  vi.stubGlobal('fetch', async (request: Request) => {
+    if (request.url.endsWith('/session/logout')) {
+      active = false
+      return new Response(null, { status: 204 })
+    }
+    if (request.url.endsWith('/session'))
+      return active
+        ? Response.json(individualSession)
+        : Response.json({ code: 'session_required' }, { status: 401 })
+    requests.push(request)
+    if (request.method === 'GET') return Response.json({})
+    if (requests.filter(({ method }) => method === 'POST').length === 1)
+      return pending.promise
+    return Response.json({ locale: 'en' })
+  })
+
+  navigate('#/access')
+  render(<App />)
+  const summary = await screen.findByText('Język profilu', {
+    selector: 'summary',
+  })
+  expect(document.documentElement.lang).toBe('pl')
+  fireEvent.click(summary)
+  await waitFor(() => expect(requests).toHaveLength(2))
+  fireEvent.click(summary)
+  expect(requests).toHaveLength(2)
+  summary.closest('details')!.open = true
+  const choices = screen.getByRole('group', { name: 'Język profilu' })
+  const english = within(choices).getByRole('button', { name: 'EN' })
+  fireEvent.click(english)
+  expect(english.getAttribute('aria-disabled')).toBe('true')
+  expect(screen.getByText('Zapisywanie języka profilu…')).toBeDefined()
+  expect(document.documentElement.lang).toBe('pl')
+  pending.resolve(
+    Response.json({ code: 'synthetic_unknown_code' }, { status: 503 }),
+  )
+
+  await screen.findByText('Nie udało się zapisać języka profilu.')
+  fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }))
+  expect(document.activeElement?.textContent).toBe(
+    'Zapisywanie języka profilu…',
+  )
+  await screen.findByText('Profile language saved.')
+  expect(document.documentElement.lang).toBe('en')
+  expect(
+    requests.map((request) => request.headers.get('learner-activity')),
+  ).toEqual([null, null, null, null])
+  expect(localStorage.getItem('pudelkowo-language')).toBe('pl')
+  fireEvent(window, new StorageEvent('storage', { key: 'unrelated' }))
+  fireEvent(window, new StorageEvent('storage', { key: 'pudelkowo-language' }))
+  expect(document.documentElement.lang).toBe('en')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  fireEvent.click(
+    screen
+      .getByRole('alertdialog')
+      .querySelector('[data-variant=destructive]')!,
+  )
+  await waitFor(() => expect(document.documentElement.lang).toBe('pl'))
+  expect(screen.queryByText('Profile language saved.')).toBeNull()
+  expect(localStorage.getItem('pudelkowo-language')).toBe('pl')
+})
+
+it('rediscovers the session before reading a replacement profile after a context conflict', async () => {
+  vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
+  vi.stubGlobal('isSecureContext', true)
+  let version = '1'
+  const calls: string[] = []
+  vi.stubGlobal('fetch', async (request: Request) => {
+    if (request.url.endsWith('/session')) {
+      calls.push('discover ' + version)
+      return Response.json({ ...individualSession, contextVersion: version })
+    }
+    const expected = request.headers.get('x-context-version')
+    calls.push(request.method + ' ' + expected)
+    if (request.method === 'POST') {
+      version = '2'
+      return Response.json({ code: 'context_changed' }, { status: 409 })
+    }
+    return Response.json({ locale: version === '1' ? 'en' : 'pl' })
+  })
+  navigate('#/home')
+  render(<App />)
+  await waitFor(() => expect(document.documentElement.lang).toBe('en'))
+  fireEvent.click(screen.getByRole('button', { name: 'PL' }))
+  await waitFor(() =>
+    expect(calls).toEqual([
+      'discover 1',
+      'GET 1',
+      'POST 1',
+      'discover 2',
+      'GET 2',
+    ]),
+  )
+  expect(document.documentElement.lang).toBe('pl')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('conceals the previous language during discovery and restores it if the same profile read fails', async () => {
+  vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
+  vi.stubGlobal('isSecureContext', true)
+  const discovery = deferred<Response>()
+  const read = deferred<Response>()
+  let discoverCount = 0
+  let readCount = 0
+  vi.stubGlobal('fetch', async (request: Request) => {
+    if (request.url.endsWith('/session')) {
+      discoverCount++
+      if (discoverCount === 1) return Response.json(individualSession)
+      return discovery.promise
+    }
+    readCount++
+    if (readCount === 1) return Response.json({ locale: 'en' })
+    return read.promise
+  })
+  navigate('#/home')
+  render(<App />)
+  await waitFor(() => expect(document.documentElement.lang).toBe('en'))
+  fireEvent(window, new Event('focus'))
+  expect(document.documentElement.lang).toBe('pl')
+  fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+  expect(localStorage.getItem('pudelkowo-language')).toBeNull()
+
+  discovery.resolve(Response.json(individualSession))
+  await waitFor(() => expect(document.documentElement.lang).toBe('en'))
+  expect(readCount).toBe(2)
+  read.resolve(Response.json({ code: 'unavailable' }, { status: 503 }))
+  await screen.findByText('Could not load the profile language.')
+  expect(document.documentElement.lang).toBe('en')
 })

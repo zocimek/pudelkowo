@@ -1,7 +1,7 @@
 import type { Locale } from './locales'
 import type { Appearance } from './design-system/learner/navigation'
 
-const languageKey = 'pudelkowo-language'
+export const guestLocaleKey = 'pudelkowo-language'
 const themeKey = 'pudelkowo-theme'
 function read(key: string) {
   try {
@@ -19,10 +19,10 @@ function save(key: string, value: string) {
   }
 }
 export function readLocale(): Locale {
-  return read(languageKey) === 'en' ? 'en' : 'pl'
+  return read(guestLocaleKey) === 'en' ? 'en' : 'pl'
 }
 export function saveLocale(locale: Locale) {
-  return save(languageKey, locale)
+  return save(guestLocaleKey, locale)
 }
 export function parseAppearance(value: unknown): Appearance {
   return value === 'light' || value === 'dark' ? value : 'system'

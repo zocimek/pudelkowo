@@ -9,6 +9,7 @@ import { scan } from '../fixtures/checkpoint'
 const argTypes = {
   density: { control: 'select', options: ['standard', 'compact'] },
   label: { control: 'text' },
+  'aria-disabled': { control: 'boolean' },
   'aria-describedby': {
     control: false,
     description: 'ID of the visible explanation in the same document.',
@@ -44,6 +45,7 @@ const meta = {
           variant={args.variant}
           icon={args.iconOnly ? <StepForward /> : args.icon}
           iconOnly={args.iconOnly}
+          aria-disabled={args['aria-disabled']}
           disabled={args.disabled}
           pressed={args.pressed}
           lang={args.lang}

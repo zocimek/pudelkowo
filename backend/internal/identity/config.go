@@ -16,11 +16,14 @@ import (
 // Config enables synthetic QA identity and configures the public deployment URL.
 // Zero rate settings select 3 requests per address and 20 per client per 15 minutes.
 type Config struct {
-	QAEnabled     bool
-	PublicBaseURL string
-	AddressLimit  int
-	ClientLimit   int
-	LimitWindow   time.Duration
+	QAEnabled         bool
+	SyntheticFamilies bool
+	// FamilyEnrollmentClosed stops new family activation while preserving QA access for existing accounts.
+	FamilyEnrollmentClosed bool
+	PublicBaseURL          string
+	AddressLimit           int
+	ClientLimit            int
+	LimitWindow            time.Duration
 }
 
 // MailMessage contains a private synthetic recipient and plain-text challenge link.
@@ -62,7 +65,7 @@ func NewHandler(db *pgxpool.Pool, config Config, deliver DeliverFunc) (*Handler,
 		return nil, errConfig
 	}
 	return &Handler{
-		base: base, deliver: deliver,
+		base: base, deliver: deliver, retryAfter: config.LimitWindow, syntheticFamilies: config.SyntheticFamilies,
 		store: postgresStore{db: db, config: config},
 	}, nil
 }

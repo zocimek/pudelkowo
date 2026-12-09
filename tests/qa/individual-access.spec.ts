@@ -10,6 +10,7 @@ import {
   submitLogin,
   openAccess,
   requestMail,
+  individualEnrollmentLink,
   findMail,
   openMail,
   completeMailChallenge,
@@ -44,7 +45,7 @@ test('individual access against the checkout-owned account service', async ({
       await requestMail(
         page,
         email,
-        'Create an individual account',
+        individualEnrollmentLink,
         'If this address can be used, an activation link will be sent.',
       )
       const action = 'Activate your account'
@@ -88,9 +89,11 @@ test('individual access against the checkout-owned account service', async ({
         await main(restored)
           .getByRole('button', { name: 'Sign out other sessions' })
           .click()
-        await expect(main(restored).getByRole('status')).toHaveText(
-          'All other sessions were signed out.',
-        )
+        await expect(
+          main(restored)
+            .getByRole('region', { name: 'Account security' })
+            .getByRole('status'),
+        ).toHaveText('All other sessions were signed out.')
         await expectGuest(await openAccess(otherDevice))
         await expectAccount(await openAccess(context))
         return other

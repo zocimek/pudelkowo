@@ -9,11 +9,14 @@ const mail = {
   reset: 'Reset your QA account password',
 }
 
+export const individualEnrollmentLink =
+  /^Create (?:an individual|a test) account$/
+
 export function main(page: Page) {
   return page.getByRole('main')
 }
 
-export function heading(page: Page, name: string) {
+export function heading(page: Page, name: string | RegExp) {
   return main(page).getByRole('heading', { name, exact: true })
 }
 
@@ -62,15 +65,19 @@ export async function submitLogin(page: Page, email: string, password: string) {
 
 export async function openAccess(context: BrowserContext) {
   const page = await context.newPage()
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('pudelkowo-language')) {
+      localStorage.setItem('pudelkowo-language', 'en')
+    }
+  })
   await page.goto(protectedRoute)
-  await page.getByRole('button', { name: 'EN', exact: true }).click()
   return page
 }
 
 export async function requestMail(
   page: Page,
   email: string,
-  link: string,
+  link: string | RegExp,
   confirmation: string,
 ) {
   await main(page).getByRole('link', { name: link, exact: true }).click()
@@ -138,6 +145,10 @@ export async function openMail(
     throw new Error(`Could not open the local ${action} link`)
   }
   await expect(heading(page, title)).toBeVisible()
+  if (action === 'activate') {
+    const kind = main(page).getByRole('combobox', { name: 'Account type' })
+    if (await kind.count()) await expect(kind).toHaveText('Individual')
+  }
   await expect
     .poll(() => page.evaluate(() => !window.location.hash.includes('token=')))
     .toBe(true)

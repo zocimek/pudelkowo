@@ -13,6 +13,7 @@ import {
   openAccess,
   openMail,
   requestMail,
+  individualEnrollmentLink,
   submitLogin,
 } from './account-fixtures'
 
@@ -42,7 +43,7 @@ const exitTest = test.extend<{
         await requestMail(
           page,
           email,
-          'Create an individual account',
+          individualEnrollmentLink,
           'If this address can be used, an activation link will be sent.',
         )
         await openMail(page, email, 'activate', 'Activate your account')

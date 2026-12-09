@@ -289,6 +289,15 @@ async function activateAndSignIn(
   const activation = reply(page, family + '/enrollment/activate', 'POST')
   await button(page, 'Activate your account').click()
   expect((await activation).status()).toBe(204)
+  await submitSignIn(page, email, password, kind)
+}
+
+async function submitSignIn(
+  page: Page,
+  email: string,
+  password: string,
+  kind: 'individual' | 'family',
+) {
   await main(page).getByLabel('Email address', { exact: true }).fill(email)
   await fillPassword(page, 'Password', password)
   const login = reply(page, family + '/login', 'POST')
@@ -296,6 +305,27 @@ async function activateAndSignIn(
   const result = await login
   expect(result.status()).toBe(200)
   expect((await result.json()).accountKind).toBe(kind)
+}
+
+async function signInAgain(
+  page: Page,
+  email: string,
+  password: string,
+  kind: 'individual' | 'family',
+) {
+  await page.goto(access)
+  await expect(button(page, 'Sign in')).toBeVisible()
+  await submitSignIn(page, email, password, kind)
+}
+
+async function signOut(page: Page) {
+  await button(page, 'Wyloguj się').click()
+  const dialog = page.getByRole('alertdialog', {
+    name: 'Wylogować się na tym urządzeniu?',
+  })
+  const logout = reply(page, '/api/v1/access/session/logout', 'POST')
+  await dialog.getByRole('button', { name: 'Wyloguj się', exact: true }).click()
+  expect((await logout).status()).toBe(204)
 }
 
 async function addLearners(page: Page) {
@@ -315,7 +345,7 @@ async function addLearners(page: Page) {
 async function withSyntheticAccount(
   page: Page,
   kind: 'individual' | 'family',
-  exercise: (password: string) => Promise<void>,
+  exercise: (password: string, email: string) => Promise<void>,
 ) {
   const email = `preferences-${randomUUID()}@classroom.test`
   const password = randomUUID()
@@ -331,7 +361,7 @@ async function withSyntheticAccount(
       await activateAndSignIn(page, email, password, mail.body, kind)
       if (kind === 'family') await addLearners(page)
     })
-    await exercise(password)
+    await exercise(password, email)
   } finally {
     try {
       if (granted) grant('family-revoke', email)
@@ -382,7 +412,7 @@ test('two granted learners keep independent server languages across failure and 
   context,
 }) => {
   await installAcknowledgementGate(page)
-  await withSyntheticAccount(page, 'family', async (password) => {
+  await withSyntheticAccount(page, 'family', async (password, email) => {
     const other = await context.newPage()
     await test.step('Unset learners use guest EN, then PL and EN persist independently', async () => {
       await observeRead(page, undefined, () => selectLearner(page, orbit))
@@ -539,15 +569,7 @@ test('two granted learners keep independent server languages across failure and 
     })
 
     await test.step('Signing out of the PL learner restores the separate guest EN in both tabs', async () => {
-      await button(page, 'Wyloguj się').click()
-      const dialog = page.getByRole('alertdialog', {
-        name: 'Wylogować się na tym urządzeniu?',
-      })
-      const logout = reply(page, '/api/v1/access/session/logout', 'POST')
-      await dialog
-        .getByRole('button', { name: 'Wyloguj się', exact: true })
-        .click()
-      expect((await logout).status()).toBe(204)
+      await signOut(page)
       for (const tab of [page, other]) {
         await expectLocale(tab, 'en')
         await expect(
@@ -560,6 +582,15 @@ test('two granted learners keep independent server languages across failure and 
         ).toHaveCount(0)
       }
       await page.reload()
+      await expectLocale(page, 'en')
+    })
+
+    await test.step('A fresh sign-in restores the saved PL learner while the guest language stays EN', async () => {
+      await signInAgain(page, email, password, 'family')
+      await expectLocale(page, 'en')
+      await observeRead(page, 'pl', () => selectLearner(page, orbit))
+      await expectLocale(page, 'pl')
+      await signOut(page)
       await expectLocale(page, 'en')
     })
   })
@@ -683,12 +714,23 @@ test('the active family learner restores PL only after focus revalidation', asyn
 test('the individual profile restores PL only after focus revalidation', async ({
   page,
 }) => {
-  await withSyntheticAccount(page, 'individual', async () => {
+  await withSyntheticAccount(page, 'individual', async (password, email) => {
     await expect(
       main(page).getByRole('heading', { name: 'Account', exact: true }),
     ).toBeVisible()
     await save(page, 'pl', () => language(page, 'pl').click(), true)
     await verifyFocusRevalidation(page, '/api/v1/access/session', 'Konto')
+    await test.step('A fresh sign-in restores the saved individual PL while the guest language stays EN', async () => {
+      await signOut(page)
+      await expectLocale(page, 'en')
+      await observeRead(page, 'pl', () =>
+        signInAgain(page, email, password, 'individual'),
+      )
+      await expectLocale(page, 'pl')
+      await expect(
+        main(page).getByRole('heading', { name: 'Konto', exact: true }),
+      ).toBeVisible()
+    })
   })
 })
 

@@ -13,3 +13,5 @@
 2026-12-09: Reproduced and corrected the PR #67 pending-save and offline-focus finding. The browser regression and live reconnect checks passed. Request independent review of the signed correction when the commit-specific gates finish.
 
 2026-12-09: Reproduced the keyboard race from job 148197970708 with controlled event ordering in Linux Chromium. The E2E test now waits for destination focus before starting the save. See the [CI regression checkpoint](checkpoint-pref-2-checks.md#chromium-ci-regression).
+
+2026-12-09: Added live checks that a fresh sign-in restores the saved profile language from the server for the family learner and the individual profile while the guest language stays EN. Owner-run live suite against the accounts environment at https://127.0.0.1:62225 passed 12/12 in 25.2 s (4 cases each in Chromium, Firefox and WebKit); application code is unchanged from `939afaf`. Changing the new family re-entry assertion to expect EN failed the Chromium family test at that line, then the file was restored. `npm run check` and `npm run build` passed. Next: exact-head CI and an independent Opus review.

@@ -17,3 +17,5 @@ Live QA at `dfd91e0` passed 9/9 in Chromium, Firefox and WebKit against checkout
 The signed PR #67 re-review of `6850111` requested changes because Back or focus could lose an unacknowledged save and offline discovery could drop a failed save. The [pending-save checkpoint](checkpoint-pref-2-checks.md#pr-67-pending-save-recovery) records the correction, the accepted guest-language fallback during the passive read and the verification for the next exact-head review.
 
 The [Chromium checkpoint](checkpoint-pref-2-checks.md#chromium-ci-regression) records the test race in job 148197970708 and the focus assertion that gates the keyboard save before Back. Exact-head CI, independent review and owner QA remain pending.
+
+The live suite also signs out and signs in again with a new session for the family learner and the individual profile, and verifies that the saved PL returns from the server while the guest language stays EN (12/12 in Chromium, Firefox and WebKit).

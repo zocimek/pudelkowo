@@ -382,7 +382,7 @@ export function AccessScreen({
           </p>
         )}
       {active ? (
-        <div className="grid gap-learning">
+        <div key={state.generation} className="grid gap-learning">
           <p>
             {!state.hasProfile
               ? t.noProfile

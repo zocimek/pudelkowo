@@ -19,6 +19,8 @@ type State = {
   trusted: boolean
   hasProfile: boolean
   exitIncomplete: boolean
+  // Changes whenever the session or its context changes; keys private UI.
+  generation: number
 }
 const initial: State = {
   status: 'checking',
@@ -26,6 +28,7 @@ const initial: State = {
   trusted: false,
   hasProfile: false,
   exitIncomplete: false,
+  generation: 0,
 }
 
 function persistExit(id: string) {
@@ -71,6 +74,9 @@ export function createSession() {
   let activityAfter = 0
   let signingIn = false
   let hidden = false
+  // Counts cross-tab credential changes and exits; a login reply that
+  // straddles one is stale and must not restore private state.
+  let transitions = 0
 
   function update(patch: Partial<State>) {
     state = { ...state, ...patch }
@@ -91,7 +97,8 @@ export function createSession() {
     ) {
       context.abort()
       context = new AbortController()
-      clearProof()
+      clearTimeout(proofTimer)
+      update({ proof: null, generation: state.generation + 1 })
     }
     session = next
   }
@@ -128,6 +135,7 @@ export function createSession() {
   }
 
   function beginExit(id: string, announce: boolean) {
+    transitions++
     cancelDiscovery()
     setSession(null)
     exit = id
@@ -185,7 +193,10 @@ export function createSession() {
     function onMessage(event: MessageEvent) {
       const id: unknown = event.data?.exit
       if (typeof id === 'string' && validSessionId(id)) beginExit(id, false)
-      else if (event.data === 'changed') void revalidate(true)
+      else if (event.data === 'changed') {
+        transitions++
+        void revalidate(true)
+      }
     }
     function onStorage(event: StorageEvent) {
       if (
@@ -266,10 +277,16 @@ export function createSession() {
       signingIn = true
       cancelDiscovery()
       const current = context.signal
+      const before = transitions
       const result = await api.login(email, password, trust && canTrustDevice())
       signingIn = false
       if (hidden || current.aborted) return 'unavailable'
       if (!result.ok) return result.reason
+      if (transitions !== before) {
+        // Only the service knows whether this session survived the change.
+        void revalidate(true)
+        return 'unavailable'
+      }
       setSession(result.value)
       update({
         status: 'active',
@@ -281,6 +298,7 @@ export function createSession() {
     },
     credentialsChanged() {
       setSession(null)
+      update({ status: 'checking', trusted: false })
       void revalidate()
       channel?.postMessage('changed')
     },

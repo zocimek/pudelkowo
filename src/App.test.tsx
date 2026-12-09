@@ -301,6 +301,41 @@ it('blocks oversized current passwords and obtains a fresh proof before revoking
   await screen.findByText('All other sessions were signed out.')
 })
 
+it('clears a typed current password when passive discovery replaces the account', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const fetch = openAccess()
+    fetch.mockResolvedValueOnce(Response.json(individualSession))
+    fireEvent(window, new Event('focus'))
+    await screen.findByRole('heading', { name: 'Account' })
+    input('Current password', 'typed for the first account')
+    const replacement = deferred<Response>()
+    fetch.mockReturnValueOnce(replacement.promise)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(screen.getByLabelText('Current password')).toHaveProperty(
+      'value',
+      'typed for the first account',
+    )
+    replacement.resolve(
+      Response.json({
+        ...individualSession,
+        sessionInstanceId: '30000000-0000-4000-8000-000000000011',
+        accountId: '30000000-0000-4000-8000-000000000012',
+        profileId: '30000000-0000-4000-8000-000000000013',
+      }),
+    )
+    await waitFor(() =>
+      expect(screen.getByLabelText('Current password')).toHaveProperty(
+        'value',
+        '',
+      ),
+    )
+    expect(screen.getByRole('heading', { name: 'Account' })).toBeTruthy()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('allows a session without an active profile to exit and reports a failed revocation on the guest surface', async () => {
   const fetch = openAccess('#/access?returnTo=%23%2Fhome')
   const { profileId: _, ...session } = individualSession

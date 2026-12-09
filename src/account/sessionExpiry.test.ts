@@ -332,6 +332,31 @@ it.each([
   },
 )
 
+it('never shows a headerless selection that arrives after the carried deadline', async () => {
+  const account = await signedInFamily(start + 30 * minute)
+  const reply = deferred<Response>()
+  familyRoutes({})
+  fetch.mockImplementationOnce(() => reply.promise)
+  const selection = account.selectAlias(learner.profileId)
+  // The wall clock passes the deadline before the expiry timer gets to run.
+  vi.setSystemTime(start + 31 * minute)
+  const shownLearners: string[] = []
+  account.subscribe(() => {
+    const alias = account.getState().family?.profile?.alias
+    if (status(account) === 'active' && alias) shownLearners.push(alias)
+  })
+  reply.resolve(
+    Response.json({
+      ...familyOwn,
+      contextVersion: '2',
+      activeProfile: learner,
+    }),
+  )
+  expect(await selection).toBe('expired')
+  expect(shownLearners).toEqual([])
+  expect(status(account)).not.toBe('active')
+})
+
 it('never opens family account security when its context arrived expired', async () => {
   const account = await signedInFamily(start + 30 * minute)
   familyRoutes({

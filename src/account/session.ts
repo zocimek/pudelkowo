@@ -315,6 +315,12 @@ export function createSession(familyEnabled = false) {
     return true
   }
 
+  // A family transition either reports its own deadline or inherits the one
+  // carried from its previous context; it is never shown past either.
+  function staleTransition(deadline: Deadline | undefined) {
+    return deadline ? expiredOnArrival(deadline) : expireIfOverdue()
+  }
+
   // One passive discovery after a renewing acknowledgement. It never repeats
   // itself and adopts nothing but a later deadline for the same binding. A
   // family session renews through family discovery.
@@ -669,7 +675,7 @@ export function createSession(familyEnabled = false) {
   // Sign-in and picker confirmation report the deadline of the new picker
   // context; without one the binding stays on its discovery bound.
   async function openPicker(access: PickerAccess, deadline?: Deadline) {
-    if (expiredOnArrival(deadline)) return 'expired'
+    if (staleTransition(deadline)) return 'expired'
     clearProof()
     clearPicker()
     const bound = familyBinding(access.session)
@@ -836,7 +842,7 @@ export function createSession(familyEnabled = false) {
         result.value.activeProfile?.profileId === profileId &&
         nextContext(result.value, access.session, true)
       ) {
-        if (expiredOnArrival(result.deadline)) return 'expired'
+        if (staleTransition(result.deadline)) return 'expired'
         const bound = familyBinding(result.value)
         publishSession(bound)
         // The selected learner is a new context with its own deadline.
@@ -927,7 +933,7 @@ export function createSession(familyEnabled = false) {
           void revalidate(true)
           return 'changed'
         }
-        if (expiredOnArrival(found.deadline)) return 'expired'
+        if (staleTransition(found.deadline)) return 'expired'
         const bound = familyBinding(found.value)
         publishSession(bound)
         adopt(bound, found.deadline)

@@ -119,9 +119,18 @@ Delivered for the language preference slice of [#33](https://github.com/zocimek/
 - WHEN a preference request is denied and discovery confirms the same credentials
 - THEN the shell shows that profile language is unavailable, keeps the guest language control usable and offers a passive retry. Repeated denial on retry stays visible without starting another discovery loop.
 
-The live individual and family cases dispatch a window `FocusEvent` and hold the session and preference responses separately. Guest EN remains visible until the current read restores PL. The static suite uses a real link, fragment assignment, Back and Forward in Chromium, Firefox and WebKit. It also dispatches the pagehide and persisted pageshow lifecycle events to exercise concealment and resume. Native tab activation and actual back-forward cache admission remain owner QA checks. [Live focus cases at dfd91e0](https://github.com/zocimek/pudelkowo/blob/dfd91e06ecdfcbbfc475ea78fd522e4411ad5eded6f2e53e8e8bf5ff89a9b59d/tests/qa/profile-preferences.spec.ts#L607) · [Static preference fixtures](../../../tests/e2e/profile-preferences.static.spec.ts) · [Approved revalidation and restart behavior](../2026-12-07-accounts-profiles-application-shell.md#restart-and-offline-boundaries)
+The live individual and family cases dispatch a window `FocusEvent` and hold the session and preference responses separately. Guest EN remains visible until the current read restores PL. The static suite uses a real link, fragment assignment, Back and Forward in Chromium, Firefox and WebKit. It also dispatches the pagehide and persisted pageshow lifecycle events to exercise concealment and resume. The shared-device exit suite exercises actual Back and records whether the browser restored the saved document from its cache. [Live preference focus cases at dfd91e0](https://github.com/zocimek/pudelkowo/blob/dfd91e06ecdfcbbfc475ea78fd522e4411ad5eded6f2e53e8e8bf5ff89a9b59d/tests/qa/profile-preferences.spec.ts#L607) · [Static preference fixtures](../../../tests/e2e/profile-preferences.static.spec.ts) · [Live shared-device exit suite](../../../tests/qa/shared-device-exit.spec.ts)
 
 During revalidation, a picker can retain its draft in memory. Its roster and controls stay concealed until the service checks the current proof. [Session focus handler](../../../src/account/session.ts)
+
+### Scenario: Keep a guest sign-in draft during passive discovery
+
+- GIVEN a guest is filling in the sign-in form
+- WHEN the tab is online and either regains focus while visible or becomes visible, or when it reconnects
+- THEN passive discovery preserves the draft and keyboard focus while the read is pending, when no session is found or when the read is temporarily unavailable.
+- THEN a confirmed live session replaces the form with the authorized view. Pending device sign-out takes priority over discovery and blocks sign-in until revocation or expiry is confirmed.
+
+The native Chromium cases cover family and individual sign-in after tab activation during a discovery outage and reconnection. The App and session tests cover form focus, confirmed sessions, cancellation and pending exits. [Native Chromium suite](../../../tests/qa/family-access.spec.ts) · [App tests](../../../src/App.test.tsx) · [Session tests](../../../src/account/session.test.ts)
 
 The PostgreSQL tests cover transaction ordering, scoped access, rollback and activity. The browser fixtures cover localized recovery, guest restoration and both handoff races. [PostgreSQL tests](../../../backend/integration/profile_preferences_test.go) · [Browser fixtures](../../../tests/e2e/profile-preferences.static.spec.ts)
 

@@ -633,53 +633,58 @@ it('records independent logout intents without overwriting another session', asy
   await settle()
 })
 
-it('conceals an active session immediately on offline focus', async () => {
-  fetch.mockResolvedValueOnce(Response.json(own))
-  const account = started()
-  await settle()
-  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-  fetch.mockRejectedValueOnce(new Error('offline'))
-  window.dispatchEvent(new Event('focus'))
-  expect(account.getState().status).toBe('checking')
-  await settle()
-  expect(account.getState().status).toBe('unavailable')
-})
+it.each(['focus', 'online'])(
+  'conceals an active session immediately on %s',
+  async (event) => {
+    fetch.mockResolvedValueOnce(Response.json(own))
+    const account = started()
+    await settle()
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    fetch.mockRejectedValueOnce(new Error('offline'))
+    dispatch(event)
+    expect(account.getState().status).toBe('checking')
+    await settle()
+    expect(account.getState().status).toBe('unavailable')
+  },
+)
 
-it('keeps guest access available during focus discovery and retires it on sign-in', async () => {
-  fetch.mockResolvedValueOnce(noSession())
-  const account = started()
-  await settle()
+it.each(['focus', 'online'])(
+  'keeps guest access available during %s discovery and retires it on sign-in',
+  async (event) => {
+    fetch.mockResolvedValueOnce(noSession())
+    const account = started()
+    await settle()
 
-  const discovery = deferred<Response>()
-  const reply = deferred<Response>()
-  fetch
-    .mockReturnValueOnce(discovery.promise)
-    .mockReturnValueOnce(reply.promise)
-  dispatch('focus')
-  expect(account.getState().status).toBe('guest')
+    const discovery = deferred<Response>()
+    const reply = deferred<Response>()
+    fetch
+      .mockReturnValueOnce(discovery.promise)
+      .mockReturnValueOnce(reply.promise)
+    dispatch(event)
+    expect(account.getState().status).toBe('guest')
 
-  const login = account.login(email, password, false)
-  document.dispatchEvent(new Event('visibilitychange'))
-  expect(account.getState().status).toBe('guest')
-  expect(fetch.mock.calls.slice(1).map(([request]) => request.method)).toEqual([
-    'GET',
-    'POST',
-  ])
-  discovery.resolve(response(503, 'unavailable'))
-  await settle()
-  expect(account.getState().status).toBe('guest')
-  reply.resolve(Response.json({ session: own }))
-  expect(await login).toBe('success')
-  expect(account.getState().status).toBe('active')
-})
+    const login = account.login(email, password, false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(account.getState().status).toBe('guest')
+    expect(
+      fetch.mock.calls.slice(1).map(([request]) => request.method),
+    ).toEqual(['GET', 'POST'])
+    discovery.resolve(response(503, 'unavailable'))
+    await settle()
+    expect(account.getState().status).toBe('guest')
+    reply.resolve(Response.json({ session: own }))
+    expect(await login).toBe('success')
+    expect(account.getState().status).toBe('active')
+  },
+)
 
 it.each([
-  ['guest', noSession],
-  ['unavailable', () => response(503, 'unavailable')],
-  ['active', () => Response.json(own)],
+  ['no session', noSession, 'guest'],
+  ['unavailable', () => response(503, 'unavailable'), 'guest'],
+  ['live session', () => Response.json(own), 'active'],
 ] as const)(
-  'reports %s after passive guest visibility discovery',
-  async (status, result) => {
+  'handles %s after passive guest visibility discovery',
+  async (_, result, status) => {
     fetch.mockResolvedValueOnce(noSession())
     const account = started()
     await settle()
@@ -693,6 +698,28 @@ it.each([
     expect(account.getState().status).toBe(status)
   },
 )
+
+it('retries a stored exit before discovering a session on guest reconnect', async () => {
+  fetch.mockResolvedValueOnce(noSession())
+  const account = started()
+  await settle()
+  localStorage.setItem(`${exitKey}:${id}`, 'pending')
+
+  const revocation = deferred<Response>()
+  fetch.mockReturnValueOnce(revocation.promise)
+  dispatch('online')
+  expect(account.getState().status).toBe('exiting')
+  expect(await account.login(email, password, false)).toBe('unavailable')
+  expect(fetch).toHaveBeenCalledTimes(2)
+  const retry = fetch.mock.calls[1]![0]
+  expect(new URL(retry.url).pathname).toBe('/api/v1/access/session/logout')
+  expect(retry.headers.get('x-session-instance')).toBe(id)
+
+  revocation.resolve(ok())
+  await settle()
+  expect(account.getState().status).toBe('guest')
+  expect(localStorage.getItem(`${exitKey}:${id}`)).toBeNull()
+})
 
 it('retries only the pending exit on offline focus and keeps sign-in blocked', async () => {
   fetch.mockResolvedValueOnce(Response.json(own))

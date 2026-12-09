@@ -404,6 +404,13 @@ export function createSession(familyEnabled = false) {
     if (authorized) {
       publishSession(result.value)
     } else {
+      if (
+        !conceal &&
+        state.status === 'guest' &&
+        !result.ok &&
+        result.reason === 'unavailable'
+      )
+        return
       setSession(null, {
         suspendPreferences: !result.ok && result.reason === 'unavailable',
       })
@@ -469,8 +476,8 @@ export function createSession(familyEnabled = false) {
         retryExit()
       }
     }
-    function resume() {
-      flushSync(() => void revalidate(true))
+    function refreshAccess() {
+      flushSync(() => void revalidate(state.status !== 'guest'))
     }
     function onHide() {
       flushSync(conceal)
@@ -478,13 +485,13 @@ export function createSession(familyEnabled = false) {
     function onShow(event: PageTransitionEvent) {
       if (event.persisted) {
         hidden = false
-        resume()
+        flushSync(() => void revalidate(true))
       }
     }
     function onFocus() {
       if (document.visibilityState !== 'visible') return
       if (session || pending.size || navigator.onLine) {
-        flushSync(() => void revalidate(state.status !== 'guest'))
+        refreshAccess()
       }
     }
     function onHistory(event: PopStateEvent) {
@@ -502,7 +509,7 @@ export function createSession(familyEnabled = false) {
     window.addEventListener('pageshow', onShow)
     window.addEventListener('focus', onFocus)
     window.addEventListener('popstate', onHistory)
-    window.addEventListener('online', resume)
+    window.addEventListener('online', refreshAccess)
     document.addEventListener('visibilitychange', onFocus)
     const timer = setInterval(() => {
       if (pending.size) {
@@ -520,7 +527,7 @@ export function createSession(familyEnabled = false) {
       window.removeEventListener('pageshow', onShow)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('popstate', onHistory)
-      window.removeEventListener('online', resume)
+      window.removeEventListener('online', refreshAccess)
       document.removeEventListener('visibilitychange', onFocus)
       clearInterval(timer)
       conceal()

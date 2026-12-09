@@ -536,6 +536,7 @@ test.describe('native sign-in tab switching', () => {
         chromium.executablePath(),
         [
           `--user-data-dir=${profile}`,
+          '--remote-debugging-address=127.0.0.1',
           '--remote-debugging-port=0',
           `--ignore-certificate-errors-spki-list=${tls.spki}`,
           '--no-first-run',
@@ -543,17 +544,26 @@ test.describe('native sign-in tab switching', () => {
         ],
         { stdio: 'ignore' },
       )
+      const stopped = new Promise<void>((resolve) =>
+        chrome.once('close', resolve),
+      )
       try {
+        await once(chrome, 'spawn')
         let port = ''
         await expect
-          .poll(async () => {
-            const endpoint = await readFile(
-              join(profile, 'DevToolsActivePort'),
-              'utf8',
-            ).catch(() => '')
-            port = endpoint.split('\n')[0]!
-            return port
-          })
+          .poll(
+            async () => {
+              if (chrome.exitCode !== null || chrome.signalCode !== null)
+                throw new Error('Chromium exited before opening its CDP port')
+              const endpoint = await readFile(
+                join(profile, 'DevToolsActivePort'),
+                'utf8',
+              ).catch(() => '')
+              port = endpoint.split('\n')[0]!
+              return port
+            },
+            { timeout: 15_000 },
+          )
           .toMatch(/^\d+$/)
         // The default Playwright context emulates focus even in background tabs.
         const browser = await chromium.connectOverCDP(
@@ -568,11 +578,13 @@ test.describe('native sign-in tab switching', () => {
           await browser.close()
         }
       } finally {
-        if (chrome.exitCode === null && chrome.signalCode === null) {
-          const stopped = once(chrome, 'exit')
+        if (
+          chrome.pid !== undefined &&
+          chrome.exitCode === null &&
+          chrome.signalCode === null
+        )
           chrome.kill()
-          await stopped
-        }
+        await stopped
         await rm(profile, { recursive: true, force: true })
       }
     },
@@ -615,9 +627,24 @@ test.describe('native sign-in tab switching', () => {
         await fillSecret(page, 'Password', password)
         await expect(passwordField).toBeFocused()
 
+        const familyDiscovery = new URL(familyAPI + '/session', baseURL!).href
+        await page.route(familyDiscovery, (route) =>
+          route.fulfill({ status: 503, json: { code: 'unavailable' } }),
+        )
         await switchTabs(page, other)
-        const discovery = responseTo(page, individualAPI + '/session', 'GET')
+        const outage = responseTo(page, familyAPI + '/session', 'GET')
         await switchTabs(other, page)
+        expect((await outage).status()).toBe(503)
+        await expect(ui.field('Email address')).toHaveValue(email)
+        expect((await passwordField.inputValue()) === password).toBe(true)
+        await expect(passwordField).toBeFocused()
+
+        await context.setOffline(true)
+        await page.waitForFunction(() => !navigator.onLine)
+        await page.unroute(familyDiscovery)
+        const discovery = responseTo(page, individualAPI + '/session', 'GET')
+        await context.setOffline(false)
+        await page.waitForFunction(() => navigator.onLine)
         expect((await discovery).status()).toBe(401)
         await expect(ui.field('Email address')).toHaveValue(email)
         expect((await passwordField.inputValue()) === password).toBe(true)

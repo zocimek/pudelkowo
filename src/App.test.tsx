@@ -181,6 +181,37 @@ it('keeps the gate closed on insecure origins and strips the proof from the URL'
   expect(screen.queryByRole('textbox')).toBeNull()
 })
 
+it.each([
+  ['online', 401, 'session_required'],
+  ['focus', 503, 'unavailable'],
+] as const)(
+  'preserves the guest sign-in draft and focus after %s discovery returns %s',
+  async (event, status, code) => {
+    const fetch = openAccess()
+    const address =
+      await screen.findByLabelText<HTMLInputElement>('Email address')
+    const password = screen.getByLabelText<HTMLInputElement>('Password')
+    input('Email address', email)
+    input('Password', 'draft password')
+    password.focus()
+
+    const discovery = deferred<Response>()
+    fetch.mockReturnValueOnce(discovery.promise)
+    fireEvent(window, new Event(event))
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(screen.getByLabelText('Email address')).toBe(address)
+    expect(document.activeElement).toBe(password)
+
+    await act(async () =>
+      discovery.resolve(Response.json({ code }, { status })),
+    )
+    expect(screen.getByLabelText('Email address')).toBe(address)
+    expect(address.value).toBe(email)
+    expect(password.value).toBe('draft password')
+    expect(document.activeElement).toBe(password)
+  },
+)
+
 it('allows retry when discovery fails, acknowledges resend generically and keeps its email editable', async () => {
   const fetch = openAccess()
   fetch.mockResolvedValueOnce(

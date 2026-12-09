@@ -4,6 +4,8 @@ A fragment link or assignment can dispatch `popstate`. Verify ordinary fragment 
 
 After navigating by fragment, wait for the destination heading to receive focus before a keyboard action. The URL can change before the old header unmounts and the route moves focus, dropping the key before a held request ever starts.
 
+When focus starts passive account discovery with an editable guest form open, also exercise reconnect and a delayed discovery failure. Assert the original field values and focus before and after the read, and check that a stored exit still takes priority.
+
 When testing focus revalidation of a profile preference, hold session discovery and the subsequent preference read separately. Assert the guest locale at both boundaries, then release a failed read and confirm the old locale stays concealed until a successful retry.
 
 When a context check aborts a preference save, test both a committed write with a late acknowledgement and a write that never reached the service. Test reconnection after discovery fails, and verify that a fresh read can recover the edit only for the original authorized context.

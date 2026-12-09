@@ -23,7 +23,8 @@ const proofLifetime = 5 * 60_000
 const discoveryInterval = 60_000
 // Browsers cap one timer's delay near 24.8 days; trusted lifetimes can be longer.
 const expiryChunk = 60 * 60_000
-type Bound = Deadline & { id: string; version: string }
+// carried marks a deadline taken over from an earlier context of the same session.
+type Bound = Deadline & { id: string; version: string; carried?: boolean }
 function arrived(deadline: Deadline | undefined) {
   return (
     deadline !== undefined &&
@@ -215,12 +216,18 @@ export function createSession(familyEnabled = false) {
   // binding always replaces the old one; the same binding only moves later.
   function adopt(next: OwnSession, deadline: Deadline | undefined) {
     if (!deadline) {
-      retire()
+      // The header is optional. A deadline already learned for this session
+      // instance stays a conservative bound; another session has none.
+      if (known?.id !== next.sessionInstanceId) retire()
       return
     }
     const id = next.sessionInstanceId
     const version = next.contextVersion
-    const current = known?.id === id && known.version === version ? known : null
+    // A carried deadline yields to the first one its new context reports.
+    const current =
+      known?.id === id && known.version === version && !known.carried
+        ? known
+        : null
     if (current && deadline.wall <= current.wall) return
     begin({ ...deadline, id, version })
     if (current)
@@ -295,6 +302,19 @@ export function createSession(familyEnabled = false) {
     return late
   }
 
+  // A reply whose own deadline already passed is an expired session. The
+  // cookie already belongs to it: retire the old binding and tell other tabs,
+  // but render nothing private.
+  function expiredOnArrival(deadline: Deadline | undefined) {
+    if (!arrived(deadline)) return false
+    transitions++
+    retire()
+    setSession(null)
+    update({ status: 'guest', trusted: false })
+    channel?.postMessage('changed')
+    return true
+  }
+
   // One passive discovery after a renewing acknowledgement. It never repeats
   // itself and adopts nothing but a later deadline for the same binding. A
   // family session renews through family discovery.
@@ -321,13 +341,12 @@ export function createSession(familyEnabled = false) {
     next: BoundSession | null,
     preserveCreationIntent = false,
   ) {
-    if (
-      known &&
-      (!next ||
-        known.id !== next.sessionInstanceId ||
-        known.version !== next.contextVersion)
-    )
-      retire()
+    if (known && (!next || known.id !== next.sessionInstanceId)) retire()
+    else if (known && next && known.version !== next.contextVersion) {
+      // A new context of the same session cannot outlive the deadline it
+      // already reported; carry it forward until the context reports its own.
+      known = { ...known, version: next.contextVersion, carried: true }
+    }
     const changed = !sameContext(session, next)
     if (changed || !next) {
       context.abort()
@@ -529,8 +548,10 @@ export function createSession(familyEnabled = false) {
         transitions++
         // A newer session may exist; look for it after a pending exit ends.
         if (exit) rediscover = true
-        // Only a private view is concealed; a guest draft keeps its form.
-        if (familyApi && privateShown()) {
+        // Only a bound or shown private view is concealed. A guest draft keeps
+        // its form, even with a sign-in pending: transitions already makes
+        // that reply stale.
+        if (familyApi && (session !== null || state.status === 'active')) {
           cancelDiscovery()
           // Also retire proof and in-flight work when the server version is unchanged.
           flushSync(() => {
@@ -648,6 +669,7 @@ export function createSession(familyEnabled = false) {
   // Sign-in and picker confirmation report the deadline of the new picker
   // context; without one the binding stays on its discovery bound.
   async function openPicker(access: PickerAccess, deadline?: Deadline) {
+    if (expiredOnArrival(deadline)) return 'expired'
     clearProof()
     clearPicker()
     const bound = familyBinding(access.session)
@@ -734,16 +756,7 @@ export function createSession(familyEnabled = false) {
       }
       if (!result.ok) return result.reason
       const deadline = 'deadline' in result ? result.deadline : undefined
-      if (arrived(deadline)) {
-        // The cookie already belongs to this reply: retire the old binding
-        // and tell other tabs, but render nothing private.
-        transitions++
-        retire()
-        setSession(null)
-        update({ status: 'guest', trusted: false })
-        channel?.postMessage('changed')
-        return 'expired'
-      }
+      if (expiredOnArrival(deadline)) return 'expired'
       const signedIn = result.value
       if ('accountKind' in signedIn && signedIn.accountKind === 'family') {
         return openPicker(signedIn, deadline)
@@ -823,6 +836,7 @@ export function createSession(familyEnabled = false) {
         result.value.activeProfile?.profileId === profileId &&
         nextContext(result.value, access.session, true)
       ) {
+        if (expiredOnArrival(result.deadline)) return 'expired'
         const bound = familyBinding(result.value)
         publishSession(bound)
         // The selected learner is a new context with its own deadline.
@@ -913,6 +927,7 @@ export function createSession(familyEnabled = false) {
           void revalidate(true)
           return 'changed'
         }
+        if (expiredOnArrival(found.deadline)) return 'expired'
         const bound = familyBinding(found.value)
         publishSession(bound)
         adopt(bound, found.deadline)

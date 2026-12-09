@@ -238,6 +238,28 @@ func TestFamilyDiscoveryAndAuthority(t *testing.T) {
 	}
 }
 
+func TestTouchedMirrorsTheStoredActivity(t *testing.T) {
+	later := testTime.Add(time.Minute)
+	for _, tc := range []struct {
+		name   string
+		stored time.Time
+		active bool
+		want   time.Time
+	}{
+		{"passive request keeps the stored time", testTime.Add(-time.Minute), false, testTime.Add(-time.Minute)},
+		{"interactive request moves an earlier time to now", testTime.Add(-time.Minute), true, testTime},
+		{"interactive request never moves a later time back", later, true, later},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := sampleSession()
+			s.lastActivity = tc.stored
+			if got := touched(s, tc.active, testTime).lastActivity; !got.Equal(tc.want) {
+				t.Fatalf("lastActivity = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 // familyFixture names the session a discovery case returned.
 func familyFixture(name string, picker, selected session) session {
 	if name == "selected discovery" {

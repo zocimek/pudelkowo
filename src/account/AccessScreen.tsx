@@ -354,9 +354,11 @@ export function AccessScreen({
       if (state.status === 'checking') return
       paused.current = null
       previous.current = focusKey
-      if (saved.control && document.activeElement === document.body) {
+      // Focus left on the body falls back to the heading, whether or not a
+      // control was saved, since the paused view skipped the generation fallback.
+      if (document.activeElement === document.body) {
         const restored =
-          saved.view === focusKey
+          saved.control && saved.view === focusKey
             ? controls().find(
                 (element) => controlKey(element) === saved.control,
               )

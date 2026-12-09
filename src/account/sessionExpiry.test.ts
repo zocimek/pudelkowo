@@ -254,6 +254,121 @@ it('keeps a selected learner on the clock with the deadline of its new context',
   expect(status(account)).toBe('checking')
 })
 
+it('carries a learned deadline into a selection that reports none', async () => {
+  const account = await signedInFamily(start + 30 * minute)
+  const selected = { ...familyOwn, contextVersion: '2', activeProfile: learner }
+  familyRoutes({
+    // An older service omits the optional header on selection.
+    'POST /api/v1/family-access/session/profile': () => Response.json(selected),
+  })
+  expect(await account.selectAlias(learner.profileId)).toBe('success')
+  familyRoutes({})
+  // The same session cannot outlive the deadline it already reported.
+  await vi.advanceTimersByTimeAsync(30 * minute - 1000 - 1)
+  expect(status(account)).toBe('active')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(status(account)).toBe('checking')
+})
+
+it('keeps a learned deadline when a same-context discovery reports none', async () => {
+  const account = await signedInFamily(start + 30 * minute)
+  familyRoutes({
+    'GET /api/v1/family-access/session': () => Response.json(familyOwn),
+  })
+  await account.revalidate()
+  await settle()
+  expect(status(account)).toBe('active')
+  familyRoutes({})
+  await vi.advanceTimersByTimeAsync(30 * minute - 1000)
+  expect(status(account)).toBe('checking')
+})
+
+it.each([
+  ['picker confirmation', 'confirmPicker'],
+  ['learner selection', 'selectAlias'],
+] as const)(
+  'never shows a family %s that arrived after its own deadline',
+  async (_name, action) => {
+    const account = await signedInFamily(start + 30 * minute)
+    const selected = {
+      ...familyOwn,
+      contextVersion: '2',
+      activeProfile: learner,
+    }
+    familyRoutes({
+      'POST /api/v1/family-access/session/profile': () =>
+        live(selected, start - minute),
+      'POST /api/v1/family-access/session/picker-proof': () =>
+        live(
+          {
+            session: familyOwn,
+            managementProof: {
+              proof: 'fixture-picker-2',
+              scope: 'profile-picker',
+              expiresAt: new Date(start + 5 * minute).toISOString(),
+            },
+          },
+          start - minute,
+        ),
+    })
+    const shownLearners: string[] = []
+    account.subscribe(() => {
+      const alias = account.getState().family?.profile?.alias
+      if (status(account) === 'active' && alias) shownLearners.push(alias)
+    })
+    const before = fetch.mock.calls.length
+    const result =
+      action === 'selectAlias'
+        ? await account.selectAlias(learner.profileId)
+        : await account.confirmPicker(password)
+    expect(result).toBe('expired')
+    expect(status(account)).toBe('guest')
+    // The expired context was never rendered or used to read the roster.
+    expect(shownLearners).toEqual([])
+    const after = fetch.mock.calls
+      .slice(before)
+      .map(([request]) => new URL(request.url).pathname)
+    expect(after).not.toContain('/api/v1/family-access/profiles')
+  },
+)
+
+it('never opens family account security when its context arrived expired', async () => {
+  const account = await signedInFamily(start + 30 * minute)
+  familyRoutes({
+    'POST /api/v1/access/session/management-proof': () =>
+      Response.json({
+        proof: 'fixture-security',
+        scope: 'account-security',
+        expiresAt: new Date(start + 5 * minute).toISOString(),
+      }),
+    'GET /api/v1/family-access/session': () => live(familyOwn, start - minute),
+  })
+  expect(await account.confirm(password)).toBe('expired')
+  expect(status(account)).toBe('guest')
+  expect(account.getState().proof).toBeNull()
+})
+
+it('keeps the guest form while a sign-in is pending and another tab changes', async () => {
+  familyRoutes({
+    'GET /api/v1/family-access/session': noSession,
+    'GET /api/v1/access/session': noSession,
+  })
+  const account = createSession(true)
+  stop.push(account.start())
+  await settle()
+  const reply = deferred<Response>()
+  fetch.mockImplementationOnce(() => reply.promise)
+  const login = account.login('family@classroom.test', password, false)
+  const seen: string[] = []
+  account.subscribe(() => seen.push(status(account)))
+  new Bus().postMessage('changed')
+  reply.resolve(Response.json({ code: 'invalid_credentials' }, { status: 401 }))
+  await login
+  await settle()
+  expect(seen).not.toContain('checking')
+  expect(status(account)).toBe('guest')
+})
+
 it('renews a selected learner through family discovery after activity', async () => {
   const account = await signedInFamily(start + 30 * minute)
   const selected = { ...familyOwn, contextVersion: '2', activeProfile: learner }

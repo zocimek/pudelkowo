@@ -949,6 +949,28 @@ it('returns focus to Switch learner when the same learner comes back from the pa
   )
 })
 
+it('moves focus to the heading when a concealed family page resumes as a guest', async () => {
+  const fetch = openAccess('#/access', true, true)
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...familySession, activeProfile: familyProfile }),
+  )
+  fireEvent(window, new Event('focus'))
+  await screen.findByRole('heading', { name: familyProfile.alias })
+  ;(document.activeElement as HTMLElement | null)?.blur()
+  expect(document.activeElement).toBe(document.body)
+  act(() => {
+    fireEvent(window, new Event('pagehide'))
+  })
+  // The session ended while the page was cached: both discoveries refuse it.
+  await act(async () => {
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }))
+  })
+  await screen.findByRole('heading', { name: 'Sign in', level: 1 })
+  expect(document.activeElement).toBe(
+    screen.getByRole('heading', { name: 'Sign in', level: 1 }),
+  )
+})
+
 it('requires fresh own-account security proof, then returns to the locked family picker', async () => {
   const fetch = openAccess('#/access', true, true)
   fetch.mockResolvedValueOnce(

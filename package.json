@@ -72,7 +72,7 @@
     "happy-dom": "21.0.4",
     "lucide-react": "0.577.0",
     "openapi-fetch": "0.17.0",
-    "oxlint": "^1.95.0",
+    "oxlint": "^1.96.0",
     "parse5": "8.1.1",
     "prettier": "^3.10.1",
     "react-docgen": "8.0.4",

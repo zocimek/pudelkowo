@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test'
 import type { components } from '../../src/api/individual-access/generated/schema'
 import axe from 'axe-core'
 import { deferred } from '../fixtures/deferred'
-import { nestedApp } from './deployment'
+import { individualOnlyApp, nestedApp } from './deployment'
 
 const email = 'learner-31@example.test'
 const firstPassword = 'Synthetic-first-password-31'
 const secondPassword = 'Synthetic-second-password-31'
-const ownSession: components['schemas']['OwnSession'] = {
+const sessionTemplate: components['schemas']['OwnSession'] = {
   sessionInstanceId: '30000000-0000-4000-8000-000000000001',
   accountId: '30000000-0000-4000-8000-000000000002',
   profileId: '30000000-0000-4000-8000-000000000003',
@@ -16,7 +16,16 @@ const ownSession: components['schemas']['OwnSession'] = {
   trustedDevice: true,
 }
 
-async function fixture(page: Page) {
+async function fixture(page: Page, baseURL: string | undefined) {
+  const familyAware = baseURL !== individualOnlyApp
+  const app = familyAware ? nestedApp : individualOnlyApp
+  const enrollEnglish = familyAware
+    ? 'Create a test account'
+    : 'Create an individual account'
+  const enrollPolish = familyAware
+    ? 'Utwórz konto testowe'
+    : 'Utwórz konto indywidualne'
+  const ownSession = { ...sessionTemplate }
   let active = false
   let password = ''
   let enrollmentOpen = true
@@ -24,11 +33,10 @@ async function fixture(page: Page) {
   await page.route(/\/api\/v1\/(?:family-)?access\//, async (route) => {
     const req = route.request()
     const headers = req.headers()
-    const path = new URL(req.url()).pathname.replace(
-      /^\/api\/v1\/(?:family-)?access\//,
-      '',
-    )
-    expect(new URL(req.url()).origin).toBe(new URL(nestedApp).origin)
+    const { origin, pathname } = new URL(req.url())
+    const familyRequest = pathname.startsWith('/api/v1/family-access/')
+    const path = pathname.replace(/^\/api\/v1\/(?:family-)?access\//, '')
+    expect(origin).toBe(new URL(app).origin)
     expect(req.url()).not.toContain('fixture-token')
     const respond = (status: number, json?: unknown) =>
       route.fulfill({
@@ -36,9 +44,13 @@ async function fixture(page: Page) {
         json,
         headers: { 'cache-control': 'private, no-store' },
       })
-    if (path === 'session' && req.url().includes('/family-access/')) {
+    if (path === 'session' && familyRequest) {
+      expect(familyAware).toBe(true)
       return respond(401, { code: 'session_required' })
     }
+    expect(familyRequest).toBe(
+      familyAware && (path === 'login' || path === 'enrollment/activate'),
+    )
     if (path === 'session') {
       expect(req.method()).toBe('GET')
       expect(headers['learner-activity']).toBeUndefined()
@@ -87,24 +99,31 @@ async function fixture(page: Page) {
       expect(req.postDataJSON()).toEqual({
         challengeProof: token,
         newPassword: expected,
-        ...(path.startsWith('enrollment') ? { accountKind: 'individual' } : {}),
+        ...(familyAware && path === 'enrollment/activate'
+          ? { accountKind: 'individual' }
+          : {}),
       })
       password = expected
       active = false
       return respond(204)
     }
     if (path === 'login') {
-      expect(req.url()).toContain('/family-access/')
       expect(req.postDataJSON()).toEqual({
         email,
         password: expect.any(String),
         trustDevice: expect.any(Boolean),
+        ...(familyAware ? {} : { requestManagementProof: false }),
       })
       if (req.postDataJSON().password !== password)
         return respond(401, { code: 'invalid_credentials' })
       active = true
       ownSession.trustedDevice = req.postDataJSON().trustDevice
-      return respond(200, { accountKind: 'individual', session: ownSession })
+      return respond(
+        200,
+        familyAware
+          ? { accountKind: 'individual', session: ownSession }
+          : { session: ownSession },
+      )
     }
     expect(headers['x-session-instance']).toBe(ownSession.sessionInstanceId)
     if (path === 'session/logout') {
@@ -133,6 +152,10 @@ async function fixture(page: Page) {
   })
   return {
     actions,
+    app,
+    familyAware,
+    enrollEnglish,
+    enrollPolish,
     expire() {
       active = false
     },
@@ -144,16 +167,17 @@ async function fixture(page: Page) {
 
 test('explicit QA activation, trusted resume, activity, revocation and guest return', async ({
   page,
+  baseURL,
 }) => {
-  const api = await fixture(page)
+  const api = await fixture(page, baseURL)
   await page.addInitScript(() =>
     localStorage.setItem('pudelkowo-language', 'en'),
   )
-  await page.goto(nestedApp + '#/access')
+  await page.goto(api.app + '#/access')
   const main = page.getByRole('main')
-  await main.getByRole('link', { name: 'Create a test account' }).click()
+  await main.getByRole('link', { name: api.enrollEnglish }).click()
   await expect(
-    main.getByRole('heading', { name: 'Create a test account' }),
+    main.getByRole('heading', { name: api.enrollEnglish }),
   ).toBeVisible()
   expect(api.actions).toEqual([])
   await main.getByLabel('Email address').fill(email)
@@ -161,11 +185,14 @@ test('explicit QA activation, trusted resume, activity, revocation and guest ret
   await expect(main.getByRole('status')).toContainText(
     'If this address can be used',
   )
-  await page.goto(nestedApp + '#/access/activate?token=activate-fixture-token')
+  await page.goto(api.app + '#/access/activate?token=activate-fixture-token')
   await expect(
     main.getByRole('heading', { name: 'Activate your account' }),
   ).toBeVisible()
   await expect(page).not.toHaveURL(/token=/)
+  await expect(
+    main.getByRole('combobox', { name: 'Account type' }),
+  ).toHaveCount(api.familyAware ? 1 : 0)
   expect(api.actions).toEqual(['enrollment'])
   await main.getByLabel('New password', { exact: true }).fill(firstPassword)
   await main
@@ -178,7 +205,7 @@ test('explicit QA activation, trusted resume, activity, revocation and guest ret
   await main.getByRole('button', { name: 'Activate your account' }).click()
   await expect(main.getByRole('status')).toContainText('Your account is ready')
   expect(api.actions).toEqual(['enrollment', 'enrollment/activate'])
-  await page.goto(nestedApp + '#/home')
+  await page.goto(api.app + '#/home')
   await main.getByRole('button', { name: 'Take one step' }).press('Enter')
   await page
     .getByRole('navigation')
@@ -262,14 +289,15 @@ test('explicit QA activation, trusted resume, activity, revocation and guest ret
 
 test('Polish generic recovery, expired mail link and session expiry', async ({
   page,
+  baseURL,
 }) => {
-  const api = await fixture(page)
+  const api = await fixture(page, baseURL)
   api.closeEnrollment()
-  await page.goto(nestedApp + '#/access')
+  await page.goto(api.app + '#/access')
   const main = page.getByRole('main')
-  await main.getByRole('link', { name: 'Utwórz konto testowe' }).click()
+  await main.getByRole('link', { name: api.enrollPolish }).click()
   await expect(
-    main.getByRole('heading', { name: 'Utwórz konto testowe' }),
+    main.getByRole('heading', { name: api.enrollPolish }),
   ).toBeVisible()
   await main.getByLabel('Adres e-mail').fill(email)
   await main.getByRole('button', { name: 'Wyślij e-mail' }).click()
@@ -306,7 +334,7 @@ test('Polish generic recovery, expired mail link and session expiry', async ({
     )
     await expect(send).toBeEnabled()
   }
-  await page.goto(nestedApp + '#/access/reset?token=expired-fixture-token')
+  await page.goto(api.app + '#/access/reset?token=expired-fixture-token')
   const reset = main.getByRole('button', { name: 'Ustaw nowe hasło' })
   const fill = async () => {
     await main.getByLabel('Nowe hasło', { exact: true }).fill(secondPassword)
@@ -323,7 +351,7 @@ test('Polish generic recovery, expired mail link and session expiry', async ({
   await expect(main.getByRole('alert')).toContainText(
     'Link jest nieprawidłowy lub wygasł',
   )
-  await page.goto(nestedApp + '#/access/reset?token=reset-fixture-token')
+  await page.goto(api.app + '#/access/reset?token=reset-fixture-token')
   await fill()
   await expect(main.getByRole('status')).toContainText(
     'Hasło zostało zmienione',
@@ -345,10 +373,11 @@ test('Polish generic recovery, expired mail link and session expiry', async ({
 
 test('account forms retain their labels and contrast in both languages on mobile', async ({
   page,
+  baseURL,
 }) => {
-  const api = await fixture(page)
+  const api = await fixture(page, baseURL)
   await page.setViewportSize({ width: 320, height: 568 })
-  await page.goto(nestedApp + '#/access')
+  await page.goto(api.app + '#/access')
   const main = page.getByRole('main')
   await expect(main.getByLabel('Adres e-mail')).toBeVisible()
   await page.addScriptTag({ content: axe.source })

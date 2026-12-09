@@ -660,6 +660,75 @@ it('restores a locked family, hides the roster after proof denial and keeps gues
   ).toBeDefined()
 })
 
+it('removes private picker controls while checking on Back and restores an authorized draft', async () => {
+  const fetch = openAccess('#/access', true, true)
+  fetch.mockResolvedValueOnce(Response.json(familySession))
+  fireEvent(window, new Event('focus'))
+  await screen.findByText(
+    'Confirm the family password to see learner profiles.',
+  )
+  input('Current password', testPassword)
+  const roster = () => Response.json({ profiles: [familyProfile] })
+  fetch.mockResolvedValueOnce(signedPicker()).mockResolvedValueOnce(roster())
+  submit('Open the family picker')
+  await screen.findByRole('combobox', { name: 'Choose a learner' })
+  choose('Choose a learner', familyProfile.alias)
+  input('Learner alias', 'Unsubmitted synthetic draft')
+  fireEvent.keyDown(
+    screen.getByRole('combobox', { name: 'Choose a learner' }),
+    {
+      key: 'Enter',
+    },
+  )
+  expect(
+    screen.getByRole('option', { name: familyProfile.alias }),
+  ).toBeDefined()
+
+  const discovery = deferred<Response>()
+  const listing = deferred<Response>()
+  fetch
+    .mockReturnValueOnce(discovery.promise)
+    .mockReturnValueOnce(listing.promise)
+  fireEvent(window, new Event('popstate'))
+  expect(screen.queryByText(familyProfile.alias)).toBeNull()
+  expect(screen.queryByLabelText('Learner alias')).toBeNull()
+  expect(screen.queryByRole('listbox')).toBeNull()
+  await act(async () => discovery.resolve(Response.json(familySession)))
+  expect(screen.queryByLabelText('Learner alias')).toBeNull()
+  await act(async () => listing.resolve(roster()))
+  expect(
+    (screen.getByLabelText('Learner alias') as HTMLInputElement).value,
+  ).toBe('Unsubmitted synthetic draft')
+  expect(
+    screen.getByRole('combobox', { name: 'Choose a learner' }).textContent,
+  ).toContain(familyProfile.alias)
+
+  fetch.mockResolvedValueOnce(
+    Response.json({
+      ...familySession,
+      sessionInstanceId: '30000000-0000-4000-8000-000000000004',
+    }),
+  )
+  fireEvent(window, new Event('focus'))
+  await screen.findByText(
+    'Confirm the family password to see learner profiles.',
+  )
+  fetch
+    .mockResolvedValueOnce(
+      signedPicker({
+        ...familySession,
+        sessionInstanceId: '30000000-0000-4000-8000-000000000004',
+      }),
+    )
+    .mockResolvedValueOnce(roster())
+  input('Current password', testPassword)
+  submit('Open the family picker')
+  await screen.findByLabelText('Learner alias')
+  expect(
+    (screen.getByLabelText('Learner alias') as HTMLInputElement).value,
+  ).toBe('')
+})
+
 it('requires fresh own-account security proof, then returns to the locked family picker', async () => {
   const fetch = openAccess('#/access', true, true)
   fetch.mockResolvedValueOnce(

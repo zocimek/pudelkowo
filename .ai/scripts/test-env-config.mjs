@@ -24,6 +24,38 @@ export function readTestEnvironmentSettings(environment) {
   }
 }
 
+function booleanSetting(environment, name, fallback) {
+  const value = environment[name] ?? String(fallback)
+  if (value !== 'false' && value !== 'true') {
+    throw new Error(name + ' must be true or false.')
+  }
+  return value === 'true'
+}
+
+export function readTestAccountSettings(environment, accounts) {
+  const individual = booleanSetting(
+    environment,
+    'VITE_INDIVIDUAL_ACCESS',
+    accounts,
+  )
+  const familyAccess = booleanSetting(
+    environment,
+    'VITE_FAMILY_ACCESS',
+    accounts,
+  )
+  if (individual !== accounts) {
+    throw new Error('VITE_INDIVIDUAL_ACCESS must match --accounts.')
+  }
+  if (familyAccess && !accounts) {
+    throw new Error('VITE_FAMILY_ACCESS=true requires --accounts.')
+  }
+  const familyEnrollment = environment.PUDELKOWO_QA_FAMILY_ENROLLMENT ?? '1'
+  if (familyEnrollment !== '0' && familyEnrollment !== '1') {
+    throw new Error('PUDELKOWO_QA_FAMILY_ENROLLMENT must be 0 or 1.')
+  }
+  return { accounts, familyAccess, familyEnrollment }
+}
+
 const runId = (value) =>
   typeof value === 'string' && /^[a-f0-9]{32}$/.test(value)
 

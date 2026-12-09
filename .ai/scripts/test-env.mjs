@@ -27,6 +27,7 @@ import {
   matchesTestEnvironment,
   ownsTestEnvironment,
   readLockWaitSeconds,
+  readTestAccountSettings,
   readTestEnvironmentAction,
   readTestEnvironmentSettings,
 } from './test-env-config.mjs'
@@ -421,7 +422,9 @@ async function prepare(config, force) {
   const buildEnvironment = Object.entries(process.env)
     .filter(
       ([name]) =>
-        name.startsWith('VITE_') ||
+        (name.startsWith('VITE_') &&
+          name !== 'VITE_INDIVIDUAL_ACCESS' &&
+          name !== 'VITE_FAMILY_ACCESS') ||
         name === 'NODE_ENV' ||
         name.startsWith('GO') ||
         name.startsWith('CGO_'),
@@ -439,7 +442,14 @@ async function prepare(config, force) {
       '.ai/scripts/test-env-up.sh',
       '.ai/scripts/test-env-down.sh',
     ],
-    [install, goVersion, buildEnvironment, envFileHashes, config.accounts],
+    [
+      install,
+      goVersion,
+      buildEnvironment,
+      envFileHashes,
+      config.accounts,
+      config.familyAccess,
+    ],
   )
   const prior = await json(cache)
   const installNeeded =
@@ -511,8 +521,8 @@ async function prepare(config, force) {
           cwd: frontend,
           env: {
             ...process.env,
-            ...(config.accounts ? { VITE_INDIVIDUAL_ACCESS: 'true' } : {}),
-            VITE_FAMILY_ACCESS: String(config.accounts),
+            VITE_INDIVIDUAL_ACCESS: String(config.accounts),
+            VITE_FAMILY_ACCESS: String(config.familyAccess),
           },
           stdio: 'inherit',
         },
@@ -1062,8 +1072,7 @@ async function status() {
 async function up() {
   const config = {
     ...readTestEnvironmentSettings(process.env),
-    accounts: args.includes('--accounts'),
-    familyEnrollment: process.env.PUDELKOWO_QA_FAMILY_ENROLLMENT ?? '1',
+    ...readTestAccountSettings(process.env, args.includes('--accounts')),
   }
   const daemon = dockerId()
   docker(['compose', 'version'], 'Docker Compose v2 is unavailable.')

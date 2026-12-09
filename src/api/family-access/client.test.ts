@@ -32,17 +32,39 @@ afterEach(() => {
 it('validates raw alias length and code points before trimming ASCII spaces', () => {
   expect(canonicalAlias('  Łuna ✨  ')).toBe('Łuna ✨')
   expect(canonicalAlias('🚀'.repeat(40))).toBe('🚀'.repeat(40))
+  expect(canonicalAlias('  A\u{E000}\u{10FFFF}  ')).toBe('A\u{E000}\u{10FFFF}')
   for (const invalid of [
     ' ' + '🚀'.repeat(40),
     '\tLuna',
     'A\u200dB',
     'A\u00a0B',
+    'A\u0085B',
+    'A\ufeffB',
     '\u0301',
+    '\u{E000}',
     '\uD800',
     '  ',
   ]) {
     expect(canonicalAlias(invalid)).toBeUndefined()
   }
+})
+
+it('decodes aliases without requiring the browser to recognize a visible character category', async () => {
+  const { discover, list } = createFamilyClient()
+  const future = { ...profile, alias: '\u{10FFFF}' }
+  const privateUse = { ...profile, alias: 'A\u{E000}' }
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...session, activeProfile: future }),
+  )
+  expect(await discover(signal)).toEqual({
+    ok: true,
+    value: { ...session, activeProfile: future },
+  })
+  fetch.mockResolvedValueOnce(Response.json({ profiles: [privateUse, future] }))
+  expect(await list({ session, managementProof }, signal)).toEqual({
+    ok: true,
+    value: [privateUse, future],
+  })
 })
 
 it('submits the activation decision with the verified mailbox challenge', async () => {
@@ -128,6 +150,11 @@ it.each([
   { ...session, activeProfile: { ...profile, profileId: 'invalid' } },
   { ...session, activeProfile: { ...profile, alias: 0 } },
   { ...session, activeProfile: { ...profile, alias: ' untrimmed' } },
+  { ...session, activeProfile: { ...profile, alias: '' } },
+  { ...session, activeProfile: { ...profile, alias: 'A\u200dB' } },
+  { ...session, activeProfile: { ...profile, alias: 'A\u2028B' } },
+  { ...session, activeProfile: { ...profile, alias: 'A\ud800B' } },
+  { ...session, activeProfile: { ...profile, alias: '🚀'.repeat(41) } },
 ])('fails closed on malformed cookie-session payload %#', async (payload) => {
   fetch.mockResolvedValue(Response.json(payload))
   expect(await createFamilyClient().discover(signal)).toEqual(unavailable)

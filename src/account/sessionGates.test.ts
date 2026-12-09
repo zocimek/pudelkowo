@@ -517,6 +517,108 @@ describe('an exit processed inside a notification of a running flow', () => {
     expect(account.getState().proof).toBeNull()
     stop()
   })
+
+  // Runs once on the next session notification, before the preference store.
+  function onNextNotification(account: Account, action: () => void) {
+    let armed = false
+    account.subscribe(() => {
+      if (!armed) return
+      armed = false
+      action()
+    })
+    return () => {
+      armed = true
+    }
+  }
+
+  const selected = { ...familyOwn, contextVersion: '2', activeProfile: learner }
+
+  it('does not reopen the picker over an expiry', async () => {
+    routes({
+      'GET /api/v1/family-access/session': () => live(selected, start + minute),
+    })
+    const account = started(true)
+    const arm = onNextNotification(account, () =>
+      vi.setSystemTime(start + 2 * minute),
+    )
+    await settle()
+    const stop = createPreferenceStore(account, preferences()).start()
+    await settle()
+    const before = requests().length
+    routes({
+      'POST /api/v1/family-access/session/picker-proof': () =>
+        live(
+          {
+            session: { ...familyOwn, contextVersion: '3' },
+            managementProof: {
+              proof: 'fixture-picker-2',
+              scope: 'profile-picker',
+              expiresAt: new Date(start + 5 * minute).toISOString(),
+            },
+          },
+          start + 30 * minute,
+        ),
+      'GET /api/v1/family-access/profiles': () =>
+        Response.json({ profiles: [learner] }),
+    })
+    arm()
+    expect(await account.confirmPicker(password)).not.toBe('success')
+    await settle()
+    expect(status(account)).toBe('checking')
+    expect(account.getState().family).toBeNull()
+    expect(requests().slice(before)).not.toContain(
+      'GET /api/v1/family-access/profiles',
+    )
+    stop()
+  })
+
+  it('installs no security proof over an expiry', async () => {
+    const account = await openIndividual(start + minute)
+    const arm = onNextNotification(account, () =>
+      vi.setSystemTime(start + 2 * minute),
+    )
+    const stop = createPreferenceStore(account, preferences()).start()
+    await settle()
+    routes({
+      'POST /api/v1/access/session/management-proof': () =>
+        Response.json({
+          proof: 'fixture-security',
+          scope: 'account-security',
+          expiresAt: new Date(start + 5 * minute).toISOString(),
+        }),
+    })
+    arm()
+    expect(await account.confirm(password)).toBe('expired')
+    expect(account.getState().proof).toBeNull()
+    stop()
+  })
+
+  it('sends no family security discovery after an exit during the picker clear', async () => {
+    routes({
+      'GET /api/v1/family-access/session': () =>
+        live(selected, start + 30 * minute),
+    })
+    const account = started(true)
+    const arm = exitOnNextNotification(account)
+    await settle()
+    const stop = createPreferenceStore(account, preferences()).start()
+    await settle()
+    routes({
+      'POST /api/v1/access/session/management-proof': () =>
+        Response.json({
+          proof: 'fixture-security',
+          scope: 'account-security',
+          expiresAt: new Date(start + 5 * minute).toISOString(),
+        }),
+    })
+    const before = requests().length
+    arm()
+    expect(await account.confirm(password)).toBe('expired')
+    expect(requests().slice(before)).not.toContain(
+      'GET /api/v1/family-access/session',
+    )
+    stop()
+  })
 })
 
 it('adopts no peer deadline through a stored exit', async () => {

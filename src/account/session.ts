@@ -884,10 +884,12 @@ export function createSession(familyEnabled = false) {
   // context; without one the binding stays on its discovery bound. Callers
   // refuse a context that already expired before opening it.
   async function openPicker(access: PickerAccess, deadline?: Deadline) {
+    const binding = context.signal
     clearProof()
     clearPicker()
-    // A subscriber may have processed an exit during those notifications.
-    if (pending.size) return 'changed'
+    // A subscriber may have processed an exit or expiry during those
+    // notifications; either retires the current binding.
+    if (pending.size || binding.aborted) return 'changed'
     const bound = familyBinding(access.session)
     publishSession(bound, deadline)
     picker = access
@@ -1174,6 +1176,8 @@ export function createSession(familyEnabled = false) {
       const receivedAt = performance.now()
       if (own.family) {
         clearPicker()
+        // The picker clear may have let a subscriber end this request.
+        if (retired(signal)) return 'expired'
         const found = await familyApi!.discover(signal)
         if (retired(signal)) return 'expired'
         finishFamilyRequest()
@@ -1196,8 +1200,9 @@ export function createSession(familyEnabled = false) {
         : Date.parse(result.value.expiresAt) - Date.now()
       if (remaining <= 0) return 'proof'
       clearProof()
-      // A subscriber may have processed an exit while the old proof cleared.
-      if (pending.size) return 'expired'
+      // A subscriber may have processed an exit or expiry while the old
+      // proof cleared.
+      if (pending.size || signal.aborted) return 'expired'
       update({ proof: result.value })
       proofTimer = setTimeout(clearProof, Math.min(remaining, proofLifetime))
       return 'success'

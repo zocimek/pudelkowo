@@ -20,6 +20,8 @@ function fixture() {
   let context: ReturnType<PreferenceSession['preferenceContext']> = null
   let lifetime = new AbortController()
   let notify: () => void = () => {}
+  const current = vi.fn(() => true)
+  const acknowledged = vi.fn()
   const source = {
     subscribe: vi.fn((listener: () => void) => {
       notify = listener
@@ -62,10 +64,21 @@ function fixture() {
               ...scopeChange,
             },
             signal: lifetime.signal,
+            current,
+            acknowledged,
           }
     notify()
   }
-  return { store, client, publish, stop, source, notify: () => notify() }
+  return {
+    store,
+    client,
+    publish,
+    stop,
+    source,
+    current,
+    acknowledged,
+    notify: () => notify(),
+  }
 }
 
 it('reads passively when a profile arrives and when the same context is rediscovered', async () => {
@@ -500,4 +513,55 @@ it('does not arm an intent for an ordinary failed-load retry without a denial', 
   await flush()
   expect(harness.store.getSnapshot()).toMatchObject({ locale: 'pl' })
   expect(harness.store.claimRecoveryFocus()).toBe(false)
+})
+
+it('issues no private request once the binding passed its deadline', async () => {
+  const { store, client, publish, current } = fixture()
+  current.mockReturnValue(false)
+  publish('1')
+  store.open(true)
+  store.save('en', true)
+  await flush()
+  expect(client.read).not.toHaveBeenCalled()
+  expect(client.save).not.toHaveBeenCalled()
+})
+
+it('shows nothing from a reply that outlived the deadline', async () => {
+  const { store, client, publish, current, acknowledged } = fixture()
+  client.read.mockResolvedValueOnce(confirmed('pl'))
+  publish('1')
+  await flush()
+  const saved = deferred<PreferenceResult>()
+  client.save.mockReturnValueOnce(saved.promise)
+  store.save('en', true)
+  current.mockReturnValue(false)
+  saved.resolve(confirmed('en'))
+  await flush()
+  expect(store.getSnapshot()).toMatchObject({
+    locale: 'pl',
+    feedback: { status: 'pending' },
+  })
+  expect(acknowledged).not.toHaveBeenCalled()
+})
+
+it('acknowledges only an interactive success to the session', async () => {
+  const { store, client, publish, acknowledged } = fixture()
+  client.read.mockResolvedValueOnce(confirmed('pl'))
+  publish('1')
+  await flush()
+  expect(acknowledged).not.toHaveBeenCalled()
+  client.save.mockResolvedValueOnce(unavailable)
+  store.save('en', true)
+  await flush()
+  expect(acknowledged).not.toHaveBeenCalled()
+  // The retry is not a fresh learner action.
+  client.save.mockResolvedValueOnce(confirmed('en'))
+  store.retry()
+  await flush()
+  expect(store.getSnapshot()?.locale).toBe('en')
+  expect(acknowledged).not.toHaveBeenCalled()
+  client.save.mockResolvedValueOnce(confirmed('pl'))
+  store.save('pl', true)
+  await flush()
+  expect(acknowledged).toHaveBeenCalledTimes(1)
 })

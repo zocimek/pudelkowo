@@ -1170,6 +1170,40 @@ it('returns focus to Switch learner when the same learner comes back from the pa
   )
 })
 
+it('commits concealment and the guest language before an offline focus check leaves', async () => {
+  vi.stubEnv('VITE_FAMILY_ACCESS', 'false')
+  vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
+  vi.stubGlobal('isSecureContext', true)
+  localStorage.setItem('pudelkowo-language', 'en')
+  const fetch = vi.fn<(request: Request) => Promise<Response>>()
+  fetch.mockResolvedValueOnce(Response.json(individualSession))
+  // The profile language differs from the guest language, so the request
+  // below can observe which one is in effect.
+  vi.stubGlobal('fetch', (request: Request) =>
+    request.url.endsWith('/profile/preferences')
+      ? Promise.resolve(Response.json({ locale: 'pl' }))
+      : fetch(request),
+  )
+  navigate('#/access')
+  render(<App />)
+  await screen.findByLabelText('Aktualne hasło')
+  expect(document.documentElement.lang).toBe('pl')
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  const discovery = deferred<Response>()
+  const seen: Array<{ password: boolean; lang: string }> = []
+  fetch.mockImplementationOnce(() => {
+    seen.push({
+      password: screen.queryByLabelText('Aktualne hasło') !== null,
+      lang: document.documentElement.lang,
+    })
+    return discovery.promise
+  })
+  fireEvent(window, new Event('focus'))
+  expect(seen).toEqual([{ password: false, lang: 'en' }])
+  await act(async () => discovery.resolve(Response.json(individualSession)))
+  expect(await screen.findByLabelText('Aktualne hasło')).toBeDefined()
+})
+
 const cachedPageReturn = async () => {
   act(() => {
     fireEvent(window, new Event('pagehide'))

@@ -12,6 +12,12 @@ type PreferenceScope = PreferenceCredentials & {
 export type ActivePreferenceContext = {
   scope: PreferenceScope
   signal: AbortSignal
+  // False once the binding passed its known deadline; the session then
+  // conceals itself. Checked before a request leaves and before its result
+  // is shown.
+  current(): boolean
+  // The service acknowledged learner activity: the session may renew.
+  acknowledged(): void
 }
 
 export type PreferenceSession = {
@@ -90,12 +96,14 @@ export function createPreferenceStore(
       !active ||
       active.signal.aborted ||
       !view ||
-      pending?.operation.kind === 'save'
+      pending?.operation.kind === 'save' ||
+      !active.current()
     )
       return
 
     cancel()
-    const { scope, signal } = active
+    const context = active
+    const { scope, signal } = context
     // Aborting a request during discovery cannot tell us whether it committed.
     if (operation.kind === 'save') unconfirmedSave = { scope, operation }
     const controller = new AbortController()
@@ -111,8 +119,10 @@ export function createPreferenceStore(
         ? await client.save(scope, operation.locale, options)
         : await client.read(scope, options)
 
-    if (options.signal.aborted) return
+    // A reply that outlived the binding's deadline shows nothing private.
+    if (options.signal.aborted || !context.current()) return
     pending = null
+    if (result.ok && interactive) context.acknowledged()
     focusReady = result.ok && recovery !== undefined && recovery === focusIntent
     if (!focusReady) focusIntent = undefined
     if (!result.ok && result.reason === 'denied') {

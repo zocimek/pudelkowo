@@ -22,6 +22,8 @@ const exitPrefix = exitKey + ':'
 const exitValue = 'pending'
 const probeKey = exitKey + '-probe'
 const channelName = 'pudelkowo-access'
+// The storage notice of a changed cookie, used only without BroadcastChannel.
+const changeKey = 'pudelkowo-access-changed'
 const activityInterval = 5 * 60_000
 const proofLifetime = 5 * 60_000
 const discoveryInterval = 60_000
@@ -48,6 +50,7 @@ type FamilyView = {
 }
 
 type BoundSession = OwnSession & { family?: FamilySession }
+type FamilyApi = ReturnType<typeof createFamilyClient>
 
 function familyBinding(family: FamilySession): BoundSession {
   return { ...family, profileId: family.activeProfile?.profileId, family }
@@ -129,6 +132,15 @@ function removeStoredExit(id: string) {
   }
 }
 
+function noticeThroughStorage() {
+  try {
+    // A fresh value, because storage events fire only on a change.
+    localStorage.setItem(changeKey, crypto.randomUUID())
+  } catch {
+    // Peers still revalidate on focus, visibility and their periodic check.
+  }
+}
+
 function openChannel() {
   try {
     return new BroadcastChannel(channelName)
@@ -193,8 +205,12 @@ export function createSession(familyEnabled = false) {
     listeners.forEach((listener) => listener())
   }
 
+  // Peers learn about a changed cookie through the channel, or through a
+  // storage notice when BroadcastChannel is unavailable.
   function announceChange(changed = true) {
-    if (changed) channel?.postMessage('changed')
+    if (!changed) return
+    if (channel) channel.postMessage('changed')
+    else noticeThroughStorage()
   }
 
   function clearProof() {
@@ -326,6 +342,19 @@ export function createSession(familyEnabled = false) {
     return session !== null || signingIn || state.status === 'active'
   }
 
+  // The concealment a revalidation applies before its request. Event handlers
+  // commit it with flushSync first, so no private control is mounted when the
+  // request leaves.
+  function concealForCheck() {
+    if (session?.family) {
+      familyResumePending = true
+      update({ status: 'checking' })
+    }
+    if (signingIn || familyRequest) return
+    // A guest, unavailable or exiting view has no private state to conceal.
+    if (privateShown()) update({ status: 'checking', trusted: false })
+  }
+
   function withdraw() {
     // Only a private view is concealed; a guest draft has nothing to hide and
     // keeps its form.
@@ -362,7 +391,7 @@ export function createSession(familyEnabled = false) {
     retire()
     setSession(null)
     update({ status: 'guest', trusted: false, hasProfile: false })
-    announceChange()
+    // The caller already announced the committed change to peers.
     return true
   }
 
@@ -440,6 +469,9 @@ export function createSession(familyEnabled = false) {
               profileId: next.profileId,
             },
             signal: context.signal,
+            current: () => !expireIfOverdue(),
+            // A preference write counts as activity on the service.
+            acknowledged: () => void renew(),
           }
         : null
     }
@@ -511,7 +543,7 @@ export function createSession(familyEnabled = false) {
         if (!pending.has(id)) return
         if (result.ok || result.reason === 'changed') {
           removeStoredExit(id)
-          channel?.postMessage({ exited: id })
+          channel?.postMessage({ exited: id, replaced: !result.ok })
           // A conflict means the cookie now belongs to another live session.
           // Resolve only that intent, then show whichever session the
           // service has once every pending exit ends.
@@ -578,10 +610,7 @@ export function createSession(familyEnabled = false) {
   async function revalidate(conceal = false) {
     if (hidden) return
     if (resumeExit()) return
-    if (conceal && session?.family) {
-      familyResumePending = true
-      update({ status: 'checking' })
-    }
+    if (conceal) concealForCheck()
     if (signingIn || familyRequest) return
     discoverAfterExit = false
     cancelDiscovery()
@@ -590,9 +619,6 @@ export function createSession(familyEnabled = false) {
     const resume =
       familyResumePending || (state.status === 'checking' && session?.family)
     familyResumePending = false
-    // A guest, unavailable or exiting view has no private state to conceal.
-    if (conceal && privateShown())
-      update({ status: 'checking', trusted: false })
     const family = familyApi && (await familyApi.discover(read.signal))
     if (read.signal.aborted) return
     if (familyApi && resumeExit()) return
@@ -617,20 +643,13 @@ export function createSession(familyEnabled = false) {
       !arrived(result.deadline)
     if (resume && authorized && picker && sameContext(session, result.value)) {
       const roster = await familyApi!.list(picker, read.signal)
-      if (retired(read.signal)) return
-      if (!roster.ok) {
-        clearPicker(roster.reason)
-        if (roster.reason === 'expired' || roster.reason === 'changed') {
-          setSession(null)
-          void revalidate(true)
-          return
-        }
-      } else {
-        update({ family: { ...state.family!, profiles: roster.value } })
-      }
+      if (retired(read.signal) || expireIfOverdue()) return
+      // A roster that outlived the discovery deadline is never stored.
+      if (!arrived(result.deadline) && !applyRoster(roster)) return
     }
     discovery = null
-    if (authorized) {
+    // The discovery's own deadline may pass while a roster loads.
+    if (authorized && !arrived(result.deadline)) {
       publishSession(result.value)
       adopt(result.value, result.deadline)
     } else {
@@ -651,6 +670,19 @@ export function createSession(familyEnabled = false) {
         hasProfile: false,
       })
     }
+  }
+
+  // Stores a resumed roster; false when the failure ends this discovery.
+  function applyRoster(roster: Awaited<ReturnType<FamilyApi['list']>>) {
+    if (roster.ok) {
+      update({ family: { ...state.family!, profiles: roster.value } })
+      return true
+    }
+    clearPicker(roster.reason)
+    if (roster.reason !== 'expired' && roster.reason !== 'changed') return true
+    setSession(null)
+    void revalidate(true)
+    return false
   }
 
   function start() {
@@ -674,34 +706,50 @@ export function createSession(familyEnabled = false) {
         )
         retryExit()
       } else if (typeof exited === 'string' && validSessionId(exited)) {
+        // A peer's conflict means the cookie was replaced: look for it here
+        // too once this tab's own exits end.
+        if (event.data.replaced === true && pending.has(exited))
+          discoverAfterExit = true
         flushSync(() => finishExit(exited))
-      } else if (event.data === 'changed') {
-        transitions++
-        // A newer session may exist; look for it after a pending exit ends.
-        if (pending.size) discoverAfterExit = true
+      } else if (event.data === 'changed') onPeerChange()
+      else adoptNotice(event.data?.deadline)
+    }
+    function onPeerChange() {
+      transitions++
+      // A newer session may exist; look for it after a pending exit ends.
+      if (pending.size) discoverAfterExit = true
+      // Only a bound or shown private view is concealed. A guest draft keeps
+      // its form, even with a sign-in pending: transitions already makes that
+      // reply stale.
+      if (
+        familyApi &&
+        !pending.size &&
+        (session !== null || state.status === 'active')
+      ) {
+        cancelDiscovery()
         flushSync(() => {
-          // Only a bound or shown private view is concealed. A guest draft
-          // keeps its form, even with a sign-in pending: transitions already
-          // makes that reply stale.
-          if (
-            familyApi &&
-            !pending.size &&
-            (session !== null || state.status === 'active')
-          ) {
-            cancelDiscovery()
-            // A peer may have replaced management proof without changing the version.
-            // A language edit survives until rediscovery confirms the same scope.
-            setSession(null, {
-              preserveCreationIntent: true,
-              suspendPreferences: true,
-            })
-            update({ status: 'checking', trusted: false, hasProfile: false })
-          }
-          void revalidate(true)
+          // A peer may have replaced management proof without changing the
+          // version. A language edit survives until rediscovery confirms the
+          // same scope.
+          setSession(null, {
+            preserveCreationIntent: true,
+            suspendPreferences: true,
+          })
+          update({ status: 'checking', trusted: false, hasProfile: false })
         })
-      } else adoptNotice(event.data?.deadline)
+      }
+      check(true)
+    }
+    // Commits the concealment before the discovery request leaves.
+    function check(conceal: boolean) {
+      if (conceal && !hidden) flushSync(concealForCheck)
+      void revalidate(conceal)
     }
     function onStorage(event: StorageEvent) {
+      if (event.key === changeKey) {
+        if (event.newValue) onPeerChange()
+        return
+      }
       const id = storageExitId(event.key, event.newValue)
       if (id) {
         flushSync(() => recordExit(id, true))
@@ -710,7 +758,7 @@ export function createSession(familyEnabled = false) {
     }
     function refreshAccess() {
       if (expireIfOverdue()) return
-      flushSync(() => void revalidate(state.status !== 'guest'))
+      check(state.status !== 'guest')
     }
     function onHide() {
       flushSync(conceal)
@@ -719,7 +767,7 @@ export function createSession(familyEnabled = false) {
       if (expireIfOverdue()) return
       if (event.persisted) {
         hidden = false
-        flushSync(() => void revalidate(true))
+        check(true)
       }
     }
     function onFocus() {
@@ -736,7 +784,7 @@ export function createSession(familyEnabled = false) {
         tracksHistory = markHistoryEntry()
         if (tracksHistory) return
       }
-      if (session) flushSync(() => void revalidate(true))
+      if (session) check(true)
     }
     channel?.addEventListener('message', onMessage)
     window.addEventListener('storage', onStorage)
@@ -998,12 +1046,14 @@ export function createSession(familyEnabled = false) {
         result.value.activeProfile?.profileId === profileId &&
         nextContext(result.value, access.session, true)
       ) {
+        // The service committed the selection: peers learn of it even when
+        // this tab refuses to show it.
+        announceChange()
         if (staleTransition(result.deadline)) return 'expired'
         const bound = familyBinding(result.value)
         publishSession(bound)
         // The selected learner is a new context with its own deadline.
         adopt(bound, result.deadline)
-        announceChange()
         return 'success'
       }
       const reason = result.ok ? 'unavailable' : result.reason

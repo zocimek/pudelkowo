@@ -6,7 +6,7 @@ For the implementer of #31, #32, #33 (preferences) and #36 (session exit). The b
 
 | Item | State | Rule for this increment |
 | --- | --- | --- |
-| #65 family profiles, #67 profile preferences | Open: #65 is in review, #67 in the merge queue | Do not change UI inside these PRs. The header change below ships as a follow-up after #67 merges. |
+| #65 family profiles, #67 profile preferences | Merged to `main` on 2026-12-10 (with #64) | The header change below is now unblocked and ships as its own follow-up PR on top of `main`. |
 | Production shell | `LearnerShell` with `publicNavigation` on `main`. It still uses the Pracownia/Zadania/Postępy labels and has no Academy. | The shell switches to Orbita navigation (Akademia, Laboratorium, Biblioteka, Więcej) when Academy and Library routes exist. Until then, keep the existing links ([compatibility](../../../BACKWARD_COMPATIBILITY.md)). |
 
 ## Screens and references

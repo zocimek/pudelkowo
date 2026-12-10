@@ -78,3 +78,10 @@ Status: in-progress
   - Screen-reader speech for rejection, success and language switch.
   - WebKit Tab from Lesson success.
 - **Next:** open the PR for owner review; header profile follow-up after #67 merges.
+
+## 2026-12-10 · Sync with main after #64, #65 and #67
+
+- **Merge:** `origin/main` merged cleanly. The new account tests from #64/#65/#67 asserted the old Home heading and the `A = 3` text, which this PR replaced with "Odkryj, jak program zmienia liczby" and MemoryBox A. They now assert the box A value (`toHaveText('3')`), which also rejects an unstepped box.
+- **Docs:** the accounts handoff now marks #65/#67 merged and the header profile follow-up as unblocked.
+- **Verification:** `npm run check` (751 unit tests), `npm run test:e2e` (93 passed), `check:go`, `check:db` pass; `check:api` reruns after commit.
+- **Next:** fresh independent review, QA pass and the remaining local CI mirror, then arm automerge.

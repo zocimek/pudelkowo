@@ -4,29 +4,29 @@ For the implementer of #31, #32, #33 (preferences) and #36 (session exit). The b
 
 ## State of work
 
-| Item                                         | State                                                                                                                    | Rule for this increment                                                                                                                                                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| #65 family profiles, #67 profile preferences | Merged to `main` on 2026-12-10 (with #64)                                                                                | The header change below is now unblocked and ships as its own follow-up PR on top of `main`.                                                                                                                           |
-| Production shell                             | `LearnerShell` with `publicNavigation` on `main`. It still uses the Pracownia/Zadania/Postępy labels and has no Academy. | The shell switches to Orbita navigation (Akademia, Laboratorium, Biblioteka, Więcej) when Academy and Library routes exist. Until then, keep the existing links ([compatibility](../../../BACKWARD_COMPATIBILITY.md)). |
+| Item | State | Rule for this increment |
+| --- | --- | --- |
+| #65 family profiles, #67 profile preferences | Merged to `main` on 2026-12-10 (with #64) | The header change below is now unblocked and ships as its own follow-up PR on top of `main`. |
+| Production shell | `LearnerShell` with `publicNavigation` on `main`. It still uses the Pracownia/Zadania/Postępy labels and has no Academy. | The shell switches to Orbita navigation (Akademia, Laboratorium, Biblioteka, Więcej) when Academy and Library routes exist. Until then, keep the existing links ([compatibility](../../../BACKWARD_COMPATIBILITY.md)). |
 
 ## Screens and references
 
-| Journey                                                 | Storybook                                              | Prototype (simulated)               | Spec                  |
-| ------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------- | --------------------- |
-| Sign in, register, verify, recover                      | `screens-account--access`                              | s10, s16, s17                       | #31                   |
-| Choose or create a family profile, return to management | `screens-account--profiles`                            | s11, s18                            | #32                   |
-| Leave the device, incomplete offline exit               | `screens-account--session`                             | s15 (presets "P15", "Offline exit") | #36                   |
-| Shell, language, theme, More menu                       | `product-header--playground`, `screens-learning--home` | Every screen                        | Shell row of the spec |
-| Settings: profile language versus account security      | No full-screen story                                   | s15                                 | #33                   |
+| Journey | Storybook | Prototype (simulated) | Spec |
+| --- | --- | --- | --- |
+| Sign in, register, verify, recover | `screens-account--access` | s10, s16, s17 | #31 |
+| Choose or create a family profile, return to management | `screens-account--profiles` | s11, s18 | #32 |
+| Leave the device, incomplete offline exit | `screens-account--session` | s15 (presets "P15", "Offline exit") | #36 |
+| Shell, language, theme, More menu | `product-header--playground`, `screens-learning--home` | Every screen | Shell row of the spec |
+| Settings: profile language versus account security | No full-screen story | s15 | #33 |
 
 ## Decision to implement after #67 · active profile in the header (audit finding 2)
 
-| State                 | Desktop                                                                                                                                                                                                        | 320 px                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Guest                 | Button "Zaloguj się" / "Sign in" at the right of the header, before PL/EN                                                                                                                                      | Short form next to the menu button                                                                   |
-| Family learner        | Button with the profile alias and a caret. Its menu: "Zmień profil" / "Switch profile", "Ustawienia" / "Settings", "Zakończ na tym urządzeniu" / "Finish on this device"                                       | The alias is truncated with an ellipsis after about 10 characters and stays visible outside the menu |
-| Individual learner    | Same button and menu without "Zmień profil". The individual session has no alias (it carries only a profile ID), so the trigger shows the localized account label "Konto" / "Account", as the shell does today | Same as family                                                                                       |
-| Manager in the picker | Alias button hidden, because the picker is the context                                                                                                                                                         | Same                                                                                                 |
+| State | Desktop | 320 px |
+| --- | --- | --- |
+| Guest | Button "Zaloguj się" / "Sign in" at the right of the header, before PL/EN | Short form next to the menu button |
+| Family learner | Button with the profile alias and a caret. Its menu: "Zmień profil" / "Switch profile", "Ustawienia" / "Settings", "Zakończ na tym urządzeniu" / "Finish on this device" | The alias is truncated with an ellipsis after about 10 characters and stays visible outside the menu |
+| Individual learner | Same button and menu without "Zmień profil". The individual session has no alias (it carries only a profile ID), so the trigger shows the localized account label "Konto" / "Account", as the shell does today | Same as family |
+| Manager in the picker | Alias button hidden, because the picker is the context | Same |
 
 - **Dependency:** showing a personal name for an individual learner needs a display-name decision and a field in the individual session contract (`contracts/individual-access/v1/openapi.yaml`). Until both exist, the individual trigger keeps the account label.
 - **Components:** use the shadcn/ui DropdownMenu composition already used by "Więcej" (`src/components/Header.tsx`). The trigger exposes the full alias as its accessible name. Escape returns focus to the trigger.

@@ -186,6 +186,7 @@ export function FamilyPanel({
                 title={t.switchQuestion}
                 description={t.switchDescription}
                 action={t.switch}
+                focusKey="switch-learner"
                 cancel={common.cancel}
                 onConfirm={() => setPrompt('picker')}
                 focusAfterConfirm={passwordInput}
@@ -222,6 +223,7 @@ export function FamilyPanel({
             title={t.securityQuestion}
             description={t.securityDescription}
             action={common.security}
+            focusKey="account-security"
             cancel={common.cancel}
             onConfirm={() => setPrompt('security')}
             focusAfterConfirm={passwordInput}

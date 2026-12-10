@@ -330,10 +330,14 @@ export function AccessScreen({
         ':is([data-family-controls], [data-individual-controls]) :is(button, input, a[href], summary)',
       ),
     )
+  // The concealed view speaks the guest language until the profile read
+  // returns, so a restored control is matched by a language-independent key
+  // before its visible label.
   const controlKey = (element: HTMLElement) =>
     [
       element.tagName,
-      element.getAttribute('name') ??
+      element.getAttribute('data-focus-key') ??
+        element.getAttribute('name') ??
         element.getAttribute('href') ??
         element
           .closest(
@@ -516,6 +520,7 @@ export function AccessScreen({
                 title={t.logoutQuestion}
                 description={t.logoutDescription}
                 action={t.logout}
+                focusKey="sign-out"
                 cancel={t.cancel}
                 onConfirm={onLogout}
                 focusAfterConfirm={() =>

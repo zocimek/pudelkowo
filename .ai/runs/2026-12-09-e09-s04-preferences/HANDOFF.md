@@ -1,6 +1,6 @@
 # E09-S04 preference handoff
 
-The owner authorized active-profile preferences from #33. All Steps (PREF-1 to PREF-3) are done. PR #67 is complete. It is synced with `main` after #64 and #65 merged, and it targets `main`. Code head `6c59f8f` has an independent APPROVE. The PR waits for exact-head CI, fresh human QA (`needs-qa`) and the owner's separate merge authorization for the exact HEAD.
+The owner authorized active-profile preferences from #33. All Steps (PREF-1 to PREF-3) are done. PR #67 is complete. It is synced with `main` after #64 and #65 merged, and it targets `main`. Code head `6c59f8f` has an independent APPROVE. Browser QA on `36eeda0` failed item 6 (focus after a page-cache Back when the profile and guest languages differ); the 2026-12-10 fix keys restored controls by a language-independent `focusKey` (see [NOTIFY.md](NOTIFY.md)). The PR waits for an independent review of that fix, exact-head CI, fresh human QA (`needs-qa`) and the owner's separate merge authorization for the exact HEAD.
 
 ## PREF-1 contract
 

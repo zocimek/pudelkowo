@@ -680,4 +680,70 @@ test.describe('native sign-in tab switching', () => {
       }
     })
   }
+
+  test('a learner restored from the page cache keeps focus on Switch learner in the profile language', async ({
+    page,
+    baseURL,
+  }) => {
+    const email = `cache-${randomUUID()}@classroom.test`
+    const password = randomUUID()
+    const ui = controls(page)
+    await page.addInitScript(() => {
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) document.documentElement.dataset.qaRestored = ''
+      })
+    })
+    await requestActivation(page, email, new URL(access, baseURL!).href)
+    const mail = await activationMail(email)
+    try {
+      familyGrant('family-grant', email)
+      await openActivation(page, mail.body)
+      await activateFamily(page, password, 204)
+      await signIn(page, email, password, 'family')
+      for (const alias of [orbit, comet]) {
+        await ui.field('Learner alias').fill(alias)
+        const creation = responseTo(page, familyAPI + '/profiles', 'POST')
+        await ui.button('Add learner').press('Enter')
+        expect((await creation).status()).toBe(200)
+        await expect(ui.field('Learner alias')).toHaveValue('')
+      }
+      await ui.choose(picker, orbit)
+      await ui.button('Continue with this learner').press('Enter')
+      await expectLearner(page, orbit, comet)
+
+      // The guest language stays English, so the concealed view on return
+      // speaks a different language from the learner's Polish profile.
+      await ui.main.getByText('Profile language', { exact: true }).click()
+      const saved = responseTo(
+        page,
+        individualAPI + '/profile/preferences',
+        'POST',
+      )
+      await ui.button('PL · Polski').press('Enter')
+      expect((await saved).status()).toBe(200)
+      await page.reload()
+      const switcher = ui.button('Zmień ucznia')
+      await expect(switcher).toBeVisible()
+      await ui.heading(orbit).click()
+      for (let step = 0; step < 12; step++) {
+        if (await switcher.evaluate((node) => node === document.activeElement))
+          break
+        await page.keyboard.press('Tab')
+      }
+      await expect(switcher).toBeFocused()
+
+      // A query string makes a separate document, so Back restores the
+      // learner page from the page cache rather than reloading it.
+      await page.goto(new URL('/?page-cache=1#/playground', baseURL!).href)
+      await expect(ui.heading('Pracownia')).toBeVisible()
+      // A page-cache restore fires pageshow but no new load event.
+      await page.goBack({ waitUntil: 'commit' })
+      await expect(page.locator('html[data-qa-restored]')).toHaveCount(1)
+      await expect(ui.heading(orbit)).toBeVisible()
+      await expect(switcher).toBeFocused()
+    } finally {
+      familyGrant('family-revoke', email)
+      await unlink(mail.path)
+    }
+  })
 })

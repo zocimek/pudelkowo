@@ -1170,6 +1170,56 @@ it('returns focus to Switch learner when the same learner comes back from the pa
   )
 })
 
+it.each([
+  ['Switch learner', 'Zmień ucznia'],
+  ['Account security', 'Bezpieczeństwo konta'],
+  ['Sign out', 'Wyloguj się'],
+])(
+  'returns focus to %s from the page cache while the guest language replaces the profile language',
+  async (english, polish) => {
+    vi.stubEnv('VITE_FAMILY_ACCESS', 'true')
+    vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')
+    vi.stubGlobal('isSecureContext', true)
+    localStorage.setItem('pudelkowo-language', 'en')
+    const session = () =>
+      Response.json({ ...familySession, activeProfile: familyProfile })
+    let preferences = () => Promise.resolve(Response.json({ locale: 'pl' }))
+    vi.stubGlobal('fetch', async (request: Request) =>
+      request.url.endsWith('/profile/preferences')
+        ? preferences()
+        : request.url.endsWith('/family-access/session')
+          ? session()
+          : Response.json({ code: 'session_required' }, { status: 401 }),
+    )
+    navigate('#/access')
+    render(<App />)
+    await screen.findByRole('heading', { name: familyProfile.alias })
+    const before = await screen.findByRole('button', { name: polish })
+    before.focus()
+    const profileRead = deferred<Response>()
+    preferences = () => profileRead.promise
+    act(() => {
+      fireEvent(window, new Event('pagehide'))
+    })
+    expect(screen.queryByRole('button', { name: polish })).toBeNull()
+    await act(async () => {
+      fireEvent(
+        window,
+        Object.assign(new Event('pageshow'), { persisted: true }),
+      )
+    })
+    // The restored view speaks the guest language until the profile read.
+    await screen.findByRole('heading', { name: familyProfile.alias })
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: english }),
+    )
+    await act(async () => profileRead.resolve(Response.json({ locale: 'pl' })))
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: polish }),
+    )
+  },
+)
+
 it('commits concealment and the guest language before an offline focus check leaves', async () => {
   vi.stubEnv('VITE_FAMILY_ACCESS', 'false')
   vi.stubEnv('VITE_INDIVIDUAL_ACCESS', 'true')

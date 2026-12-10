@@ -1,0 +1,148 @@
+openapi: 3.0.3
+info:
+  title: Active profile preferences
+  version: 1.0.0
+  description: Language preference for the learner selected in the live access session.
+paths:
+  /api/v1/access/profile/preferences:
+    parameters:
+      - $ref: '#/components/parameters/SessionInstance'
+      - $ref: '#/components/parameters/ContextVersion'
+      - $ref: '#/components/parameters/LearnerActivity'
+      - $ref: '#/components/parameters/CsrfToken'
+    get:
+      operationId: readProfilePreferences
+      summary: Read the active learner's preferences
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Preferences'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: saveProfilePreferences
+      summary: Set the active learner's language
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavePreferences'
+      responses:
+        '200':
+          $ref: '#/components/responses/Preferences'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/Problem'
+        '415':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+  parameters:
+    SessionInstance:
+      name: X-Session-Instance
+      in: header
+      required: true
+      description: Expected instance from access discovery. Authority comes from the session cookie.
+      schema:
+        type: string
+        format: uuid
+    ContextVersion:
+      name: X-Context-Version
+      in: header
+      required: true
+      description: Expected positive decimal version from access discovery.
+      schema:
+        type: string
+        pattern: '^[1-9][0-9]{0,18}$'
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Context-bound token from access discovery.
+      schema:
+        type: string
+        minLength: 1
+    LearnerActivity:
+      name: Learner-Activity
+      in: header
+      description: Send for the original user-initiated request. Omit on revalidation, automatic requests and retries.
+      schema:
+        type: string
+        enum: [interactive]
+  headers:
+    PrivateCache:
+      description: Prevents caching of private responses.
+      schema:
+        type: string
+        enum: ['private, no-store']
+  responses:
+    Preferences:
+      description: Active learner's preferences in the requested context. Absent locale means unset.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateCache'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProfilePreferences'
+    Problem:
+      description: Request denied or service unavailable.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateCache'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Locale:
+      type: string
+      enum: [en, pl]
+    ProfilePreferences:
+      type: object
+      properties:
+        locale:
+          $ref: '#/components/schemas/Locale'
+    SavePreferences:
+      type: object
+      additionalProperties: false
+      required: [locale]
+      properties:
+        locale:
+          $ref: '#/components/schemas/Locale'
+    Problem:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: A stable problem code. Clients should allow new codes.

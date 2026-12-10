@@ -92,14 +92,12 @@ export function FamilyPanel({
   locale,
   view,
   account,
-  guestHref,
   elevated,
   concealed,
 }: {
   locale: Locale
   view: NonNullable<ReturnType<Session['getState']>['family']>
   account: Session
-  guestHref: string
   elevated: boolean
   concealed: boolean
 }) {
@@ -118,17 +116,16 @@ export function FamilyPanel({
   return (
     <div
       ref={panel}
-      className="grid gap-learning"
       hidden={concealed}
       data-family-controls=""
+      data-settings-card=""
+      data-settings-family=""
     >
+      {!concealed && !elevated && prompt !== 'security' && (
+        <h2>{common.familyAccess}</h2>
+      )}
       {!concealed && view.notice && (
         <p role="alert">{t.failure[view.notice]}</p>
-      )}
-      {!concealed && view.profile && (
-        <div>
-          <a href={guestHref}>{t.resume}</a>
-        </div>
       )}
       {elevated ? (
         <>
@@ -184,11 +181,12 @@ export function FamilyPanel({
               concealed={concealed}
             />
           ) : !concealed ? (
-            <div>
+            <div data-settings-family-action="">
               <Confirmation
                 title={t.switchQuestion}
                 description={t.switchDescription}
                 action={t.switch}
+                focusKey="switch-learner"
                 cancel={common.cancel}
                 onConfirm={() => setPrompt('picker')}
                 focusAfterConfirm={passwordInput}
@@ -220,11 +218,12 @@ export function FamilyPanel({
         />
       )}
       {!concealed && !elevated && prompt !== 'security' && !view.loading && (
-        <div>
+        <div data-settings-family-action="">
           <Confirmation
             title={t.securityQuestion}
             description={t.securityDescription}
             action={common.security}
+            focusKey="account-security"
             cancel={common.cancel}
             onConfirm={() => setPrompt('security')}
             focusAfterConfirm={passwordInput}

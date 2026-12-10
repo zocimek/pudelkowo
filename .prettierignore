@@ -8,3 +8,4 @@ storybook-static/
 /tests/fixtures/openapi/generated/
 /src/api/individual-access/generated/
 /src/api/family-access/generated/
+/src/api/profile-preferences/generated/

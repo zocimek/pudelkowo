@@ -34,6 +34,9 @@ const en = {
   trusted: 'This browser has a remembered session.',
   noProfile: 'No learner profile is available in this session.',
   signedIn: 'You are signed in to your individual account.',
+  resumeLearning: 'Return to learning',
+  deviceSession: 'Session on this device',
+  familyAccess: 'Family access',
   security: 'Account security',
   currentPassword: 'Current password',
   confirm: 'Confirm password',
@@ -44,9 +47,16 @@ const en = {
   logoutQuestion: 'Sign out on this device?',
   logoutDescription: 'You’ll return to your guest work.',
   cancel: 'Cancel',
-  exiting: 'Signing out…',
+  exitPending:
+    'Sign-out is pending. You can continue as a guest while this device finishes signing out.',
   exitIncomplete:
     'Device sign-out is incomplete. Reconnect and retry before handing over this device.',
+  exitRestoreRisk:
+    'Reopening this page may restore your account before the session expires.',
+  exitRestoreRiskTrusted:
+    'Reopening this page may restore your account for the longer lifetime of this remembered session.',
+  exitRestoreRiskUntrusted:
+    'Reopening this page may restore your account until the session expires after 30 minutes of inactivity or 8 hours from sign-in, whichever comes first.',
   sending: 'Submitting…',
   failure: {
     unavailable: 'The account service is unavailable. Try again.',
@@ -97,6 +107,9 @@ export const accountCopy = {
     trusted: 'Ta przeglądarka pamięta sesję.',
     noProfile: 'W tej sesji nie ma dostępnego profilu ucznia.',
     signedIn: 'Korzystasz z konta indywidualnego.',
+    resumeLearning: 'Wróć do nauki',
+    deviceSession: 'Sesja na tym urządzeniu',
+    familyAccess: 'Dostęp rodzinny',
     security: 'Bezpieczeństwo konta',
     currentPassword: 'Aktualne hasło',
     confirm: 'Potwierdź hasło',
@@ -107,9 +120,16 @@ export const accountCopy = {
     logoutQuestion: 'Wylogować się na tym urządzeniu?',
     logoutDescription: 'Wrócisz do swojej pracy w trybie gościa.',
     cancel: 'Anuluj',
-    exiting: 'Wylogowywanie…',
+    exitPending:
+      'Wylogowanie oczekuje na potwierdzenie. Możesz w tym czasie korzystać z trybu gościa.',
     exitIncomplete:
       'Wylogowanie na tym urządzeniu nie jest zakończone. Połącz się z siecią i spróbuj ponownie przed przekazaniem urządzenia.',
+    exitRestoreRisk:
+      'Ponowne otwarcie tej strony może przywrócić dostęp do konta przed wygaśnięciem sesji.',
+    exitRestoreRiskTrusted:
+      'Ponowne otwarcie tej strony może przywrócić dostęp do konta przez dłuższy okres ważności tej zapamiętanej sesji.',
+    exitRestoreRiskUntrusted:
+      'Ponowne otwarcie tej strony może przywrócić dostęp do konta. Sesja wygasa po 30 minutach bezczynności lub po 8 godzinach od zalogowania, zależnie od tego, co nastąpi wcześniej.',
     sending: 'Wysyłanie…',
     failure: {
       unavailable: 'Usługa kont jest niedostępna. Spróbuj ponownie.',

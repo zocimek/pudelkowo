@@ -1,5 +1,19 @@
 # Lessons
 
+When Firefox crashes during a whole-document axe scan after adding an icon to a section heading, isolate the ARIA rule and the element it evaluates. For the settings landmarks, a localized direct label kept the same accessible name and cleared the crash without changing layout.
+
+A fragment link or assignment can dispatch `popstate`. Verify ordinary fragment changes and Back and Forward through real browser actions before using history events as a session revalidation boundary.
+
+After navigating by fragment, wait for the destination heading to receive focus before a keyboard action. The URL can change before the old header unmounts and the route moves focus, dropping the key before a held request ever starts.
+
+When focus starts passive account discovery with an editable guest form open, also exercise reconnect, service unavailability and throttling. Assert the original field values and focus before and after the read, and check that a stored exit still takes priority.
+
+When an account recheck removes private controls, hold discovery and verify their absence. Resolve it for the same context and for a replacement context. Only restore focus and disclosure state for the original context, and check that both outcomes clear password fields.
+
+When testing focus revalidation of a profile preference, hold session discovery and the subsequent preference read separately. Assert the guest locale at both boundaries, then release a failed read and confirm the old locale stays concealed until a successful retry.
+
+When a context check aborts a preference save, test both a committed write with a late acknowledgement and a write that never reached the service. Test reconnection after discovery fails, and verify that a fresh read can recover the edit only for the original authorized context.
+
 When one live region reports both a pending request and its acknowledgement, hold the fixture response while asserting the pending text. Release it and assert the expected completion text directly for each input. A status snapshot can capture either phase.
 
 For prototype account forms, try typing an unfamiliar fictional address from a blank form. Follow it through activation and explicit sign-in. Sample identities should help the reviewer fill the same editable fields.
@@ -61,8 +75,22 @@ After changing a database rehearsal or its negative controls, rerun it on the co
 
 Before publishing a versioned API, run its compatibility gate against known next-phase response shapes. Exercise open problem codes and responses without a selected profile through the actual generated types.
 
+For shared-device Back QA, record trusted `pageshow.persisted` before claiming a BFCache restore. On macOS, full Chromium restored the saved document after removing Playwright's disabling flag, while the headless shell reloaded it. Restart the checkout-owned database between full synthetic-account suites because they share the normal mail rate limit.
+
+For browser logout retry, recover the service without firing an online event. Deliver the peer notice before its storage event to verify that the warning updates when durability is confirmed.
+
 When separate discovery endpoints share one cookie, specify probe order, the exact fallback problem and cancellation across both requests. Verify wrong-kind, expired and denied responses with the same cookie format before handing off to the UI.
 
 When a request header can renew idle time, send it to session discovery just before expiry and verify that the stored activity timestamp and original deadline hold.
 
 When a sign-in form serves multiple account kinds, trace one credential submission through verifier and backoff accounting. Check the same shell against the rollout and rollback service versions, including closure of any one enrollment path.
+
+After selecting an alias in the browser fixture, wait for the listbox to close and focus to return to the select trigger before pressing Enter on the separate submit button.
+
+When adding a live region to a shared screen, test an existing action while the new region is idle. Empty status roles can compete with the action’s status even when they add no visible text.
+
+When the checkout preview enables family access, run the legacy individual browser journey from enrollment. The family-aware shell uses the shared enrollment link and defaults the activation form to Individual.
+
+For a signed-in browser fixture, initialize the guest language before opening the app. Clicking the language toolbar after session discovery can save a profile preference and announce feedback alongside the action under test.
+
+When a concealed picker stays mounted, give it and the account controls distinct React keys. Exercise the transition after a roster loads and check that one picker and one security trigger remain.

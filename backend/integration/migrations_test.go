@@ -80,7 +80,7 @@ func TestFreshProductionSchema(t *testing.T) {
 	for _, source := range provider.ListSources() {
 		revisions = append(revisions, source.Version)
 	}
-	expected := []int64{initialRevision, individualAccess, familyAccess, familyAccountSecurity}
+	expected := []int64{initialRevision, individualAccess, familyAccess, familyAccountSecurity, profilePreferencesRevision}
 	if !slices.Equal(revisions, expected) {
 		t.Fatalf("embedded production migration sources = %v, want %v", revisions, expected)
 	}

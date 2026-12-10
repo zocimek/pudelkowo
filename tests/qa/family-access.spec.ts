@@ -1,9 +1,19 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
+import { once } from 'node:events'
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  unlink,
+  writeFile,
+} from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { chromium, expect, test, type Page } from '@playwright/test'
 import type { components } from '../../src/api/family-access/generated/schema'
+import { deferred } from '../fixtures/deferred'
 
 type FamilySession = components['schemas']['FamilySession']
 
@@ -41,10 +51,12 @@ function controls(page: Page) {
     heading: (name: string) =>
       main.getByRole('heading', { name, exact: true, level: 1 }),
     async choose(label: string, option: string) {
-      await main
-        .getByRole('combobox', { name: label, exact: true })
-        .press('Enter')
+      const select = main.getByRole('combobox', { name: label, exact: true })
+      await select.press('Enter')
       await page.getByRole('option', { name: option, exact: true }).click()
+      await expect(page.getByRole('listbox', { name: label })).toHaveCount(0)
+      await expect(select).toHaveText(option)
+      await expect(select).toBeFocused()
     },
   }
 }
@@ -57,9 +69,9 @@ async function fillSecret(page: Page, label: string, value: string) {
   }
 }
 
-async function requestActivation(page: Page, email: string) {
+async function requestActivation(page: Page, email: string, url = access) {
   const ui = controls(page)
-  await page.goto(access)
+  await page.goto(url)
   await page.getByRole('button', { name: 'EN', exact: true }).click()
   await ui.main
     .getByRole('link', { name: 'Create a test account', exact: true })
@@ -383,6 +395,46 @@ test('a granted credential holder hands off across tabs and revoked authority st
       screenshot = await ui.main.screenshot()
     }
 
+    const preferenceRoute = individualAPI + '/profile/preferences'
+    const save = responseTo(page, preferenceRoute, 'POST')
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: 'PL', exact: true })
+      .press('Enter')
+    expect((await save).status()).toBe(200)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pl')
+    await expect(ui.main.getByText('Zapisano język profilu.')).toBeVisible()
+    await other.reload()
+    await expect(other.locator('html')).toHaveAttribute('lang', 'pl')
+
+    const logout = responseTo(page, individualAPI + '/session/logout', 'POST')
+    await ui.button('Wyloguj się').press('Enter')
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Wyloguj się', exact: true })
+      .press('Enter')
+    const acknowledgement = await logout
+    expect(acknowledgement.status()).toBe(204)
+    expect(await acknowledgement.headerValue('set-cookie')).toBeNull()
+    for (const tab of [page, other]) {
+      await expect(tab.locator('html')).toHaveAttribute('lang', 'en')
+      await expect(tab.getByText(comet, { exact: true })).toHaveCount(0)
+      await expect(
+        tab.getByText('Profile language', { exact: true }),
+      ).toHaveCount(0)
+      await expect(tab.getByText('Zapisano język profilu.')).toHaveCount(0)
+      expect(
+        await tab.evaluate(() => localStorage.getItem('pudelkowo-language')),
+      ).toBe('en')
+    }
+
+    await page.goto(access)
+    await signIn(page, email, password, 'family')
+    await ui.choose(picker, comet)
+    await ui.button('Continue with this learner').press('Enter')
+    await expectLearner(page, comet, orbit)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pl')
+
     familyGrant('family-revoke', email)
     for (const tab of [page, other]) {
       await tab.reload()
@@ -466,4 +518,232 @@ test('an ungranted family is refused and the original individual flow still work
   } finally {
     await unlink(mail.path)
   }
+})
+
+test.describe('native sign-in tab switching', () => {
+  test.skip(
+    ({ browserName }) => browserName !== 'chromium',
+    'Needs Chromium CDP',
+  )
+  test.use({
+    context: async ({ baseURL }, run) => {
+      const { baseUrl, tls } = JSON.parse(
+        await readFile('.ai/qa/test-env.json', 'utf8'),
+      )
+      expect(new URL(baseUrl).href).toBe(baseURL)
+      const profile = await mkdtemp('.ai/qa/login-draft-browser-')
+      const chrome = spawn(
+        chromium.executablePath(),
+        [
+          `--user-data-dir=${profile}`,
+          '--remote-debugging-address=127.0.0.1',
+          '--remote-debugging-port=0',
+          `--ignore-certificate-errors-spki-list=${tls.spki}`,
+          '--no-first-run',
+          'about:blank',
+        ],
+        { stdio: 'ignore' },
+      )
+      const stopped = new Promise<void>((resolve) =>
+        chrome.once('close', resolve),
+      )
+      try {
+        await once(chrome, 'spawn')
+        let port = ''
+        await expect
+          .poll(
+            async () => {
+              if (chrome.exitCode !== null || chrome.signalCode !== null)
+                throw new Error('Chromium exited before opening its CDP port')
+              const endpoint = await readFile(
+                join(profile, 'DevToolsActivePort'),
+                'utf8',
+              ).catch(() => '')
+              port = endpoint.split('\n')[0]!
+              return port
+            },
+            { timeout: 15_000 },
+          )
+          .toMatch(/^\d+$/)
+        // The default Playwright context emulates focus even in background tabs.
+        const browser = await chromium.connectOverCDP(
+          `http://127.0.0.1:${port}`,
+          {
+            noDefaults: true,
+          },
+        )
+        try {
+          await run(browser.contexts()[0]!)
+        } finally {
+          await browser.close()
+        }
+      } finally {
+        if (
+          chrome.pid !== undefined &&
+          chrome.exitCode === null &&
+          chrome.signalCode === null
+        )
+          chrome.kill()
+        await stopped
+        await rm(profile, { recursive: true, force: true })
+      }
+    },
+  })
+
+  async function switchTabs(from: Page, to: Page) {
+    await to.bringToFront()
+    await from.waitForFunction(() => document.hidden && !document.hasFocus())
+    await to.waitForFunction(() => !document.hidden && document.hasFocus())
+  }
+
+  for (const kind of ['family', 'individual'] as const) {
+    test(`${kind} sign-in preserves a draft and completes after a delayed reply`, async ({
+      context,
+      page,
+      baseURL,
+      request,
+    }) => {
+      const email = `draft-${randomUUID()}@classroom.test`
+      const password = randomUUID()
+      const ui = controls(page)
+      const passwordField = ui.field('Password')
+      await requestActivation(page, email, new URL(access, baseURL!).href)
+      const mail = await activationMail(email)
+      const release = deferred<void>()
+      try {
+        if (kind === 'family') familyGrant('family-grant', email)
+        await openActivation(page, mail.body)
+        if (kind === 'family') {
+          await activateFamily(page, password, 204)
+        } else {
+          await fillSecret(page, 'New password', password)
+          await fillSecret(page, 'Repeat new password', password)
+          await ui.button('Activate your account').press('Enter')
+        }
+        await expect(ui.button('Sign in')).toBeEnabled()
+        const other = context.pages().find((tab) => tab !== page)!
+        await page.bringToFront()
+        await ui.field('Email address').fill(email)
+        await fillSecret(page, 'Password', password)
+        await expect(passwordField).toBeFocused()
+
+        const familyDiscovery = new URL(familyAPI + '/session', baseURL!).href
+        await page.route(familyDiscovery, (route) =>
+          route.fulfill({ status: 503, json: { code: 'unavailable' } }),
+        )
+        await switchTabs(page, other)
+        const outage = responseTo(page, familyAPI + '/session', 'GET')
+        await switchTabs(other, page)
+        expect((await outage).status()).toBe(503)
+        await expect(ui.field('Email address')).toHaveValue(email)
+        expect((await passwordField.inputValue()) === password).toBe(true)
+        await expect(passwordField).toBeFocused()
+
+        await context.setOffline(true)
+        await page.waitForFunction(() => !navigator.onLine)
+        await page.unroute(familyDiscovery)
+        const discovery = responseTo(page, individualAPI + '/session', 'GET')
+        await context.setOffline(false)
+        await page.waitForFunction(() => navigator.onLine)
+        expect((await discovery).status()).toBe(401)
+        await expect(ui.field('Email address')).toHaveValue(email)
+        expect((await passwordField.inputValue()) === password).toBe(true)
+        await expect(passwordField).toBeFocused()
+
+        const received = deferred<number>()
+        await page.route(
+          new URL(familyAPI + '/login', baseURL!).href,
+          async (route) => {
+            const response = await request.fetch(route.request(), {
+              maxRedirects: 0,
+            })
+            received.resolve(response.status())
+            await release.promise
+            await route.fulfill({ response })
+          },
+        )
+        await page.keyboard.press('Enter')
+        await expect(ui.button('Sign in')).toBeDisabled()
+        expect(await received.promise).toBe(200)
+        await switchTabs(page, other)
+        await switchTabs(other, page)
+        await expect(ui.button('Sign in')).toBeDisabled()
+        await expect(passwordField).toHaveValue('')
+        release.resolve()
+        await expect(
+          ui.heading(kind === 'family' ? picker : 'Account'),
+        ).toBeVisible()
+      } finally {
+        release.resolve()
+        if (kind === 'family') familyGrant('family-revoke', email)
+        await unlink(mail.path)
+      }
+    })
+  }
+
+  test('a learner restored from the page cache keeps focus on Switch learner in the profile language', async ({
+    page,
+    baseURL,
+  }) => {
+    const email = `cache-${randomUUID()}@classroom.test`
+    const password = randomUUID()
+    const ui = controls(page)
+    await page.addInitScript(() => {
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) document.documentElement.dataset.qaRestored = ''
+      })
+    })
+    await requestActivation(page, email, new URL(access, baseURL!).href)
+    const mail = await activationMail(email)
+    try {
+      familyGrant('family-grant', email)
+      await openActivation(page, mail.body)
+      await activateFamily(page, password, 204)
+      await signIn(page, email, password, 'family')
+      for (const alias of [orbit, comet]) {
+        await ui.field('Learner alias').fill(alias)
+        const creation = responseTo(page, familyAPI + '/profiles', 'POST')
+        await ui.button('Add learner').press('Enter')
+        expect((await creation).status()).toBe(200)
+        await expect(ui.field('Learner alias')).toHaveValue('')
+      }
+      await ui.choose(picker, orbit)
+      await ui.button('Continue with this learner').press('Enter')
+      await expectLearner(page, orbit, comet)
+
+      // The guest language stays English, so the concealed view on return
+      // speaks a different language from the learner's Polish profile.
+      await ui.main.getByText('Profile language', { exact: true }).click()
+      const saved = responseTo(
+        page,
+        individualAPI + '/profile/preferences',
+        'POST',
+      )
+      await ui.button('PL · Polski').press('Enter')
+      expect((await saved).status()).toBe(200)
+      await page.reload()
+      const switcher = ui.button('Zmień ucznia')
+      await expect(switcher).toBeVisible()
+      await ui.heading(orbit).click()
+      for (let step = 0; step < 12; step++) {
+        if (await switcher.evaluate((node) => node === document.activeElement))
+          break
+        await page.keyboard.press('Tab')
+      }
+      await expect(switcher).toBeFocused()
+
+      // A query string makes a separate document, so Back restores the
+      // learner page from the page cache rather than reloading it.
+      await page.goto(new URL('/?page-cache=1#/playground', baseURL!).href)
+      await expect(ui.heading('Pracownia')).toBeVisible()
+      // A page-cache restore fires pageshow but no new load event.
+      await page.goBack({ waitUntil: 'commit' })
+      await expect(page.locator('html[data-qa-restored]')).toHaveCount(1)
+      await expect(ui.heading(orbit)).toBeVisible()
+      await expect(switcher).toBeFocused()
+    } finally {
+      familyGrant('family-revoke', email)
+      await unlink(mail.path)
+    }
+  })
 })

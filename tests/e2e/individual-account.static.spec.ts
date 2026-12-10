@@ -58,6 +58,13 @@ async function fixture(page: Page, baseURL: string | undefined) {
         ? respond(200, ownSession)
         : respond(401, { code: 'session_required' })
     }
+    if (path === 'profile/preferences') {
+      expect(req.method()).toBe('GET')
+      expect(headers['learner-activity']).toBeUndefined()
+      return active
+        ? respond(200, {})
+        : respond(401, { code: 'session_required' })
+    }
     actions.push(path)
     expect(req.method()).toBe('POST')
     if (!path.startsWith('session') || path === 'session/logout') {
@@ -215,7 +222,12 @@ test('explicit QA activation, trusted resume, activity, revocation and guest ret
   await expect(
     main.getByRole('heading', { name: 'Account', exact: true }),
   ).toBeFocused()
-  await main.getByRole('link', { name: 'Continue as a guest' }).click()
+  await expect(
+    main.getByRole('link', { name: 'Continue as a guest' }),
+  ).toHaveCount(0)
+  await main
+    .getByRole('link', { name: 'Return to learning', exact: true })
+    .click()
   await expect(main.getByText('A = 3')).toBeVisible()
   await page
     .getByRole('navigation')
@@ -233,7 +245,9 @@ test('explicit QA activation, trusted resume, activity, revocation and guest ret
   await expect(main.getByRole('status')).toContainText(
     'All other sessions were signed out',
   )
-  await main.getByRole('link', { name: 'Continue as a guest' }).click()
+  await main
+    .getByRole('link', { name: 'Return to learning', exact: true })
+    .click()
   await expect(
     page.getByRole('navigation').getByRole('link', { name: 'Account' }),
   ).toBeVisible()

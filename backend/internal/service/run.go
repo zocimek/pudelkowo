@@ -19,6 +19,7 @@ import (
 	family "github.com/zocimek/pudelkowo/backend/internal/familyaccess/generated"
 	"github.com/zocimek/pudelkowo/backend/internal/individualaccess/generated"
 	"github.com/zocimek/pudelkowo/backend/internal/passwordcredential"
+	"github.com/zocimek/pudelkowo/backend/internal/profilepreferences"
 )
 
 func Run() int {
@@ -72,6 +73,7 @@ func run(
 
 	var access generated.ServerInterface
 	var familyAccess family.ServerInterface
+	var preferenceAccess profilepreferences.Handler
 	if config.access.origin != "" {
 		handlers, closeMailbox, err := openAccountRoutes(pool, config.access, passwordcredential.Hash)
 		if err != nil {
@@ -83,6 +85,7 @@ func run(
 		defer closeMailbox()
 		access = handlers
 		familyAccess = handlers
+		preferenceAccess = handlers.WithLearner
 	}
 	logger.Info("service listener ready", "address", listener.Addr().String())
 	readiness := schemaReadiness{read: func(ctx context.Context) (int32, *int64, error) {
@@ -92,6 +95,9 @@ func run(
 	router := probes.routes()
 	mountAccess(router, config.access.origin, access)
 	mountFamilyAccess(router, config.access.origin, familyAccess)
+	if preferenceAccess != nil {
+		mountProfilePreferences(router, preferenceAccess)
+	}
 	if err := serve(ctx, listener, probes, router, pool.Close, config.shutdownTimeout); err != nil {
 		logger.Error("service stopped with an error", "reason", err.Error())
 		return 1

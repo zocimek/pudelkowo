@@ -6,6 +6,7 @@
 @import './design-system/styles/lab.css';
 @import './design-system/styles/program-drag.css';
 @import './design-system/styles/learner.css';
+@import './account/settings.css';
 @source "./";
 
 :root {

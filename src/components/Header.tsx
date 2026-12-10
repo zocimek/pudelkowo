@@ -17,11 +17,12 @@ const navigationPopup = '[role="menu"],[role="listbox"]'
 export type HeaderProps = {
   page: LearnerSection | 'playground' | 'exercises'
   locale: Locale
-  onLanguageChange: (locale: Locale) => void
+  onLanguageChange: (locale: Locale, interactive: boolean) => void
   links?: LearnerLinks
   publicNavigation?: boolean
   profileLabel?: string
   appearanceControl?: ReactNode
+  languagePending?: boolean
 }
 
 export function Header({
@@ -31,6 +32,7 @@ export function Header({
   links,
   profileLabel,
   appearanceControl,
+  languagePending,
   publicNavigation = false,
 }: HeaderProps) {
   const t = learnerCopy[locale]
@@ -67,9 +69,9 @@ export function Header({
         lab: catalogs[locale].pages.playground.title,
         library: catalogs[locale].pages.exercises.title,
         progress: catalogs[locale].pages.progress.title,
-        account: catalogs[locale].signIn,
+        account: profileLabel ?? catalogs[locale].signIn,
       }
-    : t
+    : { ...t, account: profileLabel ?? t.account }
   const primary = publicNavigation
     ? (['lab', 'library', 'progress'] as const)
     : (['academy', 'lab', 'library'] as const)
@@ -93,9 +95,7 @@ export function Header({
             : undefined
       }
     >
-      {destination === 'account' && profileLabel
-        ? profileLabel
-        : routeLabels[destination]}
+      {routeLabels[destination]}
     </a>
   )
   return (
@@ -183,7 +183,10 @@ export function Header({
                 label={language.toUpperCase()}
                 lang={language}
                 pressed={locale === language}
-                onClick={() => onLanguageChange(language)}
+                aria-disabled={languagePending}
+                onClick={(event) =>
+                  onLanguageChange(language, event.isTrusted === true)
+                }
               />
             ))}
           </div>

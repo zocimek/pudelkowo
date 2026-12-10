@@ -11,6 +11,7 @@ import { LearnerHome } from './design-system/learner/LearnerHome'
 import { catalogs, type Locale } from './locales'
 import {
   applyAppearance,
+  guestLocaleKey,
   readAppearance,
   saveAppearance,
   readLocale,
@@ -26,12 +27,18 @@ import {
   scrubAccessToken,
 } from './routes'
 import { SectionScreen } from './screens/SectionScreen'
+import { Button } from './components/base/Button'
 import { AccessScreen } from './account/AccessScreen'
 import { createSession } from './account/session'
+import { createPreferenceStore } from './profile-preferences/preferenceStore'
+import {
+  ProfileLanguage,
+  ProfileLanguageFeedback,
+} from './profile-preferences/ProfileLanguage'
 import { accountCopy } from './locales/account'
 import type { ChallengeAction } from './api/individual-access/client'
 
-function useAppRoute(enabled: boolean) {
+function useAppRoute(enabled: boolean, onNavigate: () => void) {
   function readRoute() {
     const source = window.location.hash
     return {
@@ -47,6 +54,8 @@ function useAppRoute(enabled: boolean) {
       }
     }
     function onHashChange() {
+      // Invalidate before the new route renders, so no card claims focus.
+      onNavigate()
       const source = window.location.hash
       const hash = scrubAccessToken(source)
       const token = enabled ? accessToken(source) : null
@@ -58,7 +67,7 @@ function useAppRoute(enabled: boolean) {
     scrub(scrubAccessToken(window.location.hash))
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [enabled])
+  }, [enabled, onNavigate])
   return route
 }
 
@@ -77,10 +86,14 @@ export default function App() {
     import.meta.env.VITE_INDIVIDUAL_ACCESS === 'true' && window.isSecureContext
   const familyAccessEnabled =
     individualAccessEnabled && import.meta.env.VITE_FAMILY_ACCESS === 'true'
-  const { hash, token } = useAppRoute(individualAccessEnabled)
+  const [account] = useState(() => createSession(familyAccessEnabled))
+  const [preferences] = useState(() => createPreferenceStore(account))
+  const { hash, token } = useAppRoute(
+    individualAccessEnabled,
+    preferences.cancelRecoveryFocus,
+  )
   const page = pageFromHash(hash)
   const inAccess = page === 'access'
-  const [account] = useState(() => createSession(familyAccessEnabled))
   const accountState = useSyncExternalStore(account.subscribe, account.getState)
   useEffect(() => {
     if (individualAccessEnabled) return account.start()
@@ -90,7 +103,21 @@ export default function App() {
 
   const guestHash = inAccess ? guestReturnHref(hash) : hash
   const guestPage = pageFromHash(guestHash)
-  const [locale, setLocale] = useState(readLocale)
+  const [guestLocale, setGuestLocale] = useState(readLocale)
+  const preferenceSnapshot = useSyncExternalStore(
+    preferences.subscribe,
+    preferences.getSnapshot,
+  )
+  useEffect(() => preferences.start(), [preferences])
+  const profilePreferences =
+    accountState.status === 'active' ? preferenceSnapshot : null
+  const profileLanguageAvailable =
+    profilePreferences && !profilePreferences.accessDenied
+  const locale = profilePreferences?.locale ?? guestLocale
+  const feedback = profilePreferences?.feedback
+  const saving =
+    feedback?.status === 'pending' && feedback.operation.kind === 'save'
+  const exiting = accountState.status === 'exiting'
   const [appearance, setAppearance] = useState(readAppearance)
   const [sessionTheme, setSessionTheme] = useState(false)
   const previous = useRef(hash)
@@ -107,13 +134,41 @@ export default function App() {
   }
   const [sessionOnly, setSessionOnly] = useState(false)
   useEffect(() => {
+    function refreshGuestLocale(event: StorageEvent) {
+      if (event.key === guestLocaleKey) {
+        setGuestLocale(readLocale())
+        setSessionOnly(false)
+      }
+    }
+    window.addEventListener('storage', refreshGuestLocale)
+    return () => window.removeEventListener('storage', refreshGuestLocale)
+  }, [])
+  useLayoutEffect(() => {
     document.documentElement.lang = locale
     document.title = catalogs[locale].pages[page].title + ' · AlgoLab'
   }, [page, locale])
-  function changeLanguage(next: Locale) {
-    setLocale(next)
+  function changeLanguage(next: Locale, interactive: boolean) {
+    const binding = account.preferenceContext()
+    if (
+      binding &&
+      binding !== 'suspended' &&
+      !preferences.getSnapshot()?.accessDenied
+    ) {
+      preferences.save(next, interactive)
+      return
+    }
+    setGuestLocale(next)
     setSessionOnly(!saveLocale(next))
   }
+  const preferenceFeedback = profilePreferences && (
+    <ProfileLanguageFeedback
+      locale={locale}
+      feedback={feedback}
+      accessDenied={profilePreferences.accessDenied}
+      retry={preferences.retry}
+      focusLeft={preferences.cancelRecoveryFocus}
+    />
+  )
   return (
     <LearnerShell
       publicNavigation
@@ -132,28 +187,51 @@ export default function App() {
       onAppearanceChange={changeAppearance}
       locale={locale}
       onLocaleChange={changeLanguage}
+      languagePending={saving || undefined}
     >
-      {(sessionOnly || sessionTheme) && (
+      {((sessionOnly && !profileLanguageAvailable) || sessionTheme) && (
         <div role="status">
-          {sessionOnly && <p>{catalogs[locale].sessionLanguage}</p>}
+          {sessionOnly && !profileLanguageAvailable && (
+            <p>{catalogs[locale].sessionLanguage}</p>
+          )}
           {sessionTheme && <p>{catalogs[locale].sessionTheme}</p>}
         </div>
       )}
-      {accountState.exitIncomplete && (
-        <div role="status" className="grid gap-lab-subgroup">
-          <p>{accountCopy[locale].exitIncomplete}</p>
-          <div>
-            <button
-              type="button"
-              data-control="button"
-              data-variant="secondary"
-              onClick={() => void account.revalidate()}
-            >
-              {accountCopy[locale].retry}
-            </button>
-          </div>
+      <div className="grid gap-lab-subgroup">
+        <div
+          aria-live="polite"
+          aria-atomic="true"
+          role={exiting ? 'status' : undefined}
+        >
+          {exiting && (
+            <>
+              <p>
+                {accountState.exitMemoryOnly
+                  ? accountCopy[locale].exitIncomplete
+                  : accountCopy[locale].exitPending}
+              </p>
+              {accountState.exitMemoryOnly && (
+                <p>
+                  {accountState.exitTrustedDevice === true
+                    ? accountCopy[locale].exitRestoreRiskTrusted
+                    : accountState.exitTrustedDevice === false
+                      ? accountCopy[locale].exitRestoreRiskUntrusted
+                      : accountCopy[locale].exitRestoreRisk}
+                </p>
+              )}
+            </>
+          )}
         </div>
-      )}
+        {exiting && (
+          <div>
+            <Button
+              label={accountCopy[locale].retry}
+              variant="secondary"
+              onClick={() => void account.revalidate()}
+            />
+          </div>
+        )}
+      </div>
       {inAccess &&
         (individualAccessEnabled ? (
           <AccessScreen
@@ -169,6 +247,21 @@ export default function App() {
             guestHref={guestHash}
             account={account}
             state={accountState}
+            profileSettings={
+              profileLanguageAvailable ? (
+                <ProfileLanguage
+                  locale={locale}
+                  saving={saving}
+                  open={preferences.open}
+                  save={preferences.save}
+                  claimFocus={preferences.claimRecoveryFocus}
+                >
+                  {preferenceFeedback}
+                </ProfileLanguage>
+              ) : (
+                preferenceFeedback
+              )
+            }
             onLogout={() => {
               account.logout()
               setCompleted(null)
@@ -185,6 +278,7 @@ export default function App() {
             }}
           />
         ))}
+      {!inAccess && preferenceFeedback}
       <Activity mode={inAccess ? 'hidden' : 'visible'}>
         {guestPage === 'home' ? (
           <div

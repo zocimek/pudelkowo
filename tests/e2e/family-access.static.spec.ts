@@ -11,17 +11,30 @@ const proof = 'synthetic-picker-proof'
 const id = '30000000-0000-4000-8000-000000000001'
 const accountId = '30000000-0000-4000-8000-000000000002'
 
-async function familyFixture(context: BrowserContext) {
+const orbit = {
+  profileId: '30000000-0000-4000-8001-000000000001',
+  alias: 'Synthetic Orbit',
+}
+const comet = {
+  profileId: '30000000-0000-4000-8001-000000000002',
+  alias: 'Synthetic Comet',
+}
+
+async function familyFixture(
+  context: BrowserContext,
+  initial?: 'picker' | 'learner',
+) {
   let activated = false
-  let loggedIn = false
+  let loggedIn = Boolean(initial)
   let authorized = false
   let version = 1
   let pickerProof = false
   let securityProof = false
-  let selected: Profile | undefined
+  let selected = initial === 'learner' ? orbit : undefined
   let expire: 'profile' | 'session' | undefined
   let pausedResponse: { action: string; until: Promise<void> } | undefined
-  const profiles: Profile[] = []
+  const profiles: Profile[] = initial ? [comet, orbit] : []
+  const exit = initial ? deferred<void>() : undefined
   const actions: string[] = []
   const session = () => ({
     accountId,
@@ -63,6 +76,15 @@ async function familyFixture(context: BrowserContext) {
         : problem(401, 'session_required')
     }
 
+    if (action === 'profile/preferences') {
+      expect(req.method()).toBe('GET')
+      expect(headers['learner-activity']).toBeUndefined()
+      if (headers['x-context-version'] !== String(version))
+        return problem(409, 'context_changed')
+      return loggedIn && selected && expire !== 'session'
+        ? respond(200, {})
+        : problem(401, 'session_required')
+    }
     actions.push(action === 'profiles' ? req.method() + ' profiles' : action)
     if (action === 'enrollment') {
       expect(req.postDataJSON()).toEqual({ email })
@@ -95,6 +117,7 @@ async function familyFixture(context: BrowserContext) {
       return problem(401, 'session_required')
     expect(headers['x-session-instance']).toBe(id)
     if (action === 'session/logout') {
+      await exit?.promise
       loggedIn = false
       return respond(204)
     }
@@ -160,6 +183,7 @@ async function familyFixture(context: BrowserContext) {
   })
   return {
     actions,
+    finishExit: () => exit?.resolve(),
     pauseResponse(action: string) {
       const paused = deferred<void>()
       pausedResponse = { action, until: paused.promise }
@@ -205,7 +229,9 @@ const wording = {
     expired: 'Family access expired.',
     invalid: 'The email or password could not be verified.',
     guest: 'Continue as a guest',
-    resume: 'Continue learning',
+    resume: 'Return to learning',
+    activeNavigation: 'Navigation · Synthetic Orbit',
+    learningNavigation: 'Navigation · Home',
     step: 'Take one step',
     security: 'Account security',
     confirm: 'Confirm password',
@@ -238,6 +264,8 @@ const wording = {
     invalid: 'Nie udało się potwierdzić adresu e-mail lub hasła.',
     guest: 'Ucz się dalej jako gość',
     resume: 'Wróć do nauki',
+    activeNavigation: 'Nawigacja · Synthetic Orbit',
+    learningNavigation: 'Nawigacja · Start',
     step: 'Wykonaj krok',
     security: 'Bezpieczeństwo konta',
     confirm: 'Potwierdź hasło',
@@ -388,7 +416,28 @@ for (const locale of ['pl', 'en'] as const) {
     await expect(main.getByRole('alert')).toHaveText(t.invalid)
     await expect(heading('Synthetic Orbit')).toBeVisible()
 
-    await main.getByRole('link', { name: t.resume }).press('Enter')
+    const navigation = page.getByRole('button', {
+      name: t.activeNavigation,
+      exact: true,
+    })
+    await expect(navigation).toHaveText('Synthetic Orbit')
+    await navigation.press('Enter')
+    await expect(navigation).toHaveAttribute('aria-expanded', 'true')
+    await expect(
+      page
+        .getByRole('navigation')
+        .getByRole('link', { name: 'Synthetic Orbit' }),
+    ).toHaveAttribute('aria-current', 'page')
+    await navigation.press('Escape')
+    await expect(navigation).toBeFocused()
+    await expect(navigation).toHaveAttribute('aria-expanded', 'false')
+    await expect(main.getByRole('link', { name: t.guest })).toHaveCount(0)
+    const resume = main.getByRole('link', { name: t.resume, exact: true })
+    await expect(resume).toHaveCount(1)
+    await resume.press('Enter')
+    await expect(
+      page.getByRole('button', { name: t.learningNavigation, exact: true }),
+    ).toBeVisible()
     await button(t.step).press('Enter')
     await expect(main.getByText('A = 3')).toBeVisible()
     await page.goto(nestedApp + '#/access?returnTo=%23%2Fhome')
@@ -445,5 +494,82 @@ for (const locale of ['pl', 'en'] as const) {
     await expect(button(t.signIn)).toBeVisible()
     await main.getByRole('link', { name: t.guest }).press('Enter')
     await expect(button(t.step)).toBeVisible()
+  })
+}
+
+for (const initial of ['picker', 'learner'] as const) {
+  test(`family ${initial} stays private across tabs and Back while sign-out is pending`, async ({
+    page,
+    context,
+  }) => {
+    const api = await familyFixture(context, initial)
+    await context.addInitScript(() =>
+      localStorage.setItem('pudelkowo-language', 'en'),
+    )
+    await page.goto(nestedApp + '#/home')
+    await page.getByRole('button', { name: wording.en.step }).click()
+    await expect(page.getByText('A = 3')).toBeVisible()
+    const access = nestedApp + '#/access?returnTo=%23%2Fhome'
+    await page.goto(access)
+    const peer = await context.newPage()
+    await peer.goto(access)
+
+    if (initial === 'picker') {
+      await page.getByLabel(wording.en.current, { exact: true }).fill(password)
+      await page.getByRole('button', { name: wording.en.open }).click()
+      const roster = page.getByRole('combobox', { name: wording.en.picker })
+      await roster.press('Enter')
+      await expect(
+        page.getByRole('option', { name: comet.alias }),
+      ).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(
+        peer.getByRole('button', { name: wording.en.open }),
+      ).toBeVisible()
+    } else {
+      for (const tab of [page, peer]) {
+        await expect(
+          tab.getByRole('heading', { name: orbit.alias }),
+        ).toBeVisible()
+      }
+    }
+
+    const signOut = { name: 'Sign out', exact: true }
+    await page.getByRole('button', signOut).click()
+    await page.getByRole('alertdialog').getByRole('button', signOut).click()
+    await expect(page.getByText('A = 3')).toBeVisible()
+    for (const tab of [page, peer]) {
+      await expect(
+        tab.getByRole('status').filter({ hasText: 'Sign-out is pending' }),
+      ).toBeVisible()
+      await expect(tab.getByText(orbit.alias, { exact: true })).toHaveCount(0)
+      await expect(tab.getByText(comet.alias, { exact: true })).toHaveCount(0)
+      await expect(tab.getByRole('button', signOut)).toHaveCount(0)
+      await expect(
+        tab.getByRole('button', { name: wording.en.open }),
+      ).toHaveCount(0)
+    }
+    await expect.poll(() => api.actions).toContain('session/logout')
+    await peer.goto('about:blank')
+    await peer.goBack({ waitUntil: 'domcontentloaded' })
+    await expect(
+      peer.getByRole('status').filter({ hasText: 'Sign-out is pending' }),
+    ).toBeVisible()
+    await expect(peer.getByText(orbit.alias, { exact: true })).toHaveCount(0)
+    await expect(peer.getByText(comet.alias, { exact: true })).toHaveCount(0)
+    await expect(
+      peer.getByRole('combobox', { name: wording.en.picker }),
+    ).toHaveCount(0)
+    await expect(
+      peer.getByRole('button', { name: wording.en.signIn }),
+    ).toHaveCount(0)
+
+    api.finishExit()
+    await expect(
+      peer.getByRole('button', { name: wording.en.signIn }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Sign-out is pending' }),
+    ).toHaveCount(0)
   })
 }

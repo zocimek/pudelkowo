@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import type { Locale } from '../../locales'
 
 export type ButtonProps = {
   label: string
   'aria-describedby'?: string
+  'aria-disabled'?: boolean
   type?: 'button' | 'submit'
   disabled?: boolean
   pressed?: boolean
@@ -12,12 +13,13 @@ export type ButtonProps = {
   density?: 'standard' | 'compact'
   icon?: ReactNode
   iconOnly?: boolean
-  onClick?: () => void
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
 export function Button({
   label,
   'aria-describedby': describedBy,
+  'aria-disabled': ariaDisabled,
   type = 'button',
   disabled = false,
   variant = 'primary',
@@ -36,12 +38,13 @@ export function Button({
       type={type}
       disabled={disabled}
       aria-describedby={describedBy}
+      aria-disabled={ariaDisabled}
       aria-pressed={pressed}
       aria-label={iconOnly ? label : undefined}
       title={iconOnly ? label : undefined}
       data-icon-only={iconOnly || undefined}
       lang={lang}
-      onClick={onClick && (() => onClick())}
+      onClick={ariaDisabled ? undefined : onClick}
     >
       {icon && (
         <span data-button-icon="" aria-hidden="true">

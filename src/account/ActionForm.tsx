@@ -82,7 +82,6 @@ export function ActionForm({
 }
 
 export function PasswordForm({
-  focus,
   t,
   label,
   action,
@@ -90,7 +89,6 @@ export function PasswordForm({
   failure,
   concealed,
 }: {
-  focus?: boolean
   t: Copy
   label: string
   action: (password: string) => Promise<Outcome>
@@ -101,14 +99,10 @@ export function PasswordForm({
   const [password, setPassword] = useState('')
   const [invalid, setInvalid] = useState(false)
   const [wasConcealed, setWasConcealed] = useState(concealed)
-  const field = useRef<HTMLDivElement>(null)
   if (wasConcealed !== concealed) {
     setWasConcealed(concealed)
     if (concealed) setPassword('')
   }
-  useEffect(() => {
-    if (focus) field.current!.querySelector('input')!.focus()
-  }, [focus])
   return (
     <ActionForm
       label={label}
@@ -125,7 +119,7 @@ export function PasswordForm({
       failure={failure}
       concealed={concealed}
     >
-      <div ref={field}>
+      <div>
         <TextField
           label={t.currentPassword}
           name="current-password"

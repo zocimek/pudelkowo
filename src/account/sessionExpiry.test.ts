@@ -564,9 +564,40 @@ it('conceals after a backward wall clock jump and when elapsed time is unverifia
 it('does not conceal on wake before the deadline', async () => {
   const account = await open(start + 30 * minute)
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  // A visible focus rediscovers a shared-device session regardless of its
+  // deadline; a hidden one runs only the deadline check.
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
   vi.setSystemTime(start + minute)
   wake('focus')
   expect(status(account)).toBe('active')
+})
+
+it('conceals before an offline focus revalidates and keeps the deadline after recovery', async () => {
+  const account = await open(start + 30 * minute)
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  vi.setSystemTime(start + minute)
+  const discovery = deferred<Response>()
+  let statusAtRequest = ''
+  fetch.mockImplementationOnce(() => {
+    statusAtRequest = status(account)
+    return discovery.promise
+  })
+  wake('focus')
+  // Private state is gone before the discovery request leaves.
+  expect(statusAtRequest).toBe('checking')
+  expect(account.getState()).toMatchObject({
+    status: 'checking',
+    trusted: false,
+  })
+  serve()
+  discovery.resolve(live(own, start + 30 * minute))
+  await settle()
+  expect(status(account)).toBe('active')
+  // The recovered binding still ends at its deadline, even offline.
+  await vi.advanceTimersByTimeAsync(29 * minute - 1)
+  expect(status(account)).toBe('active')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(status(account)).toBe('checking')
 })
 
 it('adopts a later same-binding deadline from the passive discovery after an activity acknowledgement', async () => {
@@ -975,7 +1006,7 @@ it('retires the previous session when a replacement login arrives past its own d
   new Bus().addEventListener('message', (event) =>
     peer((event as MessageEvent).data),
   )
-  const generation = account.getState().generation
+  const generation = account.getState().contextGeneration
   fetch.mockResolvedValueOnce(
     Response.json(
       { session: { ...own, sessionInstanceId: otherInstance } },
@@ -989,7 +1020,7 @@ it('retires the previous session when a replacement login arrives past its own d
   )
   expect(await account.login('a@example.test', password, false)).toBe('expired')
   expect(status(account)).toBe('guest')
-  expect(account.getState().generation).toBeGreaterThan(generation)
+  expect(account.getState().contextGeneration).toBeGreaterThan(generation)
   expect(peer).toHaveBeenCalledWith('changed')
   // The old timer and proof are gone: nothing happens at the old deadline.
   const calls = fetch.mock.calls.length

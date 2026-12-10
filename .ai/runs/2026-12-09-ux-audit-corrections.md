@@ -85,3 +85,11 @@ Status: in-progress
 - **Docs:** the accounts handoff now marks #65/#67 merged and the header profile follow-up as unblocked.
 - **Verification:** `npm run check` (751 unit tests), `npm run test:e2e` (93 passed), `check:go`, `check:db` pass; `check:api` reruns after commit.
 - **Next:** fresh independent review, QA pass and the remaining local CI mirror, then arm automerge.
+
+## 2026-12-10 · Review autofix (om-auto-review-pr, Codex Astra)
+
+- **Lab at 320 × 568:** the prose read effect pushed "Następna" below the fold (measured bottom 582/574 px). Box changes keep the box-value face; prose effects move to `[data-effect-note]` in the label face (next line now ends at 534 px). New Storybook test asserts all four parts fit in PL and EN. The prototype capture `after-p-s05-step-320.png` predates this fix.
+- **Academy focus:** a rejected answer returns focus to the field (Storybook and prototype); the prototype distinguishes blank from non-integer input and focuses the explanation after a correct prediction, per the educational-core handoff.
+- **Tests and docs:** account tests assert box A is visible as well as `3`; the Results test checks the opened explanation and the exact `1` / `"1"` input. The accounts handoff splits the individual state (no alias in the session contract).
+- **Verification:** `npm run check`, `npm run build`, `npm run test:e2e` (93), targeted Storybook specs (117, three engines), prototype vitest (93) pass. Not run here: prototype `verify-*.mjs` and `tsc` need the private course engine; `tests/qa/shared-device-exit.spec.ts` needs the QA environment.
+- **Next:** Codex re-review, then QA.

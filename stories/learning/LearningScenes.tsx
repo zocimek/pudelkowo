@@ -84,9 +84,11 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
   const [outcome, setOutcome] = useState<Attempt['result']>(null)
   const solved = outcome === 'correct'
   const feedback = useRef<HTMLParagraphElement>(null)
+  const attemptRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (solved) feedback.current?.focus()
-  }, [solved])
+    else if (outcome) attemptRef.current?.querySelector('input')?.focus()
+  }, [solved, outcome])
   const collected = solved ? 2 : 1
   const check = () => {
     const value = answer.trim()
@@ -146,22 +148,24 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
           context={<p>{t.prompt}</p>}
           attempt={
             solved ? null : (
-              <NumericAnswerForm
-                signed
-                label={t.yourAnswer}
-                value={answer}
-                error={
-                  outcome === 'blank' || outcome === 'invalid'
-                    ? t[outcome]
-                    : undefined
-                }
-                onChange={(value) => {
-                  setAnswer(value)
-                  setOutcome(null)
-                }}
-                checkLabel={t.checkShort}
-                onCheck={check}
-              />
+              <div ref={attemptRef}>
+                <NumericAnswerForm
+                  signed
+                  label={t.yourAnswer}
+                  value={answer}
+                  error={
+                    outcome === 'blank' || outcome === 'invalid'
+                      ? t[outcome]
+                      : undefined
+                  }
+                  onChange={(value) => {
+                    setAnswer(value)
+                    setOutcome(null)
+                  }}
+                  checkLabel={t.checkShort}
+                  onCheck={check}
+                />
+              </div>
             )
           }
           result={

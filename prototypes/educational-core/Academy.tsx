@@ -16,7 +16,8 @@ export const initialLesson = {
   hints: 0,
   value: '',
   result: null as boolean | null,
-  invalid: false,
+  /** Why a typed answer could not be checked: empty or not a whole number. */
+  invalid: null as 'blank' | 'integer' | null,
 }
 export type Lesson = typeof initialLesson
 
@@ -36,14 +37,28 @@ export function Academy({
   const t = copy(locale)
   const { stage, movedAgain, hints, value, result, invalid } = lesson
   function edit(value: string) {
-    onChange({ ...lesson, value, result: null, invalid: false })
+    onChange({ ...lesson, value, result: null, invalid: null })
   }
   const mission = useRef<HTMLDivElement>(null)
   const nextControl = useRef(false)
   const finalHint = useRef<HTMLParagraphElement>(null)
+  const explanation = useRef<HTMLParagraphElement>(null)
+  // Set on a rejected check: focus returns to the field so the learner can edit.
+  const refocusField = useRef(false)
+  useLayoutEffect(() => {
+    if (!refocusField.current) return
+    refocusField.current = false
+    mission.current
+      ?.querySelector<HTMLElement>('[data-learning] :is(input, select)')
+      ?.focus()
+  })
   useLayoutEffect(() => {
     if (!nextControl.current) return
     nextControl.current = false
+    if (stage === 1 && result) {
+      explanation.current?.focus()
+      return
+    }
     mission.current
       ?.querySelector<HTMLElement>('[data-learning] :is(input, button)')
       ?.focus()
@@ -57,7 +72,7 @@ export function Academy({
       ...lesson,
       stage: stage + 1,
       result: null,
-      invalid: false,
+      invalid: null,
       value: '',
     })
     record(false)
@@ -66,25 +81,28 @@ export function Academy({
     if (stage === 1) {
       const verdict = judgeInteger(value, 8)
       if (verdict === 'blank' || verdict === 'integer') {
-        onChange({ ...lesson, result: null, invalid: true })
+        refocusField.current = true
+        onChange({ ...lesson, result: null, invalid: verdict })
         return
       }
       const correct = verdict === 'success'
       nextControl.current = correct
+      refocusField.current = !correct
       onChange({
         ...lesson,
         movedAgain: movedAgain || correct,
         result: correct,
-        invalid: false,
+        invalid: null,
       })
       return
     }
     const correct = value === 'Zwiększ B o A'
     nextControl.current = correct
+    refocusField.current = !correct
     onChange({
       ...lesson,
       result: correct,
-      invalid: false,
+      invalid: null,
       stage: correct ? 3 : stage,
     })
     if (correct) record(true)
@@ -125,7 +143,9 @@ export function Academy({
               />
             ) : stage === 1 && result ? (
               <>
-                <p>{t('explain')}</p>
+                <p ref={explanation} tabIndex={-1}>
+                  {t('explain')}
+                </p>
                 <Button label={t('next')} onClick={next} />
               </>
             ) : (
@@ -182,7 +202,7 @@ export function Academy({
             <Feedback
               message={
                 invalid
-                  ? t('needNumber')
+                  ? (locale === 'pl' ? pl : en)[invalid]
                   : result === null
                     ? ''
                     : stage === 1 && !result

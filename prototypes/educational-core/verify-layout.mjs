@@ -65,6 +65,15 @@ try {
         (el) => getComputedStyle(el).color,
       )
       await expect(error).toHaveText('Na razie zebrano 4 żetony. Dolicz jeszcze jedną tacę.')
+      await expect(answer).toBeFocused()
+      await answer.fill('')
+      await screen.getByRole('button', { name: 'Sprawdź' }).press('Enter')
+      await expect(error).toHaveText('Wpisz odpowiedź i sprawdź ją.')
+      await expect(answer).toBeFocused()
+      await answer.fill('osiem')
+      await screen.getByRole('button', { name: 'Sprawdź' }).press('Enter')
+      await expect(error).toHaveText('Wpisz wynik jako liczbę całkowitą.')
+      await expect(answer).toBeFocused()
       const hint = screen.getByRole('button', { name: 'Podpowiedź' })
       await hint.press('Enter')
       await hint.press('Enter')
@@ -75,7 +84,9 @@ try {
       expect(await error.evaluate((el) => getComputedStyle(el).color)).not.toBe(
         retryColor,
       )
-      await expect(screen.getByRole('button', { name: 'Dalej' })).toBeFocused()
+      await expect(
+        screen.getByText('Cztery żetony i jeszcze cztery to osiem.'),
+      ).toBeFocused()
       await page.close()
       console.log(
         'Scenario choices, exercise card, disclosures, Academy focus and feedback:',

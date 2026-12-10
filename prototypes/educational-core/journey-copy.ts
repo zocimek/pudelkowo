@@ -303,10 +303,6 @@ const labels = {
   sourceBox: ['Wybierz pudełko', 'Choose a box'],
   tray: ['Taca', 'Tray'],
   pieces: ['Żetony', 'Counters'],
-  needNumber: [
-    'Wpisz liczbę całkowitą, żeby sprawdzić odpowiedź.',
-    'Enter a whole number to check your answer.',
-  ],
   tooFew: [
     'Na razie zebrano {n} żetony. Dolicz jeszcze jedną tacę.',
     'So far {n} counters have been collected. Add one more tray.',

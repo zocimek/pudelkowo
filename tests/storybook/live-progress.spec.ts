@@ -195,6 +195,25 @@ test('a solved lesson cannot be reverted and keeps its continuation', async ({
   await expect(page.getByText('B = 4')).toHaveCount(0)
 })
 
+test('a rejected lesson answer returns focus to the field from the Check button', async ({
+  page,
+}) => {
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-learning--lesson&viewMode=story&globals=locale:en;theme:light',
+  )
+  const field = page.getByRole('textbox', { name: 'Your answer' })
+  const check = page.getByRole('button', { name: 'Check', exact: true })
+  for (const raw of ['', 'eight', '7']) {
+    await field.fill(raw)
+    await check.focus()
+    await check.press('Enter')
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue(raw)
+  }
+  await expect(page.getByText('B = 4')).toBeVisible()
+})
+
 test('a solved lesson announces once, moves focus to a non-live success message and reaches the continuation first', async ({
   page,
 }) => {

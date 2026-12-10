@@ -194,6 +194,9 @@
   display: block;
   font: var(--type-box-value);
 }
+[data-effect-note] {
+  font: var(--type-label);
+}
 [data-labor-next] p {
   font: var(--type-label);
 }

@@ -196,6 +196,36 @@ test('below the md breakpoint Execution and Results open with the task collapsed
   await expect(taskDisclosure(page)).toHaveJSProperty('open', false)
 })
 
+for (const [locale, execution, step] of [
+  ['pl', 'Wykonanie', 'Krok'],
+  ['en', 'Execution', 'Step'],
+] as const)
+  test(`on a 320 × 568 screen the executed line, effect and next line fit after Step (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto(
+      catalog +
+        'iframe.html?id=screens-laboratory--build&viewMode=story&globals=locale:' +
+        locale +
+        ';theme:light',
+    )
+    await page.getByRole('tab', { name: execution, exact: true }).click()
+    await page.getByRole('button', { name: step, exact: true }).click()
+    const effect = page.locator('[data-step-effect]')
+    await expect(effect).toContainText('A 0 → 4')
+    for (const part of [
+      effect.getByRole('heading'),
+      effect.locator('strong'),
+      effect.locator('[data-effect-note]'),
+      page.locator('[data-labor-next] p'),
+    ]) {
+      const bounds = (await part.boundingBox())!
+      expect(bounds.y).toBeGreaterThanOrEqual(0)
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(568)
+    }
+  })
+
 test('an explicit task choice below md persists across Execution and Results', async ({
   page,
 }) => {
@@ -227,13 +257,15 @@ test('Results explain the local check in plain words and show case input without
   const meaning = page.locator('[data-labor-provenance]')
   await expect(meaning.locator('p')).toBeHidden()
   await meaning.locator('summary').press('Enter')
+  await expect(meaning).toHaveJSProperty('open', true)
+  await expect(meaning.locator('p')).toBeVisible()
   await expect(meaning.locator('p')).toHaveText(
     'This device worked out the result. The server has not checked this solution independently.',
   )
   const input = page.locator('[data-labor-cases] li dl code').first()
-  await expect(input).not.toHaveText(/"/)
+  await expect(input).toHaveText('1', { useInnerText: true })
   await page.getByLabel('Show whitespace').check()
-  await expect(input).toHaveText(/^"/)
+  await expect(input).toHaveText('"1"', { useInnerText: true })
 })
 
 test('Results show the local check only after a check has run', async ({

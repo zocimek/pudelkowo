@@ -440,6 +440,7 @@ for (const locale of ['pl', 'en'] as const) {
     ).toBeVisible()
     await button(t.step).press('Enter')
     await expect(main.locator('[data-box="A"] strong')).toHaveText('3')
+    await expect(main.locator('[data-box="A"] strong')).toBeVisible()
     await page.goto(nestedApp + '#/access?returnTo=%23%2Fhome')
     await expect(heading('Synthetic Orbit')).toBeVisible()
     await button(t.switch).press('Enter')
@@ -509,6 +510,7 @@ for (const initial of ['picker', 'learner'] as const) {
     await page.goto(nestedApp + '#/home')
     await page.getByRole('button', { name: wording.en.step }).click()
     await expect(page.locator('main [data-box="A"] strong')).toHaveText('3')
+    await expect(page.locator('main [data-box="A"] strong')).toBeVisible()
     const access = nestedApp + '#/access?returnTo=%23%2Fhome'
     await page.goto(access)
     const peer = await context.newPage()
@@ -538,6 +540,7 @@ for (const initial of ['picker', 'learner'] as const) {
     await page.getByRole('button', signOut).click()
     await page.getByRole('alertdialog').getByRole('button', signOut).click()
     await expect(page.locator('main [data-box="A"] strong')).toHaveText('3')
+    await expect(page.locator('main [data-box="A"] strong')).toBeVisible()
     for (const tab of [page, peer]) {
       await expect(
         tab.getByRole('status').filter({ hasText: 'Sign-out is pending' }),

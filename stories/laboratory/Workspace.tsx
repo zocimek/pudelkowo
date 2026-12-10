@@ -221,6 +221,25 @@ export function Workspace({
         )
       : null
   const nextName = snapshot.next === null ? undefined : names[snapshot.next - 1]
+  // formatStep lists box changes first; they keep the box-value face, while the
+  // prose effects use the label face so the next line fits on a short phone.
+  const changedBoxes = previous
+    ? letters.filter((l) => previous.boxes[l] !== snapshot.boxes[l]).length
+    : 0
+  const effectPart = (messages: string[]) =>
+    messages.map((message, i) => (
+      <Fragment key={message}>
+        {i > 0 && ' · '}
+        {snapshot.branch !== null && nextName && message.endsWith(nextName) ? (
+          <>
+            {message.slice(0, -nextName.length)}
+            <span lang={locale}>{nextName}</span>
+          </>
+        ) : (
+          message
+        )}
+      </Fragment>
+    ))
   const last = trace ? trace.length - 1 : 0
   const exhausted = observed.error
   const loop = observed.limit
@@ -587,23 +606,16 @@ export function Workspace({
                           {t.executed} · {t.line} {executed}
                         </small>
                         <h3 lang={locale}>{names[executed! - 1]}</h3>
-                        <strong>
-                          {effect.effects.map((message, i) => (
-                            <Fragment key={message}>
-                              {i > 0 && ' · '}
-                              {snapshot.branch !== null &&
-                              nextName &&
-                              message.endsWith(nextName) ? (
-                                <>
-                                  {message.slice(0, -nextName.length)}
-                                  <span lang={locale}>{nextName}</span>
-                                </>
-                              ) : (
-                                message
-                              )}
-                            </Fragment>
-                          ))}
-                        </strong>
+                        {changedBoxes > 0 && (
+                          <strong>
+                            {effectPart(effect.effects.slice(0, changedBoxes))}
+                          </strong>
+                        )}
+                        {effect.effects.length > changedBoxes && (
+                          <p data-effect-note="">
+                            {effectPart(effect.effects.slice(changedBoxes))}
+                          </p>
+                        )}
                       </>
                     ) : (
                       <p>{t.initial}</p>

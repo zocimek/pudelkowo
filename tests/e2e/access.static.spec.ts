@@ -70,6 +70,7 @@ for (const locale of ['pl', 'en'] as const) {
       .press('Enter')
     const result = page.locator('main [data-box="A"] strong')
     await expect(result).toHaveText('3')
+    await expect(result).toBeVisible()
 
     await context.setOffline(true)
     await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false)
@@ -114,6 +115,7 @@ for (const locale of ['pl', 'en'] as const) {
     const home = page.getByRole('heading', { name: copy.home })
     await expect(home).toBeFocused()
     await expect(result).toHaveText('3')
+    await expect(result).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', locale)
     await expect(page.getByRole('status')).toContainText(copy.sessionLanguage)
     await page.goBack()
@@ -121,6 +123,7 @@ for (const locale of ['pl', 'en'] as const) {
     await page.goForward()
     await expect(home).toBeFocused()
     await expect(result).toHaveText('3')
+    await expect(result).toBeVisible()
     expect(requests).toEqual([])
   })
 }

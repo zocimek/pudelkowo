@@ -143,6 +143,7 @@ exitTest(
     )
     await expect(main(page).getByText(pending)).toBeVisible()
     await expect(main(page).locator('[data-box="A"] strong')).toHaveText('3')
+    await expect(main(page).locator('[data-box="A"] strong')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expectClosed(page)
     expect(
@@ -252,6 +253,7 @@ for (const trusted of [false, true]) {
       ).toBeVisible()
       await main(page).getByRole('button', { name: 'Take one step' }).click()
       await expect(main(page).locator('[data-box="A"] strong')).toHaveText('3')
+      await expect(main(page).locator('[data-box="A"] strong')).toBeVisible()
       await page
         .getByRole('navigation')
         .getByRole('link', { name: 'Sign in' })

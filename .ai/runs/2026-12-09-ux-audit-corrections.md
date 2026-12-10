@@ -99,3 +99,10 @@ Status: in-progress
 - **Codex re-review of 1538b0c:** the prototype's second Academy question refocuses the Radix select trigger after a wrong choice (`verify-journeys.mjs` asserts it; not run here without the course engine). The Laboratory handoff now limits heading focus to Step from Build, with a Storybook test. The Results input and the shell journey assert visibility too.
 - **Verification:** `npm run check`, `npm run build`, Storybook workspace/live-progress (72, three engines), `tests/e2e/shell.spec.ts` (12), prototype vitest (93) pass.
 - **Next:** Codex re-review, then QA.
+
+## 2026-12-10 · QA fix: Step from Build at 320 × 568 (PL)
+
+- **Inherited QA FAIL (P1):** at scrollY 0, Krok from Build left "Linia 2 · Zwiększ B o A" at 554–577 px of 568, because the PL effect note wraps. Below md, every Step now scrolls `[data-labor-next]` into view with `block: 'nearest'` (`instant` under reduced motion, else smooth); a `scroll-margin-block-end` role absorbs Firefox's 1 px rounding. Copy and fonts unchanged; desktop does not scroll. The token guard now accepts spacing roles for `scroll-margin`.
+- **Tests:** the 320 × 568 Storybook test covers Step from Build and via Execution in PL and EN; from Build it starts at scrollY 0 with a dispatched click, because Playwright's click scrolls Step into view and hid the failure. It failed for PL from Build before the fix. New checks: reduced motion uses `instant`, desktop makes no scroll call.
+- **Verification:** `npm run check`, `npm run build`, Laboratory Storybook specs (132, three engines). Prototype s05 at 320 × 568 (shared `Workspace`), PL/EN light/dark, both paths: next line ends at 534–560 px.
+- **Next:** Codex review of the delta, then QA rerun.

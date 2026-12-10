@@ -197,6 +197,9 @@
 [data-effect-note] {
   font: var(--type-label);
 }
+[data-labor-next] {
+  scroll-margin-block-end: var(--layout-lab-group);
+}
 [data-labor-next] p {
   font: var(--type-label);
 }

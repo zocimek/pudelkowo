@@ -161,7 +161,7 @@ export function scan(path, source, policy) {
     const borderColor =
       /^(border-(control|divider)|action-primary|feedback-(error|success|warning)|execution-(executed|next)|focus-ring)$/
     const allowed =
-      /^(padding|margin)(-(block|inline)(-(start|end))?|-(top|bottom|left|right))?$/.test(
+      /^(padding|margin|scroll-margin)(-(block|inline)(-(start|end))?|-(top|bottom|left|right))?$/.test(
         prop,
       )
         ? space

@@ -30,7 +30,7 @@ import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
 import { TaskInstructions } from '../../src/components/product/TaskInstructions'
 import type { ReactNode } from 'react'
-import { isBelowMd } from './narrowScreen'
+import { isBelowMd, prefersReducedMotion } from './narrowScreen'
 import type { Snapshot } from '../../src/components/product/step'
 import type { SaveState } from './fixtures'
 import { labText } from './copy'
@@ -363,6 +363,20 @@ export function Workspace({
       else if (loop) setSignal('limit')
     }
     if (view === 'build') focus('[data-view-heading]')
+    revealStepEffect()
+  }
+  // Below md the effect and the "Next" line can end under the fold after the
+  // view switch; scroll just enough to show them, without motion when reduced.
+  function revealStepEffect() {
+    if (!isBelowMd()) return
+    requestAnimationFrame(() =>
+      host.current
+        ?.querySelector<HTMLElement>('[data-labor-next]')
+        ?.scrollIntoView({
+          block: 'nearest',
+          behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+        }),
+    )
   }
   function check() {
     setPlayback('paused')

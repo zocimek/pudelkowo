@@ -196,35 +196,110 @@ test('below the md breakpoint Execution and Results open with the task collapsed
   await expect(taskDisclosure(page)).toHaveJSProperty('open', false)
 })
 
-for (const [locale, execution, step] of [
-  ['pl', 'Wykonanie', 'Krok'],
-  ['en', 'Execution', 'Step'],
+for (const [locale, execution, step, heading, line] of [
+  ['pl', 'Wykonanie', 'Krok', 'Efekt kroku', 'Linia 2'],
+  ['en', 'Execution', 'Step', 'Step effect', 'Line 2'],
 ] as const)
-  test(`on a 320 × 568 screen the executed line, effect and next line fit after Step (${locale})`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 320, height: 568 })
-    await page.goto(
-      catalog +
-        'iframe.html?id=screens-laboratory--build&viewMode=story&globals=locale:' +
-        locale +
-        ';theme:light',
-    )
-    await page.getByRole('tab', { name: execution, exact: true }).click()
-    await page.getByRole('button', { name: step, exact: true }).click()
-    const effect = page.locator('[data-step-effect]')
-    await expect(effect).toContainText('A 0 → 4')
-    for (const part of [
-      effect.getByRole('heading'),
-      effect.locator('strong'),
-      effect.locator('[data-effect-note]'),
-      page.locator('[data-labor-next] p'),
-    ]) {
-      const bounds = (await part.boundingBox())!
-      expect(bounds.y).toBeGreaterThanOrEqual(0)
-      expect(bounds.y + bounds.height).toBeLessThanOrEqual(568)
+  for (const path of ['from Build', 'via Execution'] as const)
+    test(`on a 320 × 568 screen the executed line, effect and next line fit after Step ${path} (${locale})`, async ({
+      page,
+    }) => {
+      const height = 568
+      await page.setViewportSize({ width: 320, height })
+      await page.goto(
+        catalog +
+          'iframe.html?id=screens-laboratory--build&viewMode=story&globals=locale:' +
+          locale +
+          ';theme:light',
+      )
+      if (path === 'via Execution')
+        await page.getByRole('tab', { name: execution, exact: true }).click()
+      const stepButton = page.getByRole('button', { name: step, exact: true })
+      if (path === 'via Execution') await stepButton.click()
+      else {
+        // Playwright's click scrolls Step into view first, which hid the fold
+        // overflow QA saw; activate it from the top of the page instead.
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await stepButton.dispatchEvent('click')
+      }
+      if (path === 'from Build')
+        await expect(
+          page.getByRole('heading', { name: heading, exact: true }),
+        ).toBeFocused()
+      const effect = page.locator('[data-step-effect]')
+      await expect(effect).toContainText('A 0 → 4')
+      const next = page.locator('[data-labor-next] p')
+      await expect(next).toContainText(line)
+      for (const part of [
+        effect.getByRole('heading'),
+        effect.locator('strong'),
+        effect.locator('[data-effect-note]'),
+        next,
+      ]) {
+        await expect(part).toHaveCount(1)
+        await expect
+          .poll(async () => {
+            const bounds = await part.boundingBox()
+            return (
+              bounds !== null &&
+              bounds.height > 0 &&
+              bounds.y >= 0 &&
+              bounds.y + bounds.height <= height
+            )
+          })
+          .toBe(true)
+      }
+    })
+
+// Records the behavior of every scrollIntoView call the page makes.
+async function recordScrolls(page: Page) {
+  await page.evaluate(() => {
+    const seen: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (options) {
+      seen.push(
+        typeof options === 'object' ? String(options.behavior) : 'default',
+      )
+      original.call(this, options)
     }
+    ;(window as unknown as { seen: string[] }).seen = seen
   })
+  return () =>
+    page.evaluate(() => (window as unknown as { seen: string[] }).seen)
+}
+
+test('Step below md scrolls without motion when reduced motion is preferred', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-laboratory--build&viewMode=story&globals=locale:pl;theme:light',
+  )
+  const scrolls = await recordScrolls(page)
+  expect(await scrolls()).toEqual([])
+  await page
+    .getByRole('button', { name: 'Krok', exact: true })
+    .dispatchEvent('click')
+  await expect.poll(scrolls).toEqual(['instant'])
+  const bounds = (await page.locator('[data-labor-next] p').boundingBox())!
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(568)
+})
+
+test('Step on desktop does not scroll the step effect', async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 850 })
+  await page.goto(story('build'))
+  const scrolls = await recordScrolls(page)
+  await page.getByRole('button', { name: 'Step', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Step effect', exact: true }),
+  ).toBeFocused()
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => done(null))),
+  )
+  expect(await scrolls()).toEqual([])
+})
 
 test('Step from Build opens Execution with focus on the Step effect heading', async ({
   page,

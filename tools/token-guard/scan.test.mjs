@@ -151,6 +151,11 @@ for (const [file, input, expected] of [
       'border-color: var(--palette-steel)',
     ],
   ],
+  [
+    'scroll.css',
+    'p{scroll-margin-block-end:var(--layout-lab-group)}a{scroll-margin:var(--space-8)}b{scroll-margin-top:8px}',
+    ['scroll-margin: var(--space-8)', 'scroll-margin-top: 8px'],
+  ],
   ['style.mdx', "<style>{'.test {color:red}'}</style>", ['color: red']],
   [
     'call.tsx',

@@ -196,59 +196,82 @@ test('below the md breakpoint Execution and Results open with the task collapsed
   await expect(taskDisclosure(page)).toHaveJSProperty('open', false)
 })
 
+// Measures the step-effect region in one frame: the "Step effect" heading,
+// the executed line, its effects and the "Next" line.
+const stepRegion = (page: Page) =>
+  page.evaluate(() => {
+    const rect = (selector: string) => {
+      const found = document.querySelectorAll(selector)
+      if (found.length !== 1) return null
+      const { top, bottom, height } = found[0]!.getBoundingClientRect()
+      return height > 0 ? { top, bottom } : null
+    }
+    return {
+      viewport: document.documentElement.clientHeight,
+      parts: [
+        '[data-labor-anatomy=observation] [data-view-heading]',
+        '[data-step-effect] h3',
+        '[data-step-effect] strong',
+        '[data-effect-note]',
+        '[data-labor-next] p',
+      ].map(rect),
+    }
+  })
+
+const regionFits = async (page: Page) => {
+  const { viewport, parts } = await stepRegion(page)
+  return parts.every(
+    (part) => part !== null && part.top >= 0 && part.bottom <= viewport,
+  )
+}
+
 for (const [locale, execution, step, heading, line] of [
   ['pl', 'Wykonanie', 'Krok', 'Efekt kroku', 'Linia 2'],
   ['en', 'Execution', 'Step', 'Step effect', 'Line 2'],
 ] as const)
-  for (const path of ['from Build', 'via Execution'] as const)
-    test(`on a 320 × 568 screen the executed line, effect and next line fit after Step ${path} (${locale})`, async ({
+  for (const path of [
+    'from Build',
+    'via Execution',
+    'via Execution with the heading scrolled away',
+  ] as const)
+    test(`on a 320 × 568 screen the effect heading through the next line fits after Step ${path} (${locale})`, async ({
       page,
     }) => {
-      const height = 568
-      await page.setViewportSize({ width: 320, height })
+      await page.setViewportSize({ width: 320, height: 568 })
       await page.goto(
         catalog +
           'iframe.html?id=screens-laboratory--build&viewMode=story&globals=locale:' +
           locale +
           ';theme:light',
       )
-      if (path === 'via Execution')
-        await page.getByRole('tab', { name: execution, exact: true }).click()
       const stepButton = page.getByRole('button', { name: step, exact: true })
-      if (path === 'via Execution') await stepButton.click()
-      else {
+      const effectHeading = page.getByRole('heading', {
+        name: heading,
+        exact: true,
+      })
+      if (path === 'from Build') {
         // Playwright's click scrolls Step into view first, which hid the fold
         // overflow QA saw; activate it from the top of the page instead.
         await page.evaluate(() => window.scrollTo(0, 0))
         await stepButton.dispatchEvent('click')
+        await expect(effectHeading).toBeFocused()
+      } else {
+        await page.getByRole('tab', { name: execution, exact: true }).click()
+        if (path === 'via Execution') await stepButton.click()
+        else {
+          await effectHeading.evaluate((el) =>
+            window.scrollBy(0, el.getBoundingClientRect().top + 10),
+          )
+          const before = (await stepRegion(page)).parts[0]!
+          expect(before.top).toBeLessThan(0)
+          const control = (await stepButton.boundingBox())!
+          expect(control.y + control.height).toBeLessThanOrEqual(568)
+          await stepButton.dispatchEvent('click')
+        }
       }
-      if (path === 'from Build')
-        await expect(
-          page.getByRole('heading', { name: heading, exact: true }),
-        ).toBeFocused()
-      const effect = page.locator('[data-step-effect]')
-      await expect(effect).toContainText('A 0 → 4')
-      const next = page.locator('[data-labor-next] p')
-      await expect(next).toContainText(line)
-      for (const part of [
-        effect.getByRole('heading'),
-        effect.locator('strong'),
-        effect.locator('[data-effect-note]'),
-        next,
-      ]) {
-        await expect(part).toHaveCount(1)
-        await expect
-          .poll(async () => {
-            const bounds = await part.boundingBox()
-            return (
-              bounds !== null &&
-              bounds.height > 0 &&
-              bounds.y >= 0 &&
-              bounds.y + bounds.height <= height
-            )
-          })
-          .toBe(true)
-      }
+      await expect(page.locator('[data-step-effect]')).toContainText('A 0 → 4')
+      await expect(page.locator('[data-labor-next] p')).toContainText(line)
+      await expect.poll(() => regionFits(page)).toBe(true)
     })
 
 // Records the behavior of every scrollIntoView call the page makes.

@@ -30,7 +30,7 @@ import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
 import { TaskInstructions } from '../../src/components/product/TaskInstructions'
 import type { ReactNode } from 'react'
-import { isBelowMd, prefersReducedMotion } from './narrowScreen'
+import { isBelowMd, prefersReducedMotion, stepRevealEdge } from './narrowScreen'
 import type { Snapshot } from '../../src/components/product/step'
 import type { SaveState } from './fixtures'
 import { labText } from './copy'
@@ -366,17 +366,27 @@ export function Workspace({
     revealStepEffect()
   }
   // Below md the effect and the "Next" line can end under the fold after the
-  // view switch; scroll just enough to show them, without motion when reduced.
+  // view switch; scroll just enough to show the region from the "Step effect"
+  // heading through the "Next" line, without motion when reduced.
   function revealStepEffect() {
     if (!isBelowMd()) return
-    requestAnimationFrame(() =>
-      host.current
-        ?.querySelector<HTMLElement>('[data-labor-next]')
-        ?.scrollIntoView({
-          block: 'nearest',
-          behavior: prefersReducedMotion() ? 'instant' : 'smooth',
-        }),
-    )
+    requestAnimationFrame(() => {
+      const heading = host.current?.querySelector<HTMLElement>(
+        '[data-labor-anatomy=observation] [data-view-heading]',
+      )
+      const next = host.current?.querySelector<HTMLElement>('[data-labor-next]')
+      if (!heading || !next) return
+      const edge = stepRevealEdge(
+        heading.getBoundingClientRect().top,
+        next.getBoundingClientRect().bottom,
+        document.documentElement.clientHeight,
+      )
+      if (!edge) return
+      ;(edge === 'start' ? heading : next).scrollIntoView({
+        block: edge,
+        behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+      })
+    })
   }
   function check() {
     setPlayback('paused')

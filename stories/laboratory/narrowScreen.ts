@@ -16,3 +16,15 @@ export function isBelowMd(matcher = windowMatcher()): boolean {
 export function prefersReducedMotion(matcher = windowMatcher()): boolean {
   return matcher ? matcher(reducedMotion).matches : false
 }
+
+// Which edge of the step-effect region (heading through the "Next" line) to
+// align so the whole region is visible; null when it already is. A region
+// taller than the viewport keeps its heading in view.
+export function stepRevealEdge(
+  top: number,
+  bottom: number,
+  viewport: number,
+): 'start' | 'end' | null {
+  if (top < 0 || bottom - top > viewport) return 'start'
+  return bottom > viewport ? 'end' : null
+}

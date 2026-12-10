@@ -106,3 +106,10 @@ Status: in-progress
 - **Tests:** the 320 × 568 Storybook test covers Step from Build and via Execution in PL and EN; from Build it starts at scrollY 0 with a dispatched click, because Playwright's click scrolls Step into view and hid the failure. It failed for PL from Build before the fix. New checks: reduced motion uses `instant`, desktop makes no scroll call.
 - **Verification:** `npm run check`, `npm run build`, Laboratory Storybook specs (132, three engines). Prototype s05 at 320 × 568 (shared `Workspace`), PL/EN light/dark, both paths: next line ends at 534–560 px.
 - **Next:** Codex review of the delta, then QA rerun.
+
+## 2026-12-10 · Codex review of the Step reveal
+
+- **Region, not line:** `nearest` on the next line left the "Efekt kroku" heading clipped when the learner had scrolled past it on Execution. The reveal now measures heading top and next-line bottom together (`stepRevealEdge`) and aligns the heading start or the next-line end. Desktop keeps its existing heading focus and makes no reveal call (the previous entry's "desktop does not scroll" meant only that).
+- **Tests:** the 320 × 568 test measures all five parts in one frame and adds Execution with the heading scrolled away (failed on the previous head). `narrowScreen.ts` joins the Vitest coverage gate at 100%; `npm run test` and `test:coverage` now also select `stories`.
+- **Verification:** `npm run check` (759 unit tests), `npm run build`, Laboratory Storybook specs (138, three engines), prototype s05 at 320 × 568 PL/EN light/dark, both paths (next line ends at 534–560 px).
+- **Next:** Codex re-review, then QA rerun.

@@ -10,6 +10,8 @@ export type ConfirmationProps = {
   onConfirm: () => void
   destructive?: boolean
   focusAfterConfirm?: () => HTMLElement | null
+  /** Language-independent identity used to restore focus to the trigger. */
+  focusKey?: string
 }
 
 export function Confirmation({
@@ -20,6 +22,7 @@ export function Confirmation({
   onConfirm,
   destructive,
   focusAfterConfirm,
+  focusKey,
 }: ConfirmationProps) {
   const confirmed = useRef(false)
   const { triggerRef, container } = useOverlayContainer()
@@ -27,6 +30,7 @@ export function Confirmation({
     <AlertDialog.Root>
       <AlertDialog.Trigger
         ref={triggerRef}
+        data-focus-key={focusKey}
         data-control="button"
         data-variant="secondary"
       >

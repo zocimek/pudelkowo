@@ -1,0 +1,650 @@
+openapi: 3.1.0
+info:
+  title: Pudełkowo individual access
+  version: 1.0.0
+  description: |
+    Same-origin TLS API for individual access and shared account operations for
+    eligible synthetic family fixtures under family access v1. Reject missing or nonmatching Origin
+    on all POST requests. Unauthenticated POSTs also require a non-simple request
+    header and JSON. Credentialed POSTs use session-bound CSRF tokens, with
+    a same-origin request header for restart-safe logout.
+    Never allow cross-origin credentialed requests. Return Cache-Control:
+    private, no-store on every response, including validation and authentication
+    failures. Do not log addresses, credentials or proofs. Enrollment, resend
+    and activation are available only in explicitly enabled QA environments.
+    These values define the synthetic QA candidate. Policy and approval for
+    public activation remain a separate decision. Reject any POST body over
+    16 KiB (16,384 wire bytes), including streamed bodies, before decoding or
+    account work. Use a private, no-store 413 problem response.
+paths:
+  /api/v1/access/enrollment:
+    post:
+      operationId: requestEnrollment
+      summary: Request an enrollment challenge in QA
+      parameters:
+        - $ref: '#/components/parameters/AccessRequest'
+      requestBody:
+        $ref: '#/components/requestBodies/Email'
+      responses:
+        '202':
+          $ref: '#/components/responses/EmailAcknowledged'
+        '404':
+          $ref: '#/components/responses/EnrollmentClosed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/access/enrollment/resend:
+    post:
+      operationId: resendEnrollment
+      summary: Request another enrollment challenge in QA
+      description: Shares both the normalized-address and client limits with enrollment.
+      parameters:
+        - $ref: '#/components/parameters/AccessRequest'
+      requestBody:
+        $ref: '#/components/requestBodies/Email'
+      responses:
+        '202':
+          $ref: '#/components/responses/EmailAcknowledged'
+        '404':
+          $ref: '#/components/responses/EnrollmentClosed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/access/enrollment/activate:
+    post:
+      operationId: activateIndividual
+      summary: Activate an individual account in QA
+      description: |
+        Require the emailed enrollment proof and the mailbox holder's chosen password.
+        Atomically consume the challenge, activate the account and create its credential
+        and sole profile. Invalidate prior enrollment challenges. A link visit has
+        no side effect. A successful submission requires separate sign-in.
+      parameters:
+        - $ref: '#/components/parameters/AccessRequest'
+      requestBody:
+        $ref: '#/components/requestBodies/ChallengeCompletion'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/EnrollmentClosed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/access/login:
+    post:
+      operationId: loginIndividual
+      summary: Sign in with an individual password
+      description: |
+        This individual-only operation remains available to individual clients.
+        Clients in the family-aware QA shell submit credentials once to
+        POST /api/v1/family-access/login for either account kind.
+        On successful authentication, revoke the session identified by any
+        presented live session cookie and issue a new session credential.
+        A failed sign-in does not revoke the previous session. Apply the same
+        normalized submitted-address and client backoff to known and unknown
+        addresses. An unthrottled attempt without a verifiable account credential
+        performs an equal-cost dummy password verification. Return the same
+        generic failure and backoff semantics regardless of account existence.
+      parameters:
+        - $ref: '#/components/parameters/AccessRequest'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: The individual's session and optional document-local account-security proof.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
+            Session-Expires-At:
+              $ref: '#/components/headers/SessionExpiresAt'
+            Set-Cookie:
+              required: true
+              description: |
+                Set __Host-session with Path=/, Secure, HttpOnly and SameSite=Lax.
+                Omit Domain. Omit Max-Age and Expires unless trust was explicitly
+                requested and enabled with bounded persistence and server expiry.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResult'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/PasswordBackoff'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/access/password-reset:
+    post:
+      operationId: requestPasswordReset
+      summary: Request an own-account password reset challenge in QA
+      description: |
+        Issue reset mail only to the verified mailbox of an activated account
+        with an existing password credential. Family eligibility requires an
+        enabled synthetic QA environment and a live fixture grant. For every
+        other address use the same 202 acknowledgement without sending mail
+        within QA. A learner alias or third-party identity cannot be a reset target.
+      parameters:
+        - $ref: '#/components/parameters/AccessRequest'
+      requestBody:
+        $ref: '#/components/requestBodies/Email'
+      responses:
+        '202':
+          $ref: '#/components/responses/EmailAcknowledged'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/access/password-reset/complete:
+    post:
+      operationId: completePasswordReset
+      summary: Replace the password using an emailed reset proof
+      description: |
+        Require an activated account with an existing credential and the proof
+        from its own verified mailbox. For a family, recheck synthetic QA
+        eligibility and the live fixture grant at completion. Atomically consume
+        the unexpired challenge, replace that account's credential, revoke all
+        its sessions and clear their proofs, and invalidate its outstanding reset
+        challenges. A link visit has no side effect. Require explicit sign-in
+        after success. No third-party or learner-alias recovery is available.
+      parameters:
+        - $ref: '#/components/parameters/AccessRequest'
+      requestBody:
+        $ref: '#/components/requestBodies/ChallengeCompletion'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/access/session:
+    get:
+      operationId: discoverOwnSession
+      summary: Discover the current individual's session and active profile
+      description: |
+        Passive discovery never advances activity or returns a management proof.
+        Only a live individual session can succeed. An absent, expired, revoked
+        or family cookie returns 401 session_required without private metadata.
+        A family-aware client with an unknown cookie kind probes
+        GET /api/v1/family-access/session first and calls this operation only on
+        explicit 401 session_required.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Minimal private context for the cookie session.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
+            Session-Expires-At:
+              $ref: '#/components/headers/SessionExpiresAt'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnSession'
+        '401':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/access/session/activity:
+    post:
+      operationId: signalOwnActivity
+      summary: Signal a foreground learning interaction
+      description: |
+        A real keyboard or pointer action on a visible learning surface may signal
+        immediately. There is no event or client timestamp. Never queue, retry or
+        replay signals. Check the live session, expected context and expiry, then
+        use the server clock. Accept at most one qualifying signal per session in
+        five minutes across tabs. Neither absolute expiry nor proof expiry moves.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ExpectedSession'
+        - $ref: '#/components/parameters/ExpectedContext'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/ContextChanged'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/access/session/logout:
+    post:
+      operationId: logoutOwnSession
+      summary: Revoke the cookie session identified by the expected instance ID
+      description: |
+        Available without a password in any context. A matching session is revoked
+        idempotently. Matching Origin and the required non-simple header protect
+        retries after restart without private discovery or a persisted CSRF token.
+        Confirmed absence or expiry can acknowledge exit. A different live cookie
+        session returns a conflict and is untouched. No response,
+        including a delayed or repeated response, may send Set-Cookie.
+      security:
+        - sessionCookie: []
+        - {}
+      parameters:
+        - $ref: '#/components/parameters/AccessRequest'
+        - $ref: '#/components/parameters/ExpectedSession'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '409':
+          $ref: '#/components/responses/ContextChanged'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/access/session/management-proof:
+    post:
+      operationId: confirmAccountSecurity
+      summary: Confirm the password for a document-local account-security proof
+      description: |
+        Check the expected instance and context against the live session. Replace
+        any previous proof for this session. Keep the opaque proof only in the
+        requesting document's memory. Its deadline is five minutes from issuance.
+        For an eligible synthetic family manager, successful confirmation from
+        a selected learner clears it and bumps the context version atomically
+        with proof replacement. An unselected context keeps its version.
+        Rediscover through family access to bind the proof to the resulting
+        context. Failure does not alter the previous context.
+        On 401 invalid_credentials, preserve the current learner and allow a
+        password retry. On 401 session_required, conceal private content and
+        require fresh sign-in.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ExpectedSession'
+        - $ref: '#/components/parameters/ExpectedContext'
+        - $ref: '#/components/parameters/LearnerActivity'
+      requestBody:
+        $ref: '#/components/requestBodies/CurrentPassword'
+      responses:
+        '200':
+          description: New account-security proof for the current document.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagementProof'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/ContextChanged'
+        '429':
+          $ref: '#/components/responses/PasswordBackoff'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/access/session/revoke-others:
+    post:
+      operationId: revokeOtherSessions
+      summary: Revoke every other session owned by the current account
+      description: |
+        Require a matching live session, context, account-security proof and the
+        current password in this request. Check authority at execution and revoke
+        every other session, including trusted sessions, while keeping the current
+        session valid. Eligible synthetic family managers can use this operation
+        only in an unselected context with an account-security proof. A picker
+        proof cannot authorize revocation. No reusable authorization for this
+        action is issued.
+        On 401 invalid_credentials, preserve the current learner and allow a
+        password retry. On 401 session_required, conceal private content and
+        require fresh sign-in.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+          managementProof: []
+      parameters:
+        - $ref: '#/components/parameters/ManagementProofHeader'
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ExpectedSession'
+        - $ref: '#/components/parameters/ExpectedContext'
+        - $ref: '#/components/parameters/LearnerActivity'
+      requestBody:
+        $ref: '#/components/requestBodies/CurrentPassword'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/ContextChanged'
+        '429':
+          $ref: '#/components/responses/PasswordBackoff'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Match the session's CSRF token and validate the same-origin Origin.
+    managementProof:
+      type: apiKey
+      in: header
+      name: X-Management-Proof
+      description: Opaque document-local proof bound to this live session, scope and context.
+  headers:
+    SessionExpiresAt:
+      description: |
+        Effective session deadline: the earlier of the idle and absolute
+        deadlines for this session's trust choice, on the service clock when
+        this response was generated, as an RFC 3339 UTC timestamp. It is
+        advisory for client concealment only; the service still rejects every
+        request at its own deadlines. Derive a conservative local deadline from
+        the request start, this value, the response Date header and one second
+        of Date precision. Optional within v1: clients keep their discovery
+        bound when it is absent.
+      required: false
+      schema:
+        type: string
+        format: date-time
+    PrivateNoStore:
+      required: true
+      schema:
+        type: string
+        enum: ['private, no-store']
+  parameters:
+    AccessRequest:
+      name: X-Access-Request
+      in: header
+      required: true
+      description: Non-simple header required with a matching Origin on unauthenticated JSON submissions and logout.
+      schema:
+        type: string
+        enum: [same-origin]
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/Secret'
+    ManagementProofHeader:
+      name: X-Management-Proof
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/Secret'
+    ExpectedSession:
+      name: X-Session-Instance
+      in: header
+      required: true
+      description: The public session instance identifier from login or discovery. It grants no access.
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    ExpectedContext:
+      name: X-Context-Version
+      in: header
+      required: true
+      description: |
+        The context version from login or discovery. A syntactically valid
+        version above 9223372036854775807 returns 409 context_changed.
+        Revalidate the live session and use its current version.
+      schema:
+        $ref: '#/components/schemas/ContextVersion'
+    LearnerActivity:
+      name: Learner-Activity
+      in: header
+      description: |
+        Send only on the original user-initiated request. Absence means passive.
+        Advance activity only on authorized success in the same context. Omit on
+        retry, replay or background work.
+      schema:
+        type: string
+        enum: [interactive]
+  requestBodies:
+    Email:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EmailRequest'
+    ChallengeCompletion:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ChallengeCompletion'
+    CurrentPassword:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CurrentPassword'
+  responses:
+    NoContent:
+      description: Completed with no response body.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+    EmailAcknowledged:
+      description: Indistinguishable acknowledgement, including duplicate, unknown and throttled addresses.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+    EnrollmentClosed:
+      description: Enrollment is unavailable outside an explicitly enabled QA environment.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ContextChanged:
+      description: Session instance or context changed. Revalidate without restoring stale private data.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PasswordBackoff:
+      description: Password attempts are temporarily throttled.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+        Retry-After:
+          required: true
+          description: Decimal seconds until retry is permitted.
+          schema:
+            type: string
+            pattern: '^[0-9]+$'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: Request body exceeds 16 KiB. Returns invalid_request.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem:
+      description: Safe failure with no identifying data, submitted values or internal error details.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateNoStore'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Identifier:
+      type: string
+      format: uuid
+    ContextVersion:
+      type: string
+      description: Positive signed 64-bit version, encoded in canonical decimal form to preserve precision.
+      pattern: '^[1-9][0-9]{0,18}$'
+    EmailAddress:
+      type: string
+      minLength: 1
+      description: |
+        Synthetic QA sign-in address, shared by enrollment, resend, login and
+        password reset. Trim outer ASCII spaces (U+0020). Require one
+        syntactically valid bare ASCII mailbox address with a .test domain,
+        a local part of at most 64 bytes and a total of at most 254 bytes after
+        trimming. Lowercase the whole address for lookup and rate limiting.
+        Reject display names, non-ASCII input and internal whitespace. Do not
+        apply Unicode normalization or domain conversion.
+    Password:
+      type: string
+      format: password
+      minLength: 1
+      maxLength: 256
+      description: |
+        Existing credential with 1 to 256 Unicode code points and at most
+        1024 UTF-8 bytes. Compare the submitted value without trimming,
+        normalization or truncation.
+    NewPassword:
+      type: string
+      format: password
+      minLength: 15
+      maxLength: 128
+      description: |
+        New credential for synthetic QA only, measured in Unicode code points.
+        Keep the submitted value without trimming, normalization or truncation.
+        A well-formed value rejected by the configured QA policy returns 400
+        password_rejected. Public password policy requires separate approval.
+    Secret:
+      type: string
+      minLength: 1
+      maxLength: 512
+      description: Opaque value. Keep out of logs and persistent browser storage.
+    EmailRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          $ref: '#/components/schemas/EmailAddress'
+    ChallengeCompletion:
+      type: object
+      additionalProperties: false
+      required: [challengeProof, newPassword]
+      properties:
+        challengeProof:
+          $ref: '#/components/schemas/Secret'
+        newPassword:
+          $ref: '#/components/schemas/NewPassword'
+    CurrentPassword:
+      type: object
+      additionalProperties: false
+      required: [currentPassword]
+      properties:
+        currentPassword:
+          $ref: '#/components/schemas/Password'
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          $ref: '#/components/schemas/EmailAddress'
+        password:
+          $ref: '#/components/schemas/Password'
+        trustDevice:
+          type: boolean
+          default: false
+          description: Request persistence only after explicit opt-in and a successful durable-storage probe.
+        requestManagementProof:
+          type: boolean
+          default: false
+          description: Request a document-local account-security proof at password sign-in.
+    OwnSession:
+      type: object
+      additionalProperties: false
+      required: [sessionInstanceId, contextVersion, accountId, trustedDevice, csrfToken]
+      properties:
+        sessionInstanceId:
+          $ref: '#/components/schemas/Identifier'
+        contextVersion:
+          $ref: '#/components/schemas/ContextVersion'
+        accountId:
+          $ref: '#/components/schemas/Identifier'
+        profileId:
+          description: Present on individual v1 session responses. Family discovery uses its separate family v1 response.
+          $ref: '#/components/schemas/Identifier'
+        trustedDevice:
+          type: boolean
+        csrfToken:
+          $ref: '#/components/schemas/Secret'
+    LoginResult:
+      type: object
+      additionalProperties: false
+      required: [session]
+      properties:
+        session:
+          $ref: '#/components/schemas/OwnSession'
+        managementProof:
+          $ref: '#/components/schemas/ManagementProof'
+    ManagementProof:
+      type: object
+      additionalProperties: false
+      required: [proof, scope, expiresAt]
+      properties:
+        proof:
+          $ref: '#/components/schemas/Secret'
+        scope:
+          type: string
+          enum: [account-security, profile-picker]
+          description: These operations issue account-security proofs. The reserved profile-picker scope is issued by family v1 and cannot authorize account-security actions.
+        expiresAt:
+          type: string
+          format: date-time
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          $ref: '#/components/schemas/ProblemCode'
+    ProblemCode:
+      type: string
+      pattern: '^[a-z][a-z0-9_]*$'
+      description: |
+        Known codes are invalid_request, invalid_challenge, invalid_credentials,
+        password_rejected, session_required, csrf_rejected, proof_required,
+        context_changed, enrollment_closed, throttled and unavailable.
+        Treat any unknown code as a generic failure.

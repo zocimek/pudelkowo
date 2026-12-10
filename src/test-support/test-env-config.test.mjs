@@ -6,6 +6,8 @@ import {
   isStaleCheckoutLock,
   ownsTestEnvironment,
   readLockWaitSeconds,
+  readTestAccountSettings,
+  readUpOptions,
   readTestEnvironmentAction,
   readTestEnvironmentSettings,
 } from '../../.ai/scripts/test-env-config.mjs'
@@ -57,6 +59,76 @@ describe('QA environment overrides', () => {
       ).toThrow('PUDELKOWO_QA_API_PORT must be an integer from 0 to 65535.')
     },
   )
+})
+
+describe('QA account shell settings', () => {
+  it.each([
+    [
+      {},
+      false,
+      { accounts: false, familyAccess: false, familyEnrollment: '1' },
+    ],
+    [{}, true, { accounts: true, familyAccess: true, familyEnrollment: '1' }],
+    [
+      { VITE_INDIVIDUAL_ACCESS: 'false', VITE_FAMILY_ACCESS: 'false' },
+      false,
+      { accounts: false, familyAccess: false, familyEnrollment: '1' },
+    ],
+    [
+      { VITE_INDIVIDUAL_ACCESS: 'true', VITE_FAMILY_ACCESS: 'true' },
+      true,
+      { accounts: true, familyAccess: true, familyEnrollment: '1' },
+    ],
+    [
+      { VITE_FAMILY_ACCESS: 'false', PUDELKOWO_QA_FAMILY_ENROLLMENT: '0' },
+      true,
+      { accounts: true, familyAccess: false, familyEnrollment: '0' },
+    ],
+    [
+      { PUDELKOWO_QA_FAMILY_ENROLLMENT: '0' },
+      true,
+      { accounts: true, familyAccess: true, familyEnrollment: '0' },
+    ],
+  ])('normalizes %j with --accounts=%s', (environment, accounts, expected) => {
+    expect(readTestAccountSettings(environment, accounts)).toEqual(expected)
+  })
+
+  it.each([
+    [
+      { VITE_FAMILY_ACCESS: 'true' },
+      false,
+      'VITE_FAMILY_ACCESS=true requires --accounts.',
+    ],
+    [
+      { VITE_INDIVIDUAL_ACCESS: 'true' },
+      false,
+      'VITE_INDIVIDUAL_ACCESS must match --accounts.',
+    ],
+    [
+      { VITE_INDIVIDUAL_ACCESS: 'false', VITE_FAMILY_ACCESS: 'false' },
+      true,
+      'VITE_INDIVIDUAL_ACCESS must match --accounts.',
+    ],
+    [
+      { VITE_INDIVIDUAL_ACCESS: '1' },
+      true,
+      'VITE_INDIVIDUAL_ACCESS must be true or false.',
+    ],
+    [
+      { VITE_FAMILY_ACCESS: '' },
+      true,
+      'VITE_FAMILY_ACCESS must be true or false.',
+    ],
+    [
+      { PUDELKOWO_QA_FAMILY_ENROLLMENT: 'false' },
+      true,
+      'PUDELKOWO_QA_FAMILY_ENROLLMENT must be 0 or 1.',
+    ],
+  ])('rejects %j with --accounts=%s', (environment, accounts, message) => {
+    expect(() => readTestAccountSettings(environment, accounts)).toThrow(
+      message,
+    )
+  })
 })
 
 describe('QA runtime reuse', () => {
@@ -111,6 +183,39 @@ describe('QA runtime reuse', () => {
   it('accepts a current same-checkout descriptor with the privately recorded endpoints', () => {
     expect(ownsTestEnvironment(owner, checkout)).toBe(true)
     expect(canReuseTestEnvironment(owner, descriptor, expected)).toBe(true)
+  })
+
+  it('accepts HTTPS only for an explicitly owned account environment', () => {
+    const accountsOwner = { ...owner, accounts: true }
+    const accountsDescriptor = {
+      ...descriptor,
+      accounts: true,
+      baseUrl: 'https://127.0.0.1:3001',
+      tls: { spki: 'A'.repeat(43) + '=' },
+    }
+    expect(
+      canReuseTestEnvironment(accountsOwner, accountsDescriptor, expected),
+    ).toBe(true)
+    expect(canReuseTestEnvironment(owner, accountsDescriptor, expected)).toBe(
+      false,
+    )
+    expect(canReuseTestEnvironment(accountsOwner, descriptor, expected)).toBe(
+      false,
+    )
+    expect(
+      canReuseTestEnvironment(
+        accountsOwner,
+        { ...accountsDescriptor, baseUrl: descriptor.baseUrl },
+        expected,
+      ),
+    ).toBe(false)
+    expect(
+      canReuseTestEnvironment(
+        accountsOwner,
+        { ...accountsDescriptor, tls: undefined },
+        expected,
+      ),
+    ).toBe(false)
   })
 
   it.each([
@@ -206,10 +311,13 @@ describe('QA runtime reuse', () => {
 describe('QA lifecycle input decisions', () => {
   it.each([
     [['up'], 'up'],
+    [['up', '--accounts'], 'up'],
+    [['status'], 'status'],
     [['up', '--force'], 'up'],
     [['up', '--force-rebuild', '--force'], 'up'],
     [['up', '--stop'], 'down'],
     [['up', '--down'], 'down'],
+    [['up', '--accounts', '--session-idle', '120'], 'up'],
     [['down'], 'down'],
   ])('normalizes %j', (args, action) => {
     expect(readTestEnvironmentAction(args)).toBe(action)
@@ -218,12 +326,77 @@ describe('QA lifecycle input decisions', () => {
   it.each([
     [[]],
     [['unknown']],
+    [['status', '--accounts']],
     [['up', '--unexpected']],
     [['down', '--force']],
     [['up', '--down', '--force']],
+    [['up', '--accounts', '--session-idle', '120', '--session-idle', '90']],
+    [['up', '--accounts', '--accounts']],
   ])('reports usage for %j', (args) => {
     expect(() => readTestEnvironmentAction(args)).toThrow('Usage:')
   })
+
+  it('reads the optional QA session idle window as an integer from 60 to 1800 seconds', () => {
+    expect(readUpOptions([])).toEqual({
+      accounts: false,
+      force: false,
+      forceRebuild: false,
+      sessionIdle: null,
+    })
+    expect(
+      readUpOptions(['--force', '--accounts', '--session-idle', '120']),
+    ).toEqual({
+      accounts: true,
+      force: true,
+      forceRebuild: false,
+      sessionIdle: 120,
+    })
+    expect(
+      readUpOptions(['--accounts', '--session-idle', '60']).sessionIdle,
+    ).toBe(60)
+    expect(
+      readUpOptions(['--accounts', '--session-idle', '1800']).sessionIdle,
+    ).toBe(1800)
+  })
+
+  it.each([
+    ['59'],
+    ['1801'],
+    ['0'],
+    ['-60'],
+    ['90.5'],
+    ['1e2'],
+    ['+120'],
+    [' 120'],
+    ['abc'],
+    ['999999999999999999999'],
+    [undefined],
+  ])('rejects the session idle value %j with a clear error', (value) => {
+    const flags = ['--accounts', '--session-idle']
+    if (value !== undefined) flags.push(value)
+    expect(() => readUpOptions(flags)).toThrow(
+      '--session-idle must be an integer from 60 to 1800 seconds.',
+    )
+  })
+
+  it('requires account QA for a shortened session idle window', () => {
+    expect(() => readUpOptions(['--session-idle', '120'])).toThrow(
+      '--session-idle requires --accounts.',
+    )
+  })
+
+  it('reports usage for unknown up flags', () => {
+    expect(() => readUpOptions(['--accounts', '--unexpected'])).toThrow(
+      'Usage:',
+    )
+  })
+
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    'rejects the inherited object property %j as an up flag',
+    (flag) => {
+      expect(() => readUpOptions([flag])).toThrow('Usage:')
+    },
+  )
 
   it('lets operators extend lock wait for a slow cold build', () => {
     expect(readLockWaitSeconds({})).toBe(300)

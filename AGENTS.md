@@ -74,7 +74,7 @@ After editing any `AGENTS.md`, run `npm run check:agents`.
 | Go code (all of it lives in the `backend/` module) | [backend/AGENTS.md](backend/AGENTS.md) | |
 | Database schema or migration | [backend/AGENTS.md](backend/AGENTS.md), [schema releases](README.md#apply-a-reviewed-schema-release), [migration checks](README.md#check-migration-history-and-generated-queries) | |
 | Design prototypes in `prototypes/` | [prototypes/AGENTS.md](prototypes/AGENTS.md) | Preserve the mockups as design references. |
-| OpenAPI contract or generated clients | [OpenAPI fixture](README.md#verify-the-openapi-fixture), [OpenAPI spec](.ai/specs/2026-12-05-openapi-toolchain-interoperability.md), [compatibility](BACKWARD_COMPATIBILITY.md) | Install `tools/openapi-typescript/` independently with npm. |
+| OpenAPI contract or generated clients | [OpenAPI contracts](README.md#verify-the-openapi-contracts), [OpenAPI spec](.ai/specs/2026-12-05-openapi-toolchain-interoperability.md), [compatibility](BACKWARD_COMPATIBILITY.md) | Install `tools/openapi-typescript/` independently with npm. |
 | Dependency update or security audit | [Dependencies and review](.ai/specs/implemented/2026-12-04-engineering-standards.md#dependencies-documentation-and-review) | Include both `package-lock.json` and `tools/openapi-typescript/package-lock.json`. |
 | Local API, database or QA environment | [Development API and database](README.md#run-the-development-api-and-database), [QA environment](README.md#run-the-checkout-owned-qa-environment), [shared browser QA](SDLC.md#shared-browser-qa) | Use the checkout-owned recipes. |
 | Browser QA of a learner journey | [Browser provider](.ai/browsers/agent-browser.md), [shared browser QA](SDLC.md#shared-browser-qa) | |

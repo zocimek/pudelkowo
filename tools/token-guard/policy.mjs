@@ -77,6 +77,18 @@ function scoped(path, reason, values) {
 
 // Each exception identifies its owner and the exact surface where it applies.
 export const exceptions = [
+  ...scoped(
+    'src/account/settings.css',
+    'Bound the settings page and password forms, and let the security columns stack as space runs out. The language card owns its border and the chevron indicates disclosure state.',
+    [
+      'max-width: 46rem',
+      'max-width: 46ch',
+      'max-width: 32ch',
+      'grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr))',
+      'border: 0',
+      'rotate: 180deg',
+    ],
+  ),
   [
     'src/design-system/styles/controls.css',
     'outline: 0',

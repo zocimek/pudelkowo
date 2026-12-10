@@ -1,0 +1,5 @@
+apis:
+  profile-preferences@v1:
+    root: ./openapi.yaml
+    x-openapi-ts:
+      output: ../../../src/api/profile-preferences/generated/schema.ts

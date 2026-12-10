@@ -13,6 +13,9 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const fixture = 'contracts/fixtures/interop/openapi.yaml'
+const access = 'contracts/individual-access/v1/openapi.yaml'
+const family = 'contracts/family-access/v1/openapi.yaml'
+const preferences = 'contracts/profile-preferences/v1/openapi.yaml'
 const toolchain = join(root, 'tools/openapi/toolchain.sh')
 const oasdiff = join(root, 'tools/openapi/.bin/oasdiff')
 const outputs = [
@@ -21,6 +24,21 @@ const outputs = [
     file: 'backend/internal/contractfixture/generated/fixture.gen.go',
   },
   { generator: 'ts', file: 'tests/fixtures/openapi/generated/schema.ts' },
+  {
+    generator: 'go',
+    file: 'backend/internal/individualaccess/generated/access.gen.go',
+  },
+  { generator: 'ts', file: 'src/api/individual-access/generated/schema.ts' },
+  {
+    generator: 'go',
+    file: 'backend/internal/familyaccess/generated/access.gen.go',
+  },
+  { generator: 'ts', file: 'src/api/family-access/generated/schema.ts' },
+  {
+    generator: 'go',
+    file: 'backend/internal/profilepreferences/generated/preferences.gen.go',
+  },
+  { generator: 'ts', file: 'src/api/profile-preferences/generated/schema.ts' },
 ].map(({ generator, file }) => ({
   generator,
   file,
@@ -62,9 +80,12 @@ function stage(name, check) {
   }
 }
 
-function regenerate(cwd, output) {
-  rmSync(join(cwd, output.dir), { recursive: true, force: true })
-  command('bash', [toolchain, `generate-${output.generator}`, cwd], {
+function regenerate(cwd, generator) {
+  for (const { dir } of outputs.filter(
+    (output) => output.generator === generator,
+  ))
+    rmSync(join(cwd, dir), { recursive: true, force: true })
+  command('bash', [toolchain, `generate-${generator}`, cwd], {
     stdio: 'inherit',
   })
 }
@@ -125,13 +146,16 @@ function checkDrift() {
           }),
           '',
         )
-        for (const output of outputs) {
-          stage(`${output.generator} generation at ${checkout}`, () => {
-            regenerate(checkout, output)
-            assert.deepEqual(generatedStatus(checkout, output), {
-              diff: 0,
-              status: '',
-            })
+        for (const generator of ['go', 'ts']) {
+          stage(`${generator} generation at ${checkout}`, () => {
+            regenerate(checkout, generator)
+            for (const output of outputs.filter(
+              (output) => output.generator === generator,
+            ))
+              assert.deepEqual(generatedStatus(checkout, output), {
+                diff: 0,
+                status: '',
+              })
           })
         }
       })
@@ -174,7 +198,7 @@ function checkDrift() {
         ],
       ]
       for (const [label, path, status, diff, mutate] of mutationsForOutput) {
-        stage(`${output.generator} ${label} output control`, () => {
+        stage(`${output.file} ${label} output control`, () => {
           // Recreate only the two disposable worktrees' state from the committed candidate.
           for (const checkout of checkouts) {
             for (const { dir } of outputs)
@@ -223,7 +247,7 @@ function checkDrift() {
             '',
           )
           console.log(`Control commit: ${control}`)
-          regenerate(probe, output)
+          regenerate(probe, output.generator)
           assert.deepEqual(generatedStatus(probe, output), {
             diff,
             status: `${status} ${path}`,
@@ -308,21 +332,21 @@ function checkCompatibility() {
         `Cannot resolve API base ${ref}. ${retrieval}`,
       )
       const sha = baseline.stdout.trim()
-      if (!command('git', ['ls-tree', sha, '--', fixture])) {
-        console.log(
-          `No predecessor at ${ref} (${sha}): first fixture; use the independent comparison controls.`,
+      for (const contract of [fixture, access, family, preferences]) {
+        if (!command('git', ['ls-tree', sha, '--', contract])) {
+          console.log(`No predecessor for ${contract} at ${ref} (${sha}).`)
+          continue
+        }
+        console.log(`Comparing ${contract} with API base ${ref} (${sha})`)
+        const base = join(scratch, 'pr-base.yaml')
+        writeFileSync(base, command('git', ['show', `${sha}:${contract}`]))
+        const result = breaking(base, contract)
+        assert.equal(
+          result.status,
+          0,
+          `Comparison with ${ref} (${sha}) failed. ${result.status === 102 ? retrieval : 'See the unfiltered report above.'}`,
         )
-        return
       }
-      console.log(`Comparing with API base ${ref} (${sha})`)
-      const base = join(scratch, 'pr-base.yaml')
-      writeFileSync(base, command('git', ['show', `${sha}:${fixture}`]))
-      const result = breaking(base, fixture)
-      assert.equal(
-        result.status,
-        0,
-        `Comparison with ${ref} (${sha}) failed. ${result.status === 102 ? retrieval : 'See the unfiltered report above.'}`,
-      )
     })
 
     const source = readFileSync(join(root, fixture), 'utf8')

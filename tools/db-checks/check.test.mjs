@@ -23,8 +23,8 @@ const generated = 'backend/internal/dbmeta/metaqueries/queries.sql.go'
 const obsolete = 'backend/internal/dbmeta/metaqueries/obsolete.go'
 const successor = 'backend/integration/testdata/release/successor/queries.sql'
 const transition = 'backend/integration/testdata/release/transition/queries.sql'
-const later = `${migrations}/20261209000000_add_fixture_table.sql`
-const leapDay = `${migrations}/20280229235959_leap_day.sql`
+const later = `${migrations}/20950101000000_add_fixture_table.sql`
+const leapDay = `${migrations}/20960229235959_leap_day.sql`
 const validSQL =
   '-- +goose Up\nCREATE TABLE pudelkowo.check_fixture(id integer);\n-- +goose Down\nDROP TABLE pudelkowo.check_fixture;\n'
 

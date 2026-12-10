@@ -4,6 +4,8 @@ type Messages = {
   sessionTheme: string
   sessionLanguage: string
   back: string
+  signIn: string
+  continueAsGuest: string
   pages: Record<Page, { title: string; description: string }>
 }
 export type Locale = 'pl' | 'en'
@@ -12,6 +14,8 @@ export const catalogs: Record<Locale, Messages> = {
     sessionLanguage: 'Wybrany język będzie używany tylko w tej karcie.',
     sessionTheme: 'Wybrany motyw będzie używany tylko w tej karcie.',
     back: 'Wróć do pracowni',
+    signIn: 'Zaloguj się',
+    continueAsGuest: 'Ucz się dalej jako gość',
     pages: {
       home: { title: 'Start', description: 'Wybierz aktywność.' },
       playground: {
@@ -31,6 +35,11 @@ export const catalogs: Record<Locale, Messages> = {
         title: 'Postępy',
         description: 'Tutaj zobaczysz swoje rozwiązane zadania.',
       },
+      access: {
+        title: 'Logowanie',
+        description:
+          'Logowanie na konto indywidualne jest obecnie niedostępne. Możesz dalej uczyć się jako gość.',
+      },
       missing: {
         title: 'Nie ma takiej strony',
         description: 'Wybierz pracownię, żeby wrócić na początek.',
@@ -41,6 +50,8 @@ export const catalogs: Record<Locale, Messages> = {
     sessionLanguage: 'Your language choice will last only in this tab.',
     sessionTheme: 'Your theme choice will last only in this tab.',
     back: 'Back to the playground',
+    signIn: 'Sign in',
+    continueAsGuest: 'Continue as a guest',
     pages: {
       home: { title: 'Home', description: 'Choose a learning activity.' },
       playground: {
@@ -59,6 +70,11 @@ export const catalogs: Record<Locale, Messages> = {
       progress: {
         title: 'Progress',
         description: 'Your completed exercises will appear here.',
+      },
+      access: {
+        title: 'Sign in',
+        description:
+          'Individual account sign-in is currently unavailable. You can keep learning as a guest.',
       },
       missing: {
         title: 'Page not found',

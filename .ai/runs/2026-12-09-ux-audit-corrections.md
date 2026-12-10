@@ -93,3 +93,9 @@ Status: in-progress
 - **Tests and docs:** account tests assert box A is visible as well as `3`; the Results test checks the opened explanation and the exact `1` / `"1"` input. The accounts handoff splits the individual state (no alias in the session contract).
 - **Verification:** `npm run check`, `npm run build`, `npm run test:e2e` (93), targeted Storybook specs (117, three engines), prototype vitest (93) pass. Not run here: prototype `verify-*.mjs` and `tsc` need the private course engine; `tests/qa/shared-device-exit.spec.ts` needs the QA environment.
 - **Next:** Codex re-review, then QA.
+
+## 2026-12-10 · Review autofix round 2
+
+- **Codex re-review of 1538b0c:** the prototype's second Academy question refocuses the Radix select trigger after a wrong choice (`verify-journeys.mjs` asserts it; not run here without the course engine). The Laboratory handoff now limits heading focus to Step from Build, with a Storybook test. The Results input and the shell journey assert visibility too.
+- **Verification:** `npm run check`, `npm run build`, Storybook workspace/live-progress (72, three engines), `tests/e2e/shell.spec.ts` (12), prototype vitest (93) pass.
+- **Next:** Codex re-review, then QA.

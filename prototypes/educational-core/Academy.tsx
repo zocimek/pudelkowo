@@ -49,7 +49,9 @@ export function Academy({
     if (!refocusField.current) return
     refocusField.current = false
     mission.current
-      ?.querySelector<HTMLElement>('[data-learning] :is(input, select)')
+      ?.querySelector<HTMLElement>(
+        '[data-learning] :is(input, [data-select-trigger])',
+      )
       ?.focus()
   })
   useLayoutEffect(() => {

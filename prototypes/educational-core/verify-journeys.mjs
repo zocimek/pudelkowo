@@ -171,6 +171,12 @@ try {
   await button('Dalej')
   await screen.getByRole('combobox').press('Enter')
   await page
+    .getByRole('option', { name: 'Wypisz pudełko A', exact: true })
+    .press('Enter')
+  await button('Sprawdź')
+  await expect(screen.getByRole('combobox')).toBeFocused()
+  await screen.getByRole('combobox').press('Enter')
+  await page
     .getByRole('option', { name: 'Zwiększ B o A', exact: true })
     .press('Enter')
   await button('Sprawdź')

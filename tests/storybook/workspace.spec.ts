@@ -226,6 +226,19 @@ for (const [locale, execution, step] of [
     }
   })
 
+test('Step from Build opens Execution with focus on the Step effect heading', async ({
+  page,
+}) => {
+  await page.goto(story('build'))
+  await page.getByRole('button', { name: 'Step', exact: true }).click()
+  await expect(
+    page.getByRole('tab', { name: 'Execution', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true')
+  await expect(
+    page.getByRole('heading', { name: 'Step effect', exact: true }),
+  ).toBeFocused()
+})
+
 test('an explicit task choice below md persists across Execution and Results', async ({
   page,
 }) => {
@@ -263,8 +276,10 @@ test('Results explain the local check in plain words and show case input without
     'This device worked out the result. The server has not checked this solution independently.',
   )
   const input = page.locator('[data-labor-cases] li dl code').first()
+  await expect(input).toBeVisible()
   await expect(input).toHaveText('1', { useInnerText: true })
   await page.getByLabel('Show whitespace').check()
+  await expect(input).toBeVisible()
   await expect(input).toHaveText('"1"', { useInnerText: true })
 })
 

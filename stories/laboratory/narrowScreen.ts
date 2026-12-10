@@ -17,14 +17,18 @@ export function prefersReducedMotion(matcher = windowMatcher()): boolean {
   return matcher ? matcher(reducedMotion).matches : false
 }
 
-// Which edge of the step-effect region (heading through the "Next" line) to
-// align so the whole region is visible; null when it already is. A region
-// taller than the viewport keeps its heading in view.
-export function stepRevealEdge(
-  top: number,
-  bottom: number,
+// How far to scroll so the step-effect region (heading through the "Next"
+// line) is visible, keeping up to the given margins where the region leaves
+// room for them. A region taller than the viewport keeps its heading in view.
+export function stepRevealDelta(
+  region: { top: number; bottom: number },
   viewport: number,
-): 'start' | 'end' | null {
-  if (top < 0 || bottom - top > viewport) return 'start'
-  return bottom > viewport ? 'end' : null
+  margin: { start: number; end: number },
+): number {
+  const { top, bottom } = region
+  if (top >= 0 && bottom <= viewport) return 0
+  const spare = Math.max(0, viewport - (bottom - top))
+  const start = Math.min(margin.start, spare / 2)
+  if (top < 0 || spare === 0) return top - start
+  return bottom - viewport + Math.min(margin.end, spare / 2)
 }

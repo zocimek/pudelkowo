@@ -113,3 +113,10 @@ Status: in-progress
 - **Tests:** the 320 × 568 test measures all five parts in one frame and adds Execution with the heading scrolled away (failed on the previous head). `narrowScreen.ts` joins the Vitest coverage gate at 100%; `npm run test` and `test:coverage` now also select `stories`.
 - **Verification:** `npm run check` (759 unit tests), `npm run build`, Laboratory Storybook specs (138, three engines), prototype s05 at 320 × 568 PL/EN light/dark, both paths (next line ends at 534–560 px).
 - **Next:** Codex re-review, then QA rerun.
+
+## 2026-12-10 · Codex re-review: near fit
+
+- **Near fit:** at 320 × 271 (PL, from Build) the 8 px end margin pushed the heading to −6 px although the 269 px region fits. `stepRevealDelta` now computes one `window.scrollBy` and shrinks the CSS scroll margins to the room the region leaves; a region taller than the viewport keeps its heading.
+- **Tests:** new 320 × 271 Storybook case (failed on 63ba42e); the scroll spies follow `window.scrollBy`; unit tests cover the near-fit and tall cases at 100%.
+- **Verification:** `npm run check` (760 unit tests), `npm run build`, Laboratory Storybook specs (141, three engines), prototype s05 at 320 × 568 PL/EN light/dark, both paths (534–560 px).
+- **Next:** Codex re-review, then QA rerun.

@@ -30,7 +30,11 @@ import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
 import { TaskInstructions } from '../../src/components/product/TaskInstructions'
 import type { ReactNode } from 'react'
-import { isBelowMd, prefersReducedMotion, stepRevealEdge } from './narrowScreen'
+import {
+  isBelowMd,
+  prefersReducedMotion,
+  stepRevealDelta,
+} from './narrowScreen'
 import type { Snapshot } from '../../src/components/product/step'
 import type { SaveState } from './fixtures'
 import { labText } from './copy'
@@ -376,14 +380,20 @@ export function Workspace({
       )
       const next = host.current?.querySelector<HTMLElement>('[data-labor-next]')
       if (!heading || !next) return
-      const edge = stepRevealEdge(
-        heading.getBoundingClientRect().top,
-        next.getBoundingClientRect().bottom,
+      const delta = stepRevealDelta(
+        {
+          top: heading.getBoundingClientRect().top,
+          bottom: next.getBoundingClientRect().bottom,
+        },
         document.documentElement.clientHeight,
+        {
+          start: parseFloat(getComputedStyle(heading).scrollMarginBlockStart),
+          end: parseFloat(getComputedStyle(next).scrollMarginBlockEnd),
+        },
       )
-      if (!edge) return
-      ;(edge === 'start' ? heading : next).scrollIntoView({
-        block: edge,
+      if (delta === 0) return
+      window.scrollBy({
+        top: delta,
         behavior: prefersReducedMotion() ? 'instant' : 'smooth',
       })
     })

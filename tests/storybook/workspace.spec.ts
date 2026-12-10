@@ -274,22 +274,41 @@ for (const [locale, execution, step, heading, line] of [
       await expect.poll(() => regionFits(page)).toBe(true)
     })
 
-// Records the behavior of every scrollIntoView call the page makes.
+// Records the behavior of every window.scrollBy call the page makes.
 async function recordScrolls(page: Page) {
   await page.evaluate(() => {
     const seen: string[] = []
-    const original = Element.prototype.scrollIntoView
-    Element.prototype.scrollIntoView = function (options) {
-      seen.push(
-        typeof options === 'object' ? String(options.behavior) : 'default',
-      )
-      original.call(this, options)
-    }
+    const original = window.scrollBy.bind(window)
+    window.scrollBy = ((options: ScrollToOptions) => {
+      seen.push(String(options.behavior))
+      original(options)
+    }) as typeof window.scrollBy
     ;(window as unknown as { seen: string[] }).seen = seen
   })
   return () =>
     page.evaluate(() => (window as unknown as { seen: string[] }).seen)
 }
+
+test('a near fit at 320 × 271 shows the effect heading through the next line after Step from Build (pl)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 271 })
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-laboratory--build&viewMode=story&globals=locale:pl;theme:light',
+  )
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page
+    .getByRole('button', { name: 'Krok', exact: true })
+    .dispatchEvent('click')
+  await expect(
+    page.getByRole('heading', { name: 'Efekt kroku', exact: true }),
+  ).toBeFocused()
+  const { viewport, parts } = await stepRegion(page)
+  const region = parts[4]!.bottom - parts[0]!.top
+  expect(region).toBeLessThanOrEqual(viewport)
+  await expect.poll(() => regionFits(page)).toBe(true)
+})
 
 test('Step below md scrolls without motion when reduced motion is preferred', async ({
   page,

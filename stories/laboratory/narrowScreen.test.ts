@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { isBelowMd, prefersReducedMotion, stepRevealEdge } from './narrowScreen'
+import {
+  isBelowMd,
+  prefersReducedMotion,
+  stepRevealDelta,
+} from './narrowScreen'
 
 const answering = (matches: boolean) => {
   const queries: string[] = []
@@ -49,21 +53,30 @@ describe('media queries', () => {
   })
 })
 
-describe('stepRevealEdge', () => {
+describe('stepRevealDelta', () => {
+  const margin = { start: 8, end: 8 }
+
   it('leaves a fully visible region alone', () => {
-    expect(stepRevealEdge(0, 568, 568)).toBeNull()
-    expect(stepRevealEdge(290, 534, 568)).toBeNull()
+    expect(stepRevealDelta({ top: 0, bottom: 568 }, 568, margin)).toBe(0)
+    expect(stepRevealDelta({ top: 290, bottom: 534 }, 568, margin)).toBe(0)
   })
 
-  it('aligns the end when only the next line is below the fold', () => {
-    expect(stepRevealEdge(291, 577, 568)).toBe('end')
+  it('lifts a next line below the fold to the end margin', () => {
+    expect(stepRevealDelta({ top: 291, bottom: 577 }, 568, margin)).toBe(17)
   })
 
-  it('aligns the start when the heading is above the viewport', () => {
-    expect(stepRevealEdge(-10, 240, 568)).toBe('start')
+  it('lowers a heading above the viewport to the start margin', () => {
+    expect(stepRevealDelta({ top: -10, bottom: 240 }, 568, margin)).toBe(-18)
+  })
+
+  it('shrinks the margins to the room a near fit leaves', () => {
+    // 269 px region in a 271 px viewport: 1 px on each side.
+    expect(stepRevealDelta({ top: 8, bottom: 277 }, 271, margin)).toBe(7)
+    expect(stepRevealDelta({ top: -6, bottom: 263 }, 271, margin)).toBe(-7)
   })
 
   it('keeps the heading when the region is taller than the viewport', () => {
-    expect(stepRevealEdge(100, 700, 568)).toBe('start')
+    expect(stepRevealDelta({ top: 100, bottom: 700 }, 568, margin)).toBe(100)
+    expect(stepRevealDelta({ top: -50, bottom: 600 }, 568, margin)).toBe(-50)
   })
 })

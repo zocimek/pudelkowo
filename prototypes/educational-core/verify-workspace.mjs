@@ -77,7 +77,7 @@ try {
   await s.getByRole('button', { name: 'Check all cases' }).click()
   await expect(
     s.locator('[data-labor-cases] li').nth(1).locator('dd'),
-  ).toHaveText(['"2"', '6', '17'])
+  ).toHaveText(['2', '6', '17'])
   console.log(
     'Keyboard operand, stable jump target, EN execution and current-draft check passed',
   )

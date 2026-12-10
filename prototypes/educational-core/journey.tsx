@@ -682,6 +682,7 @@ export function useJourney(
               }
             : undefined
         }
+        lessonHref={'?material=' + paths.academy + '#s07'}
         links={{
           lab: '?material=' + paths.lab + '#s05',
           academy: '?material=' + paths.academyPath + '#s20',

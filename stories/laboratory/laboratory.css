@@ -194,6 +194,15 @@
   display: block;
   font: var(--type-box-value);
 }
+[data-effect-note] {
+  font: var(--type-label);
+}
+[data-labor-anatomy='observation'] [data-view-heading] {
+  scroll-margin-block-start: var(--layout-lab-group);
+}
+[data-labor-next] {
+  scroll-margin-block-end: var(--layout-lab-group);
+}
 [data-labor-next] p {
   font: var(--type-label);
 }

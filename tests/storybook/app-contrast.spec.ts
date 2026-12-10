@@ -14,8 +14,8 @@ for (const colorScheme of ['dark', 'light'] as const) {
       [
         app + '#/home',
         locale === 'pl'
-          ? 'Co zrobi ta instrukcja?'
-          : 'What will this instruction do?',
+          ? 'Odkryj, jak program zmienia liczby'
+          : 'See how a program changes numbers',
       ],
       [app, locale === 'pl' ? 'Pracownia' : 'Playground'],
       [exercise, locale === 'pl' ? 'Zadanie' : 'Exercise'],

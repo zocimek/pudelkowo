@@ -180,3 +180,237 @@ test('the material controls what learners can read and independent programs omit
     await expect(task).toHaveCount(0)
   }
 })
+
+const taskDisclosure = (page: Page) =>
+  page.locator('[data-labor-anatomy=task] > details')
+
+test('below the md breakpoint Execution and Results open with the task collapsed', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto(story('build'))
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', true)
+  await page.getByRole('tab', { name: 'Execution', exact: true }).click()
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', false)
+  await page.getByRole('tab', { name: 'Results', exact: true }).click()
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', false)
+})
+
+// Measures the step-effect region in one frame: the "Step effect" heading,
+// the executed line, its effects and the "Next" line.
+const stepRegion = (page: Page) =>
+  page.evaluate(() => {
+    const rect = (selector: string) => {
+      const found = document.querySelectorAll(selector)
+      if (found.length !== 1) return null
+      const { top, bottom, height } = found[0]!.getBoundingClientRect()
+      return height > 0 ? { top, bottom } : null
+    }
+    return {
+      viewport: document.documentElement.clientHeight,
+      parts: [
+        '[data-labor-anatomy=observation] [data-view-heading]',
+        '[data-step-effect] h3',
+        '[data-step-effect] strong',
+        '[data-effect-note]',
+        '[data-labor-next] p',
+      ].map(rect),
+    }
+  })
+
+const regionFits = async (page: Page) => {
+  const { viewport, parts } = await stepRegion(page)
+  return parts.every(
+    (part) => part !== null && part.top >= 0 && part.bottom <= viewport,
+  )
+}
+
+for (const [locale, execution, step, heading, line] of [
+  ['pl', 'Wykonanie', 'Krok', 'Efekt kroku', 'Linia 2'],
+  ['en', 'Execution', 'Step', 'Step effect', 'Line 2'],
+] as const)
+  for (const path of [
+    'from Build',
+    'via Execution',
+    'via Execution with the heading scrolled away',
+  ] as const)
+    test(`on a 320 × 568 screen the effect heading through the next line fits after Step ${path} (${locale})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await page.goto(
+        catalog +
+          'iframe.html?id=screens-laboratory--build&viewMode=story&globals=locale:' +
+          locale +
+          ';theme:light',
+      )
+      const stepButton = page.getByRole('button', { name: step, exact: true })
+      const effectHeading = page.getByRole('heading', {
+        name: heading,
+        exact: true,
+      })
+      if (path === 'from Build') {
+        // Playwright's click scrolls Step into view first, which hid the fold
+        // overflow QA saw; activate it from the top of the page instead.
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await stepButton.dispatchEvent('click')
+        await expect(effectHeading).toBeFocused()
+      } else {
+        await page.getByRole('tab', { name: execution, exact: true }).click()
+        if (path === 'via Execution') await stepButton.click()
+        else {
+          await effectHeading.evaluate((el) =>
+            window.scrollBy(0, el.getBoundingClientRect().top + 10),
+          )
+          const before = (await stepRegion(page)).parts[0]!
+          expect(before.top).toBeLessThan(0)
+          const control = (await stepButton.boundingBox())!
+          expect(control.y + control.height).toBeLessThanOrEqual(568)
+          await stepButton.dispatchEvent('click')
+        }
+      }
+      await expect(page.locator('[data-step-effect]')).toContainText('A 0 → 4')
+      await expect(page.locator('[data-labor-next] p')).toContainText(line)
+      await expect.poll(() => regionFits(page)).toBe(true)
+    })
+
+// Records the behavior of every window.scrollBy call the page makes.
+async function recordScrolls(page: Page) {
+  await page.evaluate(() => {
+    const seen: string[] = []
+    const original = window.scrollBy.bind(window)
+    window.scrollBy = ((options: ScrollToOptions) => {
+      seen.push(String(options.behavior))
+      original(options)
+    }) as typeof window.scrollBy
+    ;(window as unknown as { seen: string[] }).seen = seen
+  })
+  return () =>
+    page.evaluate(() => (window as unknown as { seen: string[] }).seen)
+}
+
+test('a near fit at 320 × 271 shows the effect heading through the next line after Step from Build (pl)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 271 })
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-laboratory--build&viewMode=story&globals=locale:pl;theme:light',
+  )
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page
+    .getByRole('button', { name: 'Krok', exact: true })
+    .dispatchEvent('click')
+  await expect(
+    page.getByRole('heading', { name: 'Efekt kroku', exact: true }),
+  ).toBeFocused()
+  const { viewport, parts } = await stepRegion(page)
+  const region = parts[4]!.bottom - parts[0]!.top
+  expect(region).toBeLessThanOrEqual(viewport)
+  await expect.poll(() => regionFits(page)).toBe(true)
+})
+
+test('Step below md scrolls without motion when reduced motion is preferred', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-laboratory--build&viewMode=story&globals=locale:pl;theme:light',
+  )
+  const scrolls = await recordScrolls(page)
+  expect(await scrolls()).toEqual([])
+  await page
+    .getByRole('button', { name: 'Krok', exact: true })
+    .dispatchEvent('click')
+  await expect.poll(scrolls).toEqual(['instant'])
+  const bounds = (await page.locator('[data-labor-next] p').boundingBox())!
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(568)
+})
+
+test('Step on desktop does not scroll the step effect', async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 850 })
+  await page.goto(story('build'))
+  const scrolls = await recordScrolls(page)
+  await page.getByRole('button', { name: 'Step', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Step effect', exact: true }),
+  ).toBeFocused()
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => done(null))),
+  )
+  expect(await scrolls()).toEqual([])
+})
+
+test('Step from Build opens Execution with focus on the Step effect heading', async ({
+  page,
+}) => {
+  await page.goto(story('build'))
+  await page.getByRole('button', { name: 'Step', exact: true }).click()
+  await expect(
+    page.getByRole('tab', { name: 'Execution', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true')
+  await expect(
+    page.getByRole('heading', { name: 'Step effect', exact: true }),
+  ).toBeFocused()
+})
+
+test('an explicit task choice below md persists across Execution and Results', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto(story('build'))
+  await taskDisclosure(page).locator('summary').press('Enter')
+  await taskDisclosure(page).locator('summary').press('Enter')
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', true)
+  await page.getByRole('tab', { name: 'Execution', exact: true }).click()
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', true)
+  await page.getByRole('tab', { name: 'Results', exact: true }).click()
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', true)
+})
+
+test('on desktop the task stays open when entering Execution', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1152, height: 850 })
+  await page.goto(story('build'))
+  await page.getByRole('tab', { name: 'Execution', exact: true }).click()
+  await expect(taskDisclosure(page)).toHaveJSProperty('open', true)
+})
+
+test('Results explain the local check in plain words and show case input without quotes', async ({
+  page,
+}) => {
+  await page.goto(story('check'))
+  await expect(page.getByText('Checked on this device.')).toBeVisible()
+  const meaning = page.locator('[data-labor-provenance]')
+  await expect(meaning.locator('p')).toBeHidden()
+  await meaning.locator('summary').press('Enter')
+  await expect(meaning).toHaveJSProperty('open', true)
+  await expect(meaning.locator('p')).toBeVisible()
+  await expect(meaning.locator('p')).toHaveText(
+    'This device worked out the result. The server has not checked this solution independently.',
+  )
+  const input = page.locator('[data-labor-cases] li dl code').first()
+  await expect(input).toBeVisible()
+  await expect(input).toHaveText('1', { useInnerText: true })
+  await page.getByLabel('Show whitespace').check()
+  await expect(input).toBeVisible()
+  await expect(input).toHaveText('"1"', { useInnerText: true })
+})
+
+test('Results show the local check only after a check has run', async ({
+  page,
+}) => {
+  await page.goto(story('build'))
+  await page.getByRole('tab', { name: 'Results', exact: true }).click()
+  await expect(page.getByText('Checked on this device.')).toHaveCount(0)
+  await expect(page.locator('[data-labor-provenance]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Check all cases' }).click()
+  await expect(page.getByText('Checked on this device.')).toBeVisible()
+  await expect(page.locator('footer', { hasText: 'Storybook' })).toHaveCount(1)
+  await expect(page.locator('[data-labor-provenance] summary')).toHaveText(
+    'What does this mean?',
+  )
+})

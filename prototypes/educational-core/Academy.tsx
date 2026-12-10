@@ -9,12 +9,15 @@ import { Feedback } from '../../src/components/product/Feedback'
 import { copy } from './journey-copy'
 import { pl, en } from './messages'
 import { paths } from './simulation'
+import { judgeInteger } from './typedAnswer'
 export const initialLesson = {
   stage: 0,
   movedAgain: false,
   hints: 0,
   value: '',
   result: null as boolean | null,
+  /** Why a typed answer could not be checked: empty or not a whole number. */
+  invalid: null as 'blank' | 'integer' | null,
 }
 export type Lesson = typeof initialLesson
 
@@ -32,16 +35,32 @@ export function Academy({
   record: (done: boolean) => void
 }) {
   const t = copy(locale)
-  const { stage, movedAgain, hints, value, result } = lesson
+  const { stage, movedAgain, hints, value, result, invalid } = lesson
   function edit(value: string) {
-    onChange({ ...lesson, value, result: null })
+    onChange({ ...lesson, value, result: null, invalid: null })
   }
   const mission = useRef<HTMLDivElement>(null)
   const nextControl = useRef(false)
   const finalHint = useRef<HTMLParagraphElement>(null)
+  const explanation = useRef<HTMLParagraphElement>(null)
+  // Set on a rejected check: focus returns to the field so the learner can edit.
+  const refocusField = useRef(false)
+  useLayoutEffect(() => {
+    if (!refocusField.current) return
+    refocusField.current = false
+    mission.current
+      ?.querySelector<HTMLElement>(
+        '[data-learning] :is(input, [data-select-trigger])',
+      )
+      ?.focus()
+  })
   useLayoutEffect(() => {
     if (!nextControl.current) return
     nextControl.current = false
+    if (stage === 1 && result) {
+      explanation.current?.focus()
+      return
+    }
     mission.current
       ?.querySelector<HTMLElement>('[data-learning] :is(input, button)')
       ?.focus()
@@ -51,8 +70,44 @@ export function Academy({
   }, [hints])
   function next() {
     nextControl.current = true
-    onChange({ ...lesson, stage: stage + 1, result: null, value: '' })
+    onChange({
+      ...lesson,
+      stage: stage + 1,
+      result: null,
+      invalid: null,
+      value: '',
+    })
     record(false)
+  }
+  function submit() {
+    if (stage === 1) {
+      const verdict = judgeInteger(value, 8)
+      if (verdict === 'blank' || verdict === 'integer') {
+        refocusField.current = true
+        onChange({ ...lesson, result: null, invalid: verdict })
+        return
+      }
+      const correct = verdict === 'success'
+      nextControl.current = correct
+      refocusField.current = !correct
+      onChange({
+        ...lesson,
+        movedAgain: movedAgain || correct,
+        result: correct,
+        invalid: null,
+      })
+      return
+    }
+    const correct = value === 'Zwiększ B o A'
+    nextControl.current = correct
+    refocusField.current = !correct
+    onChange({
+      ...lesson,
+      result: correct,
+      invalid: null,
+      stage: correct ? 3 : stage,
+    })
+    if (correct) record(true)
   }
   const rounds = stage === 3 ? 3 : movedAgain ? 2 : stage === 0 ? 0 : 1
   return (
@@ -62,7 +117,7 @@ export function Academy({
       </header>
       <div ref={mission} data-learning-mission="">
         <section data-learning-panel="" className="collect-board">
-          <LayerFigure locale={locale} collected={rounds} />
+          <LayerFigure locale={locale} collected={rounds} showBox />
           <p data-current-count="" aria-live="polite">
             {t('boxB')} <b>B = {4 * rounds}</b>
           </p>
@@ -90,11 +145,19 @@ export function Academy({
               />
             ) : stage === 1 && result ? (
               <>
-                <p>{t('explain')}</p>
+                <p ref={explanation} tabIndex={-1}>
+                  {t('explain')}
+                </p>
                 <Button label={t('next')} onClick={next} />
               </>
             ) : (
-              <>
+              <form
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  submit()
+                }}
+              >
                 {stage === 1 ? (
                   <TextField
                     label={t('countNow')}
@@ -114,26 +177,7 @@ export function Academy({
                     ]}
                   />
                 )}
-                <Button
-                  label={
-                    stage === 1 && !movedAgain
-                      ? t('collectAgain')
-                      : (locale === 'pl' ? pl : en).check
-                  }
-                  onClick={() => {
-                    const correct =
-                      value === (stage === 1 ? '8' : 'Zwiększ B o A')
-                    nextControl.current = correct
-                    const finished = correct && stage === 2
-                    onChange({
-                      ...lesson,
-                      movedAgain: stage === 1 || movedAgain,
-                      result: correct,
-                      stage: finished ? 3 : stage,
-                    })
-                    if (finished) record(true)
-                  }}
-                />
+                <Button label={(locale === 'pl' ? pl : en).check} type="submit" />
                 {stage === 1 && (
                   <>
                     {hints < 2 && (
@@ -153,13 +197,29 @@ export function Academy({
                     )}
                   </>
                 )}
-              </>
+              </form>
             )
           }
           result={
             <Feedback
-              message={result === null ? '' : t(result ? 'good' : 'bad')}
-              state={result === null ? 'empty' : result ? 'success' : 'error'}
+              message={
+                invalid
+                  ? (locale === 'pl' ? pl : en)[invalid]
+                  : result === null
+                    ? ''
+                    : stage === 1 && !result
+                      ? t('tooFew').replace('{n}', String(4 * rounds))
+                      : t(result ? 'good' : 'bad')
+              }
+              state={
+                invalid
+                  ? 'error'
+                  : result === null
+                    ? 'empty'
+                    : result
+                      ? 'success'
+                      : 'error'
+              }
             />
           }
         />

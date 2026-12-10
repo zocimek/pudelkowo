@@ -45,7 +45,8 @@ test('root and named playground agree while the brand opens the usable home entr
   await page.getByRole('link', { name: 'AlgoLab · Start' }).click()
   await expect(page).toHaveURL(/#\/home$/)
   await page.getByRole('button', { name: 'Wykonaj krok' }).click()
-  await expect(page.getByText('A = 3')).toBeVisible()
+  await expect(page.locator('[data-box="A"] strong')).toHaveText('3')
+  await expect(page.locator('[data-box="A"] strong')).toBeVisible()
   await expect(
     page.locator(
       'a[href="#/academy"],a[href="#/training"],a[href="#/account"]',

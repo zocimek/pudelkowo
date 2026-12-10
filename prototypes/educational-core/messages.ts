@@ -4,9 +4,9 @@ export const pl = {
   recover: 'Wybierz inne zadanie',
   scenario: 'Jedna historia, kilka pytań',
   task: 'Zadanie',
-  trays: 'Tacki z pionkami',
-  total: 'Ile pionków?',
-  inverse: 'Ile tacek?',
+  trays: 'Trzy tace',
+  total: 'Ile żetonów?',
+  inverse: 'Ile tac?',
   lock: 'Kod kłódki',
   select: 'Wybierz pytanie',
   context: 'Przypomnij sobie zasady',
@@ -18,10 +18,10 @@ export const pl = {
   absent: 'Materiał jest niedostępny',
   missing: 'Możesz wybrać inne ćwiczenie w bibliotece.',
   emptyLibrary: 'Biblioteka jest teraz pusta.',
-  setting: 'Układasz pionki na tackach. Na każdej mieszczą się trzy.',
-  rule: 'Wypełnij każdą tackę do końca.',
-  exampleData: '2 tacki × 3 pionki = 6 pionków',
-  totalPrompt: 'Masz cztery pełne tacki. Ile jest na nich pionków?',
+  setting: 'Na trzech tacach leży po tyle samo żetonów.',
+  rule: 'Policz wszystkie żetony na tacach.',
+  exampleData: '3 tace po 2 żetony = 6 żetonów',
+  totalPrompt: 'Masz 3 tace po 4 żetony. Ile żetonów jest na nich razem?',
   lockPrompt:
     'Kod ma trzy cyfry. Pierwsze dwie to zera, a ostatnia jest o jeden mniejsza od ośmiu. Wpisz cały kod.',
   blank: 'Wpisz odpowiedź i sprawdź ją.',
@@ -31,7 +31,7 @@ export const pl = {
   minus: 'Użyj znaku minus z klawiatury (-).',
   width: 'Kod ma trzy cyfry. Zachowaj zera na początku.',
   wrong: 'Spróbuj jeszcze raz.',
-  totalHint: 'Dodaj po trzy pionki za każdą tackę.',
+  totalHint: 'Dodaj 4 żetony za każdą tacę.',
   lockHint: 'Od ośmiu odejmij jeden i sprawdź ostatnią cyfrę.',
   long: 'Odpowiedź może mieć do 256 znaków.',
   difference: 'Sprawdź znak na pozycji',
@@ -44,8 +44,8 @@ export const en: typeof pl = {
   recover: 'Choose another exercise',
   scenario: 'One story, several questions',
   task: 'Exercise',
-  trays: 'Counting trays',
-  total: 'How many pieces?',
+  trays: 'Three trays',
+  total: 'How many counters?',
   inverse: 'How many trays?',
   lock: 'The lock code',
   select: 'Choose a question',
@@ -58,10 +58,10 @@ export const en: typeof pl = {
   absent: 'Material unavailable',
   missing: 'You can choose another exercise in the library.',
   emptyLibrary: 'The library is empty right now.',
-  setting: 'You are filling trays with pieces. Each tray holds three.',
-  rule: 'Fill each tray completely.',
-  exampleData: '2 trays × 3 pieces = 6 pieces',
-  totalPrompt: 'You have four full trays. How many pieces are on them?',
+  setting: 'Three trays hold the same number of counters each.',
+  rule: 'Count all the counters on the trays.',
+  exampleData: '3 trays of 2 counters = 6 counters',
+  totalPrompt: 'You have 3 trays of 4 counters. How many counters are there altogether?',
   lockPrompt:
     'The code has three digits. The first two are zeros. The last digit is one less than eight. Enter the whole code.',
   blank: 'Enter an answer, then check it.',
@@ -71,7 +71,7 @@ export const en: typeof pl = {
   minus: 'Use the minus on your keyboard (-).',
   width: 'The code has three digits. Keep the leading zeros.',
   wrong: 'Try again.',
-  totalHint: 'Add three pieces for each tray.',
+  totalHint: 'Add 4 counters for each tray.',
   lockHint: 'Subtract one from eight and check the last digit.',
   long: 'Your answer can have up to 256 characters.',
   difference: 'Check the character at position',
@@ -79,6 +79,6 @@ export const en: typeof pl = {
   end: 'end of answer',
 }
 export const inversePrompt =
-  'Na każdej pełnej tacce są trzy pionki. Ile pełnych tacek potrzeba na dokładnie 21 pionków?'
+  'Na każdej pełnej tacy leżą trzy żetony. Ile pełnych tac potrzeba na dokładnie 21 żetonów?'
 export const inverseHint =
-  'Policz po trzy pionki na każdą tackę, aż dojdziesz do 21.'
+  'Policz po trzy żetony na każdą tacę, aż dojdziesz do 21.'

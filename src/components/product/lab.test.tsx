@@ -33,10 +33,11 @@ it('publishes the observed step into the same status region', () => {
         },
         executed: { line: 1, name: 'Read into A' },
         program: ['Read into A'],
+        input: '3',
       }}
     />,
   )
-  expect(status.textContent).toContain('A 0 → 3 · Input consumed +1')
+  expect(status.textContent).toContain('A 0 → 3 · read 3 from the input')
   expect(status.textContent).toContain('Program finished.')
 })
 it('distinguishes a same-line next step and forwards removal', () => {

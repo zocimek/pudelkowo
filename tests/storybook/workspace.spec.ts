@@ -240,11 +240,15 @@ const scrollSettled = (page: Page) =>
       }),
   )
 
-const regionFits = async (page: Page) => {
-  const { viewport, parts } = await stepRegion(page)
-  return parts.every(
-    (part) => part !== null && part.top >= 0 && part.bottom <= viewport,
+// Assert the settled region and print the measured rectangles on failure.
+const expectRegionFits = async (page: Page) => {
+  const measured = await stepRegion(page)
+  const fits = measured.parts.every(
+    (part) =>
+      part !== null && part.top >= 0 && part.bottom <= measured.viewport,
   )
+  const scroll = await page.evaluate(() => window.scrollY)
+  expect(fits, JSON.stringify({ scroll, ...measured })).toBe(true)
 }
 
 for (const [locale, execution, step, heading, line] of [
@@ -294,7 +298,7 @@ for (const [locale, execution, step, heading, line] of [
       await expect(page.locator('[data-step-effect]')).toContainText('A 0 → 4')
       await expect(page.locator('[data-labor-next] p')).toContainText(line)
       await scrollSettled(page)
-      expect(await regionFits(page)).toBe(true)
+      await expectRegionFits(page)
     })
 
 // Records the behavior of every window.scrollBy call the page makes.
@@ -331,7 +335,7 @@ test('a near fit at 320 × 271 shows the effect heading through the next line af
   const region = parts[4]!.bottom - parts[0]!.top
   expect(region).toBeLessThanOrEqual(viewport)
   await scrollSettled(page)
-  expect(await regionFits(page)).toBe(true)
+  await expectRegionFits(page)
 })
 
 test('Step below md scrolls without motion when reduced motion is preferred', async ({

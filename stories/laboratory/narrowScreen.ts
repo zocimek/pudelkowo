@@ -29,6 +29,15 @@ export function stepRevealDelta(
   if (top >= 0 && bottom <= viewport) return 0
   const spare = Math.max(0, viewport - (bottom - top))
   const start = Math.min(margin.start, spare / 2)
-  if (top < 0 || spare === 0) return top - start
-  return bottom - viewport + Math.min(margin.end, spare / 2)
+  // Browsers settle scroll positions on whole pixels, so return a whole-pixel
+  // delta from the range that keeps the heading top at or below 0 and the
+  // "Next" line bottom inside the viewport.
+  const lowest = Math.ceil(bottom - viewport)
+  const highest = Math.floor(top)
+  if (lowest > highest) return Math.floor(top - start)
+  const ideal =
+    top < 0 || spare === 0
+      ? top - start
+      : bottom - viewport + Math.min(margin.end, spare / 2)
+  return Math.min(highest, Math.max(lowest, Math.round(ideal)))
 }

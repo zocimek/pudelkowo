@@ -120,3 +120,9 @@ Status: in-progress
 - **Tests:** new 320 × 271 Storybook case (failed on 63ba42e); the scroll spies follow `window.scrollBy`; unit tests cover the near-fit and tall cases at 100%.
 - **Verification:** `npm run check` (760 unit tests), `npm run build`, Laboratory Storybook specs (141, three engines), prototype s05 at 320 × 568 PL/EN light/dark, both paths (534–560 px).
 - **Next:** Codex re-review, then QA rerun.
+
+## 2026-12-13 · Whole-pixel Step reveal for hosted Firefox
+
+- **Scope:** hosted CI failed only `[firefox]` "near fit at 320 × 271" on 4df5dbd: the region fit, but a fractional scroll delta left it a fraction of a pixel past an edge. `stepRevealDelta` now returns a whole-pixel delta clamped to the range that keeps both the heading top and the "Następna" bottom in view ([narrowScreen.ts](../../stories/laboratory/narrowScreen.ts)).
+- **Verification:** two new unit tests failed first, then passed; `test:coverage` (762) and the workspace Storybook specs in chromium, firefox and webkit (57) pass. The failure did not reproduce on macOS Firefox, so hosted CI on this head is the confirmation.
+- **Next:** hosted CI green, then the owner-authorized merge (owner waived the manual VoiceOver check).

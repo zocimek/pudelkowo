@@ -75,6 +75,27 @@ describe('stepRevealDelta', () => {
     expect(stepRevealDelta({ top: -6, bottom: 263 }, 271, margin)).toBe(-7)
   })
 
+  it('returns whole pixels that keep a fractional near fit inside the viewport', () => {
+    // Browsers settle scroll positions on whole pixels, so a fractional
+    // delta can leave the region a fraction of a pixel past an edge.
+    const region = { top: 8.4, bottom: 277.3 }
+    const delta = stepRevealDelta(region, 271, margin)
+    expect(Number.isInteger(delta)).toBe(true)
+    expect(region.top - delta).toBeGreaterThanOrEqual(0)
+    expect(region.bottom - delta).toBeLessThanOrEqual(271)
+    const above = { top: -6.6, bottom: 262.2 }
+    const up = stepRevealDelta(above, 271, margin)
+    expect(Number.isInteger(up)).toBe(true)
+    expect(above.top - up).toBeGreaterThanOrEqual(0)
+    expect(above.bottom - up).toBeLessThanOrEqual(271)
+  })
+
+  it('keeps a fractional heading in view when the region is taller than the viewport', () => {
+    const delta = stepRevealDelta({ top: 100.6, bottom: 700 }, 568, margin)
+    expect(Number.isInteger(delta)).toBe(true)
+    expect(100.6 - delta).toBeGreaterThanOrEqual(0)
+  })
+
   it('keeps the heading when the region is taller than the viewport', () => {
     expect(stepRevealDelta({ top: 100, bottom: 700 }, 568, margin)).toBe(100)
     expect(stepRevealDelta({ top: -50, bottom: 600 }, 568, margin)).toBe(-50)

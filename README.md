@@ -427,7 +427,7 @@ Run `npm run metadata:api` to inspect installed tool versions. To also report th
 
 ```sh
 fixture_metadata=$(mktemp -d)
-(cd backend && GOTOOLCHAIN=go1.27.4 go test -c -o "$fixture_metadata/fixture.test" ./internal/contractfixture)
+(cd backend && GOTOOLCHAIN=go1.27.5 go test -c -o "$fixture_metadata/fixture.test" ./internal/contractfixture)
 npm run metadata:api -- "$fixture_metadata/fixture.test"
 rm -rf "$fixture_metadata"
 ```

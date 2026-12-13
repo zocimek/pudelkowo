@@ -218,6 +218,28 @@ const stepRegion = (page: Page) =>
     }
   })
 
+// Smooth scrolling eases toward its target; Firefox can take over a second to
+// cover the last pixel. Measure the reveal only once the scroll position has
+// stopped changing for several frames, then assert the settled geometry.
+const scrollSettled = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        let last = window.scrollY
+        let still = 0
+        const started = performance.now()
+        const tick = () => {
+          if (performance.now() - started > 10_000)
+            return reject(new Error('Scrolling did not settle'))
+          still = window.scrollY === last ? still + 1 : 0
+          last = window.scrollY
+          if (still >= 10) return resolve()
+          requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      }),
+  )
+
 const regionFits = async (page: Page) => {
   const { viewport, parts } = await stepRegion(page)
   return parts.every(
@@ -271,7 +293,8 @@ for (const [locale, execution, step, heading, line] of [
       }
       await expect(page.locator('[data-step-effect]')).toContainText('A 0 → 4')
       await expect(page.locator('[data-labor-next] p')).toContainText(line)
-      await expect.poll(() => regionFits(page)).toBe(true)
+      await scrollSettled(page)
+      expect(await regionFits(page)).toBe(true)
     })
 
 // Records the behavior of every window.scrollBy call the page makes.
@@ -307,7 +330,8 @@ test('a near fit at 320 × 271 shows the effect heading through the next line af
   const { viewport, parts } = await stepRegion(page)
   const region = parts[4]!.bottom - parts[0]!.top
   expect(region).toBeLessThanOrEqual(viewport)
-  await expect.poll(() => regionFits(page)).toBe(true)
+  await scrollSettled(page)
+  expect(await regionFits(page)).toBe(true)
 })
 
 test('Step below md scrolls without motion when reduced motion is preferred', async ({

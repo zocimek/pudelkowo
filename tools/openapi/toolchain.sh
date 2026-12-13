@@ -8,7 +8,7 @@ fixture=contracts/fixtures/interop
 access=contracts/individual-access/v1
 family=contracts/family-access/v1
 preferences=contracts/profile-preferences/v1
-go_version=go1.27.4
+go_version=go1.27.5
 generator_version=v2.9.0
 oasdiff_version=1.42.0
 

@@ -94,3 +94,7 @@ When the checkout preview enables family access, run the legacy individual brows
 For a signed-in browser fixture, initialize the guest language before opening the app. Clicking the language toolbar after session discovery can save a profile preference and announce feedback alongside the action under test.
 
 When a concealed picker stays mounted, give it and the account controls distinct React keys. Exercise the transition after a roster loads and check that one picker and one security trigger remain.
+
+Before asserting geometry after a smooth `scrollBy`, wait until the scroll position stops changing. Firefox eases the last pixel for over a second, so a 1 px fit can fail on a slow CI runner even though `expect.poll` passes locally. Reproduce runner-only browser failures in the matching `mcr.microsoft.com/playwright` image and log the measured rectangles before changing code.
+
+`main` has no required status checks, so `gh pr merge --auto` merges at once. Wait for every hosted check on the exact head before merging.

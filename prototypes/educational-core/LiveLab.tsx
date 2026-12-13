@@ -50,7 +50,7 @@ export function LiveLab({
           ? null
           : {
               summary: t('taskExample'),
-              illustration: <LayerFigure locale={locale} />,
+              illustration: <LayerFigure locale={locale} showBox />,
               body: (
                 <>
                   <p>{t('fullTask')}</p>
@@ -59,11 +59,11 @@ export function LiveLab({
                     <dl>
                       <div>
                         <dt>{l.input}</dt>
-                        <dd>2</dd>
+                        <dd>4</dd>
                       </div>
                       <div>
                         <dt>{l.output}</dt>
-                        <dd>6</dd>
+                        <dd>12</dd>
                       </div>
                     </dl>
                   </div>

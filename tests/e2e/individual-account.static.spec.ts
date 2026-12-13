@@ -228,7 +228,8 @@ test('explicit QA activation, trusted resume, activity, revocation and guest ret
   await main
     .getByRole('link', { name: 'Return to learning', exact: true })
     .click()
-  await expect(main.getByText('A = 3')).toBeVisible()
+  await expect(main.locator('[data-box="A"] strong')).toHaveText('3')
+  await expect(main.locator('[data-box="A"] strong')).toBeVisible()
   await page
     .getByRole('navigation')
     .getByRole('link', { name: 'Account' })
@@ -283,9 +284,10 @@ test('explicit QA activation, trusted resume, activity, revocation and guest ret
   await main.getByRole('button', { name: 'Sign out', exact: true }).click()
   await dialog.getByRole('button', { name: 'Sign out' }).click()
   await expect(
-    main.getByRole('heading', { name: 'What will this instruction do?' }),
+    main.getByRole('heading', { name: 'See how a program changes numbers' }),
   ).toBeFocused()
-  await expect(main.getByText('A = 3')).toBeVisible()
+  await expect(main.locator('[data-box="A"] strong')).toHaveText('3')
+  await expect(main.locator('[data-box="A"] strong')).toBeVisible()
   await expect.poll(() => api.actions.at(-1)).toBe('session/logout')
   await page
     .getByRole('navigation')

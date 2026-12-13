@@ -208,8 +208,8 @@
   color: var(--action-primary);
   padding: var(--inset-panel);
 }
-[data-first-step] b {
-  font: var(--type-title);
+[data-first-step] {
+  gap: var(--layout-lab-group);
 }
 [data-counting-trays] svg {
   width: 100%;

@@ -30,6 +30,11 @@ import { MemoryBox } from '../../src/components/product/MemoryBox'
 import { ProgramOutput } from '../../src/components/product/ProgramOutput'
 import { TaskInstructions } from '../../src/components/product/TaskInstructions'
 import type { ReactNode } from 'react'
+import {
+  isBelowMd,
+  prefersReducedMotion,
+  stepRevealDelta,
+} from './narrowScreen'
 import type { Snapshot } from '../../src/components/product/step'
 import type { SaveState } from './fixtures'
 import { labText } from './copy'
@@ -134,6 +139,14 @@ export function Workspace({
   const [stale, setStale] = useState(false)
   const [edited, setEdited] = useState(false)
   const host = useRef<HTMLDivElement>(null)
+  const taskToggled = useRef(false)
+  useLayoutEffect(() => {
+    if (view === 'build' || taskToggled.current || !isBelowMd()) return
+    const details = host.current?.querySelector<HTMLDetailsElement>(
+      '[data-task-instructions] details',
+    )
+    if (details) details.open = false
+  }, [view])
   useLayoutEffect(() => {
     const workspace = host.current!
     const heading = workspace.querySelector('h1')!
@@ -195,6 +208,7 @@ export function Workspace({
     output: '',
   }
   const previous = step > 0 ? trace?.[step - 1] : undefined
+  const inputTotal = input.trim() ? input.trim().split(/\s+/).length : 0
   const executed = previous?.next
   const names = rows.map((r) => sentence(r, rows, locale))
   const effect =
@@ -205,11 +219,31 @@ export function Workspace({
             current: snapshot,
             executed: { line: executed, name: names[executed - 1]! },
             program: names,
+            input,
           },
           locale,
         )
       : null
   const nextName = snapshot.next === null ? undefined : names[snapshot.next - 1]
+  // formatStep lists box changes first; they keep the box-value face, while the
+  // prose effects use the label face so the next line fits on a short phone.
+  const changedBoxes = previous
+    ? letters.filter((l) => previous.boxes[l] !== snapshot.boxes[l]).length
+    : 0
+  const effectPart = (messages: string[]) =>
+    messages.map((message, i) => (
+      <Fragment key={message}>
+        {i > 0 && ' · '}
+        {snapshot.branch !== null && nextName && message.endsWith(nextName) ? (
+          <>
+            {message.slice(0, -nextName.length)}
+            <span lang={locale}>{nextName}</span>
+          </>
+        ) : (
+          message
+        )}
+      </Fragment>
+    ))
   const last = trace ? trace.length - 1 : 0
   const exhausted = observed.error
   const loop = observed.limit
@@ -333,6 +367,36 @@ export function Workspace({
       else if (loop) setSignal('limit')
     }
     if (view === 'build') focus('[data-view-heading]')
+    revealStepEffect()
+  }
+  // Below md the effect and the "Next" line can end under the fold after the
+  // view switch; scroll just enough to show the region from the "Step effect"
+  // heading through the "Next" line, without motion when reduced.
+  function revealStepEffect() {
+    if (!isBelowMd()) return
+    requestAnimationFrame(() => {
+      const heading = host.current?.querySelector<HTMLElement>(
+        '[data-labor-anatomy=observation] [data-view-heading]',
+      )
+      const next = host.current?.querySelector<HTMLElement>('[data-labor-next]')
+      if (!heading || !next) return
+      const delta = stepRevealDelta(
+        {
+          top: heading.getBoundingClientRect().top,
+          bottom: next.getBoundingClientRect().bottom,
+        },
+        document.documentElement.clientHeight,
+        {
+          start: parseFloat(getComputedStyle(heading).scrollMarginBlockStart),
+          end: parseFloat(getComputedStyle(next).scrollMarginBlockEnd),
+        },
+      )
+      if (delta === 0) return
+      window.scrollBy({
+        top: delta,
+        behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+      })
+    })
   }
   function check() {
     setPlayback('paused')
@@ -462,7 +526,18 @@ export function Workspace({
               </Tabs.Trigger>
             ))}
           </Tabs.List>
-          <Tabs.Content value={view} data-labor-workspace="">
+          <Tabs.Content
+            value={view}
+            data-labor-workspace=""
+            onClickCapture={(event) => {
+              if (
+                (event.target as Element).closest(
+                  '[data-task-instructions] summary',
+                )
+              )
+                taskToggled.current = true
+            }}
+          >
             {task && (
               <TaskInstructions
                 locale={locale}
@@ -565,23 +640,16 @@ export function Workspace({
                           {t.executed} · {t.line} {executed}
                         </small>
                         <h3 lang={locale}>{names[executed! - 1]}</h3>
-                        <strong>
-                          {effect.effects.map((message, i) => (
-                            <Fragment key={message}>
-                              {i > 0 && ' · '}
-                              {snapshot.branch !== null &&
-                              nextName &&
-                              message.endsWith(nextName) ? (
-                                <>
-                                  {message.slice(0, -nextName.length)}
-                                  <span lang={locale}>{nextName}</span>
-                                </>
-                              ) : (
-                                message
-                              )}
-                            </Fragment>
-                          ))}
-                        </strong>
+                        {changedBoxes > 0 && (
+                          <strong>
+                            {effectPart(effect.effects.slice(0, changedBoxes))}
+                          </strong>
+                        )}
+                        {effect.effects.length > changedBoxes && (
+                          <p data-effect-note="">
+                            {effectPart(effect.effects.slice(changedBoxes))}
+                          </p>
+                        )}
                       </>
                     ) : (
                       <p>{t.initial}</p>
@@ -698,7 +766,11 @@ export function Workspace({
                   <div>
                     <h2>{t.input}</h2>
                     <p>
-                      {t.consumedCount}: <code>{snapshot.consumed}</code>
+                      {t.consumedCount}:{' '}
+                      <code>
+                        {snapshot.consumed}
+                        {inputTotal > 0 && ' ' + t.ofTotal + ' ' + inputTotal}
+                      </code>
                     </p>
                     {inputControls()}
                   </div>
@@ -726,7 +798,6 @@ export function Workspace({
               <Results
                 locale={locale}
                 cases={cases}
-                provenance={live ? String(footer) : undefined}
                 summary={
                   live && cases
                     ? t.summary +

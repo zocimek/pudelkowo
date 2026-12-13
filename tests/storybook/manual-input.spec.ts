@@ -40,7 +40,7 @@ test('choose a recorded input, edit several numbers and correct the format on a 
   await page.getByRole('button', { name: 'Krok', exact: true }).click()
   await page.getByRole('button', { name: 'Krok', exact: true }).click()
   await expect(
-    page.getByText('Odczytane liczby: 2', { exact: true }),
+    page.getByText('Użyte liczby z danych: 2 z 2', { exact: true }),
   ).toBeVisible()
   await expect(field).toHaveValue('   4    2  ')
   await page.evaluate(() => {
@@ -103,11 +103,13 @@ test('choosing the current sample preserves the observed step', async ({
 }) => {
   await page.goto(story('en', 'repaired'))
   await page.getByRole('button', { name: 'Step', exact: true }).click()
-  const read = page.getByText('Numbers read: 1', { exact: true })
+  const read = page.getByText(/^Input numbers used: 1( of \d+)?$/)
   await expect(read).toBeVisible()
   const examples = page.getByRole('group', { name: 'Sample inputs' })
   await examples.getByRole('button', { name: '4', exact: true }).click()
   await expect(read).toBeVisible()
   await examples.getByRole('button', { name: '2', exact: true }).click()
-  await expect(page.getByText('Numbers read: 0', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText(/^Input numbers used: 0( of \d+)?$/),
+  ).toBeVisible()
 })

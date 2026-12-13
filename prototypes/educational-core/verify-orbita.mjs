@@ -16,8 +16,21 @@ try {
     const button = (name) => s.getByRole('button', { name, exact: true })
     await expect(s).toHaveAttribute('id', 's06')
     await page.screenshot({ path: evidence + 'home-' + width + '.png' })
+    await expect(
+      s.getByRole('heading', { name: 'Odkryj, jak program zmienia liczby' }),
+    ).toBeVisible()
+    await expect(s.locator('[data-box=A] strong')).toHaveText('2')
     await button('Wykonaj krok').press('Enter')
-    await expect(s.getByText('A = 3')).toBeVisible()
+    await expect(s.locator('[data-box=A] strong')).toHaveText('3')
+    await expect(s.locator('[data-box=A]')).toContainText('2')
+    const lesson = s.getByRole('link', { name: 'Zacznij pierwszą lekcję' })
+    await expect(lesson).toBeFocused()
+    await expect(lesson).toHaveAttribute('href', /material=academy#s07/)
+    await page.keyboard.press('Enter')
+    await expect(s).toHaveAttribute('id', 's07')
+    await page.goto('http://127.0.0.1:4177/')
+    await button('Wykonaj krok').press('Enter')
+    await expect(s.locator('[data-box=A] strong')).toHaveText('3')
     await s.getByRole('link', { name: 'Otwórz laboratorium' }).click()
     await expect(s).toHaveAttribute('id', 's05')
     const disclosure = s.locator('[data-task-instructions] details')
@@ -28,11 +41,33 @@ try {
     await expect(s.locator('[data-box=A] strong')).toHaveText('4')
     await expect(disclosure).not.toHaveAttribute('open', '')
     await s.getByRole('tab', { name: 'Wyniki' }).click()
+    const caption = () =>
+      s.locator('*').evaluateAll(
+        (els) =>
+          els.filter(
+            (el) =>
+              el.textContent.trim() === 'Symulacja przykładu' &&
+              ![...el.children].some(
+                (c) => c.textContent.trim() === 'Symulacja przykładu',
+              ),
+          ).length,
+      )
+    expect(await caption()).toBe(1)
+    await expect(s.locator('[data-local-status]')).toHaveCount(0)
+    await expect(s.locator('[data-labor-provenance]')).toHaveCount(0)
     await button('Sprawdź wszystkie przypadki').click()
+    await expect(s.locator('[data-local-status]')).toHaveText(
+      'Sprawdzono na tym urządzeniu.',
+    )
+    const meaning = s.locator('[data-labor-provenance]')
+    await meaning.locator('summary').press('Enter')
+    await expect(meaning).toContainText('Wynik policzyło to urządzenie')
+    await expect(meaning).not.toContainText('Symulacja przykładu')
+    expect(await caption()).toBe(1)
     await expect(s.getByRole('heading', { name: /1\/3/ })).toBeVisible()
     await page.screenshot({ path: evidence + 'results-' + width + '.png' })
     const failed = s.locator('[data-labor-cases] li').nth(1)
-    await expect(failed.locator('dd')).toHaveText(['"2"', '6', '4'])
+    await expect(failed.locator('dd')).toHaveText(['2', '6', '4'])
     await failed.getByRole('button').click()
     await expect(s.locator('[data-box=A] strong')).toHaveText('0')
     for (let i = 0; i < 4; i++) await button('Krok').press('Enter')

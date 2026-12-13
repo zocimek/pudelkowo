@@ -80,8 +80,31 @@ function NumberAttempt({
 const link = (view: LearningView) => 'screens-learning--' + view
 function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
   const t = learningCopy[locale]
-  const [prediction, setPrediction] = useState<number | null>(null)
-  const collected = prediction === 8 ? 2 : 1
+  const [answer, setAnswer] = useState('')
+  const [outcome, setOutcome] = useState<Attempt['result']>(null)
+  const solved = outcome === 'correct'
+  const feedback = useRef<HTMLParagraphElement>(null)
+  const attemptRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (solved) feedback.current?.focus()
+    else if (outcome) attemptRef.current?.querySelector('input')?.focus()
+  }, [solved, outcome])
+  const collected = solved ? 2 : 1
+  const check = () => {
+    const value = answer.trim()
+    setOutcome(null)
+    queueMicrotask(() =>
+      setOutcome(
+        !value
+          ? 'blank'
+          : !/^[-+]?\d+$/.test(value)
+            ? 'invalid'
+            : Number(value) === 8
+              ? 'correct'
+              : 'wrong',
+      ),
+    )
+  }
   const [hints, setHints] = useState(0)
   if (!lesson)
     return (
@@ -124,33 +147,53 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
           question={t.predictTitle}
           context={<p>{t.prompt}</p>}
           attempt={
-            <div role="group" aria-label={t.answer} data-learner-actions="">
-              {[4, 8, 12].map((value) => (
-                <Button
-                  key={value}
-                  variant="outline"
-                  label={String(value)}
-                  pressed={prediction === value}
-                  onClick={() => setPrediction(value)}
+            solved ? null : (
+              <div ref={attemptRef}>
+                <NumericAnswerForm
+                  signed
+                  label={t.yourAnswer}
+                  value={answer}
+                  error={
+                    outcome === 'blank' || outcome === 'invalid'
+                      ? t[outcome]
+                      : undefined
+                  }
+                  onChange={(value) => {
+                    setAnswer(value)
+                    setOutcome(null)
+                  }}
+                  checkLabel={t.checkShort}
+                  onCheck={check}
                 />
-              ))}
-            </div>
+              </div>
+            )
           }
           result={
-            <p
-              key={locale}
-              role="status"
-              data-prediction={prediction === 8 ? 'correct' : 'retry'}
-            >
-              {prediction === null
-                ? ''
-                : prediction === 8
-                  ? t.confirmPrediction
-                  : t.tryPrediction}
-            </p>
+            solved ? (
+              <p
+                key={locale}
+                ref={feedback}
+                tabIndex={-1}
+                data-prediction="correct"
+              >
+                {t.confirmPrediction}
+              </p>
+            ) : (
+              <p key={locale} role="status" data-prediction="retry">
+                {outcome === 'wrong' ? t.tryPrediction : ''}
+              </p>
+            )
           }
           hint={
             <>
+              {solved && (
+                <a
+                  data-link-action="primary"
+                  href={href('screens-laboratory--build')}
+                >
+                  {t.next}
+                </a>
+              )}
               <div data-material-hint="">
                 <div key={locale} aria-live="polite">
                   {hints > 0 && <p>{t.firstHint}</p>}
@@ -163,14 +206,6 @@ function Academy({ locale, href, lesson }: { lesson: boolean } & Context) {
                   onClick={() => setHints((hints + 1) % 3)}
                 />
               </div>
-              {prediction === 8 && (
-                <a
-                  data-link-action="primary"
-                  href={href('screens-laboratory--build')}
-                >
-                  {t.next}
-                </a>
-              )}
             </>
           }
         />
@@ -335,6 +370,7 @@ export function LearningScene({
       <LearnerHome
         locale={locale}
         returning={view === 'returning'}
+        lessonHref={href(link('lesson'))}
         links={{
           lab: href('screens-laboratory--build'),
           academy: href(link('academy')),

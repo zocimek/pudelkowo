@@ -1,4 +1,5 @@
 import { LayerFigure } from './LayerFigure'
+import { ScenarioQuestion, type LetterAttempt } from './ScenarioQuestion'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
@@ -135,6 +136,7 @@ function App() {
   const [locale, setLocale] = useState(readLocale)
   const [appearance, setAppearance] = useState(readAppearance)
   const [attempts, setAttempts] = useState<Record<string, Attempt>>({})
+  const [letters, setLetters] = useState<Record<string, LetterAttempt>>({})
   const navigating = useRef(false)
   const fieldArea = useRef<HTMLFormElement>(null)
   const j = useJourney(
@@ -148,7 +150,10 @@ function App() {
         ...old,
         [keyFor(j.owner, 'inverse')]: { raw: '' },
       })),
-    () => setAttempts(onlyGuestAttempts),
+    () => {
+      setAttempts(onlyGuestAttempts)
+      setLetters(onlyGuestAttempts)
+    },
     (moved, recipient) =>
       setAttempts((old) => {
         const item = question(moved)
@@ -383,19 +388,14 @@ function App() {
         <section data-learning-panel="" aria-label={tx('layerTitle')}>
           <h2>{tx('layerTitle')}</h2>
           <LayerFigure locale={locale} />
-          <p>
-            {tx('byTray')}: <samp>3+3+3+3 = 12</samp>
-          </p>
-          <p>
-            {tx('byLayer')}: <samp>4+4+4 = 12</samp>
-          </p>
-          <p>
-            <samp>A+A+A</samp>
-          </p>
-          <p>{tx('aQuestion')}</p>
-          <Disclosure label={tx('hint')}>
-            <p>{tx('aHint')}</p>
-          </Disclosure>
+          <ScenarioQuestion
+            key={keyFor(j.owner, 'letter')}
+            locale={locale}
+            attempt={letters[keyFor(j.owner, 'letter')] ?? { raw: '', verdict: null }}
+            onChange={(next) =>
+              setLetters((old) => ({ ...old, [keyFor(j.owner, 'letter')]: next }))
+            }
+          />
         </section>
       )}
       <section data-learning-panel="">
@@ -656,7 +656,10 @@ function App() {
               value=""
               onChange={(e) => {
                 const [mode, next] = e.target.value.split('|')
-                if (mode === 'firstVisit') setAttempts({})
+                if (mode === 'firstVisit') {
+                  setAttempts({})
+                  setLetters({})
+                }
                 j.preset(mode!)
                 show(next!, mode!)
               }}
@@ -741,6 +744,7 @@ function App() {
           <button
             onClick={() => {
               setAttempts({})
+              setLetters({})
               j.reset()
               show(paths.home, 'full')
             }}

@@ -142,7 +142,8 @@ exitTest(
       sessionInstanceId,
     )
     await expect(main(page).getByText(pending)).toBeVisible()
-    await expect(main(page).getByText('A = 3')).toBeVisible()
+    await expect(main(page).locator('[data-box="A"] strong')).toHaveText('3')
+    await expect(main(page).locator('[data-box="A"] strong')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expectClosed(page)
     expect(
@@ -150,7 +151,9 @@ exitTest(
     ).toBe('pending')
 
     await page.goBack()
-    await expect(heading(page, 'What will this instruction do?')).toBeVisible()
+    await expect(
+      heading(page, 'See how a program changes numbers'),
+    ).toBeVisible()
     await expectClosed(page)
     // Reopen the shell with assets reachable while account API traffic stays interrupted.
     const interrupted: string[] = []
@@ -249,7 +252,8 @@ for (const trusted of [false, true]) {
         main(page).getByRole('button', { name: 'Take one step' }),
       ).toBeVisible()
       await main(page).getByRole('button', { name: 'Take one step' }).click()
-      await expect(main(page).getByText('A = 3')).toBeVisible()
+      await expect(main(page).locator('[data-box="A"] strong')).toHaveText('3')
+      await expect(main(page).locator('[data-box="A"] strong')).toBeVisible()
       await page
         .getByRole('navigation')
         .getByRole('link', { name: 'Sign in' })
@@ -316,7 +320,7 @@ exitTest(
       expect((await peerAck).status()).toBe(204)
       await expectGuest(peer)
       await expect(
-        heading(page, 'What will this instruction do?'),
+        heading(page, 'See how a program changes numbers'),
       ).toBeVisible()
       expect((await context.request.get(sessionPath)).status()).toBe(401)
       await submitLogin(peer, accountB.email, accountB.password)

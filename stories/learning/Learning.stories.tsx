@@ -55,7 +55,7 @@ export const Home: Story = {
     const canvas = within(context.canvasElement),
       t = learnerCopy[context.globals.locale === 'pl' ? 'pl' : 'en']
     await userEvent.click(canvas.getByRole('button', { name: t.step }))
-    await expect(canvas.getByText('A = 3')).toBeVisible()
+    await expect(canvas.getByText(t.changed)).toBeVisible()
     await scan(context, 'stepped')
     await userEvent.click(canvas.getByRole('button', { name: t.reset }))
   },
@@ -69,13 +69,20 @@ export const Lesson: Story = {
     const c = within(context.canvasElement),
       t = learningCopy[context.globals.locale === 'pl' ? 'pl' : 'en']
     await scan(context, 'initial')
-    await userEvent.click(c.getByRole('button', { name: '12' }))
+    const answer = c.getByRole('textbox', { name: t.yourAnswer })
+    await userEvent.type(answer, 'abc{Enter}')
+    await expect(c.getByText(t.invalid)).toBeVisible()
+    await userEvent.clear(answer)
+    await userEvent.type(answer, '12{Enter}')
     await expect(c.getByRole('status')).toHaveTextContent(t.tryPrediction)
+    await expect(c.getByText('B = 4')).toBeVisible()
     await scan(context, 'invalid')
     await userEvent.click(c.getByRole('button', { name: t.hint }))
     await userEvent.click(c.getByRole('button', { name: t.hint }))
     await expect(c.getByText(t.secondHint)).toBeVisible()
-    await userEvent.click(c.getByRole('button', { name: '8' }))
+    await userEvent.clear(answer)
+    await userEvent.type(answer, '8')
+    await userEvent.click(c.getByRole('button', { name: t.checkShort }))
     await expect(c.getByText('B = 8')).toBeVisible()
     await expect(c.getByRole('link', { name: t.next })).toBeVisible()
     await scan(context, 'success')

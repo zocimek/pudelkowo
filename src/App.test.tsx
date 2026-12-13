@@ -63,18 +63,18 @@ it('renders the learner home inside a single public main landmark', () => {
   render(<App />)
   expect(screen.getAllByRole('main')).toHaveLength(1)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-    'Co zrobi ta instrukcja?',
+    'Odkryj, jak program zmienia liczby',
   )
   expect(screen.queryByRole('link', { name: 'Akademia' })).toBeNull()
   expect(screen.getByText('Zwiększ A o 1').getAttribute('lang')).toBe('pl')
   fireEvent.click(screen.getByRole('button', { name: 'Wykonaj krok' }))
   fireEvent.click(screen.getByRole('button', { name: 'EN' }))
   expect(screen.getByText('Increase A by 1').getAttribute('lang')).toBe('en')
-  expect(screen.getByText('A = 3')).toBeDefined()
+  expect(document.querySelector('[data-box="A"] strong')?.textContent).toBe('3')
   expect(screen.getByRole('button', { name: 'Start again' })).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: 'PL' }))
   expect(screen.getByText('Zwiększ A o 1').getAttribute('lang')).toBe('pl')
-  expect(screen.getByText('A = 3')).toBeDefined()
+  expect(document.querySelector('[data-box="A"] strong')?.textContent).toBe('3')
 })
 
 it('returns from unavailable sign-in with the guest step and language intact', () => {
@@ -102,7 +102,7 @@ it('returns from unavailable sign-in with the guest step and language intact', (
   expect(window.location.hash).toBe('#/home')
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
   expect(screen.getByRole('button', { name: 'Start again' })).toBeDefined()
-  expect(screen.getByText('A = 3')).toBeDefined()
+  expect(document.querySelector('[data-box="A"] strong')?.textContent).toBe('3')
   expect(document.documentElement.lang).toBe('en')
 })
 
@@ -630,7 +630,9 @@ it.each([
     )
     await screen.findByText(/Device sign-out is incomplete/)
     expect(screen.getByText(englishRisk)).toBeDefined()
-    expect(screen.getByText('A = 3')).toBeDefined()
+    expect(document.querySelector('[data-box="A"] strong')?.textContent).toBe(
+      '3',
+    )
     expect(document.documentElement.lang).toBe('en')
     fireEvent.click(screen.getByRole('button', { name: 'PL' }))
     expect(screen.getByText(polishRisk)).toBeDefined()
@@ -1434,7 +1436,7 @@ it('does not repopulate the picker after a creation form is closed', async () =>
     pending.resolve(Response.json({ code: 'proof_required' }, { status: 403 })),
   )
   expect(
-    screen.getByRole('heading', { name: 'What will this instruction do?' }),
+    screen.getByRole('heading', { name: 'See how a program changes numbers' }),
   ).toBeDefined()
   expect(screen.queryByText(familyProfile.alias)).toBeNull()
 })

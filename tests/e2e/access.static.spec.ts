@@ -8,7 +8,7 @@ const languages = {
     heading: 'Logowanie',
     unavailable: 'Logowanie na konto indywidualne jest obecnie niedostępne.',
     exit: 'Ucz się dalej jako gość',
-    home: 'Co zrobi ta instrukcja?',
+    home: 'Odkryj, jak program zmienia liczby',
     sessionLanguage: 'Wybrany język będzie używany tylko w tej karcie.',
   },
   en: {
@@ -17,7 +17,7 @@ const languages = {
     heading: 'Sign in',
     unavailable: 'Individual account sign-in is currently unavailable.',
     exit: 'Continue as a guest',
-    home: 'What will this instruction do?',
+    home: 'See how a program changes numbers',
     sessionLanguage: 'Your language choice will last only in this tab.',
   },
 } as const
@@ -68,7 +68,8 @@ for (const locale of ['pl', 'en'] as const) {
     await page
       .getByRole('button', { name: copy.step, exact: true })
       .press('Enter')
-    const result = page.getByText('A = 3', { exact: true })
+    const result = page.locator('main [data-box="A"] strong')
+    await expect(result).toHaveText('3')
     await expect(result).toBeVisible()
 
     await context.setOffline(true)
@@ -113,6 +114,7 @@ for (const locale of ['pl', 'en'] as const) {
     await expect(page).toHaveURL(nestedApp + '#/home')
     const home = page.getByRole('heading', { name: copy.home })
     await expect(home).toBeFocused()
+    await expect(result).toHaveText('3')
     await expect(result).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', locale)
     await expect(page.getByRole('status')).toContainText(copy.sessionLanguage)
@@ -120,6 +122,7 @@ for (const locale of ['pl', 'en'] as const) {
     await expect(accessHeading).toBeFocused()
     await page.goForward()
     await expect(home).toBeFocused()
+    await expect(result).toHaveText('3')
     await expect(result).toBeVisible()
     expect(requests).toEqual([])
   })

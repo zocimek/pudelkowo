@@ -13,7 +13,7 @@ The target for PR #52 has **20 addressable views, 93 named primary states and 14
 | View and audience | Primary states | Actions and destinations | Orbita reference and observation |
 | --- | --- | --- | --- |
 | s01 · Choose an exercise, guest or profile | Populated, empty (2) | #29. “Zadanie” opens s03 or s05; “Jedna historia, kilka pytań” opens s02. An empty list explains why there is nothing to open. | Headings, links, focus tokens. Child opens a single question and points to a group of questions. |
-| s02 · Understand the trays, learner and co-learning parent | Full example, minimal (2) | #22. In Full example, EX01 presents both numeric groupings, then A+A+A and its question. The meaning of A is hidden in the closed hint. Members s03/s07/s05 stay freely selectable. Minimal omits optional help. Direct s05 remains available. | Disclosure, native links, data typography. Child shows one layer and explains A. Record the first point the parent helps. |
+| s02 · Understand the trays, learner and co-learning parent | Full example, minimal (2) | #22. In Full example, EX01 shows “Policz żetony taca po tacy: 4 + 4 + 4 = 12” and “A + A + A = 12”, then a typed question “Jaka liczba kryje się pod A?” (answer 4, with feedback). The closed hint states the meaning of A. Members s03/s07/s05 stay freely selectable. Minimal omits optional help. Direct s05 remains available. | Disclosure, native links, data typography. Child types the number under A and explains it. Record the first point the parent helps. |
 | s03 · Answer one question, learner | Fresh, edited, checked empty, format error, wrong value, correct (6) | #21/#22. Edit clears old feedback. Return via s02 or s01 and see the same current attempt. A practice entry returns to s14 under EX08 scoring. | Learning, TextField, Button, Feedback. Child uses the correction to make and check another attempt. |
 | s04 · Recover an unavailable exercise, learner | Missing material (1) | #29. Invalid or missing fixture → “Wybierz inne zadanie” → s01. | Heading, native link. Child finds another exercise without adult navigation. |
 | s05 · Solve an assigned program task | Build, preparing, unavailable, empty, stepping, playing, stopped, finished, invalid target, execution fault, limit, unchecked results, checked pass, checked fail, stale results, case replay (16) | Direct program and scenario member share the draft. Expand/collapse material in each tab. Check fresh runs, replay the case input, repair, recheck, or return to manual input. | Laboratory Build, Execution and Results. Point out actual printed output and the next line. |
@@ -44,7 +44,7 @@ These are observable slices of the production specifications rehearsed by the pr
 | s03 | [Educational Core · Signed answer and retry](../../.ai/specs/2026-12-07-educational-core-materials-and-library.md#scenario-signed-answer-and-retry) | On the inverse question, an expression gets format guidance. Replace it with 7 and check again to see success. |
 | s04 | [Educational Core · Empty or unavailable](../../.ai/specs/2026-12-07-educational-core-materials-and-library.md#scenario-empty-or-unavailable) | The missing material offers a link that opens the exercise library. |
 | s05 | [Assembly Laboratory · Trace the tray example](../../.ai/specs/2026-12-07-assembly-laboratory.md#scenario-trace-the-tray-example) | Replay the failed case with input 2. Step reads 2 into A and finishing prints 4. |
-| s06 | [Accounts and shell · Enter learning as a guest](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#added-requirement-enter-learning-as-a-guest) | A first-time visitor can open the tray activity from Home and start learning as a guest. |
+| s06 | [Accounts and shell · Enter learning as a guest](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#added-requirement-enter-learning-as-a-guest) | A first-time visitor can open the tray activity from Home and start learning as a guest. After the first step, Home offers “Zacznij pierwszą lekcję” (s07) as the primary link and the Lab as secondary. |
 | s07 | [Academy → chapter → lesson, Interaction and feedback](../../docs/product-concept.md#screen-map-and-end-to-end-journeys) | During prediction, request the first hint. A second request reveals the more specific instruction to add four. |
 | s08 | [Assembly guide → instruction → example, Interaction and feedback](../../docs/product-concept.md#screen-map-and-end-to-end-journeys) | Open Zwiększ. The example names A and B and shows B changing from 8 to 12 when A is 4. |
 | s09 | [Accounts and shell · Feedback](../../.ai/specs/2026-12-07-accounts-profiles-application-shell.md#contract-for-future-consumers) | After a failed save, progress displays the failure and offers a retry. Retry clears the warning. |
@@ -111,16 +111,16 @@ In the last column a single key means the same caption was visible in both passe
 | s06 Profile active | s06 Resumable | Simulation → Trusted learner return → Więcej | Koło (profile in shell) | — → Device session |
 | s06 Resumable | s06 First visit | Simulation → P09 · Return visit | Program do liczenia · Kontynuuj zadanie | — → Device session |
 | s07 Completed | s07 Gap | Wybierz instrukcję → Zwiększ B o A → Sprawdź | B = 12 | — → Materials |
-| s07 Explanation | s07 Retry | Enter 8 → Sprawdź | Cztery pionki i jeszcze cztery to osiem | — → Materials |
+| s07 Explanation | s07 Retry | Enter 8 → Sprawdź | Cztery żetony i jeszcze cztery to osiem | — → Materials |
 | s07 Gap | s07 Explanation | Dalej | Która instrukcja doda | — → Materials |
-| s07 Hint | s07 Prediction | Podpowiedź | Policz tacki | — → Materials |
+| s07 Hint | s07 Prediction | Podpowiedź | Każda taca to jeden ruch | — → Materials |
 | s07 Lesson entry | s20 Path | Open tray lesson | B = 0 | — → Materials |
-| s07 Prediction | s07 Lesson entry | Weź po jednym z każdej tacki | W pudełku są 4 pionki | — → Materials |
-| s07 Retry | s07 Hint | Enter 7 → Wykonaj drugi ruch i sprawdź | Do poprawy | — → Materials |
+| s07 Prediction | s07 Lesson entry | Opróżnij pierwszą tacę do pudełka B | W pudełku B są 4 żetony | — → Materials |
+| s07 Retry | s07 Hint | Enter 7 → Sprawdź | Na razie zebrano 4 żetony. Dolicz jeszcze jedną tacę. (B stays 4, 7 stays in the field) | — → Materials |
 | s08 Index | s07 Completed | Pomoc do instrukcji | Jeżeli | — → Materials |
 | s08 Worked entry | s08 Index | Zwiększ | po dodaniu w B będzie 12 | — → Materials |
 | s09 Check failed | s09 Pending check | Pokaż wynik sprawdzenia | Nie udało się sprawdzić | Records |
-| s09 Completed | s09 Empty | Simulation → P09 · Return visit → Screen map → s09 | Ile pionków? · Gotowe | Records |
+| s09 Completed | s09 Empty | Simulation → P09 · Return visit → Screen map → s09 | Ile żetonów? · Gotowe | Records |
 | s09 Confirmed score | s09 Check failed | Spróbuj ponownie → Pokaż wynik sprawdzenia | Wynik potwierdzony | Records |
 | s09 Damaged record | s09 Storage unavailable | Simulation → P09 · Damaged record | Tego zapisu nie można odczytać | Records |
 | s09 Empty | Fresh s06 | Screen map → s09 | Tutaj pojawią się Twoje zadania | Records |
@@ -139,7 +139,7 @@ In the last column a single key means the same caption was visible in both passe
 | s11 Alias entry | s11 Empty family | Enter Gwiazda | Gwiazda in name field | — → Account |
 | s11 Empty family | s17 Verified | Zaloguj się → Enter Orbita7 → Zaloguj się | Utwórz pierwszy profil | — → Account |
 | s11 Picker | s11 Alias entry | Utwórz profil | Kto teraz się uczy | — → Account |
-| s12 Acknowledged | s12 Partial | Spróbuj ponownie | Przeniesiono: Ile pionków?, Program do liczenia · Pozostało u gościa: Kod kłódki | Records |
+| s12 Acknowledged | s12 Partial | Spróbuj ponownie | Przeniesiono: Ile żetonów?, Program do liczenia · Pozostało u gościa: Kod kłódki | Records |
 | s12 Partial | s12 Select | Przenieś wybrane zadania | Część prac czeka | Records |
 | s12 Select | s09 Confirmed score | Simulation → P12 · Transfer | Wybierz zadania gościa | Records |
 | s13 Chosen | s13 Conflict | Tablet · trzy dodawania | Tablet · trzy dodawania and Otwórz | Records |
@@ -172,7 +172,7 @@ In the last column a single key means the same caption was visible in both passe
 | s19 Empty draft | s19 Finished | Budowanie → Zacznij od pustego programu → Confirm Zacznij od pustego programu | Program jest pusty | Lab |
 | s19 Finished | s19 Stepping | Uruchom | 8 printed | Lab |
 | s19 Stepping | s19 Editable example | Krok | A = 4 | Lab |
-| s20 Path | s06 Profile active | Close Więcej → Screen map → s20 | Pionki z czterech tacek | — → Materials |
+| s20 Path | s06 Profile active | Close Więcej → Screen map → s20 | Żetony z trzech tac | — → Materials |
 
 ## Acceptance walks
 
@@ -180,7 +180,7 @@ The nine brief flows remain covered. Individual entry, empty family setup, learn
 
 | Walk · actor and entry | Action and successful destination | Error, cancellation or return |
 | --- | --- | --- |
-| 1 · Parent and learner, shared s02 link | Count the same pieces both ways, explain A, open s05 without a prerequisite. | Leave hint closed or reveal it, then return to the scenario. |
+| 1 · Parent and learner, shared s02 link | Count the same counters, type the number under A, open s05 without a prerequisite. | Leave hint closed or reveal it, then return to the scenario. |
 | 2 · First guest at s06 | Take the one-step example, open an exercise via s01 or the tray program in s05. Answer and check without signing in. | Correct a rejected answer in place. s04 returns an unavailable link to s01. |
 | 3 · Learner exploring s02 | Pick s03 or s05 in any order. Return to shared context, then reopen the same attempt. | A wrong answer retains its raw value. A missing member opens s04. |
 | 4 · Guest learning Assembly from s20 | Open s07, predict and collect, consult s08, return to lesson, then take the assigned Lab to s09 progress. Open s19 separately for free editing. | Retry a prediction with a hint. Guide return preserves the lesson or draft. |
@@ -201,11 +201,11 @@ All IDs below denote fictional review fixtures. The lesson has one guest space, 
 
 | ID | Display or interaction | Independently expected result |
 | --- | --- | --- |
-| EX01 · demo-trays | s02 Full example shows the same four trays with three counters each. First show both counts: “3+3+3+3 = 12” by tray and “4+4+4 = 12” by layer. Then show “A+A+A”. The facilitator reads the visible prompt “Co może tu oznaczać A? Pokaż na tackach”. Only the optional, initially collapsed hint reveals “A oznacza liczbę tacek”. The s05 link is available immediately, with no answer field or prerequisite. | Four groups of three exhaust 12 counters. Taking one counter from each tray gives four per layer; three layers exhaust the same set. The learner may interpret A by speaking or pointing, ask for help, or continue. |
-| EX02 · demo-total | s03 forward, four full trays | 3, 6, 9, 12. Numeric key 12. |
-| EX03 · demo-trays-needed | Shared inverse, 21 counters | Exactly seven full triples. Six leave three counters. Blank, expression, 8 and padded signed seven give entry, format, value and success feedback. |
+| EX01 · demo-trays | s02 Full example shows three trays of four counters (żetony), captioned “3 tace po 4 żetony”. It shows “Policz żetony taca po tacy: 4 + 4 + 4 = 12” and “A + A + A = 12”, then the typed question “Jaka liczba kryje się pod A?”. Empty or non-integer input gives a validation message. A wrong integer gives “Spójrz na jedną tacę. Ile leży na niej żetonów?” and keeps the field. 4 gives “Tak! A to 4 — tyle żetonów leży na jednej tacy. W programie ta liczba trafia do pudełka A.” The collapsed hint states “A to liczba żetonów na jednej tacy”. The s05 link is available immediately, with no prerequisite. | Three trays of four counters make 12. A stands for the 4 on one tray. The learner may answer, ask for help, or continue to a member. |
+| EX02 · demo-total | s03 forward, 3 trays of 4 counters | 4, 8, 12. Numeric key 12. |
+| EX03 · demo-trays-needed | Shared inverse, 21 counters, three per full tray | Exactly seven full trays. Six leave three counters. Blank, expression, 8 and padded signed seven give entry, format, value and success feedback. |
 | EX04 · demo-lock | Three-digit lock, two initial zeros, last digit one less than eight | Exact key `007`. Input `7` needs width guidance, `008` needs value guidance, trailing space differs. |
-| EX05 · demo-layer-lesson | s07 starts directly with four trays of three pieces and empty B. Collect one from each, predict the next total, then perform the second move. The gap asks how to add the next four. | Trays change 3→2→1 each while B changes 0→4→8. Prediction `8`; completion `Zwiększ B o A` gives 12. Wrong choice retains attempt. |
+| EX05 · demo-layer-lesson | s07 starts directly with three trays of four counters and empty B. Empty the first tray into B, then type the predicted total after the next tray. Only the correct integer performs the second move; a wrong integer keeps the state, illustration and typed value and shows a specific hint. The gap asks which instruction adds the next tray. | Trays empty one at a time while B changes 0→4→8→12. Prediction `8`; completion `Zwiększ B o A` gives 12. Blank or non-integer input shows a validation message. Wrong choice retains attempt. |
 | EX06 · demo-guide | s08 worked entries “Zwiększ B o A” and “Jeżeli A = 0”. Use F2 and F3/F4 below. | With A=4 and B=8 the addition yields B=12. Zero selects line 6, four selects line 3. |
 | EX07 · demo-family | Guest records Total (done), Program (draft), Lock (started); preset adult with Circle and Triangle. Circle starts with Lesson, Triangle with Lock. Desktop holds F1; Tablet holds F2. | Switching shapes changes the visible sample. Transfer Total and Program to Circle: partial receipt lists Total received, Program retryable, Lock unselected. Final receipt lists each selected record once. Choosing Tablet opens F2. |
 | EX08 · demo-minute | s14 one 60-second set, Total then Lock, one point each. During play show “Zapisano odpowiedź”; reveal correctness on finish. Unlimited revisions before the deadline; last **submitted** answer per task counts. Freeze at manual finish or at 0:00. | At 0:50 remaining submit 11, at 0:35 submit 12 for Total; at 0:20 submit 008 for Lock. Type 007 but leave unsent. At expiry show Total 1, Lock 0, sum 1/2. Submitting 007 before manual finish gives 2/2. Late edits leave the score frozen. |
@@ -227,7 +227,7 @@ All three layouts use one draft and cursor. Select a line number for row actions
 
 ### Compare three layouts
 
-One task in all layouts: “The program prints 8 for four trays. Make it print the number of counters on all four full trays, then show what your change does.” Start with F1, input 4, no hints, empty output, zero boxes and cursor on line 1. Sentence shows inline operands; Blocks uses uniform blocks and marked editable fields. On desktop the instruction palette sits to the right of the program. On mobile, **＋ Dodaj instrukcję** opens it. In Orbita, click an instruction to append it, or drag it to a gap. The grip moves an existing block. The selection ring identifies the selected row. The play marker identifies the next step. Replacing an opcode preserves compatible operands and incoming jumps. Listing uses numbered monospaced lines. Each layout opens only the selected fragment. Orbita uses official Polish instructions in PL and complete localized instructions in EN. Under #24, tab through operands and branch targets in sentence order with visible focus and meaningful accessible names. At 320 px and enlarged text, complete values wrap in reading order. After deletion, focus the adjacent row or Add instruction in an empty draft. Switch layout only from the moderator toolbar. Switching among Sentence, Blocks and Listing preserves the program, cursor, results, boxes, input and output. Crossing between those study layouts and Orbita keeps the program and manual input and starts a fresh execution and results view.
+One task in all layouts: “For input 4 the program prints 8. Make it print the number of counters on all three trays, then show what your change does.” Start with F1, input 4, no hints, empty output, zero boxes and cursor on line 1. Sentence shows inline operands; Blocks uses uniform blocks and marked editable fields. On desktop the instruction palette sits to the right of the program. On mobile, **＋ Dodaj instrukcję** opens it. In Orbita, click an instruction to append it, or drag it to a gap. The grip moves an existing block. The selection ring identifies the selected row. The play marker identifies the next step. Replacing an opcode preserves compatible operands and incoming jumps. Listing uses numbered monospaced lines. Each layout opens only the selected fragment. Orbita uses official Polish instructions in PL and complete localized instructions in EN. Under #24, tab through operands and branch targets in sentence order with visible focus and meaningful accessible names. At 320 px and enlarged text, complete values wrap in reading order. After deletion, focus the adjacent row or Add instruction in an empty draft. Switch layout only from the moderator toolbar. Switching among Sentence, Blocks and Listing preserves the program, cursor, results, boxes, input and output. Crossing between those study layouts and Orbita keeps the program and manual input and starts a fresh execution and results view.
 
 For every trial record whether the child identifies source A and destination B, inserts the correct third addition before print, independently uses Step to explain a change, and the number and wording of prompts. Use the same initial instruction and wait for an attempt before helping. Between trials restore F1 independently of the layout selector. Rotate sentence/blocks/listing, blocks/listing/sentence, listing/sentence/blocks across sessions. Record trial position; compare first exposures separately because rotation cannot erase learning. The owner requested the palette after reviewing 78a38f6. After all three comparable trials, use the separate replacement and movement task in the observation guide. Record missing opportunities separately from cues. Observe first use before deciding on a default layout.
 
@@ -237,7 +237,7 @@ Each preset has a visible endpoint. Normal navigation reaches the remaining stat
 
 | ID | Starting condition → action → expected endpoint |
 | --- | --- |
-| P01 | s06 first visit → step from A=2 to A=3 → s05. The secondary tray entry opens s02 Full example: the same four trays, both numeric groupings, then A+A+A and its question; hint closed. Open s05 directly without answering. |
+| P01 | s06 first visit → step from A=2 to A=3 → s05. The secondary tray entry opens s02 Full example: three trays of four counters, the sums, then the typed question about A; hint closed. Open s05 directly without answering. |
 | P02 | s01 empty inventory → empty message. Return to the normal inventory to see EX01/03/04 and the direct program. |
 | P03 | s02 Minimal → setting and member links without optional example; Full shows EX01. |
 | P04 | Direct shared EX03 → check → reopen from s02 → same input/result. Switch PL/EN → UI changes, Polish body remains labeled. |

@@ -32,6 +32,8 @@ const pl = {
   prompt:
     'Jedna taca jest już pusta. Przewidź, ile żetonów zbierzesz po opróżnieniu drugiej.',
   answer: 'Twoja liczba',
+  yourAnswer: 'Twoja odpowiedź',
+  checkShort: 'Sprawdź',
   check: 'Sprawdź odpowiedź',
   blank: 'Wpisz liczbę, żeby sprawdzić odpowiedź.',
   invalid: 'Wpisz jedną liczbę całkowitą.',
@@ -89,6 +91,8 @@ const en: typeof pl = {
   prompt:
     'One tray is already empty. Predict how many counters you will have after collecting a second tray.',
   answer: 'Your number',
+  yourAnswer: 'Your answer',
+  checkShort: 'Check',
   check: 'Check answer',
   blank: 'Enter a number to check your answer.',
   invalid: 'Enter a single integer.',

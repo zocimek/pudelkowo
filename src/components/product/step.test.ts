@@ -20,9 +20,40 @@ it('reports consumed input even when the box already holds that number', () => {
   )
   expect(summary).toEqual({
     instruction: 'Wykonano · Linia 1 · Wczytaj do',
-    effects: ['Zużyte dane +1'],
+    effects: ['wczytano liczbę z danych wejściowych'],
     next: 'Następna · Linia 2 · Jeżeli',
   })
+})
+it('names the actual number read from the input, by position', () => {
+  const read = (
+    input: string | undefined,
+    already: number,
+    locale: 'pl' | 'en',
+  ) =>
+    formatStep(
+      {
+        program,
+        previous: { ...base, consumed: already },
+        current: {
+          ...base,
+          boxes: { ...base.boxes, A: 4 },
+          next: 2,
+          consumed: already + 1,
+        },
+        executed: { line: 1, name: 'Wczytaj do' },
+        input,
+      },
+      locale,
+    ).effects
+  expect(read('4', 0, 'pl')).toEqual([
+    'A 0 → 4',
+    'wczytano 4 z danych wejściowych',
+  ])
+  expect(read(' 7  9 ', 1, 'en')).toEqual(['A 0 → 4', 'read 9 from the input'])
+  expect(read('7', 1, 'en')).toEqual([
+    'A 0 → 4',
+    'read a number from the input',
+  ])
 })
 it('preserves the exact fragment appended by a final print-text instruction', () => {
   const result = formatStep(

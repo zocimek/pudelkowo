@@ -140,6 +140,7 @@ export function Workspace({
   const [edited, setEdited] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const taskToggled = useRef(false)
+  const [reveal, setReveal] = useState(0)
   useLayoutEffect(() => {
     if (view === 'build' || taskToggled.current || !isBelowMd()) return
     const details = host.current?.querySelector<HTMLDetailsElement>(
@@ -366,28 +367,41 @@ export function Workspace({
       if (exhausted) setSignal('error')
       else if (loop) setSignal('limit')
     }
-    // Below md the reveal owns scrolling. A focus scroll that Firefox applies
-    // after the reveal has measured would add to it and overshoot the region.
+    // Below md the reveal below owns scrolling, so focusing the heading must
+    // not scroll the page as well.
     if (view === 'build')
       focus('[data-view-heading]', { preventScroll: isBelowMd() })
-    revealStepEffect()
+    if (isBelowMd()) setReveal((count) => count + 1)
   }
   // Below md the effect and the "Next" line can end under the fold after the
   // view switch; scroll just enough to show the region from the "Step effect"
-  // heading through the "Next" line, without motion when reduced.
-  function revealStepEffect() {
-    if (!isBelowMd()) return
-    requestAnimationFrame(() => {
+  // heading through the "Next" line, without motion when reduced. Measure only
+  // after React has committed the Step: on a slow device a frame scheduled from
+  // the click handler can run first and see the previous, taller layout.
+  useEffect(() => {
+    if (reveal === 0) return
+    // Wait until the region has kept its page position for two frames:
+    // content that renders after the Step commit can still move it.
+    let frame = 0
+    let previous = ''
+    let frames = 0
+    const measure = () => {
       const heading = host.current?.querySelector<HTMLElement>(
         '[data-labor-anatomy=observation] [data-view-heading]',
       )
       const next = host.current?.querySelector<HTMLElement>('[data-labor-next]')
       if (!heading || !next) return
+      const top = heading.getBoundingClientRect().top
+      const bottom = next.getBoundingClientRect().bottom
+      const position = [top + window.scrollY, bottom + window.scrollY].join()
+      frames += 1
+      if (position !== previous && frames < 30) {
+        previous = position
+        frame = requestAnimationFrame(measure)
+        return
+      }
       const delta = stepRevealDelta(
-        {
-          top: heading.getBoundingClientRect().top,
-          bottom: next.getBoundingClientRect().bottom,
-        },
+        { top, bottom },
         document.documentElement.clientHeight,
         {
           start: parseFloat(getComputedStyle(heading).scrollMarginBlockStart),
@@ -399,8 +413,10 @@ export function Workspace({
         top: delta,
         behavior: prefersReducedMotion() ? 'instant' : 'smooth',
       })
-    })
-  }
+    }
+    frame = requestAnimationFrame(measure)
+    return () => cancelAnimationFrame(frame)
+  }, [reveal])
   function check() {
     setPlayback('paused')
     const result = verdict(rows)

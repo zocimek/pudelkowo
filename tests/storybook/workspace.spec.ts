@@ -338,19 +338,25 @@ test('a near fit at 320 × 271 shows the effect heading through the next line af
   await expectRegionFits(page)
 })
 
-test('a focus scroll applied after the reveal measured does not overshoot the near fit (pl)', async ({
+test('a layout that settles after the Step commit does not make the near-fit reveal overshoot (pl)', async ({
   page,
 }) => {
-  // Hosted Firefox applied the heading's focus scroll after the reveal had
-  // measured, so both scrolls added up. Defer every default focus scroll to
-  // reproduce that order in any engine.
+  // On a slow hosted runner the page was 156 px taller in the first frame
+  // after Step and shrank one frame later. Reproduce that late settle: add a
+  // block above the workspace on Step and remove it two frames later.
   await page.addInitScript(() => {
-    const focus = HTMLElement.prototype.focus
-    HTMLElement.prototype.focus = function (options?: FocusOptions) {
-      focus.call(this, { ...options, preventScroll: true })
-      if (!options?.preventScroll)
-        setTimeout(() => this.scrollIntoView({ block: 'nearest' }), 50)
-    }
+    document.addEventListener(
+      'click',
+      (event) => {
+        const button = (event.target as Element).closest('button')
+        if (button?.textContent?.trim() !== 'Krok') return
+        const late = document.createElement('div')
+        late.style.blockSize = '156px'
+        document.body.prepend(late)
+        requestAnimationFrame(() => requestAnimationFrame(() => late.remove()))
+      },
+      true,
+    )
   })
   await page.setViewportSize({ width: 320, height: 271 })
   await page.goto(

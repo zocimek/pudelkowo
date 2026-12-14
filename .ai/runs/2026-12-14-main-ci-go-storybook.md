@@ -22,3 +22,10 @@ Status: in-progress
 - **Regression test:** an init script defers every default focus scroll to reproduce that order; it failed on the old code (heading pushed out) and passes on the fix.
 - **Verification:** workspace spec 60/60 on macOS and in the Linux Playwright container.
 - **Next:** full local mirror, push, hosted CI green on the exact head before merge.
+
+## 2026-12-14 · Measure the reveal after the layout settles
+
+- **Correction:** focus was not the cause; hosted Firefox still overshot by 104 px with focus scrolling disabled. A temporary per-frame trace (reverted in 6afbfc3) showed the reveal measuring while the page was 156 px taller (heading at page y 413, then 309 one frame later). Content that renders after the Step commit moves the region.
+- **Fix:** Step now requests the reveal through an effect, and the reveal waits until the region keeps its page position for two frames (cap 30) before measuring and scrolling ([Workspace.tsx](../../stories/laboratory/Workspace.tsx)). The focus-order test is replaced by one that adds a 156 px block on Step and removes it two frames later: it fails on the previous code in all three engines with the hosted signature and passes now.
+- **Verification:** workspace spec 60/60 on macOS and in the Linux container.
+- **Next:** full local mirror, push, hosted CI green on the exact head before merge.

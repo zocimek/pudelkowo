@@ -140,6 +140,7 @@ export function Workspace({
   const [edited, setEdited] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const taskToggled = useRef(false)
+  const [reveal, setReveal] = useState(0)
   useLayoutEffect(() => {
     if (view === 'build' || taskToggled.current || !isBelowMd()) return
     const details = host.current?.querySelector<HTMLDetailsElement>(
@@ -289,9 +290,9 @@ export function Workspace({
     }, delay)
     return () => window.clearTimeout(timer)
   }, [active, playback, speed, step, last, exhausted, loop])
-  function focus(selector: string) {
+  function focus(selector: string, options?: FocusOptions) {
     requestAnimationFrame(() =>
-      host.current?.querySelector<HTMLElement>(selector)?.focus(),
+      host.current?.querySelector<HTMLElement>(selector)?.focus(options),
     )
   }
   useLayoutEffect(() => {
@@ -366,24 +367,37 @@ export function Workspace({
       if (exhausted) setSignal('error')
       else if (loop) setSignal('limit')
     }
-    if (view === 'build') focus('[data-view-heading]')
-    revealStepEffect()
+    // Below md the reveal below owns scrolling, so focusing the heading must
+    // not scroll the page as well.
+    if (view === 'build')
+      focus('[data-view-heading]', { preventScroll: isBelowMd() })
+    if (isBelowMd()) setReveal((count) => count + 1)
   }
   // Below md the effect and the "Next" line can end under the fold after the
   // view switch; scroll just enough to show the region from the "Step effect"
-  // heading through the "Next" line, without motion when reduced.
-  function revealStepEffect() {
-    if (!isBelowMd()) return
-    requestAnimationFrame(() => {
+  // heading through the "Next" line, without motion when reduced. Measure only
+  // after React has committed the Step: on a slow device a frame scheduled from
+  // the click handler can run first and see the previous, taller layout.
+  useEffect(() => {
+    if (reveal === 0) return
+    // Content that renders after the Step commit can still move the region,
+    // later on a slow device. Aim at an absolute scroll position from the
+    // region's page coordinates, and re-aim whenever the layout changes during
+    // the next second. Each new target replaces a smooth scroll in progress.
+    let target: number | undefined
+    let frame = 0
+    const aim = () => {
       const heading = host.current?.querySelector<HTMLElement>(
         '[data-labor-anatomy=observation] [data-view-heading]',
       )
       const next = host.current?.querySelector<HTMLElement>('[data-labor-next]')
       if (!heading || !next) return
+      const from = target ?? window.scrollY
+      const shift = from - window.scrollY
       const delta = stepRevealDelta(
         {
-          top: heading.getBoundingClientRect().top,
-          bottom: next.getBoundingClientRect().bottom,
+          top: heading.getBoundingClientRect().top - shift,
+          bottom: next.getBoundingClientRect().bottom - shift,
         },
         document.documentElement.clientHeight,
         {
@@ -392,12 +406,27 @@ export function Workspace({
         },
       )
       if (delta === 0) return
-      window.scrollBy({
-        top: delta,
+      target = from + delta
+      window.scrollTo({
+        top: target,
         behavior: prefersReducedMotion() ? 'instant' : 'smooth',
       })
-    })
-  }
+    }
+    const schedule = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(aim)
+    }
+    const observer = new ResizeObserver(schedule)
+    if (host.current) observer.observe(host.current)
+    observer.observe(document.documentElement)
+    const stop = setTimeout(() => observer.disconnect(), 1000)
+    schedule()
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(stop)
+      observer.disconnect()
+    }
+  }, [reveal])
   function check() {
     setPlayback('paused')
     const result = verdict(rows)

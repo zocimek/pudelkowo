@@ -301,15 +301,15 @@ for (const [locale, execution, step, heading, line] of [
       await expectRegionFits(page)
     })
 
-// Records the behavior of every window.scrollBy call the page makes.
+// Records the behavior of every window.scrollTo call the page makes.
 async function recordScrolls(page: Page) {
   await page.evaluate(() => {
     const seen: string[] = []
-    const original = window.scrollBy.bind(window)
-    window.scrollBy = ((options: ScrollToOptions) => {
+    const original = window.scrollTo.bind(window)
+    window.scrollTo = ((options: ScrollToOptions) => {
       seen.push(String(options.behavior))
       original(options)
-    }) as typeof window.scrollBy
+    }) as typeof window.scrollTo
     ;(window as unknown as { seen: string[] }).seen = seen
   })
   return () =>
@@ -343,7 +343,8 @@ test('a layout that settles after the Step commit does not make the near-fit rev
 }) => {
   // On a slow hosted runner the page was 156 px taller in the first frame
   // after Step and shrank one frame later. Reproduce that late settle: add a
-  // block above the workspace on Step and remove it two frames later.
+  // block above the workspace on Step and remove it 300 ms later, longer than
+  // any fixed wait for a stable layout.
   await page.addInitScript(() => {
     document.addEventListener(
       'click',
@@ -353,7 +354,7 @@ test('a layout that settles after the Step commit does not make the near-fit rev
         const late = document.createElement('div')
         late.style.blockSize = '156px'
         document.body.prepend(late)
-        requestAnimationFrame(() => requestAnimationFrame(() => late.remove()))
+        setTimeout(() => late.remove(), 300)
       },
       true,
     )
@@ -370,7 +371,7 @@ test('a layout that settles after the Step commit does not make the near-fit rev
   await expect(
     page.getByRole('heading', { name: 'Efekt kroku', exact: true }),
   ).toBeFocused()
-  await page.waitForTimeout(100)
+  await page.waitForTimeout(400)
   await scrollSettled(page)
   await expectRegionFits(page)
 })
@@ -389,7 +390,13 @@ test('Step below md scrolls without motion when reduced motion is preferred', as
   await page
     .getByRole('button', { name: 'Krok', exact: true })
     .dispatchEvent('click')
-  await expect.poll(scrolls).toEqual(['instant'])
+  // The reveal may re-aim while the layout settles; every scroll is instant.
+  await expect
+    .poll(async () => {
+      const seen = await scrolls()
+      return seen.length > 0 && seen.every((behavior) => behavior === 'instant')
+    })
+    .toBe(true)
   const bounds = (await page.locator('[data-labor-next] p').boundingBox())!
   expect(bounds.y + bounds.height).toBeLessThanOrEqual(568)
 })

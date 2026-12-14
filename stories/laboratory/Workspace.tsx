@@ -380,28 +380,25 @@ export function Workspace({
   // the click handler can run first and see the previous, taller layout.
   useEffect(() => {
     if (reveal === 0) return
-    // Wait until the region has kept its page position for two frames:
-    // content that renders after the Step commit can still move it.
+    // Content that renders after the Step commit can still move the region,
+    // later on a slow device. Aim at an absolute scroll position from the
+    // region's page coordinates, and re-aim whenever the layout changes during
+    // the next second. Each new target replaces a smooth scroll in progress.
+    let target: number | undefined
     let frame = 0
-    let previous = ''
-    let frames = 0
-    const measure = () => {
+    const aim = () => {
       const heading = host.current?.querySelector<HTMLElement>(
         '[data-labor-anatomy=observation] [data-view-heading]',
       )
       const next = host.current?.querySelector<HTMLElement>('[data-labor-next]')
       if (!heading || !next) return
-      const top = heading.getBoundingClientRect().top
-      const bottom = next.getBoundingClientRect().bottom
-      const position = [top + window.scrollY, bottom + window.scrollY].join()
-      frames += 1
-      if (position !== previous && frames < 30) {
-        previous = position
-        frame = requestAnimationFrame(measure)
-        return
-      }
+      const from = target ?? window.scrollY
+      const shift = from - window.scrollY
       const delta = stepRevealDelta(
-        { top, bottom },
+        {
+          top: heading.getBoundingClientRect().top - shift,
+          bottom: next.getBoundingClientRect().bottom - shift,
+        },
         document.documentElement.clientHeight,
         {
           start: parseFloat(getComputedStyle(heading).scrollMarginBlockStart),
@@ -409,13 +406,26 @@ export function Workspace({
         },
       )
       if (delta === 0) return
-      window.scrollBy({
-        top: delta,
+      target = from + delta
+      window.scrollTo({
+        top: target,
         behavior: prefersReducedMotion() ? 'instant' : 'smooth',
       })
     }
-    frame = requestAnimationFrame(measure)
-    return () => cancelAnimationFrame(frame)
+    const schedule = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(aim)
+    }
+    const observer = new ResizeObserver(schedule)
+    if (host.current) observer.observe(host.current)
+    observer.observe(document.documentElement)
+    const stop = setTimeout(() => observer.disconnect(), 1000)
+    schedule()
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(stop)
+      observer.disconnect()
+    }
   }, [reveal])
   function check() {
     setPlayback('paused')

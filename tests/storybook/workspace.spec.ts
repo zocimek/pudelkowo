@@ -248,10 +248,7 @@ const expectRegionFits = async (page: Page) => {
       part !== null && part.top >= 0 && part.bottom <= measured.viewport,
   )
   const scroll = await page.evaluate(() => window.scrollY)
-  const trace = await page.evaluate(
-    () => (window as unknown as { trace?: unknown[] }).trace ?? null,
-  )
-  expect(fits, JSON.stringify({ scroll, ...measured, trace })).toBe(true)
+  expect(fits, JSON.stringify({ scroll, ...measured })).toBe(true)
 }
 
 for (const [locale, execution, step, heading, line] of [
@@ -322,39 +319,6 @@ async function recordScrolls(page: Page) {
 test('a near fit at 320 × 271 shows the effect heading through the next line after Step from Build (pl)', async ({
   page,
 }) => {
-  // TEMP diagnostics for the hosted Firefox overshoot.
-  await page.addInitScript(() => {
-    const w = window as unknown as { trace: unknown[] }
-    w.trace = []
-    const by = window.scrollBy.bind(window)
-    const frame = (n: number, t0: number) => {
-      const h = document.querySelector(
-        '[data-labor-anatomy=observation] [data-view-heading]',
-      )
-      const nx = document.querySelector('[data-labor-next]')
-      w.trace.push({
-        t: Math.round(performance.now() - t0),
-        y: window.scrollY,
-        h: h
-          ? Math.round(h.getBoundingClientRect().top + window.scrollY)
-          : null,
-        n: nx
-          ? Math.round(nx.getBoundingClientRect().bottom + window.scrollY)
-          : null,
-        sh: document.documentElement.scrollHeight,
-        f: document.activeElement?.tagName,
-      })
-      if (n < 90) requestAnimationFrame(() => frame(n + 1, t0))
-    }
-    window.scrollBy = ((o: ScrollToOptions) => {
-      w.trace.push({ scrollBy: o })
-      frame(0, performance.now())
-      by(o)
-    }) as typeof window.scrollBy
-    window.addEventListener('scroll', () => {
-      if (w.trace.length < 3) w.trace.push({ earlyScroll: window.scrollY })
-    })
-  })
   await page.setViewportSize({ width: 320, height: 271 })
   await page.goto(
     catalog +

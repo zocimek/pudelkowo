@@ -15,3 +15,10 @@ Status: in-progress
 - **Scope:** hosted Firefox still failed the near fit after the scroll settled, so the cause is geometry on the GitHub runner, not timing; the container never reproduced it. The fit assertion now prints the scroll position and every measured rectangle on failure ([workspace.spec.ts](../../tests/storybook/workspace.spec.ts)).
 - **Verification:** workspace spec passes locally in three engines.
 - **Next:** read the runner's numbers from this CI run and fix the actual cause; do not merge until all hosted checks are green.
+
+## 2026-12-14 · Let the reveal own scrolling below md
+
+- **Root cause:** the new failure message showed hosted Firefox settled at `scroll` 411.5 with the heading at −103 px: the heading's focus scroll landed after the reveal had measured, and both scrolls added up (≈291.5 + 120). Below md the Build → Step focus now uses `preventScroll`, so only the reveal scrolls; desktop keeps the default focus scroll ([Workspace.tsx](../../stories/laboratory/Workspace.tsx)).
+- **Regression test:** an init script defers every default focus scroll to reproduce that order; it failed on the old code (heading pushed out) and passes on the fix.
+- **Verification:** workspace spec 60/60 on macOS and in the Linux Playwright container.
+- **Next:** full local mirror, push, hosted CI green on the exact head before merge.

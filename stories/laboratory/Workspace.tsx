@@ -289,9 +289,9 @@ export function Workspace({
     }, delay)
     return () => window.clearTimeout(timer)
   }, [active, playback, speed, step, last, exhausted, loop])
-  function focus(selector: string) {
+  function focus(selector: string, options?: FocusOptions) {
     requestAnimationFrame(() =>
-      host.current?.querySelector<HTMLElement>(selector)?.focus(),
+      host.current?.querySelector<HTMLElement>(selector)?.focus(options),
     )
   }
   useLayoutEffect(() => {
@@ -366,7 +366,10 @@ export function Workspace({
       if (exhausted) setSignal('error')
       else if (loop) setSignal('limit')
     }
-    if (view === 'build') focus('[data-view-heading]')
+    // Below md the reveal owns scrolling. A focus scroll that Firefox applies
+    // after the reveal has measured would add to it and overshoot the region.
+    if (view === 'build')
+      focus('[data-view-heading]', { preventScroll: isBelowMd() })
     revealStepEffect()
   }
   // Below md the effect and the "Next" line can end under the fold after the

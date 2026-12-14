@@ -338,6 +338,37 @@ test('a near fit at 320 × 271 shows the effect heading through the next line af
   await expectRegionFits(page)
 })
 
+test('a focus scroll applied after the reveal measured does not overshoot the near fit (pl)', async ({
+  page,
+}) => {
+  // Hosted Firefox applied the heading's focus scroll after the reveal had
+  // measured, so both scrolls added up. Defer every default focus scroll to
+  // reproduce that order in any engine.
+  await page.addInitScript(() => {
+    const focus = HTMLElement.prototype.focus
+    HTMLElement.prototype.focus = function (options?: FocusOptions) {
+      focus.call(this, { ...options, preventScroll: true })
+      if (!options?.preventScroll)
+        setTimeout(() => this.scrollIntoView({ block: 'nearest' }), 50)
+    }
+  })
+  await page.setViewportSize({ width: 320, height: 271 })
+  await page.goto(
+    catalog +
+      'iframe.html?id=screens-laboratory--build&viewMode=story&globals=locale:pl;theme:light',
+  )
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page
+    .getByRole('button', { name: 'Krok', exact: true })
+    .dispatchEvent('click')
+  await expect(
+    page.getByRole('heading', { name: 'Efekt kroku', exact: true }),
+  ).toBeFocused()
+  await page.waitForTimeout(100)
+  await scrollSettled(page)
+  await expectRegionFits(page)
+})
+
 test('Step below md scrolls without motion when reduced motion is preferred', async ({
   page,
 }) => {
